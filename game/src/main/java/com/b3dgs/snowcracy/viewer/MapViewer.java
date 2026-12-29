@@ -87,8 +87,19 @@ public final class MapViewer
     public double getY(double units)
     {
         final PictureFrame frame = camera.getFrame();
-        final double side = units < 0 ? (double) frame.height() * frame.scale() : 0;
-        return frame.y() + side + units * ground.getUnit() * frame.scale();
+        final double side = units < 0 ? getBottom() : frame.y();
+        return side + units * ground.getUnit() * frame.scale();
+    }
+
+    /**
+     * Get the line under the whole map, whatever the camera shows.
+     * 
+     * @return The line of the display, in pixels.
+     */
+    public double getBottom()
+    {
+        final PictureFrame frame = camera.getFrame();
+        return frame.y() + (double) frame.height() * frame.scale();
     }
 
     /**

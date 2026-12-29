@@ -63,8 +63,8 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     private static final double PANEL_X = 14;
     /** The space beside the day, in units of the marks of the map. */
     private static final double DAY_X = 14;
-    /** The space under the day, in units of the marks of the map. */
-    private static final double DAY_Y = 12;
+    /** The height of the legend with the space around it, in units of the marks of the map. */
+    private static final double LEGEND = 112;
     /** The first line of the panel, under the title of the map, in units of the marks of the map. */
     private static final double PANEL_Y = 100;
 
@@ -398,9 +398,9 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
                      context.getPlatform().getLogicalHeight(),
                      viewer.getX(PANEL_X),
                      viewer.getY(PANEL_Y));
-        // The day is on the side of the town: the legend is on the other one.
-        final boolean right = loader.isTownRight();
-        hud.setDayPlace(viewer.getX(right ? -DAY_X : DAY_X), viewer.getY(-DAY_Y), right);
+        // The day is over the legend, on the side away from the town: lifts start there.
+        final boolean right = !loader.isTownRight();
+        hud.setDayPlace(viewer.getX(right ? -DAY_X : DAY_X), right, viewer.getY(-LEGEND), viewer.getBottom());
         confirmed = null;
         show();
     }

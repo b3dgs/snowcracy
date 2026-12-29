@@ -116,18 +116,20 @@ public final class Hud
         size = Math.max(MIN_LETTER, frameHeight / LETTERS);
         panelX = x;
         panelY = y;
+        day.setDisplay(frameHeight);
     }
 
     /**
      * Give the place of the day, before {@link #show(Planning, Season, Start, Command)}.
      * 
      * @param edge The column of its edge, in pixels.
-     * @param bottom The line under it, in pixels.
      * @param right Whether this column is its right edge.
+     * @param legend The first line of the legend of the map, in pixels.
+     * @param map The line under the map, in pixels.
      */
-    public void setDayPlace(double edge, double bottom, boolean right)
+    public void setDayPlace(double edge, boolean right, double legend, double map)
     {
-        day.setPlace(edge, bottom, right);
+        day.setPlace(new SeasonPanel.Place(edge, right, legend, map));
     }
 
     /**

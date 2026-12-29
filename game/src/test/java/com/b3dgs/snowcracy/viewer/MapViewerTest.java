@@ -196,14 +196,15 @@ final class MapViewerTest
         camera.zoom(4, 600, 400);
         update(100);
         final int first = draw().get(0).getTexture();
-        viewer.setSnow(new SnowLines(1, 1, 1, 1));
-        update(1);
-        assertEquals(first, draw().get(0).getTexture(), "This is the same snow for the eye");
         viewer.setSnow(new SnowLines(2000, 2000, 2000, 2000));
         update(3);
         assertFalse(renderer.isAlive(first));
         assertTrue(viewer.isSharp());
-        assertNotEquals(first, draw().get(0).getTexture());
+        final int second = draw().get(0).getTexture();
+        assertNotEquals(first, second);
+        viewer.setSnow(new SnowLines(2001, 2001, 2001, 2001));
+        update(3);
+        assertEquals(second, draw().get(0).getTexture(), "This is the same snow for the eye");
 
         camera.zoom(-4, 0, 0);
         update(60);
