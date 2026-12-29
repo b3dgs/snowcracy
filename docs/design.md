@@ -44,6 +44,8 @@ holidays and attendance, what is open or closed, available workers, the layout a
   town, and slope shapes and colors.
 - **REQ-23 Made by the game.** The game generates its maps itself, in Java. No external tool and no ready-made picture.
 - **REQ-24 Consistent slopes.** Slopes follow the shape of the mountain, and can merge and split on the way.
+- **REQ-25 Works in summer.** The player can plan lifts and slopes at any time of the year. The works are done in
+  summer.
 
 ### The town
 
@@ -55,9 +57,9 @@ holidays and attendance, what is open or closed, available workers, the layout a
 - **REQ-40 Calendar.** The calendar is like the real one: 365 days a year, with snowfalls, periods without snow and so
   without skiing, storms, changing snow quality, and school holidays.
 - **REQ-41 Active phase.** Time runs continuously when there is something to do: there is snow, there are workers, and
-  the resort can be managed (lifts, slopes, buildings).
+  the resort can be managed (lifts, slopes, buildings). For lifts and slopes, this means planning them (REQ-25).
 - **REQ-42 Quiet phase.** When there is nothing to do, with no snow and nothing special to plan, time is skipped as
-  needed or runs continuously at a very high speed.
+  needed or runs continuously at a very high speed. The summer works (REQ-25) go on during this phase.
 - **REQ-43 Speed set by testing.** The length of a game year is found by playing and adjusted to what is fun. The
   speeds are data, never values spread in the code.
 - **REQ-44 Two kinds of players.** The game is fun with 10 to 15 minutes to play, and does not become too repetitive
@@ -103,10 +105,6 @@ holidays and attendance, what is open or closed, available workers, the layout a
 
 ### Needed first
 
-- **Q-01 When are lifts and slopes built?** REQ-41 puts building in the active phase, with snow. Real resorts mostly
-  build in summer, which REQ-42 passes quickly.
-  Options: build at any time; build in summer only; plan at any time, with the works done in summer.
-  *Recommended:* the last one. It is realistic, and gives the quiet phase one short, useful stop.
 - **Q-02 What does the quiet phase allow?** The owner's note reads "nothing special to plan, expected the town". It is
   understood here as "except the town": the town can still be developed.
   *Recommended:* confirm this reading.
