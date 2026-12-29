@@ -17,10 +17,12 @@
 package com.b3dgs.snowcracy.map;
 
 import com.b3dgs.snowcracy.overlay.MapOverlay;
+import com.b3dgs.snowcracy.painting.Painting;
 import com.b3dgs.snowcracy.panorama.Panorama;
 import com.b3dgs.snowcracy.resort.GroundPoint;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.terrain.Exposure;
+import com.b3dgs.snowcracy.terrain.SnowLines;
 import com.b3dgs.snowcracy.terrain.Terrain;
 
 /**
@@ -37,21 +39,21 @@ public final class MapView
     /** The side of the mountain. */
     private final Exposure exposure;
     /** The painted mountain, without lift, run or text. */
-    private final int[] ground;
+    private final Painting painting;
 
     /**
      * Create the view.
      * 
      * @param panorama The view.
      * @param exposure The side of the mountain.
-     * @param ground The painted mountain, row by row, of the size of the view.
+     * @param painting The painted mountain, of the size of the view.
      */
-    public MapView(Panorama panorama, Exposure exposure, int[] ground)
+    public MapView(Panorama panorama, Exposure exposure, Painting painting)
     {
         super();
         this.panorama = panorama;
         this.exposure = exposure;
-        this.ground = ground.clone();
+        this.painting = painting;
     }
 
     /**
@@ -88,12 +90,13 @@ public final class MapView
      * Draw the map of a resort. Several threads can do it at the same time.
      * 
      * @param resort The resort.
+     * @param snow Where the ground is white.
      * @param overlay Draws the runs, the lifts and the names.
      * @return The pixels, row by row, opaque.
      */
-    public int[] draw(Resort resort, MapOverlay overlay)
+    public int[] draw(Resort resort, SnowLines snow, MapOverlay overlay)
     {
-        final int[] pixels = ground.clone();
+        final int[] pixels = painting.draw(snow);
         overlay.draw(panorama, resort, exposure, pixels);
         return pixels;
     }

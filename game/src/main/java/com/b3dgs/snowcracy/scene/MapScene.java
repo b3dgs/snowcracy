@@ -37,6 +37,7 @@ import com.b3dgs.snowcracy.overlay.MapOverlay;
 import com.b3dgs.snowcracy.planning.Planning;
 import com.b3dgs.snowcracy.planning.PlanningMarks;
 import com.b3dgs.snowcracy.planning.Tool;
+import com.b3dgs.snowcracy.season.SeasonRules;
 import com.b3dgs.snowcracy.strings.Strings;
 
 /**
@@ -128,7 +129,11 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         final Resources resources = context.getOptions().shaders();
         strings = Strings.load(resources, Locale.getDefault().getLanguage());
         fonts = Fonts.load(resources);
-        loader = new MapLoader(context, source, new MapOverlay(fonts, strings), this::open);
+        loader = new MapLoader(context,
+                               source,
+                               SeasonRules.load(resources),
+                               new MapOverlay(fonts, strings),
+                               this::open);
     }
 
     /**

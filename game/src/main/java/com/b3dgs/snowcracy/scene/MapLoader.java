@@ -30,6 +30,9 @@ import com.b3dgs.snowcracy.map.PisteMap;
 import com.b3dgs.snowcracy.map.Start;
 import com.b3dgs.snowcracy.overlay.MapOverlay;
 import com.b3dgs.snowcracy.resort.Resort;
+import com.b3dgs.snowcracy.season.Season;
+import com.b3dgs.snowcracy.season.SeasonRules;
+import com.b3dgs.snowcracy.terrain.SnowLines;
 
 /**
  * Prepares the maps on a loading worker: a whole area, its view at another size, or only the lifts, runs and names
@@ -41,6 +44,8 @@ final class MapLoader
     private final GameContext context;
     /** Gives the areas. */
     private final MapSource source;
+    /** What the days of an area follow. */
+    private final SeasonRules rules;
     /** Draws the lifts, runs and names. */
     private final MapOverlay overlay;
     /** Told when an area or a view is ready. */
@@ -49,10 +54,14 @@ final class MapLoader
     private AsyncHandle<MapView> next;
     /** The lifts, runs and names being drawn, <code>null</code> when there are none. */
     private AsyncHandle<MapView> drawing;
-    /** The resort to draw once the drawing under way is done, <code>null</code> if it is the last one. */
-    private Resort waiting;
+    /** What to draw once the drawing under way is done, <code>null</code> if it is the last one. */
+    private Scenery waiting;
     /** The area shown, <code>null</code> before the first one. */
     private PisteMap map;
+    /** Its days, <code>null</code> before the first one. */
+    private Season season;
+    /** The snow shown or being drawn, <code>null</code> before the first one. */
+    private SnowLines snow;
     /** Its view, <code>null</code> before the first one. */
     private MapView view;
     /** The texture of the map shown, <code>null</code> before the first one. */
@@ -63,14 +72,16 @@ final class MapLoader
      * 
      * @param context What the launcher gives the game.
      * @param source Gives the areas.
+     * @param rules What the days of an area follow.
      * @param overlay Draws the lifts, runs and names.
      * @param listener Told when an area or a view is ready.
      */
-    MapLoader(GameContext context, MapSource source, MapOverlay overlay, Runnable listener)
+    MapLoader(GameContext context, MapSource source, SeasonRules rules, MapOverlay overlay, Runnable listener)
     {
         super();
         this.context = context;
         this.source = source;
+        this.rules = rules;
         this.overlay = overlay;
         this.listener = listener;
     }
@@ -87,7 +98,8 @@ final class MapLoader
         next = submit(() ->
         {
             final PisteMap area = source.create(seed, start);
-            return prepare(area, area.getEditor().getResort(), place);
+            final Season days = new Season(rules, area.getTerrain(), area.getEditor(), start == Start.DEVELOPED);
+            return prepare(area, days, new Scenery(area.getEditor().getResort(), days.getSnowLines()), place);
         }, this::show);
     }
 
@@ -99,16 +111,29 @@ final class MapLoader
     void resize(PictureFrame place)
     {
         final PisteMap area = map;
-        final Resort resort = area.getEditor().getResort();
-        next = submit(() -> prepare(area, resort, place), this::show);
+        final Season days = season;
+        final Scenery scenery = new Scenery(area.getEditor().getResort(), days.getSnowLines());
+        next = submit(() -> prepare(area, days, scenery, place), this::show);
     }
 
     /**
-     * Draw the lifts, runs and names again, after a change of the resort.
+     * Draw the snow again if it changed enough to be seen.
+     */
+    void followSnow()
+    {
+        if (snow.isFar(season.getSnowLines()))
+        {
+            redraw();
+        }
+    }
+
+    /**
+     * Draw the snow, the lifts, runs and names again, after a change of the resort.
      */
     void redraw()
     {
-        waiting = map.getEditor().getResort();
+        snow = season.getSnowLines();
+        waiting = new Scenery(map.getEditor().getResort(), snow);
         if (drawing == null)
         {
             draw();
@@ -177,6 +202,16 @@ final class MapLoader
     }
 
     /**
+     * Get the days of the area shown.
+     * 
+     * @return The days, <code>null</code> before the first area.
+     */
+    Season getSeason()
+    {
+        return season;
+    }
+
+    /**
      * Get the view of the area shown.
      * 
      * @return The view, <code>null</code> before the first one.
@@ -210,26 +245,40 @@ final class MapLoader
      * Prepare the view of an area, on a loading worker.
      * 
      * @param area The area.
-     * @param resort Its resort.
+     * @param days Its days.
+     * @param scenery What changes on it.
      * @param place The place of the picture.
      * @return What to show.
      */
-    private Picture prepare(PisteMap area, Resort resort, PictureFrame place)
+    private Picture prepare(PisteMap area, Season days, Scenery scenery, PictureFrame place)
     {
         final MapView opened = source.open(area, place.width(), place.height());
-        return new Picture(area, opened, opened.draw(resort, overlay));
+        return new Picture(area, days, opened, scenery, draw(opened, scenery));
     }
 
     /**
-     * Draw the resort that waits.
+     * Draw a view, on a loading worker.
+     * 
+     * @param opened The view.
+     * @param scenery What changes on it.
+     * @return The pixels, row by row.
+     */
+    private int[] draw(MapView opened, Scenery scenery)
+    {
+        return opened.draw(scenery.resort, scenery.snow, overlay);
+    }
+
+    /**
+     * Draw what waits.
      */
     private void draw()
     {
         final PisteMap area = map;
         final MapView shown = view;
-        final Resort resort = waiting;
+        final Season days = season;
+        final Scenery scenery = waiting;
         waiting = null;
-        drawing = submit(() -> new Picture(area, shown, shown.draw(resort, overlay)), this::replace);
+        drawing = submit(() -> new Picture(area, days, shown, scenery, draw(shown, scenery)), this::replace);
     }
 
     /**
@@ -240,6 +289,8 @@ final class MapLoader
     private void show(Picture picture)
     {
         map = picture.map;
+        season = picture.season;
+        snow = picture.scenery.snow;
         view = picture.view;
         setTexture(picture);
         listener.run();
@@ -318,14 +369,29 @@ final class MapLoader
     }
 
     /**
+     * What changes on a view.
+     * 
+     * @param resort The resort.
+     * @param snow Where the ground is white.
+     */
+    private record Scenery(Resort resort, SnowLines snow)
+    {
+        // Values only.
+    }
+
+    /**
      * A map ready to be shown.
      */
     private static final class Picture
     {
         /** The area. */
         private final PisteMap map;
+        /** Its days. */
+        private final Season season;
         /** Its view. */
         private final MapView view;
+        /** What was drawn on it. */
+        private final Scenery scenery;
         /** The pixels, row by row. */
         private final int[] pixels;
 
@@ -333,14 +399,18 @@ final class MapLoader
          * Create the picture.
          * 
          * @param map The area.
+         * @param season Its days.
          * @param view Its view.
+         * @param scenery What was drawn on it.
          * @param pixels The pixels, row by row.
          */
-        private Picture(PisteMap map, MapView view, int[] pixels)
+        private Picture(PisteMap map, Season season, MapView view, Scenery scenery, int[] pixels)
         {
             super();
             this.map = map;
+            this.season = season;
             this.view = view;
+            this.scenery = scenery;
             this.pixels = pixels;
         }
     }

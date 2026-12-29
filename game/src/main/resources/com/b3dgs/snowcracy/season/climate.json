@@ -1,0 +1,27 @@
+{
+  "format": "game.climate",
+  "version": 1,
+  "temperatures": {
+    "mean": 14.5,
+    "swing": 8.5,
+    "lapse": 6.0,
+    "spread": 3.5,
+    "memory": 0.8,
+    "winters": 0.8
+  },
+  "rainfall": {
+    "water": 11.0,
+    "gain": 0.35,
+    "wetDays": 2.8,
+    "dryDays": 4.5,
+    "droughts": 0.2,
+    "droughtDays": 13.0,
+    "winters": 0.25
+  },
+  "storms": {
+    "chance": 0.2,
+    "water": 1.7,
+    "breeze": 25.0,
+    "gusts": 75.0
+  }
+}

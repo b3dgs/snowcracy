@@ -1,0 +1,101 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.snowcracy.season;
+
+/**
+ * What happened in a winter.
+ */
+public final class WinterReport
+{
+    /** The days with an open run. */
+    private int openDays;
+    /** The days without one. */
+    private int closedDays;
+    /** The deepest snow in the town, in centimeters. */
+    private double townDepth;
+    /** The deepest snow at the top, in centimeters. */
+    private double topDepth;
+
+    /**
+     * Create the report of a winter that starts.
+     */
+    WinterReport()
+    {
+        super();
+    }
+
+    /**
+     * Add a day.
+     * 
+     * @param open Whether a run was open.
+     * @param town The snow in the town, in centimeters.
+     * @param top The snow at the top, in centimeters.
+     */
+    void add(boolean open, double town, double top)
+    {
+        if (open)
+        {
+            openDays++;
+        }
+        else
+        {
+            closedDays++;
+        }
+        townDepth = Math.max(townDepth, town);
+        topDepth = Math.max(topDepth, top);
+    }
+
+    /**
+     * Get the days with an open run.
+     * 
+     * @return The count.
+     */
+    public int getOpenDays()
+    {
+        return openDays;
+    }
+
+    /**
+     * Get all the days of the winter.
+     * 
+     * @return The count.
+     */
+    public int getDays()
+    {
+        return openDays + closedDays;
+    }
+
+    /**
+     * Get the deepest snow in the town.
+     * 
+     * @return The depth, in centimeters.
+     */
+    public double getTownDepth()
+    {
+        return townDepth;
+    }
+
+    /**
+     * Get the deepest snow at the top.
+     * 
+     * @return The depth, in centimeters.
+     */
+    public double getTopDepth()
+    {
+        return topDepth;
+    }
+}

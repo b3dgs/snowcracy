@@ -204,7 +204,7 @@ public final class Planning
      */
     public void undo()
     {
-        if (editor.isChanged())
+        if (editor.isUndoable())
         {
             editor.undo();
             selection = null;

@@ -26,21 +26,10 @@ import com.b3dgs.snowcracy.terrain.Terrain;
  * @param terrain The ground.
  * @param panorama The view.
  * @param resort The resort.
- * @param snowLine The altitude under which the ground is bare, in meters, 0 for snow everywhere.
+ * @param snowy Whether there is snow on the trees and on the roofs.
  */
-record Subject(Terrain terrain, Panorama panorama, Resort resort, double snowLine)
+record Subject(Terrain terrain, Panorama panorama, Resort resort, boolean snowy)
 {
-    /**
-     * Tell whether there is snow at an altitude.
-     * 
-     * @param altitude The altitude, in meters.
-     * @return <code>true</code> if there is.
-     */
-    boolean isSnowy(double altitude)
-    {
-        return snowLine <= 0 || altitude > snowLine;
-    }
-
     /**
      * Get the side the shadows fall on.
      * 

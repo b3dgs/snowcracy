@@ -1,0 +1,96 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.snowcracy.weather;
+
+import com.b3dgs.snowcracy.numeric.Maths;
+
+/**
+ * The weather of a day over the whole area.
+ * 
+ * @param sky What the sky does.
+ * @param sea The mean temperature at the level of the sea, in degrees Celsius.
+ * @param lapse The degrees lost for each kilometer up.
+ * @param water What falls at {@link Climate#REFERENCE}, in millimeters of water.
+ * @param gain The share of water gained for each kilometer up.
+ * @param gusts The strongest gusts at {@link Climate#REFERENCE}, in kilometers per hour.
+ */
+public record Weather(Sky sky, double sea, double lapse, double water, double gain, double gusts)
+{
+    // CHECKSTYLE OFF: MagicNumber (weights of the weather, each read once beside what it weighs)
+
+    /** The meters of a kilometer. */
+    private static final double KILOMETER = 1000;
+    /** The temperature under which only snow falls. */
+    private static final double SNOW = 0;
+    /** The temperature over which only rain falls. */
+    private static final double RAIN = 2;
+
+    /**
+     * Get the mean temperature at an altitude.
+     * 
+     * @param altitude The altitude, in meters.
+     * @return The temperature, in degrees Celsius.
+     */
+    public double getTemperature(double altitude)
+    {
+        return sea - lapse * altitude / KILOMETER;
+    }
+
+    /**
+     * Get what falls at an altitude, snow or rain.
+     * 
+     * @param altitude The altitude, in meters.
+     * @return The water, in millimeters.
+     */
+    public double getWater(double altitude)
+    {
+        return water * Math.max(0.3, 1 + gain * (altitude - Climate.REFERENCE) / KILOMETER);
+    }
+
+    /**
+     * Get the share of snow in what falls at an altitude.
+     * 
+     * @param altitude The altitude, in meters.
+     * @return The share, from 0 for rain to 1 for snow.
+     */
+    public double getSnowShare(double altitude)
+    {
+        return 1 - Maths.clamp((getTemperature(altitude) - SNOW) / (RAIN - SNOW), 0, 1);
+    }
+
+    /**
+     * Tell whether it snows at an altitude, rather than rains.
+     * 
+     * @param altitude The altitude, in meters.
+     * @return <code>true</code> if it snows.
+     */
+    public boolean isSnow(double altitude)
+    {
+        return sky.isWet() && getSnowShare(altitude) >= 0.5;
+    }
+
+    /**
+     * Get the strongest gusts at an altitude: the wind is stronger up there.
+     * 
+     * @param altitude The altitude, in meters.
+     * @return The gusts, in kilometers per hour.
+     */
+    public double getGusts(double altitude)
+    {
+        return gusts * Math.max(0.5, 1 + 0.3 * (altitude - Climate.REFERENCE) / KILOMETER);
+    }
+}

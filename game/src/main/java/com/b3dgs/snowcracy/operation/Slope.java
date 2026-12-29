@@ -1,0 +1,74 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.snowcracy.operation;
+
+import java.util.Arrays;
+
+import com.b3dgs.snowcracy.numeric.Maths;
+import com.b3dgs.snowcracy.terrain.Exposure;
+import com.b3dgs.snowcracy.terrain.Terrain;
+import com.b3dgs.snowcracy.weather.Snowpack;
+
+/**
+ * The ground under a run or under a lift, read once.
+ */
+final class Slope
+{
+    /** The altitudes of its points, in meters. */
+    private final double[] altitudes;
+    /** The exposures of its points. */
+    private final Exposure[] exposures;
+    /** The depths of the snow on its points, in centimeters. */
+    private final double[] depths;
+
+    /**
+     * Read the ground.
+     * 
+     * @param terrain The ground.
+     * @param xs The places of the points from left to right, in meters.
+     * @param ys The places of the points from front to back, in meters.
+     */
+    Slope(Terrain terrain, double[] xs, double[] ys)
+    {
+        super();
+        altitudes = new double[xs.length];
+        exposures = new Exposure[xs.length];
+        depths = new double[xs.length];
+        for (int i = 0; i < xs.length; i++)
+        {
+            altitudes[i] = terrain.getAltitude(xs[i] / Terrain.SIZE, ys[i] / Terrain.SIZE);
+            exposures[i] = terrain.getExposure(xs[i], ys[i]);
+        }
+    }
+
+    /**
+     * Get the snow that a share of the points has.
+     * 
+     * @param snowpack The snow.
+     * @param cover The share, from 0 to 1.
+     * @return The depth, in centimeters: the other points have less.
+     */
+    double getDepth(Snowpack snowpack, double cover)
+    {
+        for (int i = 0; i < depths.length; i++)
+        {
+            depths[i] = snowpack.getDepth(altitudes[i], exposures[i]);
+        }
+        Arrays.sort(depths);
+        return depths[Maths.clamp((int) ((1 - cover) * depths.length), 0, depths.length - 1)];
+    }
+}
