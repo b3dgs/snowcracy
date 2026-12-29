@@ -186,7 +186,7 @@ the class it tests. The shared logic of the `game` module:
 |---|---|---|
 | `com.b3dgs.snowcracy` | `Game`, what the launchers and the editor call: update rate, resources, launch options, first scene. It holds no rule of the game | All the packages below |
 | `com.b3dgs.snowcracy.scene` | The scenes: their state and the frame they draw. `MapScene` | `hud`, `planning`, `season`, `viewer`, `map`, `overlay`, `resort`, `strings`, `terrain`, the engine |
-| `com.b3dgs.snowcracy.hud` | The buttons, the panel and the day over the map: `Hud`, `SeasonPanel` | `planning`, `season`, `operation`, `weather`, `calendar`, `map`, `overlay`, `resort`, the engine |
+| `com.b3dgs.snowcracy.hud` | The buttons, the panel and the day over the map: `Hud`, `SeasonPanel` | `planning`, `season`, `operation`, `weather`, `calendar`, `map`, `overlay`, `resort`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.planning` | What the player does on the map, and its marks: `Planning`, `PlanningMarks` | `viewer`, `map`, `overlay`, `operation`, `resort`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.season` | The days of an area, and what they change: `Season`, `SeasonRules` | `calendar`, `weather`, `operation`, `resort`, `terrain`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.operation` | What is built and what is open: `Works`, `Operation`, `OperationRules` | `weather`, `resort`, `terrain`, `numeric`, the engine |
