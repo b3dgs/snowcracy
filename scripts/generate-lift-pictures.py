@@ -15,8 +15,8 @@ the lift in dark ink with a few accents of navy, gold and red. The light always 
 Each picture is a small scene in three dimensions, in meters, Z up: a height function gives the ground, painted as a
 shaded mesh seen from a camera; the lift (ropes, towers, carriers, people) is built from tubes, plates and rounded
 shells placed on that ground, sorted by depth and drawn from the farthest to the nearest. The scene is drawn three times
-larger than the picture and reduced, which smooths every edge, then brought to 160 colors and written as an opaque
-RGB file with unfiltered rows, which keeps each file near 150 KB. A full run takes about 40 seconds on four cores.
+larger than the picture and reduced, which smooths every edge, and written as an opaque truecolor file. A full run
+takes about a minute on four cores.
 
 Everything is drawn here, without third-party material and without generative image model. Two runs give the same
 bytes: every random choice comes from a fixed seed and nothing reads a clock.
@@ -26,9 +26,7 @@ import math
 import multiprocessing
 import os
 import random
-import struct
 import sys
-import zlib
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
@@ -42,8 +40,6 @@ SCRIPT = "scripts/generate-lift-pictures.py"
 WIDTH, HEIGHT = 640, 360
 SCALE = 3
 FULL_W, FULL_H = WIDTH * SCALE, HEIGHT * SCALE
-# The number of colors of a finished picture, which keeps its file small.
-COLORS = 160
 
 # The accents of the game, and the ink of the hardware.
 NAVY = (21, 48, 95)
@@ -59,8 +55,8 @@ SNOW_SHADE = (112, 164, 226)
 SNOW_DEEP = (58, 108, 190)
 # Rock, from the lit ochre to the shaded brown.
 ROCK_LIGHT = (222, 178, 124)
-ROCK_MID = (170, 124, 86)
-ROCK_SHADE = (104, 82, 84)
+ROCK_MID = (164, 122, 92)
+ROCK_SHADE = (84, 82, 112)
 # Firs.
 FIR_DARK = (16, 52, 50)
 FIR_MID = (30, 84, 66)
@@ -481,8 +477,8 @@ class Scene:
             column.putpixel((0, y), color)
         self.image.paste(column.resize((FULL_W, FULL_H), Image.NEAREST))
         rng = random.Random(self.rng.random())
-        bands = Image.frombytes("L", (8, FULL_H // 6), bytes(rng.getrandbits(8) for _ in range(8 * (FULL_H // 6))))
-        bands = bands.resize((FULL_W, FULL_H), Image.BICUBIC).point(lambda v: int(v * 0.07))
+        bands = Image.frombytes("L", (4, FULL_H // 30), bytes(rng.getrandbits(8) for _ in range(4 * (FULL_H // 30))))
+        bands = bands.resize((FULL_W, FULL_H), Image.BICUBIC).point(lambda v: int(v * 0.06))
         self.image.paste(Image.new("RGB", (FULL_W, FULL_H), (150, 205, 245)), (0, 0), bands)
 
     def terrain(self, near=2.0, far=14000.0, columns=760, spread=1.25):
@@ -499,7 +495,7 @@ class Scene:
         distances = []
         while d < far:
             distances.append(d)
-            d *= 1.012 if d < 900.0 else 1.0042
+            d *= 1.012 if d < 900.0 else 1.003
         rows = len(distances) - 1
         cosines = [math.cos(yaw + half - 2.0 * half * i / columns) for i in range(columns + 1)]
         sines = [math.sin(yaw + half - 2.0 * half * i / columns) for i in range(columns + 1)]
@@ -550,6 +546,9 @@ class Scene:
                 color = color_of(light, nz / length, a[5], (a[0] + c[0]) * 0.5, (a[1] + c[1]) * 0.5,
                                  (a[2] + c[2]) * 0.5)
                 draw.polygon((a[3], a[4], b[3], b[4], c[3], c[4], e[3], e[4]), fill=color)
+        # A light blur melts the facets of the mesh into a painted surface.
+        self.image = self.image.filter(ImageFilter.GaussianBlur(1.7))
+        self.draw = ImageDraw.Draw(self.image)
 
     def ground_color(self, light, flat, distance, x, y, z):
         """Returns the color of a piece of ground: snow, rock, far forest or grass."""
@@ -568,19 +567,14 @@ class Scene:
         steep = 1.0 - flat
         low, high = self.rock_slope
         if steep > low and z > self.rock_from:
-            ledge = noise.at(x * 0.004 + y * 0.003 + 3.1, z * 0.022)
             grain = noise.fbm(x * 0.006 + 1.7, y * 0.006 + 4.2, 2)
-            cover = smooth(low, high, steep + (grain - 0.5) * 0.22) * (1.0 - 0.9 * smooth(0.66, 0.76, ledge))
+            cover = smooth(low, high, steep + (grain - 0.5) * 0.14)
             if cover > 0.02:
-                strata = noise.at(x * 0.05 + y * 0.04, z * 0.012 + 7.0) * 0.6 + noise.at(x * 0.004, z * 0.12) * 0.4
-                strata = smooth(0.3, 0.7, strata)
-                if light > 0.6:
-                    rock = mix(ROCK_MID, ROCK_LIGHT, smooth(0.6, 1.2, light) * (0.55 + 0.6 * strata))
+                vein = noise.fbm(x * 0.021 + z * 0.013 + 9.0, y * 0.021 + z * 0.017, 2)
+                if light > 0.62:
+                    rock = mix(ROCK_MID, ROCK_LIGHT, smooth(0.62, 1.15, light) * (0.7 + 0.5 * vein))
                 else:
-                    rock = mix(ROCK_SHADE, ROCK_MID, smooth(0.0, 0.6, light) * (0.5 + 0.7 * strata))
-                crack = noise.at(x * 0.021 + y * 0.016 + 5.0, z * 0.005 + 2.0)
-                if crack > 0.6:
-                    rock = mix(rock, ROCK_SHADE, smooth(0.6, 0.72, crack) * 0.55)
+                    rock = mix(ROCK_SHADE, ROCK_MID, smooth(0.05, 0.62, light) * (0.75 + 0.4 * vein))
                 color = mix(color, rock, cover)
         if self.grass is not None:
             cover = self.grass(x, y, z)
@@ -592,7 +586,7 @@ class Scene:
             if density > 0.02:
                 patch = noise.at(x * 0.02, y * 0.02)
                 stipple = noise.at(x * 0.09 + 11.0, y * 0.09) * clamp(1.6 - distance / 2500.0)
-                tint = mix((12, 40, 54), (50, 108, 80), clamp(smooth(0.35, 1.25, light) * 0.85 + patch * 0.25 + stipple * 0.5 - 0.3))
+                tint = mix((10, 36, 56), (58, 118, 84), clamp(smooth(0.3, 1.2, light) * 0.95 + patch * 0.3 + stipple * 0.5 - 0.35))
                 if stipple > 0.7:
                     tint = mix(tint, SNOW_SOFT, (stipple - 0.7) * 1.6)
                 cover = smooth(0.3, 0.46, density)
@@ -634,7 +628,7 @@ class Scene:
     def result(self):
         """Returns the picture at its final size."""
         self.flush()
-        return self.image.resize((WIDTH, HEIGHT), Image.LANCZOS)
+        return self.image.resize((WIDTH, HEIGHT), Image.BOX)
 
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -659,9 +653,9 @@ def fir(scene, x, y, tall, shadow=True):
         w = size * 0.36
         top = by - size
         if size < 17.0:
-            draw.polygon(((bx - w / 2, by), (bx, top), (bx + w / 2, by)), fill=FIR_DARK)
-            draw.polygon(((bx - w / 2, by), (bx, top), (bx - w * 0.08, by)), fill=mix(FIR_MID, FIR_LIGHT, 0.45))
-            if size > 8.0:
+            draw.polygon(((bx - w / 2, by), (bx, top), (bx + w / 2, by)), fill=mix(FIR_DARK, FIR_MID, seed * 0.45))
+            draw.polygon(((bx - w / 2, by), (bx, top), (bx - w * 0.08, by)), fill=mix(FIR_MID, FIR_LIGHT, seed * 0.5))
+            if size > 11.0:
                 draw.line(((bx - w * 0.3, by - size * 0.38), (bx - w * 0.02, top + size * 0.12)),
                           fill=SNOW_SOFT, width=max(1, int(size * 0.07)))
             return
@@ -725,38 +719,74 @@ def forest(scene, density, count, reach, tall=(9.0, 17.0), near=16.0, keep=None)
 
 
 def chalet(scene, x, y, turn, size=1.0, wall=WOOD, roof=SNOW_LIGHT, floors=1):
-    """Builds a chalet: wooden walls on a pale base, a wide roof loaded with snow."""
+    """Builds a chalet: wooden walls on a pale base, a balcony, a wide overhanging roof loaded with snow."""
     base = scene.ground(x, y)
     a = math.radians(turn)
     frame = Frame(base, (math.cos(a), math.sin(a), 0.0), size=size)
-    lx, ly, lz = 4.6, 3.4, 2.6 * floors
-    ridge = lz + 2.0
-    over = 0.55
+    lx, ly, lz = 4.6, 3.4, 2.7 * floors + 0.4
+    ridge = lz + 2.1
+    over = 1.0
     cam = scene.camera
-    scene.box(frame, (-lx, -ly, -0.5), (lx, ly, 1.0), (226, 220, 206), bias=0.2)
-    scene.box(frame, (-lx, -ly, 1.0), (lx, ly, lz), wall, bias=0.1)
+    pane = (52, 66, 96)
+    scene.box(frame, (-lx, -ly, -0.5), (lx, ly, 1.1), (228, 222, 208), bias=0.2)
+    scene.box(frame, (-lx, -ly, 1.1), (lx, ly, lz), wall, bias=0.1)
+
+    def window(points):
+        scene.plate(points, (244, 240, 228), bias=-0.2, lit=False)
+        middle = lerp(points[0], points[2], 0.5)
+        scene.plate([lerp(middle, point, 0.72) for point in points], pane, bias=-0.25, lit=False, ink=False)
+
+    levels = [1.55 + 2.7 * level for level in range(floors)]
     for sign in (-1, 1):
         gable = [frame.at(sign * lx, -ly, lz), frame.at(sign * lx, ly, lz), frame.at(sign * lx, 0.0, ridge)]
         if dot(mul(frame.forward, sign), sub(cam.position, gable[2])) > 0:
-            scene.plate(gable, wall, bias=0.05)
-            for wy in (-1.3, 1.3):
-                scene.plate([frame.at(sign * (lx + 0.05), wy - 0.5, 1.4), frame.at(sign * (lx + 0.05), wy + 0.5, 1.4),
-                             frame.at(sign * (lx + 0.05), wy + 0.5, 2.5), frame.at(sign * (lx + 0.05), wy - 0.5, 2.5)],
-                            (58, 70, 96), bias=-0.2, lit=False)
+            scene.plate(gable, tone(wall, -0.12), bias=0.05)
+            f = sign * (lx + 0.05)
+            for low in levels:
+                for wy in (-1.7, 1.7):
+                    window([frame.at(f, wy - 0.6, low), frame.at(f, wy + 0.6, low), frame.at(f, wy + 0.6, low + 1.15),
+                            frame.at(f, wy - 0.6, low + 1.15)])
+            window([frame.at(f, -0.45, lz + 0.2), frame.at(f, 0.45, lz + 0.2), frame.at(f, 0.45, lz + 1.0),
+                    frame.at(f, -0.45, lz + 1.0)])
     for sign in (-1, 1):
-        if dot(mul(frame.left, sign), sub(cam.position, frame.at(0, sign * ly, 1.5))) > 0:
-            for wx in (-2.6, 0.0, 2.6):
-                scene.plate([frame.at(wx - 0.6, sign * (ly + 0.05), 1.4), frame.at(wx + 0.6, sign * (ly + 0.05), 1.4),
-                             frame.at(wx + 0.6, sign * (ly + 0.05), 2.4), frame.at(wx - 0.6, sign * (ly + 0.05), 2.4)],
-                            (58, 70, 96), bias=-0.2, lit=False)
-        slope = [frame.at(-lx - over, sign * (ly + over), lz - 0.35), frame.at(lx + over, sign * (ly + over), lz - 0.35),
-                 frame.at(lx + over, 0.0, ridge + 0.3), frame.at(-lx - over, 0.0, ridge + 0.3)]
-        scene.plate(slope, roof, bias=-0.3 if dot(mul(frame.left, sign), sub(cam.position, slope[0])) > 0 else 0.0,
-                    ink=False)
-        edge = [slope[0], slope[1], add(slope[1], mul(frame.up, -0.4 * size)), add(slope[0], mul(frame.up, -0.4 * size))]
-        scene.plate(edge, mix(SNOW_SHADE, SNOW_SOFT, 0.5), bias=-0.35, ink=False, lit=False)
+        shown = dot(mul(frame.left, sign), sub(cam.position, frame.at(0, sign * ly, 1.5))) > 0
+        if shown:
+            s = sign * (ly + 0.05)
+            for low in levels:
+                for wx in (-2.9, -0.95, 0.95, 2.9):
+                    window([frame.at(wx - 0.55, s, low), frame.at(wx + 0.55, s, low), frame.at(wx + 0.55, s, low + 1.15),
+                            frame.at(wx - 0.55, s, low + 1.15)])
+            # The balcony under the upper windows: a floor, posts and a rail of dark wood.
+            deck = levels[-1] - 0.35
+            out = sign * (ly + 0.95)
+            scene.box(frame, (-lx, min(sign * ly, out), deck - 0.12), (lx, max(sign * ly, out), deck), WOOD_DARK,
+                      bias=-0.3)
+            scene.plate([frame.at(-lx, out, deck), frame.at(lx, out, deck), frame.at(lx, out, deck + 0.75),
+                         frame.at(-lx, out, deck + 0.75)], tone(WOOD_DARK, 0.1), bias=-0.45, lit=False)
+            scene.plate([frame.at(-lx, out, deck + 0.75), frame.at(lx, out, deck + 0.75), frame.at(lx, out, deck + 0.95),
+                         frame.at(-lx, out, deck + 0.95)], SNOW_LIGHT, bias=-0.5, lit=False, ink=False)
+        slope = [frame.at(-lx - over, sign * (ly + over + 0.5), lz - 0.55), frame.at(lx + over, sign * (ly + over + 0.5), lz - 0.55),
+                 frame.at(lx + over, 0.0, ridge + 0.45), frame.at(-lx - over, 0.0, ridge + 0.45)]
+        scene.plate(slope, roof, bias=-0.6 if shown else 0.0, ink=False)
+        drop = mul(frame.up, -0.55 * size)
+        edge = [slope[0], slope[1], add(slope[1], drop), add(slope[0], drop)]
+        scene.plate(edge, mix(SNOW_SHADE, SNOW_SOFT, 0.45), bias=-0.65, ink=False, lit=False)
+        under = [add(slope[0], drop), add(slope[1], drop), add(slope[1], mul(frame.up, -0.75 * size)),
+                 add(slope[0], mul(frame.up, -0.75 * size))]
+        scene.plate(under, WOOD_DARK, bias=-0.62, ink=False, lit=False)
+    for sign in (-1, 1):
+        if dot(mul(frame.forward, sign), sub(cam.position, frame.at(sign * lx, 0.0, lz))) > 0:
+            f = sign * (lx + over)
+            for side in (-1, 1):
+                rim = [frame.at(f, side * (ly + over + 0.5), lz - 0.55), frame.at(f, 0.0, ridge + 0.45),
+                       frame.at(f, 0.0, ridge - 0.1), frame.at(f, side * (ly + over + 0.5), lz - 1.1)]
+                scene.plate(rim, mix(SNOW_SHADE, SNOW_SOFT, 0.6), bias=-0.7, ink=False, lit=False)
+    chimney = frame.moved(1.6, 1.2, ridge - 0.5)
+    scene.box(chimney, (-0.35, -0.35, 0.0), (0.35, 0.35, 1.3), (150, 140, 132), bias=-0.8)
+    scene.box(chimney, (-0.42, -0.42, 1.3), (0.42, 0.42, 1.55), SNOW_LIGHT, bias=-0.85, ink=False)
     scene.cast([frame.at(-lx, -ly, 0), frame.at(lx, -ly, 0), frame.at(lx, ly, 0), frame.at(-lx, ly, 0)])
-    scene.cast([frame.at(-lx, 0, ridge), frame.at(lx, 0, ridge), frame.at(lx, ly, 0), frame.at(-lx, -ly, 0)])
+    scene.cast([frame.at(-lx - over, 0, ridge), frame.at(lx + over, 0, ridge), frame.at(lx + over, ly + over, 0),
+                frame.at(-lx - over, -ly - over, 0)])
 
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -1221,7 +1251,6 @@ def shell(scene, frame, radii, powers, classify, colors, inside=None, fine=1.0, 
                 row.append((local, world, (flat[0], flat[1])))
             grid.append(row)
         quads = []
-        local_of = {}
         for j in range(nv):
             for i in range(nu):
                 p00 = grid[j][i]
@@ -1237,7 +1266,6 @@ def shell(scene, frame, radii, powers, classify, colors, inside=None, fine=1.0, 
                 kind = classify(local[0], local[1], local[2])
                 front = dot(normal, sub(cam.position, middle)) > 0
                 quads.append((kind, front, normal, (p00[2], p10[2], p11[2], p01[2]), i, j))
-                local_of[(i, j)] = local[0] * a * 0.7 + local[1] * b * 0.5 + local[2] * c * 0.9
         xs = [p[2][0] for row in grid for p in row]
         ys = [p[2][1] for row in grid for p in row]
         edge = scene.ink(ppm)
@@ -1267,6 +1295,8 @@ def shell(scene, frame, radii, powers, classify, colors, inside=None, fine=1.0, 
             scene.flush()
         layer = Image.new("RGBA", (x1 - x0, y1 - y0), (0, 0, 0, 0))
         draw = ImageDraw.Draw(layer)
+        glass = Image.new("L", layer.size, 0)
+        panes = ImageDraw.Draw(glass)
         kinds = {}
         for kind, front, normal, poly, i, j in quads:
             if not front:
@@ -1275,10 +1305,8 @@ def shell(scene, frame, radii, powers, classify, colors, inside=None, fine=1.0, 
             light = dot(normal, cam.sun)
             if kind == "glass":
                 sky = clamp(0.1 + 0.5 * normal[2] + 0.3 * light)
-                streak = (local_of[(i, j)] * 0.8) % 1.0
-                glare = 1.0 if 0.08 < streak < 0.2 or 0.26 < streak < 0.3 else 0.0
-                color = mix(mix((24, 56, 100), (170, 212, 246), sky), WHITE, glare * 0.55) \
-                    + (int(min(255, alpha * (0.85 + 0.5 * sky) + glare * 70)),)
+                color = mix((24, 56, 100), (170, 212, 246), sky) + (int(min(255, alpha * (0.85 + 0.5 * sky))),)
+                panes.polygon(moved(poly), fill=255)
             else:
                 color = tone(colors[kind], clamp(light, -0.7, 1.0) * 0.46 - 0.1)
                 if light > 0.9:
@@ -1298,6 +1326,16 @@ def shell(scene, frame, radii, powers, classify, colors, inside=None, fine=1.0, 
                 if above is not None and (above == "glass") != glassy:
                     draw.line(moved((poly[3], poly[2])), fill=INK + (255,), width=w)
         scene.image.paste(layer, (x0, y0), layer)
+        # The sky reflected in the panes: two smooth diagonal bands.
+        wide, tall = layer.size
+        bands = Image.new("L", layer.size, 0)
+        band_draw = ImageDraw.Draw(bands)
+        for start, width, strength in ((0.02, 0.13, 120), (0.22, 0.04, 90), (0.52, 0.09, 70)):
+            left = wide * start
+            band_draw.polygon(((left, tall), (left + wide * width, tall), (left + wide * width + tall * 0.55, 0),
+                               (left + tall * 0.55, 0)), fill=strength)
+        bands = ImageChops.multiply(bands.filter(ImageFilter.GaussianBlur(max(1.5, wide * 0.012))), glass)
+        scene.image.paste((236, 246, 255), (x0, y0), bands)
     scene.add(center[2], paint)
     scene.cast_blob(frame.origin, max(a, b) * frame.size, 225)
 
@@ -1513,6 +1551,13 @@ def platter(scene, strand, x, look, y=None):
 # ----------------------------------------------------------------------------------------------------------------------
 # Grounds.
 
+def terraced(h, step, wobble, weight):
+    """Returns a height cut into cliffs and ledges: steep steps that show the rock, flats that hold the snow."""
+    t = h / step + wobble
+    whole = math.floor(t)
+    return h + ((whole + smooth(0.2, 0.52, t - whole)) - t) * step * weight
+
+
 def mountain(seed, slope=0.3, rise=340.0, rough=26.0, peaks=1300.0, away=1500.0, corridor=22.0, floor=0.25):
     """Returns the height function of a mountain side climbing along X, with far ranges around it."""
     noise = Noise(seed)
@@ -1527,7 +1572,9 @@ def mountain(seed, slope=0.3, rise=340.0, rough=26.0, peaks=1300.0, away=1500.0,
         if r < 700.0:
             h += (noise.fbm(x / 28.0 + 7.0, y / 28.0, 2) - 0.5) * rough * 0.1 * calm * (1.0 - smooth(250.0, 700.0, r))
         if far > 0.0:
-            h += far * peaks * (floor + noise.ridged(x / 2600.0 + 5.3, y / 2600.0 + 2.1))
+            crest = peaks * (floor + noise.ridged(x / 2600.0 + 5.3, y / 2600.0 + 2.1))
+            crest = terraced(crest, 150.0, noise.fbm(x / 900.0, y / 900.0, 3) * 5.0, 0.22)
+            h += far * crest
         return h
     return height
 
@@ -1608,7 +1655,8 @@ def chair_scene(name, seed, kind, eye, aim, fov=44.0, mirror=False, slope=0.3, p
         first = False
         x -= spacing
     forest(scene, scene.forest, trees // 3, 260.0, keep=lambda x, y: abs(y) > 13.0)
-    forest(scene, scene.forest, trees * 2, 2300.0, near=200.0, keep=lambda x, y: abs(y) > 13.0)
+    forest(scene, scene.forest, 3600, 4600.0, near=1500.0, tall=(12.0, 19.0))
+    forest(scene, scene.forest, trees, 2300.0, near=200.0, keep=lambda x, y: abs(y) > 13.0)
     if extras is not None:
         extras(scene)
     scene.finish_ground()
@@ -1691,7 +1739,8 @@ def picture_cabins(name, seed, hang, eye, aim, fov, mirror, slope, peaks, away, 
         index += 1
         x -= spacing
     forest(scene, scene.forest, trees // 3, 260.0, near=60.0, keep=lambda x, y: abs(y) > 12.0)
-    forest(scene, scene.forest, trees * 2, 2300.0, near=200.0, keep=lambda x, y: abs(y) > 12.0)
+    forest(scene, scene.forest, 3600, 4600.0, near=1500.0, tall=(12.0, 19.0))
+    forest(scene, scene.forest, trees, 2300.0, near=200.0, keep=lambda x, y: abs(y) > 12.0)
     if extras is not None:
         extras(scene)
     scene.finish_ground()
@@ -1739,7 +1788,7 @@ def picture_rope_tow(name, seed):
     """A rope tow on the nursery slope beside the village: beginners hold the moving rope at hand height."""
     height = mountain(seed, slope=0.1, rise=80.0, rough=7.0, peaks=1250.0, away=2100.0, corridor=30.0)
     h0 = height(0.0, 0.0)
-    cam = Camera((-3.2, -10.5, h0 + 1.7), (0.4, 0.0, h0 + 1.75), 50.0)
+    cam = Camera((-3.2, -10.5, h0 + 2.7), (0.4, 0.0, h0 + 2.7), 50.0)
     scene = Scene(name, cam, height, seed)
     noise = scene.noise
     tall_woods = woods(scene, 90.0, band=80.0)
@@ -1747,10 +1796,10 @@ def picture_rope_tow(name, seed):
     scene.sky()
     scene.terrain()
     rng = scene.rng
-    pull = ground_strand(scene, -3.6, 44.0, 0.0, 0.98)
-    back = ground_strand(scene, -3.6, 44.0, 1.5, 1.12)
-    pull.draw(scene, -3.6, 44.0, radius=0.02, color=(214, 160, 60), least=2.4)
-    back.draw(scene, -3.6, 44.0, radius=0.02, color=(214, 160, 60), least=2.4)
+    pull = ground_strand(scene, -2.2, 44.0, 0.0, 0.98)
+    back = ground_strand(scene, -2.2, 44.0, 1.5, 1.12)
+    pull.draw(scene, -2.2, 44.0, radius=0.02, color=(214, 160, 60), least=2.4)
+    back.draw(scene, -2.2, 44.0, radius=0.02, color=(214, 160, 60), least=2.4)
     for x in (4.0, 13.0, 22.0, 31.0, 40.0):
         base = scene.ground(x, 1.5)
         scene.tube([base, add(base, (0.0, 0.0, 1.12))], 0.045, (84, 100, 110))
@@ -1758,7 +1807,7 @@ def picture_rope_tow(name, seed):
         scene.disc(add(base, (0.0, -0.1, 1.12)), (0.0, 1.0, 0.0), 0.045, GOLD, ink=False, bias=-0.08)
         scene.cast([base, add(base, (0.0, 0.0, 1.1))], 200)
     # The drive: a hut, a motor box and the small wheel the rope turns around.
-    hut = Frame(scene.ground(-6.6, 1.2), (1.0, 0.0, 0.0))
+    hut = Frame(scene.ground(-8.6, 2.2), (1.0, 0.0, 0.0))
     scene.box(hut, (-1.5, -1.3, 0.0), (1.2, 1.3, 2.1), WOOD)
     scene.plate([hut.at(-1.9, -1.7, 2.1), hut.at(1.6, -1.7, 2.1), hut.at(1.6, 1.7, 2.7), hut.at(-1.9, 1.7, 2.7)],
                 SNOW_LIGHT, bias=-0.5)
@@ -1767,15 +1816,15 @@ def picture_rope_tow(name, seed):
     scene.plate([hut.at(-0.9, -1.32, 0.9), hut.at(0.1, -1.32, 0.9), hut.at(0.1, -1.32, 1.6), hut.at(-0.9, -1.32, 1.6)],
                 (58, 70, 96), bias=-0.3, lit=False)
     scene.cast([hut.at(-1.5, -1.3, 0.0), hut.at(1.2, -1.3, 0.0), hut.at(1.6, 1.7, 2.6), hut.at(-1.9, 1.7, 2.6)])
-    wheel = add(scene.ground(-3.6, 0.75), (0.0, 0.0, 1.1))
-    scene.tube([scene.ground(-3.6, 0.75), wheel], 0.09, (84, 100, 110))
+    wheel = add(scene.ground(-2.2, 0.75), (0.0, 0.0, 1.1))
+    scene.tube([scene.ground(-2.2, 0.75), wheel], 0.09, (84, 100, 110))
     scene.box(Frame(add(wheel, (-1.0, 0.0, -0.25)), (1.0, 0.0, 0.0)), (-0.6, -0.3, 0.0), (0.9, 0.3, 0.5), RED)
     scene.disc(add(wheel, (0.0, 0.0, 0.02)), (0.0, 0.0, 1.0), 0.76, (36, 40, 56), bias=-0.05)
     scene.disc(add(wheel, (0.0, 0.0, 0.05)), (0.0, 0.0, 1.0), 0.6, GOLD, bias=-0.1)
     scene.disc(add(wheel, (0.0, 0.0, 0.08)), (0.0, 0.0, 1.0), 0.16, (36, 40, 56), bias=-0.15)
     # The beginners, one behind the other, both hands on the rope.
     sizes = (0.72, 0.8, 1.0, 0.7, 0.78, 0.95, 0.74)
-    for index, x in enumerate((-0.6, 2.4, 5.4, 8.6, 11.8, 15.6, 20.5)):
+    for index, x in enumerate((0.6, 3.3, 6.2, 9.2, 12.4, 16.0, 20.5)):
         look = outfit(rng, "modern", sizes[index])
         k = sizes[index]
         frame = slope_frame(scene, x, -0.3 * k, back=0.1)
@@ -1791,7 +1840,7 @@ def picture_rope_tow(name, seed):
             y = 52.0 + row * 21.0 + houses.random() * 5.0
             chalet(scene, x, y, houses.choice((0.0, 90.0, 20.0, 100.0)) + houses.random() * 14.0,
                    0.9 + houses.random() * 0.4, wall=houses.choice((WOOD, WOOD_DARK, (170, 112, 62))),
-                   floors=houses.choice((1, 1, 2)))
+                   floors=houses.choice((2, 2, 1)))
     forest(scene, lambda x, y, z: 0.3 * smooth(30.0, 44.0, y) * smooth(0.5, 0.7, noise.at(x / 9.0, y / 9.0)),
            700, 140.0, tall=(7.0, 12.0))
     forest(scene, scene.forest, 2600, 900.0, near=60.0)
@@ -1823,7 +1872,8 @@ def surface_scene(name, seed, slope, peaks, away, places, tall, gauge, eye, aim,
         scene.mark([scene.ground(x, -gauge / 2.0 + lane) for x in range(int(places[0]), int(places[-1]), 4)], 0.16,
                    (170, 202, 240), 210)
     forest(scene, scene.forest, trees // 3, 260.0, keep=lambda x, y: abs(y) > 24.0)
-    forest(scene, scene.forest, trees * 2, 2300.0, near=200.0, keep=lambda x, y: abs(y) > 24.0)
+    forest(scene, scene.forest, 3600, 4600.0, near=1500.0, tall=(12.0, 19.0))
+    forest(scene, scene.forest, trees, 2300.0, near=200.0, keep=lambda x, y: abs(y) > 24.0)
     return scene, strands
 
 
@@ -1850,8 +1900,11 @@ def picture_platter(name, seed):
 def picture_t_bar(name, seed):
     """A T-bar toward a high pass: two skiers side by side lean on the same bar."""
     places = (-90.0, -40.0, 13.0, 62.0, 112.0, 164.0, 220.0)
-    scene, (up, down) = surface_scene(name, seed, 0.13, 1250.0, 2400.0, places, 6.4, 3.0, (-9.0, -5.6, 2.4),
-                                      (4.0, 1.4, 0.9), 46.0, -120.0, 900, (0.2, 0.4), 1.6, rough=30.0, rise=26.0)
+    scene, (up, down) = surface_scene(name, seed, 0.13, 1250.0, 2400.0, places, 6.4, 3.0, (-8.0, -5.2, 1.5),
+                                      (4.0, 1.5, 0.95), 46.0, -120.0, 900, (0.2, 0.4), 1.6, rough=30.0, rise=13.0)
+    noise = scene.noise
+    forest(scene, lambda x, y, z: 0.55 * smooth(20.0, 34.0, abs(y)) * smooth(0.52, 0.66, noise.at(x / 38.0, y / 38.0)),
+           1500, 420.0, tall=(8.0, 14.0), near=12.0)
     rng = scene.rng
     for index in range(-1, 12):
         x = 4.5 + index * 11.0
@@ -1876,7 +1929,16 @@ def picture_cable_car(name, seed):
         wall = -430.0 * smooth(-60.0, 420.0, x) + 1130.0 * smooth(520.0, 1900.0, x)
         crags = noise.ridged(x / 1100.0 + 2.0, y / 1100.0 + 7.0) * 330.0 * (0.25 + smooth(350.0, 1100.0, abs(x - 300.0)))
         side = 800.0 * smooth(1500.0, 5000.0, abs(y)) * (0.25 + noise.ridged(x / 2400.0 + 1.0, y / 2400.0))
-        return wall + crags + side + (noise.fbm(x / 160.0, y / 160.0, 3) - 0.5) * 60.0
+        h = wall + crags + side + (noise.fbm(x / 160.0, y / 160.0, 3) - 0.5) * 60.0
+        face = smooth(480.0, 760.0, x)
+        if face > 0.0:
+            # The rock face: buttresses and gullies that run down it, then cliffs and ledges.
+            bend = noise.at(x / 500.0 + 4.0, y / 500.0) * 3.0
+            pillar = noise.at(y / 170.0 + bend, x / 1300.0 + 2.0)
+            gully = 1.0 - abs(2.0 * noise.at(y / 66.0 + bend * 1.7, x / 700.0 + 9.0) - 1.0)
+            h += face * ((pillar - 0.5) * 160.0 - gully * gully * gully * 38.0)
+            h = terraced(h, 125.0, noise.fbm(x / 300.0 + 1.0, y / 300.0 + 6.0, 3) * 6.0, 0.75 * face)
+        return h
 
     low = (0.0, height(0.0, 0.0) + 9.0)
     high = (1500.0, height(1500.0, 0.0) + 14.0)
@@ -1888,8 +1950,8 @@ def picture_cable_car(name, seed):
     hero = (hero[0], hero[1], hero[2] - 4.4)
     cam = Camera(add(hero, (2.0, -25.0, 2.5)), add(hero, (5.0, 5.0, 0.6)), 52.0)
     scene = Scene(name, cam, height, seed)
-    scene.rock_slope = (0.3, 0.5)
-    scene.forest = woods(scene, -250.0, band=90.0)
+    scene.rock_slope = (0.4, 0.56)
+    scene.forest = lambda x, y, z: smooth(-250.0, -330.0, z + (noise.at(x / 140.0, y / 140.0) - 0.5) * 90.0)
     scene.sky()
     scene.terrain(far=12000.0)
     for strand in tracks:
@@ -1945,23 +2007,6 @@ def provenance(names):
         output.write("\n")
 
 
-def chunk(kind, data):
-    """Returns a chunk of a PNG file."""
-    return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF)
-
-
-def write_png(path, image):
-    """Writes an opaque picture as a PNG file with unfiltered rows, the smallest for a picture of few colors."""
-    width, height = image.size
-    data = image.tobytes()
-    rows = b"".join(b"\0" + data[y * width * 3:(y + 1) * width * 3] for y in range(height))
-    with open(path, "wb") as output:
-        output.write(b"\x89PNG\r\n\x1a\n")
-        output.write(chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)))
-        output.write(chunk(b"IDAT", zlib.compress(rows, 9)))
-        output.write(chunk(b"IEND", b""))
-
-
 def sheet(path, images):
     """Writes a contact sheet of the pictures."""
     columns = 3
@@ -1999,8 +2044,9 @@ def main():
     images = []
     for name, data in done:
         image = Image.frombytes("RGB", (WIDTH, HEIGHT), data)
-        image = image.quantize(COLORS, Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB")
-        write_png(os.path.join(FOLDER, name + ".png"), image)
+        # The last bit of each channel is dropped: nothing shows, and the file is a sixth smaller.
+        image = image.point(lambda value: min(254, value + 1) & 254)
+        image.save(os.path.join(FOLDER, name + ".png"), "PNG", optimize=True)
         images.append(image)
     if only is None:
         provenance([job[0] for job in PICTURES])
