@@ -25,6 +25,8 @@ import com.b3dgs.snowcracy.calendar.GameDate;
 import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.operation.Operation;
 import com.b3dgs.snowcracy.resort.Resort;
+import com.b3dgs.snowcracy.save.StateReader;
+import com.b3dgs.snowcracy.save.StateWriter;
 import com.b3dgs.snowcracy.terrain.Terrain;
 import com.b3dgs.snowcracy.weather.Snowpack;
 import com.b3dgs.snowcracy.weather.Weather;
@@ -35,6 +37,14 @@ import com.b3dgs.snowcracy.weather.Weather;
  */
 public final class Visitors
 {
+    /** The name of the reputation in a saved game. */
+    private static final String REPUTATION_KEY = "reputation";
+    /** The name of the number of the last party in a saved game. */
+    private static final String NEXT_KEY = "next";
+    /** The name of the figures of the season in a saved game. */
+    private static final String ATTENDANCE_KEY = "attendance";
+    /** The name of the parties in a saved game. */
+    private static final String PARTIES_KEY = "parties";
     /** The names a party can have, for families and for the others. */
     public static final int NAMES = 24;
     /** The best reputation. */
@@ -72,6 +82,8 @@ public final class Visitors
     private final Terrain terrain;
     /** The random numbers. */
     private final RandomSource random;
+    /** What the random numbers of each day are drawn from. */
+    private final long seed;
     /** The parties in the resort. */
     private final List<Party> parties = new ArrayList<>();
     /** What the skiers follow, <code>null</code> before the first day. */
@@ -100,7 +112,8 @@ public final class Visitors
         super();
         this.rules = rules;
         this.terrain = terrain;
-        random = new RandomSource(terrain.getSettings().seed() * SPREAD + SHIFT);
+        seed = terrain.getSettings().seed() * SPREAD + SHIFT;
+        random = new RandomSource(seed);
         reputation = rules.opinion().start();
     }
 
@@ -140,9 +153,13 @@ public final class Visitors
 
     /**
      * End a day: accidents are counted, and those whose stay is over go home.
+     * 
+     * @param date The date that ends.
      */
-    public void end()
+    public void end(GameDate date)
     {
+        // Each day has its own numbers: a saved game goes on as if it had not stopped.
+        random.reseed(RandomSource.mix64(seed + 2L * date.number()));
         for (final SkiLevel level : LEVELS)
         {
             drawAccidents(level);
@@ -198,6 +215,7 @@ public final class Visitors
      */
     public void come(Resort resort, Operation operation, GameDate date, boolean holidays, Weather weather)
     {
+        random.reseed(RandomSource.mix64(seed + 2L * date.number() + 1));
         if (operation.countRuns() > 0)
         {
             final double[] shares = new double[LEVELS.length];
@@ -214,6 +232,34 @@ public final class Visitors
             add(missing, shares, () -> drawDays(change));
             add(market.getDayVisitors(date, holidays, weather.sky()) * draw, shares, () -> 1);
         }
+    }
+
+    /**
+     * Write the visitors for a saved game.
+     * 
+     * @param file Where to write.
+     */
+    public void write(StateWriter file)
+    {
+        file.put(REPUTATION_KEY, reputation);
+        file.put(NEXT_KEY, next);
+        file.putPart(ATTENDANCE_KEY, attendance::write);
+        file.putList(PARTIES_KEY, parties, Party::write);
+    }
+
+    /**
+     * Read the visitors again from a saved game. They have to {@link #ski ski} before the figures of the day are right.
+     * 
+     * @param file What was written.
+     * @throws IllegalArgumentException If it does not fit.
+     */
+    public void read(StateReader file)
+    {
+        reputation = file.getDouble(REPUTATION_KEY, reputation);
+        next = file.getInt(NEXT_KEY, 0);
+        attendance = Attendance.read(file.getPart(ATTENDANCE_KEY));
+        parties.clear();
+        file.getList(PARTIES_KEY).forEach(part -> parties.add(Party.read(part)));
     }
 
     /**

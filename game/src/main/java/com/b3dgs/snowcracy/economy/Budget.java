@@ -26,6 +26,8 @@ import com.b3dgs.snowcracy.resort.CannonLine;
 import com.b3dgs.snowcracy.resort.Lift;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.resort.Run;
+import com.b3dgs.snowcracy.save.StateReader;
+import com.b3dgs.snowcracy.save.StateWriter;
 import com.b3dgs.snowcracy.visitors.Party;
 
 /**
@@ -35,6 +37,12 @@ import com.b3dgs.snowcracy.visitors.Party;
  */
 public final class Budget
 {
+    /** The name of the money in a saved game. */
+    private static final String CASH_KEY = "cash";
+    /** The name of the accounts of the season in a saved game. */
+    private static final String CURRENT_KEY = "current";
+    /** The name of the accounts of the season before in a saved game. */
+    private static final String LAST_KEY = "last";
     /** The meters of a kilometer. */
     private static final double KILOMETER = 1000;
 
@@ -145,6 +153,34 @@ public final class Budget
     public int getPass(Operation operation, Resort resort)
     {
         return prices.budget().income().getPass(getOpen(operation, resort));
+    }
+
+    /**
+     * Write the money for a saved game.
+     * 
+     * @param file Where to write.
+     */
+    public void write(StateWriter file)
+    {
+        file.put(CASH_KEY, cash);
+        file.putPart(CURRENT_KEY, current::write);
+        if (last != null)
+        {
+            file.putPart(LAST_KEY, last::write);
+        }
+    }
+
+    /**
+     * Read the money again from a saved game.
+     * 
+     * @param file What was written.
+     * @throws IllegalArgumentException If it does not fit.
+     */
+    public void read(StateReader file)
+    {
+        cash = file.getLong(CASH_KEY, cash);
+        current = Ledger.read(file.getPart(CURRENT_KEY));
+        last = file.has(LAST_KEY) ? Ledger.read(file.getPart(LAST_KEY)) : null;
     }
 
     /**

@@ -112,7 +112,7 @@ final class HudTest
     @Test
     void testButtons()
     {
-        hud.show(planning, season, Start.EMPTY, null);
+        hud.show(planning, season, Start.EMPTY, null, null);
         final Set<Command> expected = EnumSet.copyOf(Command.TOOLS);
         expected.addAll(Command.SPEEDS);
         expected.addAll(EnumSet.of(Command.CLOSER, Command.FARTHER));
@@ -122,19 +122,19 @@ final class HudTest
         assertFalse(hud.contains(WIDTH / 2.0, HEIGHT / 2.0));
 
         planning.choose(Tool.RUN);
-        hud.show(planning, season, Start.EMPTY, null);
+        hud.show(planning, season, Start.EMPTY, null, null);
         final Set<Command> levels = EnumSet.copyOf(expected);
         levels.addAll(Command.LEVELS);
         assertEquals(levels, findAll());
 
         planning.choose(Tool.LIFT);
-        hud.show(planning, season, Start.EMPTY, null);
+        hud.show(planning, season, Start.EMPTY, null, null);
         final Set<Command> types = EnumSet.copyOf(expected);
         types.addAll(Command.TYPES);
         assertEquals(types, findAll());
 
         planning.choose(Tool.CANNONS);
-        hud.show(planning, season, Start.EMPTY, null);
+        hud.show(planning, season, Start.EMPTY, null, null);
         final Set<Command> cannons = EnumSet.copyOf(expected);
         cannons.addAll(Command.SNOW);
         assertEquals(cannons, findAll());
@@ -154,8 +154,8 @@ final class HudTest
                                   false);
         other.setPlace(WIDTH, HEIGHT, PANEL, PANEL);
         other.setDayPlace(0, false, HEIGHT, HEIGHT);
-        hud.show(planning, season, Start.EMPTY, null);
-        other.show(planning, season, Start.EMPTY, null);
+        hud.show(planning, season, Start.EMPTY, null, null);
+        other.show(planning, season, Start.EMPTY, null, null);
         int count = 0;
         for (int y = 0; y < HEIGHT; y++)
         {
@@ -174,7 +174,7 @@ final class HudTest
     void testSmallFrame()
     {
         hud.setPlace(640, 360, 0, 0);
-        hud.show(planning, season, Start.EMPTY, null);
+        hud.show(planning, season, Start.EMPTY, null, null);
         final Set<Command> found = EnumSet.noneOf(Command.class);
         for (int y = 0; y < 360; y++)
         {
@@ -197,17 +197,17 @@ final class HudTest
     void testDayPlace()
     {
         hud.setDayPlace(0, false, 200, 300);
-        hud.show(planning, season, Start.EMPTY, null);
+        hud.show(planning, season, Start.EMPTY, null, null);
         assertTrue(hud.contains(1, 400));
         assertFalse(hud.contains(1, 280));
 
         hud.setDayPlace(0, false, HEIGHT - 60, HEIGHT);
-        hud.show(planning, season, Start.EMPTY, null);
+        hud.show(planning, season, Start.EMPTY, null, null);
         assertTrue(hud.contains(1, HEIGHT - 80));
         assertFalse(hud.contains(1, HEIGHT - 50));
 
         hud.setDayPlace(WIDTH, true, HEIGHT - 250, HEIGHT);
-        hud.show(planning, season, Start.EMPTY, null);
+        hud.show(planning, season, Start.EMPTY, null, null);
         assertTrue(hud.contains(WIDTH - 1, HEIGHT - 50));
         assertFalse(hud.contains(1, HEIGHT - 50));
         hud.close();
@@ -221,24 +221,26 @@ final class HudTest
     {
         final PlanningText text = new PlanningText(strings);
         season.togglePause();
-        assertEquals(List.of(strings.get("hint.start")), text.getLines(planning, season));
+        assertEquals(List.of(strings.get("hint.start")), text.getLines(planning, season, null));
+        assertEquals(List.of(strings.get("save.off"), strings.get("hint.start")),
+                     text.getLines(planning, season, "save.off"));
 
         final GroundPoint town = map.getEditor().getResort().stations().get(0).getPoint();
         planning.choose(Tool.CANNONS);
-        assertEquals(List.of(strings.get("hint.cannon_none")), text.getLines(planning, season));
+        assertEquals(List.of(strings.get("hint.cannon_none")), text.getLines(planning, season, null));
         planning.choose(Tool.LIFT);
-        assertEquals(List.of(strings.get("hint.lift_first")), text.getLines(planning, season));
+        assertEquals(List.of(strings.get("hint.lift_first")), text.getLines(planning, season, null));
         planning.move(view.getX(town), view.getY(town));
         planning.click();
-        final List<String> lines = text.getLines(planning, season);
+        final List<String> lines = text.getLines(planning, season, null);
         assertEquals(strings.get("hint.lift_second"), lines.get(0));
         assertEquals(strings.get("problem.short"), lines.get(1));
 
         map.getEditor().add(map.getEditor().draftLift(List.of(town, new GroundPoint(town.x(), town.y() + 900)), null));
         planning.cancel();
         planning.cancel();
-        assertEquals(2, text.getLines(planning, season).size());
-        assertTrue(text.getLines(planning, season).get(1).contains("1"));
+        assertEquals(2, text.getLines(planning, season, null).size());
+        assertTrue(text.getLines(planning, season, null).get(1).contains("1"));
         hud.close();
     }
 }

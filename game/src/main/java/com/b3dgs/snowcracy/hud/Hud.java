@@ -126,7 +126,7 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|T
     }
 
     /**
-     * Take the size of the frame, before {@link #show(Planning, Season, Start, Command)}.
+     * Take the size of the frame, before {@link #show(Planning, Season, Start, Command, String)}.
      * 
      * @param frameWidth The width of the frame, in pixels.
      * @param frameHeight The height of the frame, in pixels.
@@ -144,7 +144,7 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|T
     }
 
     /**
-     * Give the place of the day, before {@link #show(Planning, Season, Start, Command)}.
+     * Give the place of the day, before {@link #show(Planning, Season, Start, Command, String)}.
      * 
      * @param edge The column of its edge, in pixels.
      * @param right Whether this column is its right edge.
@@ -175,8 +175,9 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|T
      * @param season The days.
      * @param start How the area was started.
      * @param confirmed The command to ask again before it is done, <code>null</code> for none.
+     * @param warning The key of a warning to show first, <code>null</code> for none.
      */
-    public void show(Planning planning, Season season, Start start, Command confirmed)
+    public void show(Planning planning, Season season, Start start, Command confirmed, String warning)
     {
         for (final Button button : tools)
         {
@@ -194,7 +195,7 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|T
             button.setLook(ground, command == getUsed(planning.getTool()));
         }
         place(tools);
-        panel.show(lines.getLines(planning, season), size, PLATE, TEXT);
+        panel.show(lines.getLines(planning, season, warning), size, PLATE, TEXT);
         choices.setPlace(panelX, panelY + panel.getHeight() + getSpace(), toolsX - size, getSpace());
         choices.show(planning, season, size);
         card.show(planning, size);

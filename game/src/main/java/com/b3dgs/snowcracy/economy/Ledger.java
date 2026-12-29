@@ -16,6 +16,9 @@
  */
 package com.b3dgs.snowcracy.economy;
 
+import com.b3dgs.snowcracy.save.StateReader;
+import com.b3dgs.snowcracy.save.StateWriter;
+
 /**
  * The money that came and went in a season: from the end of a winter to the end of the next one.
  */
@@ -44,6 +47,35 @@ public final class Ledger
     void add(Entry entry, long amount)
     {
         amounts[entry.ordinal()] += amount;
+    }
+
+    /**
+     * Read accounts from a saved game.
+     * 
+     * @param file What was written.
+     * @return The accounts, 0 for what is missing.
+     */
+    public static Ledger read(StateReader file)
+    {
+        final Ledger ledger = new Ledger();
+        for (final Entry entry : ENTRIES)
+        {
+            ledger.add(entry, file.getLong(entry.name(), 0));
+        }
+        return ledger;
+    }
+
+    /**
+     * Write the accounts for a saved game.
+     * 
+     * @param file Where to write.
+     */
+    public void write(StateWriter file)
+    {
+        for (final Entry entry : ENTRIES)
+        {
+            file.put(entry.name(), get(entry));
+        }
     }
 
     /**

@@ -26,6 +26,10 @@ import com.b3dgs.lionengine.RandomSource;
  */
 final class Names
 {
+    /** What the keys of the names of runs start with. */
+    private static final String RUN = "run.name.";
+    /** What the keys of the names of lifts start with. */
+    private static final String LIFT = "lift.name.";
     /** The number of forms of a summit. */
     private static final int PEAK_FORMS = 8;
     /** The number of names of summits. */
@@ -74,7 +78,7 @@ final class Names
      */
     Text drawRun()
     {
-        return new Text("run.name." + draw(runs, RUN_COUNT));
+        return new Text(RUN + draw(runs, RUN_COUNT));
     }
 
     /**
@@ -84,7 +88,7 @@ final class Names
      */
     Text drawLift()
     {
-        return new Text("lift.name." + draw(lifts, LIFT_COUNT));
+        return new Text(LIFT + draw(lifts, LIFT_COUNT));
     }
 
     /**
@@ -98,13 +102,37 @@ final class Names
     }
 
     /**
-     * Draw a number.
+     * Take the names of the lifts and the runs of a resort, so that they are not drawn again.
+     * 
+     * @param resort The resort.
+     */
+    void take(Resort resort)
+    {
+        resort.lifts().forEach(lift -> take(lifts, LIFT, LIFT_COUNT, lift.name()));
+        resort.runs().forEach(run -> take(runs, RUN, RUN_COUNT, run.name()));
+    }
+
+    /**
+     * Take a name.
      * 
      * @param left The numbers left, filled again when there is none.
+     * @param prefix What the key of the name starts with.
      * @param count The count of numbers.
-     * @return The number.
+     * @param name The name.
      */
-    private int draw(List<Integer> left, int count)
+    private static void take(List<Integer> left, String prefix, int count, Text name)
+    {
+        fill(left, count);
+        left.removeIf(number -> name.key().equals(prefix + number));
+    }
+
+    /**
+     * Fill the numbers left when there is none.
+     * 
+     * @param left The numbers left.
+     * @param count The count of numbers.
+     */
+    private static void fill(List<Integer> left, int count)
     {
         if (left.isEmpty())
         {
@@ -113,6 +141,18 @@ final class Names
                 left.add(Integer.valueOf(i));
             }
         }
+    }
+
+    /**
+     * Draw a number.
+     * 
+     * @param left The numbers left, filled again when there is none.
+     * @param count The count of numbers.
+     * @return The number.
+     */
+    private int draw(List<Integer> left, int count)
+    {
+        fill(left, count);
         return left.remove(random.nextInt(left.size())).intValue();
     }
 }

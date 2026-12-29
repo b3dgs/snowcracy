@@ -274,7 +274,7 @@ final class VisitorsTest
         visitors.ski(resort, operation, FINE, snowpack);
         assertEquals(Reason.CLOSED, visitors.getSummary().getReason());
         final double reputation = visitors.getReputation();
-        visitors.end();
+        visitors.end(new GameDate(0));
         assertTrue(visitors.getReputation() < reputation);
     }
 
@@ -294,7 +294,7 @@ final class VisitorsTest
         assertEquals(1, guest.getDay());
         assertTrue(guest.getDays() > 1);
 
-        visitors.end();
+        visitors.end(new GameDate(0));
         assertEquals(first.getDayVisitors(), visitors.getAttendance().getPeople());
         assertEquals(first.getPeople(), visitors.getAttendance().getDays());
         assertEquals(2, guest.getDay());

@@ -16,11 +16,34 @@
  */
 package com.b3dgs.snowcracy.visitors;
 
+import com.b3dgs.snowcracy.save.StateReader;
+import com.b3dgs.snowcracy.save.StateWriter;
+
 /**
  * People who come and ski together, with the same level.
  */
 public final class Party
 {
+    /** The name in a saved game of: number. */
+    private static final String NUMBER_KEY = "number";
+    /** The name in a saved game of: kind. */
+    private static final String KIND_KEY = "kind";
+    /** The name in a saved game of: name. */
+    private static final String NAME_KEY = "name";
+    /** The name in a saved game of: level. */
+    private static final String LEVEL_KEY = "level";
+    /** The name in a saved game of: size. */
+    private static final String SIZE_KEY = "size";
+    /** The name in a saved game of: renting. */
+    private static final String RENTING_KEY = "renting";
+    /** The name in a saved game of: budget. */
+    private static final String BUDGET_KEY = "budget";
+    /** The name in a saved game of: days. */
+    private static final String DAYS_KEY = "days";
+    /** The name in a saved game of: past. */
+    private static final String PAST_KEY = "past";
+    /** The name in a saved game of: opinions. */
+    private static final String OPINIONS_KEY = "opinions";
     /** The part of the opinion that is left when somebody was hurt. */
     private static final double INJURY = 0.3;
 
@@ -122,6 +145,47 @@ public final class Party
     void leave()
     {
         gone = true;
+    }
+
+    /**
+     * Read a party from a saved game. Its opinion of the day is not there: it is judged again.
+     * 
+     * @param file What was written.
+     * @return The party.
+     * @throws IllegalArgumentException If it is not valid.
+     */
+    static Party read(StateReader file)
+    {
+        final Party party = new Party(file.getInt(NUMBER_KEY, 0),
+                                      file.getEnum(KIND_KEY, PartyKind.FAMILY),
+                                      file.getInt(NAME_KEY, 0),
+                                      file.getEnum(LEVEL_KEY, SkiLevel.INTERMEDIATE),
+                                      file.getInt(SIZE_KEY, 1),
+                                      file.getBoolean(RENTING_KEY, false),
+                                      file.getInt(BUDGET_KEY, 0),
+                                      file.getInt(DAYS_KEY, 1));
+        party.past = file.getInt(PAST_KEY, 0);
+        party.opinions = file.getDouble(OPINIONS_KEY, 0);
+        return party;
+    }
+
+    /**
+     * Write the party for a saved game.
+     * 
+     * @param file Where to write.
+     */
+    void write(StateWriter file)
+    {
+        file.put(NUMBER_KEY, number);
+        file.put(KIND_KEY, kind);
+        file.put(NAME_KEY, name);
+        file.put(LEVEL_KEY, level);
+        file.put(SIZE_KEY, size);
+        file.put(RENTING_KEY, renting);
+        file.put(BUDGET_KEY, budget);
+        file.put(DAYS_KEY, days);
+        file.put(PAST_KEY, past);
+        file.put(OPINIONS_KEY, opinions);
     }
 
     /**

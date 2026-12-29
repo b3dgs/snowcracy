@@ -17,6 +17,8 @@
 package com.b3dgs.snowcracy.weather;
 
 import com.b3dgs.snowcracy.numeric.Maths;
+import com.b3dgs.snowcracy.save.StateReader;
+import com.b3dgs.snowcracy.save.StateWriter;
 import com.b3dgs.snowcracy.terrain.Exposure;
 import com.b3dgs.snowcracy.terrain.SnowDepths;
 
@@ -26,6 +28,20 @@ import com.b3dgs.snowcracy.terrain.SnowDepths;
  */
 public final class Snowpack
 {
+    /** The name in a saved game of: water. */
+    private static final String WATER_KEY = "water";
+    /** The name in a saved game of: depths. */
+    private static final String DEPTHS_KEY = "depths";
+    /** The name in a saved game of: fresh. */
+    private static final String FRESH_KEY = "fresh";
+    /** The name in a saved game of: thawed. */
+    private static final String THAWED_KEY = "thawed";
+    /** The name in a saved game of: heat. */
+    private static final String HEAT_KEY = "heat";
+    /** The name in a saved game of: boughs. */
+    private static final String BOUGHS_KEY = "boughs";
+    /** The name in a saved game of: hard. */
+    private static final String HARD_KEY = "hard";
     /** The height of a band, in meters. */
     private static final double BAND = 50;
     /** The exposures. */
@@ -198,6 +214,39 @@ public final class Snowpack
             quality = hard[cell] > 0 ? SnowQuality.ICY : SnowQuality.PACKED;
         }
         return quality;
+    }
+
+    /**
+     * Write the snow for a saved game.
+     * 
+     * @param file Where to write.
+     */
+    public void write(StateWriter file)
+    {
+        file.put(WATER_KEY, water);
+        file.put(DEPTHS_KEY, depths);
+        file.put(FRESH_KEY, fresh);
+        file.put(THAWED_KEY, thawed);
+        file.put(HEAT_KEY, heat);
+        file.put(BOUGHS_KEY, boughs);
+        file.put(HARD_KEY, hard);
+    }
+
+    /**
+     * Read the snow again from a saved game.
+     * 
+     * @param file What was written.
+     * @throws IllegalArgumentException If it does not fit.
+     */
+    public void read(StateReader file)
+    {
+        file.fill(WATER_KEY, water);
+        file.fill(DEPTHS_KEY, depths);
+        file.fill(FRESH_KEY, fresh);
+        file.fill(THAWED_KEY, thawed);
+        file.fill(HEAT_KEY, heat);
+        file.fill(BOUGHS_KEY, boughs);
+        file.fill(HARD_KEY, hard);
     }
 
     /**

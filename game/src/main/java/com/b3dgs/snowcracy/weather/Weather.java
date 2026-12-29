@@ -17,6 +17,8 @@
 package com.b3dgs.snowcracy.weather;
 
 import com.b3dgs.snowcracy.numeric.Maths;
+import com.b3dgs.snowcracy.save.StateReader;
+import com.b3dgs.snowcracy.save.StateWriter;
 
 /**
  * The weather of a day over the whole area.
@@ -30,6 +32,18 @@ import com.b3dgs.snowcracy.numeric.Maths;
  */
 public record Weather(Sky sky, double sea, double lapse, double water, double gain, double gusts)
 {
+    /** The name in a saved game of: sky. */
+    private static final String SKY_KEY = "sky";
+    /** The name in a saved game of: sea. */
+    private static final String SEA_KEY = "sea";
+    /** The name in a saved game of: lapse. */
+    private static final String LAPSE_KEY = "lapse";
+    /** The name in a saved game of: water. */
+    private static final String WATER_KEY = "water";
+    /** The name in a saved game of: gain. */
+    private static final String GAIN_KEY = "gain";
+    /** The name in a saved game of: gusts. */
+    private static final String GUSTS_KEY = "gusts";
     /** The meters of a kilometer. */
     private static final double KILOMETER = 1000;
     /** The temperature under which only snow falls. */
@@ -110,5 +124,37 @@ public record Weather(Sky sky, double sea, double lapse, double water, double ga
     public double getGusts(double altitude)
     {
         return gusts * Math.max(LEAST_WIND, 1 + WIND_GAIN * (altitude - Climate.REFERENCE) / KILOMETER);
+    }
+
+    /**
+     * Write the weather for a saved game.
+     * 
+     * @param file Where to write.
+     */
+    void write(StateWriter file)
+    {
+        file.put(SKY_KEY, sky);
+        file.put(SEA_KEY, sea);
+        file.put(LAPSE_KEY, lapse);
+        file.put(WATER_KEY, water);
+        file.put(GAIN_KEY, gain);
+        file.put(GUSTS_KEY, gusts);
+    }
+
+    /**
+     * Read a weather from a saved game.
+     * 
+     * @param file What was written.
+     * @param missing What is taken for the missing values.
+     * @return The weather.
+     */
+    static Weather read(StateReader file, Weather missing)
+    {
+        return new Weather(file.getEnum(SKY_KEY, missing.sky),
+                           file.getDouble(SEA_KEY, missing.sea),
+                           file.getDouble(LAPSE_KEY, missing.lapse),
+                           file.getDouble(WATER_KEY, missing.water),
+                           file.getDouble(GAIN_KEY, missing.gain),
+                           file.getDouble(GUSTS_KEY, missing.gusts));
     }
 }

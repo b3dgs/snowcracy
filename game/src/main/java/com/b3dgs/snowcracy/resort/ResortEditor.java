@@ -23,12 +23,18 @@ import java.util.List;
 import java.util.function.BiPredicate;
 import java.util.function.Consumer;
 
+import com.b3dgs.snowcracy.save.StateReader;
+import com.b3dgs.snowcracy.save.StateWriter;
+
 /**
  * The resort the player plans: lifts and runs are drawn, checked against the ground, added, changed, removed, and each
  * change can be undone until the works are over.
  */
 public final class ResortEditor
 {
+    /** The name in a saved game of: changed. */
+    private static final String CHANGED_KEY = "changed";
+
     /** Measures the lifts. */
     private final LiftSurveyor lifts;
     /** Finds the runs. */
@@ -343,6 +349,47 @@ public final class ResortEditor
     public boolean isChanged()
     {
         return changed || !past.isEmpty();
+    }
+
+    /**
+     * Write the resort for a saved game.
+     * 
+     * @param file Where to write.
+     */
+    public void write(StateWriter file)
+    {
+        file.put(CHANGED_KEY, isChanged());
+        ResortFile.write(resort, file);
+    }
+
+    /**
+     * Read the resort again from a saved game.
+     * 
+     * @param file What was written.
+     * @throws IllegalArgumentException If it does not fit.
+     */
+    public void read(StateReader file)
+    {
+        final Resort read = ResortFile.read(resort, file);
+        if (!lifts.isGround(read.stations()) || !isTown(read.stations().get(0)))
+        {
+            throw new IllegalArgumentException("The saved resort is on another ground");
+        }
+        changed = file.getBoolean(CHANGED_KEY, true);
+        past.clear();
+        names.take(read);
+        show(read);
+    }
+
+    /**
+     * Check if a station is the one of the town.
+     * 
+     * @param station The station.
+     * @return <code>true</code> if it is.
+     */
+    private boolean isTown(Station station)
+    {
+        return station.getPoint().isSame(resort.stations().get(0).getPoint());
     }
 
     /**

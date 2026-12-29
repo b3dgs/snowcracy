@@ -51,6 +51,10 @@ public final class Game
     private static final int WIDTH = 320;
     /** Height of the frame until {@link MapScene} gives it the size of the display, in pixels. */
     private static final int HEIGHT = 180;
+    /** The name of the saves, for the system. */
+    private static final String STORAGE = "snowcracy";
+    /** The largest size of a saved game, in bytes. */
+    private static final int MOST_SAVED = 4 * 1024 * 1024;
     /** The fewest workers that paint the map: one paints ahead while another one paints what is asked. */
     private static final int FEWEST_PAINTERS = 2;
     /** The most workers that paint the map: more would mostly wait for the memory. */
@@ -92,6 +96,7 @@ public final class Game
         return LaunchOptions.of(strings.get(Strings.TITLE), WIDTH, HEIGHT)
                             .withDisplay(DisplayRequest.of(ScreenMode.FULL_WINDOW))
                             .withUpdateRate(RATE)
+                            .withStorage(STORAGE, MOST_SAVED)
                             .withShaders(resources);
     }
 

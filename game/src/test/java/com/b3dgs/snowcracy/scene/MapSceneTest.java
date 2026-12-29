@@ -16,13 +16,16 @@
  */
 package com.b3dgs.snowcracy.scene;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -33,6 +36,11 @@ import com.b3dgs.lionengine.composition.GameLaunch;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.input.PointerButton;
+import com.b3dgs.lionengine.platform.PlatformEvent;
+import com.b3dgs.lionengine.resources.MemoryProvider;
+import com.b3dgs.lionengine.resources.ResourceException;
+import com.b3dgs.lionengine.resources.ResourceKey;
+import com.b3dgs.lionengine.resources.SaveStore;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 import com.b3dgs.snowcracy.Game;
@@ -47,6 +55,7 @@ import com.b3dgs.snowcracy.planning.Tool;
 import com.b3dgs.snowcracy.resort.GroundPoint;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.resort.Station;
+import com.b3dgs.snowcracy.terrain.MapSettings;
 import com.b3dgs.snowcracy.viewer.MapCamera;
 import com.b3dgs.snowcracy.viewer.Workers;
 
@@ -65,13 +74,15 @@ final class MapSceneTest
     private static final long FRAME_NANOS = 20_000_000L;
 
     /** The platform, created with a frame smaller than its display. */
-    private final HeadlessPlatform platform = new HeadlessPlatform(WIDTH / 2, HEIGHT / 2);
+    private HeadlessPlatform platform = new HeadlessPlatform(WIDTH / 2, HEIGHT / 2);
     /** The renderer. */
     private final RecordingBackend renderer = new RecordingBackend();
     /** The simulated time, in nanoseconds. */
     private long nanos;
     /** The launch of the scene. */
     private final GameLaunch launch = new GameLaunch(Game.createOptions(), platform, renderer, () -> nanos);
+    /** Where the game is saved. */
+    private final SaveStore store = new SaveStore(new MemoryProvider());
     /** The areas asked. */
     private final List<Long> seeds = new ArrayList<>();
     /** What was on them. */
@@ -82,8 +93,9 @@ final class MapSceneTest
     private final MapSource source = new MapSource()
     {
         @Override
-        public PisteMap create(long seed, Start start)
+        public PisteMap create(MapSettings settings, Start start)
         {
+            final long seed = settings.seed();
             seeds.add(Long.valueOf(seed));
             starts.add(start);
             if (seed == broken)
@@ -115,11 +127,47 @@ final class MapSceneTest
      */
     private MapScene start()
     {
-        final MapScene scene = new MapScene(launch.getContext(), new Workers(launch.getContext()), source, true);
-        launch.start(context -> scene);
+        return start(launch);
+    }
+
+    /**
+     * Start a game with a scene, on a display larger than the frame of the launch.
+     * 
+     * @param game The launch.
+     * @return The scene.
+     */
+    private MapScene start(GameLaunch game)
+    {
+        final MapScene scene = new MapScene(game.getContext(), new Workers(game.getContext()), source, true);
+        game.start(context -> scene);
         platform.resize(WIDTH, HEIGHT);
         iterate(1);
         return scene;
+    }
+
+    /**
+     * Open a game with its saves.
+     * 
+     * @param saves The saves.
+     * @return The launch.
+     */
+    private GameLaunch open(SaveStore saves)
+    {
+        platform = new HeadlessPlatform(WIDTH / 2, HEIGHT / 2);
+        final GameLaunch game = new GameLaunch(Game.createOptions(), platform, new RecordingBackend(), () -> nanos);
+        game.openStorage((name, log, limit) -> saves);
+        return game;
+    }
+
+    /**
+     * Read a file of the saves.
+     * 
+     * @param key The file.
+     * @return Its content.
+     */
+    private byte[] read(ResourceKey key)
+    {
+        return store.read(key, (name, data) -> data);
     }
 
     /**
@@ -362,22 +410,142 @@ final class MapSceneTest
     }
 
     /**
-     * Test that the game ends only when it is asked twice in a short time, even without a plan to lose.
+     * Test that the game ends at once when it is saved.
      */
     @Test
     void testEnd()
     {
         final MapScene scene = start();
         iterate(5);
+        placeLift(scene);
 
-        press(scene, Key.Q);
-        iterate((int) (Confirmation.DURATION * 1.0E9 / FRAME_NANOS) + 2);
-        press(scene, Key.Q);
-        assertTrue(launch.getContext().getWiring().getLoop().isRunning(), "The confirmation is forgotten");
         scene.getInput().press(Key.Q);
         iterate(1);
         assertFalse(launch.getContext().getWiring().getLoop().isRunning());
         launch.close();
+    }
+
+    /**
+     * Test that the game that cannot be saved ends only when it is asked twice in a short time.
+     */
+    @Test
+    void testEndNotSaved()
+    {
+        final GameLaunch other = open(SaveStore.createOff(SaveStore.DEFAULT_READ_LIMIT));
+        final MapScene scene = start(other);
+        iterate(5);
+
+        press(scene, Key.Q);
+        iterate((int) (Confirmation.DURATION * 1.0E9 / FRAME_NANOS) + 2);
+        press(scene, Key.Q);
+        assertTrue(other.getContext().getWiring().getLoop().isRunning(), "The confirmation is forgotten");
+        scene.getInput().press(Key.Q);
+        iterate(1);
+        assertFalse(other.getContext().getWiring().getLoop().isRunning());
+        other.close();
+    }
+
+    /**
+     * Test that the next start goes on with the lift, the day and the hour of the last one, the time stopped.
+     */
+    @Test
+    void testContinue()
+    {
+        final GameLaunch first = open(store);
+        final MapScene scene = start(first);
+        iterate(5);
+        placeLift(scene);
+        press(scene, Key.ESCAPE);
+        press(scene, Key.SPACE);
+        iterate(200);
+        final double hour = scene.getSeason().getTime();
+        assertTrue(scene.getSeason().isStarted());
+        first.close();
+
+        final MapScene again = start(open(store));
+        iterate(5);
+        assertEquals(getResort(scene).lifts(), getResort(again).lifts());
+        assertEquals(hour, again.getSeason().getTime());
+        assertTrue(again.getSeason().isPaused());
+        assertEquals(List.of(MapScene.FIRST_SEED, MapScene.FIRST_SEED), seeds);
+
+        press(again, Key.M);
+        assertEquals(2, seeds.size(), "The lift would be lost");
+    }
+
+    /**
+     * Test that the area shown last is saved, with its start. The ground is the same for all the areas of this test.
+     */
+    @Test
+    void testContinueNext()
+    {
+        final GameLaunch first = open(store);
+        final MapScene scene = start(first);
+        iterate(5);
+        press(scene, Key.N);
+        press(scene, Key.M);
+        first.close();
+
+        final MapScene again = start(open(store));
+        iterate(5);
+        assertFalse(getResort(again).lifts().isEmpty());
+        assertEquals(Start.DEVELOPED, starts.get(starts.size() - 1));
+    }
+
+    /**
+     * Test that the game is saved from time to time and when the application goes to the background.
+     */
+    @Test
+    void testSave()
+    {
+        final MapScene scene = start(open(store));
+        iterate(5);
+        final byte[] first = read(AutoSave.KEY);
+        placeLift(scene);
+        assertArrayEquals(first, read(AutoSave.KEY));
+        iterate((int) (AutoSave.PERIOD * 1.0E9 / FRAME_NANOS) + 2);
+        final byte[] second = read(AutoSave.KEY);
+        assertFalse(Arrays.equals(first, second));
+
+        press(scene, Key.U);
+        platform.post(PlatformEvent.Kind.BACKGROUND);
+        iterate(1);
+        assertFalse(Arrays.equals(second, read(AutoSave.KEY)));
+    }
+
+    /**
+     * Test that a file that is not a saved game, or not one of this area, is kept aside and does not stop the game.
+     */
+    @Test
+    void testRefused()
+    {
+        final byte[] newer = "{\"format\":\"game.save\",\"version\":99}".getBytes(StandardCharsets.UTF_8);
+        final byte[] empty = "{\"format\":\"game.save\",\"version\":1}".getBytes(StandardCharsets.UTF_8);
+        for (final byte[] data : List.of(newer, empty))
+        {
+            store.write(AutoSave.KEY, data);
+            store.delete(AutoSave.REFUSED_KEY);
+            final GameLaunch other = open(store);
+            final MapScene scene = start(other);
+            iterate(8);
+            assertTrue(scene.isMapShown());
+            assertTrue(getResort(scene).lifts().isEmpty());
+            assertArrayEquals(data, read(AutoSave.REFUSED_KEY));
+            other.close();
+            assertFalse(Arrays.equals(data, read(AutoSave.KEY)));
+        }
+    }
+
+    /**
+     * Test that nothing is saved before the first map.
+     */
+    @Test
+    void testNothingToSave()
+    {
+        final GameLaunch other = open(store);
+        start(other);
+        other.close();
+        assertThrows(ResourceException.class, () -> read(AutoSave.KEY));
     }
 
     /**

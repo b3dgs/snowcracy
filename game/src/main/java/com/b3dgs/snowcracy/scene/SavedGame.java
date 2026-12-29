@@ -1,0 +1,146 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.snowcracy.scene;
+
+import com.b3dgs.lionengine.JsonReader;
+import com.b3dgs.lionengine.resources.ResourceKey;
+import com.b3dgs.lionengine.resources.SaveCodec;
+import com.b3dgs.snowcracy.map.PisteMap;
+import com.b3dgs.snowcracy.map.Start;
+import com.b3dgs.snowcracy.save.StateReader;
+import com.b3dgs.snowcracy.save.StateWriter;
+import com.b3dgs.snowcracy.season.Season;
+import com.b3dgs.snowcracy.terrain.MapSettings;
+
+/**
+ * The content of a saved game: the settings of the area, which is made again from them, and what happened on it.
+ */
+final class SavedGame
+{
+    /** No saved game. */
+    static final SavedGame NONE = new SavedGame(new byte[0], AreaRequest.FIRST);
+    /** The name of what the player placed. */
+    static final String RESORT = "resort";
+    /** The name of the days. */
+    static final String SEASON = "season";
+    /** The newest version this game reads: a new one is needed only when an older game would read the file wrong. */
+    static final int VERSION = 1;
+    /** The kind of the file. */
+    private static final String KIND = "game.save";
+    /** The name of the kind of the file. */
+    private static final String FORMAT_KEY = "format";
+    /** The name of the version. */
+    private static final String VERSION_KEY = "version";
+    /** The name of the settings of the area. */
+    private static final String SETTINGS_KEY = "settings";
+    /** The name of what was on the area at the start. */
+    private static final String START_KEY = "start";
+
+    /**
+     * Take the state of a game.
+     * 
+     * @param map The area.
+     * @param start What was on it at the start.
+     * @param season Its days.
+     * @return The saved game.
+     */
+    static SavedGame of(PisteMap map, Start start, Season season)
+    {
+        final MapSettings settings = map.getTerrain().getSettings();
+        final StateWriter file = new StateWriter();
+        file.put(FORMAT_KEY, KIND);
+        file.put(VERSION_KEY, VERSION);
+        file.putPart(SETTINGS_KEY, settings::write);
+        file.put(START_KEY, start);
+        file.putPart(RESORT, map.getEditor()::write);
+        file.putPart(SEASON, season::write);
+        return new SavedGame(file.end(), new AreaRequest(settings, start, null));
+    }
+
+    /** The content of the file. */
+    private final byte[] data;
+    /** The area to prepare to go on. */
+    private final AreaRequest request;
+
+    /**
+     * Create a saved game.
+     * 
+     * @param data The content of the file.
+     * @param request The area to prepare to go on.
+     */
+    private SavedGame(byte[] data, AreaRequest request)
+    {
+        super();
+        this.data = data;
+        this.request = request;
+    }
+
+    /**
+     * Get the content of the file.
+     * 
+     * @return The content, not a copy.
+     */
+    byte[] getData()
+    {
+        return data;
+    }
+
+    /**
+     * Get the area to prepare to go on.
+     * 
+     * @return The area to prepare.
+     */
+    AreaRequest getRequest()
+    {
+        return request;
+    }
+
+    /**
+     * Reads and writes the file.
+     */
+    static final class Codec implements SaveCodec<SavedGame>
+    {
+        /**
+         * Create the codec.
+         */
+        Codec()
+        {
+            super();
+        }
+
+        @Override
+        public byte[] encode(SavedGame value)
+        {
+            return value.data;
+        }
+
+        @Override
+        public SavedGame decode(ResourceKey key, byte[] data)
+        {
+            final StateReader file = new StateReader(new JsonReader().read(data, key.path()).asObject());
+            final int version = file.getInt(VERSION_KEY, 0);
+            if (!KIND.equals(file.getText(FORMAT_KEY, "")) || version < 1 || version > VERSION)
+            {
+                throw new IllegalArgumentException("Not a saved game of this version: " + version);
+            }
+            return new SavedGame(data,
+                                 new AreaRequest(MapSettings.read(file.getPart(SETTINGS_KEY)),
+                                                 file.getEnum(START_KEY, Start.EMPTY),
+                                                 file));
+        }
+    }
+}

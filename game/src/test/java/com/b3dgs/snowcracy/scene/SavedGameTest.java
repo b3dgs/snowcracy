@@ -1,0 +1,244 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.snowcracy.scene;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+
+import com.b3dgs.lionengine.resources.ResourceKey;
+import com.b3dgs.snowcracy.Game;
+import com.b3dgs.snowcracy.map.MapView;
+import com.b3dgs.snowcracy.map.PisteMap;
+import com.b3dgs.snowcracy.map.Start;
+import com.b3dgs.snowcracy.map.TestArea;
+import com.b3dgs.snowcracy.resort.CannonDraft;
+import com.b3dgs.snowcracy.resort.CannonMode;
+import com.b3dgs.snowcracy.resort.CannonType;
+import com.b3dgs.snowcracy.resort.GroundPoint;
+import com.b3dgs.snowcracy.resort.LiftDraft;
+import com.b3dgs.snowcracy.resort.LiftType;
+import com.b3dgs.snowcracy.resort.Path;
+import com.b3dgs.snowcracy.resort.Problem;
+import com.b3dgs.snowcracy.resort.ResortEditor;
+import com.b3dgs.snowcracy.season.Season;
+import com.b3dgs.snowcracy.season.SeasonRules;
+import com.b3dgs.snowcracy.terrain.MapSettings;
+import com.b3dgs.snowcracy.terrain.Terrain;
+
+/**
+ * Test {@link SavedGame}, with all that an area keeps.
+ */
+final class SavedGameTest
+{
+    /** The file. */
+    private static final ResourceKey KEY = new ResourceKey("test.json");
+    /** What the days follow. */
+    private static final SeasonRules RULES = SeasonRules.load(Game.createResources());
+    /** Gives the same ground for all the areas. */
+    private static final MapSource SOURCE = new MapSource()
+    {
+        @Override
+        public PisteMap create(MapSettings settings, Start start)
+        {
+            return TestArea.create(start);
+        }
+
+        @Override
+        public MapView open(PisteMap map, int width, int height)
+        {
+            throw new UnsupportedOperationException();
+        }
+    };
+
+    /**
+     * Create the test.
+     */
+    SavedGameTest()
+    {
+        super();
+    }
+
+    /**
+     * Let days pass, each in a few steps.
+     * 
+     * @param season The days.
+     * @param days The number of days.
+     */
+    private static void pass(Season season, int days)
+    {
+        final int last = season.getDate().number() + days;
+        while (season.getDate().number() < last)
+        {
+            if (season.isPaused())
+            {
+                season.togglePause();
+            }
+            season.update(0.25, true);
+        }
+    }
+
+    /**
+     * Read a saved game.
+     * 
+     * @param data The content of the file.
+     * @return The area to prepare.
+     */
+    private static AreaRequest read(byte[] data)
+    {
+        return new SavedGame.Codec().decode(KEY, data).getRequest();
+    }
+
+    /**
+     * Check that a game read again is the same, and that it goes on the same way.
+     * 
+     * @param map The area.
+     * @param start What was on it at the start.
+     * @param season Its days.
+     * @param days The days to go on.
+     */
+    private static void check(PisteMap map, Start start, Season season, int days)
+    {
+        final byte[] saved = SavedGame.of(map, start, season).getData();
+        final AreaRequest request = read(saved);
+        final PisteMap otherMap = request.createMap(SOURCE);
+        final Season other = request.createSeason(otherMap, RULES);
+        assertArrayEquals(saved, SavedGame.of(otherMap, request.start(), other).getData());
+        assertTrue(other.isPaused());
+        assertEquals(season.getTime(), other.getTime());
+        assertEquals(season.getOperation().countRuns(), other.getOperation().countRuns());
+        assertEquals(season.getVisitors().getSummary().getSatisfaction(),
+                     other.getVisitors().getSummary().getSatisfaction());
+
+        pass(season, days);
+        pass(other, days);
+        assertEquals(new String(SavedGame.of(map, start, season).getData(), StandardCharsets.UTF_8),
+                     new String(SavedGame.of(otherMap, start, other).getData(), StandardCharsets.UTF_8));
+    }
+
+    /**
+     * Test a developed resort before, during and after the winter, and in the next one.
+     */
+    @Test
+    void testDeveloped()
+    {
+        final PisteMap map = TestArea.create(Start.DEVELOPED);
+        final Season season = TestArea.createSeason(map, true);
+        check(map, Start.DEVELOPED, season, 60);
+        assertFalse(season.getVisitors().getParties().isEmpty());
+        check(map, Start.DEVELOPED, season, 40);
+        pass(season, 100);
+        assertNotNull(season.getReport().getAccounts());
+        check(map, Start.DEVELOPED, season, 250);
+        final int size = SavedGame.of(map, Start.DEVELOPED, season).getData().length;
+        assertTrue(size < 1024 * 1024, "Size " + size);
+    }
+
+    /**
+     * Test what the player placed: a lift that turns, one without a turn, snow cannons, and a plan not built yet.
+     */
+    @Test
+    void testPlaced()
+    {
+        final PisteMap map = TestArea.create(Start.DEVELOPED);
+        final Season season = TestArea.createSeason(map, true);
+        final ResortEditor editor = map.getEditor();
+        final Path path = editor.getResort().runs().get(0).path();
+        final CannonDraft cannons = editor.draftCannons(path, 0, path.size() / 2, CannonType.LANCE, CannonMode.FULL);
+        editor.add(cannons);
+        season.refresh();
+        pass(season, 45);
+        assertTrue(season.getSnowmaking().getWater() > 0);
+
+        final GroundPoint town = editor.getResort().stations().get(0).getPoint();
+        for (int angle = -3; angle <= 3 && !hasTurn(editor); angle++)
+        {
+            final List<GroundPoint> line = List.of(town,
+                                                   new GroundPoint(town.x() + angle * 100.0, town.y() + 700),
+                                                   new GroundPoint(town.x() + angle * 220.0, town.y() + 1400));
+            final LiftDraft draft = editor.draftLift(line, LiftType.GONDOLA);
+            if (draft.problem() == Problem.NONE)
+            {
+                editor.add(draft);
+            }
+        }
+        editor.removeRun(editor.getResort().runs().size() - 1);
+        season.refresh();
+        check(map, Start.DEVELOPED, season, 30);
+
+        final AreaRequest request = read(SavedGame.of(map, Start.DEVELOPED, season).getData());
+        final PisteMap other = request.createMap(SOURCE);
+        assertEquals(editor.getResort().lifts(), other.getEditor().getResort().lifts());
+        assertEquals(editor.getResort().services(), other.getEditor().getResort().services());
+        assertTrue(other.getEditor().isChanged());
+        assertFalse(other.getEditor().isUndoable());
+    }
+
+    /**
+     * Check if a resort has a lift that turns.
+     * 
+     * @param editor The resort.
+     * @return <code>true</code> if it has.
+     */
+    private static boolean hasTurn(ResortEditor editor)
+    {
+        return editor.getResort().lifts().stream().anyMatch(lift -> lift.middle() != null);
+    }
+
+    /**
+     * Test that the settings of the area are kept, and not only its seed.
+     */
+    @Test
+    void testSettings()
+    {
+        final MapSettings settings = new MapSettings(5, 2500, 80, 0.1, 0.2, 0.3, TestArea.TERRAIN.getSettings().exposure());
+        final PisteMap map = new PisteMap(new Terrain(settings), Start.EMPTY);
+        final byte[] data = SavedGame.of(map, Start.EMPTY, TestArea.createSeason(map, false)).getData();
+        assertEquals(settings, read(data).settings());
+        assertEquals(Start.EMPTY, read(data).start());
+
+        final AreaRequest request = read(data);
+        assertThrows(IllegalArgumentException.class, () -> request.createMap(SOURCE), "Another ground");
+    }
+
+    /**
+     * Test that a file of a version without the days gives those of the start.
+     */
+    @Test
+    void testOlder()
+    {
+        final PisteMap map = TestArea.create(Start.EMPTY);
+        final Season season = TestArea.createSeason(map, false);
+        final byte[] data = SavedGame.of(map, Start.EMPTY, season).getData();
+        final String text = new String(data, StandardCharsets.UTF_8);
+        final String older = text.replace("\"reputation\"", "\"unknown\"").replace("\"budget\"", "\"other\"");
+        assertNotEquals(text, older);
+        final AreaRequest request = read(older.getBytes(StandardCharsets.UTF_8));
+        final Season other = request.createSeason(request.createMap(SOURCE), RULES);
+        assertEquals(season.getBudget().getCash(), other.getBudget().getCash());
+        assertEquals(season.getVisitors().getReputation(), other.getVisitors().getReputation());
+    }
+}

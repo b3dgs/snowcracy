@@ -54,7 +54,7 @@ public final class Path
      * @param xs The places of its points from left to right, in meters.
      * @param ys The places of its points from front to back, in meters.
      */
-    private Path(double[] xs, double[] ys)
+    Path(double[] xs, double[] ys)
     {
         super();
         this.xs = xs;

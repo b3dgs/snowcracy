@@ -178,6 +178,9 @@ holidays and attendance, what is open or closed, available workers, the layout a
   the next one with a shorter night. The faster the days pass, the less the light changes, so that the map does not
   blink. The skiers are also seen in the night.
 
+- **P-21 Saved game** for REQ-44 and REQ-60: the game saves by itself, and opens on the resort where the player left it,
+  with the time stopped. There is one saved game: another area replaces it, after a second press of the button.
+
 ## Open questions
 
 None of them blocks the first playable version (REQ-02).
@@ -196,8 +199,8 @@ None of them blocks the first playable version (REQ-02).
   *Recommended:* one invented northern calendar first (P-04).
 - **Q-13 Which platform comes first?** The repository builds for desktop, Android, iOS and web. Drawing slopes with a
   finger or with a mouse asks for a different interface. *Recommended:* design for desktop, keep touch possible.
-- **Q-14 How does the game save?** Options: automatic, by hand, or both; one or several games. Short sessions
-  (REQ-44) need at least an automatic save on exit.
+- **Q-14 Can the player keep several resorts?** The game saves by itself, one resort only (P-21). Options: one resort;
+  a few places to choose from at the start. *Recommended:* one until there is a screen to start a game.
 - **Q-15 How does the town look?** Options: the style of the piste map, or another flat view, until the isometric view
   below is possible.
 - **Q-16 Who are the neighboring resorts?** They may compete for skiers, or only wait to be bought or merged.

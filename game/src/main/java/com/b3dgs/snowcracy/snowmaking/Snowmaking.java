@@ -27,6 +27,10 @@ import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.resort.CannonLine;
 import com.b3dgs.snowcracy.resort.CannonMode;
 import com.b3dgs.snowcracy.resort.Path;
+import com.b3dgs.snowcracy.resort.Resort;
+import com.b3dgs.snowcracy.resort.Run;
+import com.b3dgs.snowcracy.save.StateReader;
+import com.b3dgs.snowcracy.save.StateWriter;
 import com.b3dgs.snowcracy.terrain.Terrain;
 import com.b3dgs.snowcracy.weather.Snowpack;
 import com.b3dgs.snowcracy.weather.Weather;
@@ -37,6 +41,14 @@ import com.b3dgs.snowcracy.weather.Weather;
  */
 public final class Snowmaking
 {
+    /** The name of the water used in a saved game. */
+    private static final String WATER_KEY = "water";
+    /** The name of the electricity used in a saved game. */
+    private static final String ENERGY_KEY = "energy";
+    /** The name of the snow made on the runs in a saved game. */
+    private static final String BEDS_KEY = "beds";
+    /** The name of a run in a saved game. */
+    private static final String RUN_KEY = "run";
     /** The hours of a day. */
     private static final double DAY = 24;
     /** The moments of a day the temperature is read at. */
@@ -177,6 +189,41 @@ public final class Snowmaking
     public double getEnergy()
     {
         return energy;
+    }
+
+    /**
+     * Write the snow made and what it took for a saved game.
+     * 
+     * @param resort The resort.
+     * @param file Where to write.
+     */
+    public void write(Resort resort, StateWriter file)
+    {
+        file.put(WATER_KEY, water);
+        file.put(ENERGY_KEY, energy);
+        final List<Run> made = new ArrayList<>(resort.runs());
+        made.removeIf(run -> !beds.containsKey(run.path()));
+        file.putList(BEDS_KEY, made, (run, part) ->
+        {
+            part.put(RUN_KEY, resort.runs().indexOf(run));
+            beds.get(run.path()).write(part);
+        });
+    }
+
+    /**
+     * Read the snow made and what it took again from a saved game.
+     * 
+     * @param resort The resort, read before.
+     * @param file What was written.
+     * @throws IllegalArgumentException If it does not fit.
+     * @throws IndexOutOfBoundsException If a run is missing.
+     */
+    public void read(Resort resort, StateReader file)
+    {
+        water = file.getDouble(WATER_KEY, 0);
+        energy = file.getDouble(ENERGY_KEY, 0);
+        beds.clear();
+        file.getList(BEDS_KEY).forEach(part -> getBed(resort.runs().get(part.getInt(RUN_KEY, 0)).path()).read(part));
     }
 
     /**
