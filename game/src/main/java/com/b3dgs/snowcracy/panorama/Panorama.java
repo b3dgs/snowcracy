@@ -201,6 +201,16 @@ public final class Panorama
     }
 
     /**
+     * Get the ground.
+     * 
+     * @return The ground.
+     */
+    public Terrain getTerrain()
+    {
+        return terrain;
+    }
+
+    /**
      * Get the pauses of the computations on this view.
      * 
      * @return The pauses.

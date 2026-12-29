@@ -84,6 +84,9 @@ holidays and attendance, what is open or closed, available workers, the layout a
   over hours.
 - **REQ-45 Pause and speeds.** The player can pause and choose between several speeds.
 
+- **REQ-46 Weather on the map.** The map shows the weather of the day: the snow and the rain that fall, the wind and the
+  fog.
+
 ### Skiers
 
 - **REQ-50 Live information.** The player sees live information on the skiers: satisfaction, money, ski level, rented
@@ -145,7 +148,6 @@ holidays and attendance, what is open or closed, available workers, the layout a
   [The figures](game.md#snow-cannons) are orders of magnitude of real machines.
 - **P-11 First costs of the snow cannons**, to be tuned with the budget: orders of magnitude of real ones, from about
   6 000 Flakes for an old gun to 650 000 for a snow factory, with 250 to 300 for each meter of run with pipes.
-
 - **P-12 First market** for REQ-50, to be tuned with the budget: at most about 3 000 people think of coming for a day and
   6 000 of staying, with 4 000 beds. A developed resort gets 20 000 to 170 000 people a winter. The reputation starts at
   50 % and follows the satisfaction of those who go home.
@@ -156,6 +158,9 @@ holidays and attendance, what is open or closed, available workers, the layout a
   more on harder ones and on ice.
 - **P-15 Budget of the visitors** for REQ-50: about 60 to 260 Flakes a day for each person. It is shown and not spent until the
   resort has its own budget.
+- **P-16 How the weather is shown** for REQ-46: it is only seen, and changes no rule beyond those of the weather itself.
+  Fog has no rule of its own: it fills the valley on calm cold days, and clouds hide the summits on bad ones. The weather
+  goes on while the time is stopped, and fades while the player places something.
 
 ## Open questions
 
@@ -187,6 +192,8 @@ None of them blocks the first playable version (REQ-02).
   the player builds them in the town. *Recommended:* the number until the town is there.
 - **Q-21 What do visitors pay for?** Options: the ski pass alone; also rentals, lessons, food and beds. Prices may be set
   by the player or by the game. *Recommended:* the ski pass first, with a price the player can change.
+- **Q-22 Does fog close lifts or keep skiers away?** Real fog does both. Options: it is only seen (P-16); it makes the
+  skiers less satisfied; it also slows or closes some lifts. *Recommended:* only seen until the visitors are there.
 
 ## Not now
 

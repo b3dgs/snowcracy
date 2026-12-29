@@ -28,6 +28,7 @@ import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.runtime.Scene;
+import com.b3dgs.snowcracy.atmosphere.WeatherEffects;
 import com.b3dgs.snowcracy.hud.Command;
 import com.b3dgs.snowcracy.hud.Hud;
 import com.b3dgs.snowcracy.map.Start;
@@ -45,7 +46,7 @@ import com.b3dgs.snowcracy.viewer.Workers;
  * The initial scene: the piste map of a random ski area, on which the player places lifts and runs. The map is painted
  * on a loading worker behind a notice, and the one shown stays until the next one is ready.
  */
-public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassData|ClassFanOut|TrailingComment
+public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanOut|TrailingComment
 {
     /** The first area shown. */
     static final long FIRST_SEED = 38;
@@ -88,6 +89,8 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     private final PlanningMarks marks = new PlanningMarks();
     /** Draws the marks, the plates and the dots of the notices. */
     private Shapes shapes;
+    /** The weather over the map, <code>null</code> before the first one. */
+    private WeatherEffects weather;
     /** The buttons and the panel. */
     private Hud hud;
     /** The skiers, <code>null</code> before the scene is entered. */
@@ -198,6 +201,11 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
                 play(stepSeconds);
             }
             viewer.update(stepSeconds);
+            if (viewer.isOpen())
+            {
+                weather.setFaint(planning.getTool() != Tool.SELECT);
+                weather.update(stepSeconds, getSeason().getWeather(0));
+            }
         }
     }
 
@@ -216,7 +224,11 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
               .fillRectangle(commands, 0F, 0F, (float) commands.getLogicalWidth(), (float) commands.getLogicalHeight());
         if (viewer.isOpen())
         {
-            viewer.draw(commands);
+            viewer.drawGround(commands);
+            weather.drawFog(commands);
+            viewer.drawResort(commands);
+            crowd.draw(commands, shapes, viewer.getCamera());
+            weather.drawFall(commands, alpha);
         }
         if (loader.isPending())
         {
@@ -230,7 +242,6 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         {
             if (planning != null)
             {
-                crowd.draw(commands, shapes, viewer.getCamera());
                 marks.draw(commands, shapes, viewer.getCamera());
                 viewer.drawPlates(commands);
                 hud.draw(commands, shapes);
@@ -250,6 +261,10 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     {
         context.getWiring().removeInput(input);
         close();
+        if (weather != null)
+        {
+            weather.release();
+        }
         hud.close();
         crowd.close();
         shapes.close();
@@ -364,6 +379,10 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     private void close()
     {
         loader.clear();
+        if (weather != null)
+        {
+            weather.close();
+        }
         failed.close();
         drawing.close();
     }
@@ -413,6 +432,12 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         {
             planning.setView(loader.getView());
         }
+        if (weather == null)
+        {
+            weather = new WeatherEffects(loader.getImages(), context.getRenderer(), viewer.getCamera());
+        }
+        weather.setFrame(context.getPlatform().getLogicalWidth(), context.getPlatform().getLogicalHeight());
+        weather.open(loader.getElevations(), getSeason().getWeather(0));
         hud.setPlace(context.getPlatform().getLogicalWidth(),
                      context.getPlatform().getLogicalHeight(),
                      viewer.getX(PANEL_X),

@@ -230,6 +230,28 @@ The map shows the snow of the day (REQ-27), from the depth at each altitude and 
 
 Open or closed, the runs keep a white band. The far ranges keep their snow in summer.
 
+## Weather on the map
+
+`WeatherEffects` shows the weather of the day over the map (REQ-46). It changes nothing in the game.
+
+| Weather | What is seen |
+|---|---|
+| Snow, rain | Flakes over the high ground and drops over the low one, both around the freezing altitude, as many as the water of the day |
+| Wind | Long strokes from gusts of 30 km/h, more up to 90 km/h. The flakes and the drops lean, the clouds go faster |
+| Fog | It fills the valley on a day without snow or rain, with gusts under 16 km/h and less than 14 °C at sea level |
+| Clouds | They cover the sky, and hide the summits when it snows or rains, lower and darker in a storm |
+
+- The fog and the clouds are on the mountain, under the runs, the lifts and the names. The snow, the rain and the wind are
+  in front of them and of the skiers, under the marks of the player, the panels and the buttons.
+- While the player places something, only 35 % of the weather is left, but for the sky. It goes on while the time is
+  stopped, and follows a change of the days in about a second, so that nothing blinks at the high speeds.
+- The flakes and the drops keep their size and their speed at every closeness, and go with the map when it is dragged.
+- `Elevations` measures how high and how far the ground of each pixel is, once for a size of the display. The graphics card
+  draws the fog from it in one picture (`shaders/fog.frag`), so no tile is painted again. The renderer without a graphics
+  card shows no fog and no cloud. What falls is the precipitation of the engine.
+
+`images/weather/*.png` are drawn by `python3 -I scripts/generate-weather-pictures.py`: change the script, not the files.
+
 ## Visitors
 
 Skiers come by themselves (REQ-50, REQ-60). They are parties: a family, a couple, friends or somebody alone. Each party
@@ -325,7 +347,7 @@ the class it tests. The shared logic of the `game` module:
 | Package | Role | May call |
 |---|---|---|
 | `com.b3dgs.snowcracy` | `Game`, what the launchers and the editor call: update rate, resources, launch options, first scene. It holds no rule of the game | All the packages below |
-| `com.b3dgs.snowcracy.scene` | The scenes: their state and the frame they draw. `MapScene` | `hud`, `planning`, `crowd`, `visitors`, `season`, `viewer`, `map`, `overlay`, `resort`, `strings`, `terrain`, the engine |
+| `com.b3dgs.snowcracy.scene` | The scenes: their state and the frame they draw. `MapScene` | `atmosphere`, `hud`, `planning`, `crowd`, `visitors`, `season`, `viewer`, `map`, `overlay`, `resort`, `strings`, `terrain`, the engine |
 | `com.b3dgs.snowcracy.hud` | The buttons, the panel, the cards of a lift, of snow cannons and of the visitors, and the day over the map: `Hud`, `SeasonPanel`, `DataCard`, `VisitorCard` | `planning`, `season`, `visitors`, `economy`, `snowmaking`, `operation`, `weather`, `calendar`, `map`, `overlay`, `resort`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.planning` | What the player does on the map, and its marks: `Planning`, `PlanningMarks` | `viewer`, `map`, `overlay`, `operation`, `resort`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.crowd` | The skiers who move on the map: `Crowd`, `CrowdPainter` | `visitors`, `viewer`, `map`, `overlay`, `resort`, `numeric`, the engine |
@@ -336,6 +358,7 @@ the class it tests. The shared logic of the `game` module:
 | `com.b3dgs.snowcracy.economy` | What things cost: `LiftCosts`, `CannonCosts` | `resort`, the engine |
 | `com.b3dgs.snowcracy.weather` | The weather and the snow: `WeatherSource`, `Snowpack`, `Climate` | `calendar`, `terrain`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.calendar` | The dates, the seasons, the holidays and the speeds: `GameDate`, `Calendar`, `Pace` | The engine |
+| `com.b3dgs.snowcracy.atmosphere` | The weather over the map: `WeatherEffects`, `Air` | `viewer`, `map`, `weather`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.viewer` | The map on the display: how close it is seen, and its tiles: `MapViewer`, `MapCamera` | `map`, `overlay`, `painting`, `resort`, `terrain`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.map` | An area, from its settings to its picture: `PisteMap`, `MapView` | The packages below but `strings` |
 | `com.b3dgs.snowcracy.overlay` | Runs, lifts, snow cannons, names, symbols and legend over the picture: `MapOverlay`, and the outline fonts | `resort`, `panorama`, `terrain`, `numeric` |

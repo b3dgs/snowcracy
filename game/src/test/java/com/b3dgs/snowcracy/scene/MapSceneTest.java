@@ -198,13 +198,14 @@ final class MapSceneTest
     }
 
     /**
-     * Get the first picture over the ground.
+     * Get the first picture over the ground and its fog.
      * 
      * @return The texture.
      */
     private int getOver()
     {
-        return renderer.getLastFrame().get(2).getTexture();
+        final int fog = renderer.getLastFrame().get(2).getMaterial() == null ? 0 : 1;
+        return renderer.getLastFrame().get(2 + fog).getTexture();
     }
 
     /**
