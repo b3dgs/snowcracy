@@ -115,4 +115,15 @@ public record Resort(Text name,
         final GroundPoint to = stations.get(lift.to()).getPoint();
         return lift.middle() == null ? List.of(from, to) : List.of(from, lift.middle().getPoint(), to);
     }
+
+    /**
+     * Get how much a lift turns in the middle.
+     * 
+     * @param lift The lift.
+     * @return The angle, in degrees, 0 for a straight line.
+     */
+    public double getTurn(Lift lift)
+    {
+        return LiftLine.getTurn(getLine(lift));
+    }
 }

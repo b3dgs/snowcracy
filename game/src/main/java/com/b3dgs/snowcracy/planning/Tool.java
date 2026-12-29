@@ -23,10 +23,8 @@ public enum Tool
 {
     /** It selects a lift, a run or snow cannons. */
     SELECT,
-    /** It places an end, the turn or the mid station of a lift. */
+    /** It places a point of a lift, or plans it on its last point. */
     LIFT,
-    /** It places the turn or the mid station of the lift selected. */
-    MIDDLE,
     /** It places the top, a bend or the bottom of a run. */
     RUN,
     /** It places the first or the last snow cannon along a run. */

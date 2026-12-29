@@ -619,7 +619,6 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         switch (command)
         {
             case VISITORS -> showCrowd();
-            case MIDDLE -> planning.toggleMiddle(getSeason()::isLiftRemovable);
             case GREEN, BLUE, RED, BLACK -> planning.setGrade(command.getGrade());
             case SUGGESTED ->
             {

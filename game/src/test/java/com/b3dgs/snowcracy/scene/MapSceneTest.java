@@ -189,7 +189,10 @@ final class MapSceneTest
         final GroundPoint town = getResort(scene).stations().get(0).getPoint();
         press(scene, Key.L);
         click(scene, town);
-        click(scene, new GroundPoint(town.x(), town.y() + 1500));
+        final GroundPoint top = new GroundPoint(town.x(), town.y() + 1500);
+        click(scene, top);
+        assertTrue(getResort(scene).lifts().isEmpty());
+        click(scene, top);
         assertEquals(1, getResort(scene).lifts().size());
     }
 
@@ -511,7 +514,7 @@ final class MapSceneTest
         final int[] keys =
         {
             Key.L, Key.R, Key.C, Key.V, Key.DELETE, Key.U, Key.N, Key.M, Key.DIGIT_0, Key.DIGIT_1, Key.DIGIT_2, Key.DIGIT_3,
-            Key.DIGIT_4, Key.T, Key.SPACE, Key.DIGIT_5, Key.DIGIT_6, Key.DIGIT_7,
+            Key.DIGIT_4, Key.SPACE, Key.DIGIT_5, Key.DIGIT_6, Key.DIGIT_7,
             Key.EQUAL, Key.MINUS
         };
         final List<Command> commands = Arrays.stream(Command.values())
@@ -554,6 +557,7 @@ final class MapSceneTest
 
         press(scene, Key.L);
         click(scene, town);
+        click(scene, top);
         click(scene, top);
         assertEquals(1, getResort(scene).lifts().size());
         final Station station = getResort(scene).stations().get(1);

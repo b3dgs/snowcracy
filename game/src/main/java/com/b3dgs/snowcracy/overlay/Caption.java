@@ -83,12 +83,7 @@ public final class Caption
     private Caption(OutlineFont font, List<String> lines, double size, Colors colors, double tallness)
     {
         super();
-        double widest = 0;
-        for (final String line : lines)
-        {
-            widest = Math.max(widest, font.getWidth(line, size));
-        }
-        width = (int) Math.ceil(widest + 2 * MARGIN * size);
+        width = measure(font, lines, size);
         height = (int) Math.ceil((tallness + LINE * (lines.size() - 1)) * size);
         pixels = new int[width * height];
         Arrays.fill(pixels, colors.ground);
@@ -104,6 +99,37 @@ public final class Caption
             }
             y += LINE * size;
         }
+    }
+
+    /**
+     * Get the width of a text in bold with the space around it, without making its picture.
+     * 
+     * @param fonts The fonts.
+     * @param lines The lines of the text.
+     * @param size The size of the letters, in pixels.
+     * @return The width of the longest line, in pixels.
+     */
+    public static int getWidth(Fonts fonts, List<String> lines, double size)
+    {
+        return measure(fonts.bold(), lines, size);
+    }
+
+    /**
+     * Get the width of a text with the space around it.
+     * 
+     * @param font The font.
+     * @param lines The lines of the text.
+     * @param size The size of the letters, in pixels.
+     * @return The width of the longest line, in pixels.
+     */
+    private static int measure(OutlineFont font, List<String> lines, double size)
+    {
+        double widest = 0;
+        for (final String line : lines)
+        {
+            widest = Math.max(widest, font.getWidth(line, size));
+        }
+        return (int) Math.ceil(widest + 2 * MARGIN * size);
     }
 
     /**

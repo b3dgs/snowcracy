@@ -113,13 +113,14 @@ final class PlanningTest
         planning.choose(Tool.LIFT);
         click(town);
         click(top);
+        click(top);
         planning.choose(Tool.RUN);
         click(getResort().stations().get(1).getPoint());
         click(town);
     }
 
     /**
-     * Test that two clicks place a lift, shown before the second one.
+     * Test that a second click on the same place plans a lift, and not the first one.
      */
     @Test
     void testLift()
@@ -133,6 +134,14 @@ final class PlanningTest
         assertEquals(Problem.NONE, planning.getLift().problem());
         assertTrue(getResort().lifts().isEmpty());
 
+        planning.click();
+        assertTrue(getResort().lifts().isEmpty(), "The first click only places the end");
+        assertEquals(LiftStep.CONFIRM, planning.getLiftStep());
+        planning.leave();
+        assertEquals(Problem.NONE, planning.getLift().problem(), "It stays when the pointer goes away");
+
+        planning.move(view.getX(top) + 3, view.getY(top) - 3);
+        assertTrue(planning.isCaught());
         planning.click();
         assertEquals(1, getResort().lifts().size());
         assertEquals(0, getResort().lifts().get(0).from());
@@ -371,50 +380,96 @@ final class PlanningTest
     }
 
     /**
-     * Test that a lift with a mid station is placed with three clicks, and that a step back removes it.
+     * Get a place beside the line from the town to the top of the lift.
+     * 
+     * @param along How far along it, 1 at the top.
+     * @param aside How far beside it, for its length.
+     * @return The place.
+     */
+    private GroundPoint getPlace(double along, double aside)
+    {
+        final double x = top.x() - town.x();
+        final double y = top.y() - town.y();
+        return new GroundPoint(town.x() + along * x + aside * y, town.y() + along * y - aside * x);
+    }
+
+    /**
+     * Test that a chairlift gets a mid station where the player goes on, and that a step back removes the last point.
      */
     @Test
     void testMidStation()
     {
         planning.choose(Tool.LIFT);
         planning.setLiftType(LiftType.EXPRESS_6, i -> false);
-        planning.toggleMiddle(i -> false);
-        assertTrue(planning.isBent());
         click(town);
-        move(getMiddle());
-        assertNull(planning.getLift());
-        planning.click();
+        click(getMiddle());
         assertEquals(2, planning.getPoints().size());
-        planning.cancel();
-        assertEquals(1, planning.getPoints().size());
+        move(top);
+        assertEquals(LiftStep.STATION, planning.getLiftStep());
         planning.click();
-        click(top);
+        assertEquals(3, planning.getPoints().size());
+        planning.cancel();
+        assertEquals(2, planning.getPoints().size());
+        planning.click();
 
+        move(getPlace(0.98, 0.1));
+        assertEquals(LiftStep.MOVE, planning.getLiftStep(), "There is one mid station only");
+        assertTrue(getResort().lifts().isEmpty());
+        click(top);
         final Lift lift = getResort().lifts().get(0);
         assertEquals(LiftType.EXPRESS_6, lift.type());
         assertTrue(lift.hasMidStation());
-        assertFalse(planning.isBent());
+        assertTrue(planning.getPoints().isEmpty());
     }
 
     /**
-     * Test that a cabin lift has no middle: asking for one takes back the turn being drawn.
+     * Test that a ski lift turns where the player goes on with enough of an angle, else its end moves.
+     */
+    @Test
+    void testTurn()
+    {
+        planning.choose(Tool.LIFT);
+        planning.setLiftType(LiftType.PLATTER, i -> false);
+        click(town);
+        final GroundPoint near = getPlace(0.3, 0);
+        click(near);
+        assertEquals(2, planning.getPoints().size());
+
+        move(getPlace(0.6, 0));
+        assertEquals(LiftStep.MOVE, planning.getLiftStep());
+        assertNull(planning.getLift().middle());
+        move(getPlace(0.5, 0.2));
+        assertEquals(LiftStep.TURN, planning.getLiftStep());
+        assertEquals(45, planning.getLift().getTurn(), 5);
+        assertEquals(3, planning.getLift().getLine().size());
+    }
+
+    /**
+     * Test that a cabin lift has no middle: its end moves, and the type takes back the turn being drawn.
      */
     @Test
     void testStraight()
     {
         planning.choose(Tool.LIFT);
-        planning.toggleMiddle(i -> false);
         click(town);
         click(getMiddle());
+        click(top);
+        assertEquals(3, planning.getPoints().size());
         planning.setLiftType(LiftType.GONDOLA, i -> false);
-        assertFalse(planning.isBent());
-        assertEquals(1, planning.getPoints().size());
-        planning.toggleMiddle(i -> false);
-        assertFalse(planning.isBent());
+        assertEquals(2, planning.getPoints().size());
+
+        final GroundPoint other = getPlace(0.95, 0.1);
+        move(other);
+        assertEquals(LiftStep.MOVE, planning.getLiftStep());
+        planning.click();
+        assertEquals(2, planning.getPoints().size());
+        planning.click();
+        assertEquals(1, getResort().lifts().size());
+        assertNull(getResort().lifts().get(0).middle());
     }
 
     /**
-     * Test that the lift selected gets another type, a mid station and a straight line again, if it may be changed.
+     * Test that the lift selected gets another type, if it may be changed and the type suits it.
      */
     @Test
     void testChangeLift()
@@ -432,17 +487,8 @@ final class PlanningTest
         assertEquals(LiftType.EXPRESS_4, planning.getSelectedLift().type());
         assertEquals(Problem.LONG, planning.getRefusal());
 
-        planning.toggleMiddle(i -> true);
-        assertEquals(Tool.MIDDLE, planning.getTool());
-        click(getMiddle());
-        assertEquals(Tool.SELECT, planning.getTool());
-        assertTrue(planning.getSelectedLift().hasMidStation());
-        planning.toggleMiddle(i -> true);
-        assertNull(planning.getSelectedLift().middle());
-
-        planning.toggleMiddle(i -> true);
         planning.undo();
-        assertEquals(Tool.SELECT, planning.getTool());
         assertNull(planning.getSelectedLift());
+        assertEquals(before, getResort().lifts().get(0));
     }
 }

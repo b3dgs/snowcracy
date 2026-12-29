@@ -131,8 +131,21 @@ public record CannonCosts(Map<CannonType, Price> prices)
      */
     public long getCost(CannonLine line)
     {
-        final Price price = prices.get(line.type());
-        return Math.round((price.cannon * line.getCount() + price.meter * line.getReach()) / ROUND) * (long) ROUND;
+        return getCost(line.type(), line.getCount(), line.getReach());
+    }
+
+    /**
+     * Get what it costs to build snow cannons.
+     * 
+     * @param type Their model.
+     * @param count Their number.
+     * @param reach The length of run they cover, in meters.
+     * @return The cost, in Flakes, rounded to the thousand.
+     */
+    public long getCost(CannonType type, int count, double reach)
+    {
+        final Price price = prices.get(type);
+        return Math.round((price.cannon * count + price.meter * reach) / ROUND) * (long) ROUND;
     }
 
     /**

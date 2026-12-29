@@ -427,10 +427,11 @@ final class ResortEditorTest
         assertEquals(Access.Link.LINKED, editor.getAccess().getRun(0));
         assertEquals(Access.Link.NO_RETURN, editor.getAccess().getLift(0));
 
-        editor.setLift(0, editor.redraftLift(0, LiftType.EXPRESS_6, null));
-        assertFalse(editor.getResort().lifts().get(0).hasMidStation());
+        editor.setLift(0, editor.redraftLift(0, LiftType.EXPRESS_4));
+        assertEquals(LiftType.EXPRESS_4, editor.getResort().lifts().get(0).type());
+        assertTrue(editor.getResort().lifts().get(0).hasMidStation());
         assertEquals(lift.name(), editor.getResort().lifts().get(0).name());
-        assertEquals(Access.Link.UNREACHED, editor.getAccess().getRun(0));
+        assertEquals(Problem.TURN, editor.redraftLift(0, LiftType.EGG).problem(), "A cabin has no mid station");
         editor.undo();
         assertEquals(lift, editor.getResort().lifts().get(0));
     }
@@ -442,10 +443,10 @@ final class ResortEditorTest
     void testOtherType()
     {
         editor.add(editor.draftLift(List.of(town, top), null));
-        editor.setLift(0, editor.redraftLift(0, LiftType.EGG, null));
+        editor.setLift(0, editor.redraftLift(0, LiftType.EGG));
         assertEquals(LiftType.EGG, editor.getResort().lifts().get(0).type());
 
-        final LiftDraft refused = editor.redraftLift(0, LiftType.ROPE_TOW, null);
+        final LiftDraft refused = editor.redraftLift(0, LiftType.ROPE_TOW);
         assertThrows(IllegalArgumentException.class, () -> editor.setLift(0, refused));
         assertEquals(LiftType.EGG, editor.getResort().lifts().get(0).type());
     }
@@ -469,8 +470,6 @@ final class ResortEditorTest
         final Panorama panorama = new Panorama(TestArea.TERRAIN, 640, 400);
         final ResortEditor other = new ResortPlanner(TestArea.TERRAIN, panorama).createEditor(two);
 
-        assertEquals(Problem.NONE, other.redraftLift(0, LiftType.EGG, null).problem());
-        final GroundPoint middle = new GroundPoint((town.x() + top.x()) / 2, (town.y() + top.y()) / 2);
-        assertEquals(Problem.CROSSING, other.redraftLift(0, LiftType.EXPRESS_6, middle).problem());
+        assertEquals(Problem.NONE, other.redraftLift(0, LiftType.EGG).problem());
     }
 }

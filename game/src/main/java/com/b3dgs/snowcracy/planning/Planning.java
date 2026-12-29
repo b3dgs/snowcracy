@@ -42,12 +42,9 @@ import com.b3dgs.snowcracy.resort.RunDraft;
  */
 public final class Planning
 {
-    /** The points to place for a lift with a turn or a mid station. */
-    private static final int BENT_POINTS = 3;
-
     /** The resort. */
     private final ResortEditor editor;
-    /** The points placed with the tool. */
+    /** The points placed of the run drawn. */
     private final List<GroundPoint> points = new ArrayList<>();
     /** The view of the area. */
     private MapView view;
@@ -59,10 +56,6 @@ public final class Planning
     private Tool tool = Tool.SELECT;
     /** The level asked for the runs, <code>null</code> for the suggested one. */
     private Grade wished;
-    /** The type asked for the lifts, <code>null</code> for the one that suits them. */
-    private LiftType wishedType;
-    /** Whether the lift drawn has a turn or a mid station. */
-    private boolean bent;
     /** Why the last change asked for the lift selected was refused. */
     private Problem refusal = Problem.NONE;
     /** The column of the pointer, in pixels of the picture. */
@@ -73,8 +66,8 @@ public final class Planning
     private GroundPoint target;
     /** Whether the target is a station or a point of a run. */
     private boolean caught;
-    /** The lift drawn, <code>null</code> if there is none. */
-    private LiftDraft lift;
+    /** The lift drawn. */
+    private final LiftTool lifts = new LiftTool();
     /** The run drawn, <code>null</code> if there is none. */
     private RunDraft run;
     /** The snow cannons drawn. */
@@ -133,9 +126,9 @@ public final class Planning
     public void choose(Tool tool)
     {
         this.tool = this.tool == tool ? Tool.SELECT : tool;
-        bent = false;
         refusal = Problem.NONE;
         points.clear();
+        lifts.clear();
         cannons.cancel();
         selection = null;
         aim();
@@ -191,7 +184,6 @@ public final class Planning
             switch (tool)
             {
                 case LIFT -> clickLift();
-                case MIDDLE -> clickMiddle();
                 case CANNONS -> clickCannons();
                 default -> clickRun();
             }
@@ -207,7 +199,7 @@ public final class Planning
         {
             points.remove(points.size() - 1);
         }
-        else if (cannons.cancel())
+        else if (lifts.cancel() || cannons.cancel())
         {
             refusal = Problem.NONE;
         }
@@ -268,6 +260,7 @@ public final class Planning
             editor.undo();
             unselect();
             points.clear();
+            lifts.clear();
             cannons.cancel();
             change();
         }
@@ -303,42 +296,12 @@ public final class Planning
         final Lift selected = getSelectedLift();
         if (tool == Tool.LIFT)
         {
-            wishedType = type;
-            if (type != null && !type.getFamily().hasMiddle())
-            {
-                straighten();
-            }
+            lifts.setType(type);
             draft();
         }
         else if (selected != null && allowed.test(selection.index()))
         {
-            tool = Tool.SELECT;
-            replace(type, selected.middle() == null ? null : selected.middle().getPoint());
-        }
-    }
-
-    /**
-     * Give a turn or a mid station to the lift selected, or to the one drawn, or take it away.
-     * 
-     * @param allowed Tells whether a lift may be changed, from its index.
-     */
-    public void toggleMiddle(IntPredicate allowed)
-    {
-        if (tool == Tool.LIFT)
-        {
-            if (bent)
-            {
-                straighten();
-            }
-            else
-            {
-                bent = wishedType == null || wishedType.getFamily().hasMiddle();
-            }
-            draft();
-        }
-        else if (getSelectedLift() != null && allowed.test(selection.index()))
-        {
-            toggleMiddle(getSelectedLift());
+            replace(selected, type);
         }
     }
 
@@ -423,7 +386,16 @@ public final class Planning
      */
     public List<GroundPoint> getPoints()
     {
-        return cannons.getFirst() == null ? List.copyOf(points) : List.of(cannons.getFirst().getPoint());
+        final List<GroundPoint> placed;
+        if (cannons.getFirst() != null)
+        {
+            placed = List.of(cannons.getFirst().getPoint());
+        }
+        else
+        {
+            placed = tool == Tool.LIFT ? lifts.getPoints() : List.copyOf(points);
+        }
+        return placed;
     }
 
     /**
@@ -453,7 +425,7 @@ public final class Planning
      */
     public LiftDraft getLift()
     {
-        return lift;
+        return tool == Tool.LIFT ? lifts.getDraft() : null;
     }
 
     /**
@@ -513,17 +485,27 @@ public final class Planning
      */
     public LiftType getWishedType()
     {
-        return wishedType;
+        return lifts.getType();
     }
 
     /**
-     * Tell whether the lift drawn has a turn or a mid station.
+     * Get what the next click does for the lift drawn.
      * 
-     * @return <code>true</code> if it has.
+     * @return The step.
      */
-    public boolean isBent()
+    public LiftStep getLiftStep()
     {
-        return bent;
+        return lifts.getStep();
+    }
+
+    /**
+     * Get the last point of the lift drawn, where a second click plans it.
+     * 
+     * @return The point, <code>null</code> before there are two.
+     */
+    public GroundPoint getLiftEnd()
+    {
+        return lifts.getEnd();
     }
 
     /**
@@ -599,73 +581,31 @@ public final class Planning
     }
 
     /**
-     * Place an end of a lift.
+     * Place a point of a lift, or plan it.
      */
     private void clickLift()
     {
-        if (lift == null)
+        if (lifts.click(editor, target))
         {
-            points.add(target);
-            draft();
-        }
-        else if (lift.problem() == Problem.NONE)
-        {
-            editor.add(lift);
-            points.clear();
-            bent = false;
             change();
+        }
+        else
+        {
+            aim();
         }
     }
 
     /**
-     * Place the turn or the mid station of the lift selected.
-     */
-    private void clickMiddle()
-    {
-        if (lift.problem() == Problem.NONE)
-        {
-            editor.setLift(selection.index(), lift);
-            tool = Tool.SELECT;
-            change();
-        }
-    }
-
-    /**
-     * Give a turn or a mid station to the lift selected, with the next click, or take it away.
+     * Change the type of the lift selected, unless it cannot be so.
      * 
      * @param selected The lift.
-     */
-    private void toggleMiddle(Lift selected)
-    {
-        refusal = Problem.NONE;
-        if (selected.middle() != null)
-        {
-            replace(selected.type(), null);
-        }
-        else if (tool == Tool.MIDDLE)
-        {
-            tool = Tool.SELECT;
-            aim();
-        }
-        else if (selected.type().getFamily().hasMiddle())
-        {
-            tool = Tool.MIDDLE;
-            aim();
-        }
-    }
-
-    /**
-     * Change the lift selected, unless it cannot be so.
-     * 
      * @param type The type, <code>null</code> for the one that suits the lift.
-     * @param middle The turn or the mid station, <code>null</code> for a straight line.
      */
-    private void replace(LiftType type, GroundPoint middle)
+    private void replace(Lift selected, LiftType type)
     {
-        final LiftDraft next = editor.redraftLift(selection.index(), type, middle);
-        final Lift before = getSelectedLift();
+        final LiftDraft next = editor.redraftLift(selection.index(), type);
         refusal = next.problem();
-        if (refusal == Problem.NONE && (next.type() != before.type() || (middle == null) != (before.middle() == null)))
+        if (refusal == Problem.NONE && next.type() != selected.type())
         {
             editor.setLift(selection.index(), next);
             change();
@@ -677,38 +617,12 @@ public final class Planning
     }
 
     /**
-     * Get the number of points to place for a lift.
-     * 
-     * @return The number.
-     */
-    private int getLiftPoints()
-    {
-        return bent ? BENT_POINTS : BENT_POINTS - 1;
-    }
-
-    /**
-     * Take the turn or the mid station away from the lift drawn.
-     */
-    private void straighten()
-    {
-        bent = false;
-        if (points.size() > 1)
-        {
-            points.remove(1);
-        }
-    }
-
-    /**
      * Forget what is selected.
      */
     private void unselect()
     {
         selection = null;
         refusal = Problem.NONE;
-        if (tool == Tool.MIDDLE)
-        {
-            tool = Tool.SELECT;
-        }
     }
 
     /**
@@ -781,7 +695,7 @@ public final class Planning
         }
         else if (tool != Tool.SELECT && !Double.isNaN(pointerX))
         {
-            target = picker.findStation(pointerX, pointerY);
+            target = findPlace();
             if (target == null && tool == Tool.RUN)
             {
                 target = picker.findRunPoint(pointerX, pointerY);
@@ -796,41 +710,30 @@ public final class Planning
     }
 
     /**
+     * Find the place the pointer catches: the last point of the lift drawn, else a station.
+     * 
+     * @return The place, <code>null</code> if there is none.
+     */
+    private GroundPoint findPlace()
+    {
+        final GroundPoint end = lifts.getEnd();
+        return end != null && picker.isNear(end, pointerX, pointerY) ? end : picker.findStation(pointerX, pointerY);
+    }
+
+    /**
      * Draw the lift or the run up to the pointer.
      */
     private void draft()
     {
-        lift = null;
         run = null;
+        lifts.draft(editor, target);
         cannons.draft(editor);
-        if (target != null)
+        if (target != null && tool == Tool.RUN && !points.isEmpty())
         {
             final List<GroundPoint> line = new ArrayList<>(points);
             line.add(target);
-            switch (tool)
-            {
-                case LIFT -> lift = line.size() == getLiftPoints() ? editor.draftLift(line, wishedType) : null;
-                case MIDDLE -> bend(getSelectedLift());
-                case RUN -> run = points.isEmpty() ? null : editor.draftRun(line, wished);
-                default ->
-                {
-                    // A click selects: nothing is drawn.
-                }
-            }
+            run = editor.draftRun(line, wished);
         }
         revision++;
-    }
-
-    /**
-     * Draw the selected lift through the pointer.
-     * 
-     * @param selected The lift, <code>null</code> for none.
-     */
-    private void bend(Lift selected)
-    {
-        if (selected != null)
-        {
-            lift = editor.redraftLift(selection.index(), selected.type(), target);
-        }
     }
 }

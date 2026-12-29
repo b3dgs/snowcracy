@@ -41,6 +41,7 @@ import com.b3dgs.snowcracy.map.MapView;
 import com.b3dgs.snowcracy.map.PisteMap;
 import com.b3dgs.snowcracy.map.Start;
 import com.b3dgs.snowcracy.map.TestArea;
+import com.b3dgs.snowcracy.overlay.Caption;
 import com.b3dgs.snowcracy.overlay.Fonts;
 import com.b3dgs.snowcracy.planning.Planning;
 import com.b3dgs.snowcracy.planning.Tool;
@@ -141,7 +142,6 @@ final class DataCardTest
     {
         planning.choose(Tool.LIFT);
         planning.setLiftType(LiftType.PLATTER, index -> true);
-        planning.toggleMiddle(index -> true);
         move(town);
         planning.click();
         move(new GroundPoint(town.x(), town.y() + 600));
@@ -149,7 +149,12 @@ final class DataCardTest
         move(new GroundPoint(town.x() + 500, town.y() + 1000));
         final LiftText text = new LiftText(strings, costs);
         text.read(planning);
-        assertTrue(text.getNames().contains(strings.get("card.turn")));
+        final int turn = text.getNames().indexOf(strings.get("card.turn"));
+        assertEquals(Math.round(planning.getLift().getTurn()) + "°", text.getValues().get(turn));
+
+        planning.cancel();
+        text.read(planning);
+        assertEquals(CardText.NONE, text.getValues().get(turn));
     }
 
     /**
@@ -162,6 +167,65 @@ final class DataCardTest
         assertEquals("999", CardText.group(999));
         assertEquals("1 000", CardText.group(1000));
         assertEquals("12 345 678", CardText.group(12345678));
+    }
+
+    /**
+     * Get the size of the card.
+     * 
+     * @param card The card, at the right of the frame.
+     * @return Its width and its height, in pixels.
+     */
+    private static List<Double> getSize(DataCard card)
+    {
+        card.setPlace(0, 0, WIDTH, 0);
+        card.fit(HEIGHT, WIDTH);
+        return List.of(WIDTH - card.getX(), card.getHeight());
+    }
+
+    /**
+     * Test that the card has the same size for each type and each model, drawn or not, with room for all it tells.
+     */
+    @Test
+    void testSize()
+    {
+        for (final String language : Strings.LANGUAGES)
+        {
+            final RecordingBackend renderer = new RecordingBackend();
+            final Fonts fonts = Fonts.load(resources);
+            final StringTable words = Strings.load(resources, language);
+            final DataCard card = new DataCard(resources, renderer.getTextureStore(), fonts, words);
+            final Set<List<Double>> sizes = new HashSet<>();
+            planning.choose(Tool.CANNONS);
+            for (final CannonType type : CannonType.values())
+            {
+                planning.setCannonType(type, index -> true);
+                card.show(planning, SIZE);
+                sizes.add(getSize(card));
+            }
+            planning.choose(Tool.LIFT);
+            planning.setLiftType(null, index -> true);
+            move(town);
+            planning.click();
+            for (final LiftType type : LiftType.values())
+            {
+                planning.setLiftType(type, index -> true);
+                move(new GroundPoint(9000, 9000));
+                card.show(planning, SIZE);
+                sizes.add(getSize(card));
+                planning.leave();
+                card.show(planning, SIZE);
+                sizes.add(getSize(card));
+            }
+            assertEquals(1, sizes.size(), language);
+            card.close();
+
+            planning.choose(Tool.SELECT);
+            final LiftText text = new LiftText(words, costs);
+            final int width = text.measure(fonts, SIZE);
+            final int far = Caption.getWidth(fonts, List.of("8 888 m", "88 888 888"), SIZE);
+            assertTrue(text.getValuesWidth() >= far, language);
+            assertTrue(width > text.getValuesWidth() + Caption.getWidth(fonts, text.getNames(), SIZE), language);
+        }
     }
 
     /**
@@ -212,6 +276,14 @@ final class DataCardTest
         assertTrue(card.getY() < 250);
         assertEquals(WIDTH - 900, right - card.getX());
         card.close();
+
+        card.show(planning, SIZE);
+        card.setPlace(10, HEIGHT - 50, WIDTH, 250);
+        card.fit(HEIGHT, 900);
+        card.avoid(card.getX() + 1, 251);
+        assertEquals(10, card.getX());
+        assertEquals(HEIGHT, card.getY() + card.getHeight(), "It stays in the frame at the left too");
+        card.close();
     }
 
     /**
@@ -249,8 +321,9 @@ final class DataCardTest
         other.choose(Tool.CANNONS);
         text.read(other);
         assertFalse(text.isPriced());
-        assertEquals(strings.get("card.start"), text.getNames().get(0));
-        assertEquals("-3 °C", text.getValues().get(0));
+        assertEquals(strings.get("card.start"), text.getNames().get(2));
+        assertEquals("-3 °C", text.getValues().get(2));
+        assertEquals(CardText.NONE, text.getValues().get(0));
 
         final Path path = developed.getEditor().getResort().runs().get(0).path();
         int index = 0;

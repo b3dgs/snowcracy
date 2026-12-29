@@ -344,7 +344,7 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|T
             case LIFT -> Command.LIFT;
             case RUN -> Command.RUN;
             case CANNONS -> Command.CANNONS;
-            case SELECT, MIDDLE -> null;
+            case SELECT -> null;
         };
     }
 

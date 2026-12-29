@@ -58,8 +58,11 @@ holidays and attendance, what is open or closed, available workers, the layout a
 - **REQ-28 Types of lifts.** The player can place every type of lift since the beginning: rope tow, detachable platter
   lift, T-bar for two, chairlifts with 2 seats in wood, 3 and 4 seats, detachable chairlifts with 4 and 6 seats, egg
   gondola with about 6 places, modern gondola with 12, and cable car with two cabins that go opposite ways. While a lift
-  is drawn, the game shows a nice picture of it with all its data: length, height difference, cost.
+  is drawn, the game shows a nice picture of it with all its data: length, height difference, cost. This box has one
+  size, with room for the longest texts, length and cost.
 - **REQ-29 Lines of the lifts.** A ski lift can turn by 30° to 90°. A chairlift can have an old-style mid station.
+  Both are drawn with the lift, not as a mode apart: a click elsewhere goes on, with a pillar for the angle if it is
+  allowed, and a second click on the same place plans the lift.
 
 ### The town
 
