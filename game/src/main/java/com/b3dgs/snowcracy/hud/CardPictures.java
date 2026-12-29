@@ -19,7 +19,6 @@ package com.b3dgs.snowcracy.hud;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
-import java.util.Locale;
 
 import com.b3dgs.lionengine.graphics.PixelBuffer;
 import com.b3dgs.lionengine.graphics.PngDecoder;
@@ -27,12 +26,11 @@ import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
-import com.b3dgs.snowcracy.resort.LiftType;
 
 /**
- * The picture of a type of lift, in the size it is shown at: only the one shown is kept.
+ * The picture of a card, in the size it is shown at: only the one shown is kept.
  */
-final class LiftPictures
+final class CardPictures
 {
     /** The bits of a channel of a color. */
     private static final int CHANNEL = 0xFF;
@@ -48,8 +46,8 @@ final class LiftPictures
     private final Resources resources;
     /** The textures of the renderer. */
     private final TextureStore textures;
-    /** The type shown, <code>null</code> before the first one. */
-    private LiftType type;
+    /** The file shown, <code>null</code> before the first one. */
+    private ResourceKey file;
     /** The texture, <code>null</code> before the first one. */
     private Integer texture;
     /** The width, in pixels. */
@@ -63,7 +61,7 @@ final class LiftPictures
      * @param resources The game resources.
      * @param textures The textures of the renderer.
      */
-    LiftPictures(Resources resources, TextureStore textures)
+    CardPictures(Resources resources, TextureStore textures)
     {
         super();
         this.resources = resources;
@@ -71,27 +69,16 @@ final class LiftPictures
     }
 
     /**
-     * Get the file of the picture of a type.
-     * 
-     * @param type The type.
-     * @return Its file.
-     */
-    static ResourceKey getFile(LiftType type)
-    {
-        return new ResourceKey("images/lifts/" + type.name().toLowerCase(Locale.ENGLISH).replace('_', '-') + ".png");
-    }
-
-    /**
-     * Read the picture of a type.
+     * Read a picture.
      * 
      * @param resources The game resources.
-     * @param type The type.
+     * @param key Its file.
      * @return The picture.
      * @throws UncheckedIOException If it cannot be read.
      */
-    static PixelBuffer read(Resources resources, LiftType type)
+    static PixelBuffer read(Resources resources, ResourceKey key)
     {
-        try (InputStream input = resources.open(getFile(type)))
+        try (InputStream input = resources.open(key))
         {
             return new PngDecoder().decode(input);
         }
@@ -155,21 +142,21 @@ final class LiftPictures
     }
 
     /**
-     * Show the picture of a type.
+     * Show a picture.
      * 
-     * @param shown The type.
+     * @param shown Its file.
      * @param wide The width, in pixels.
      */
-    void show(LiftType shown, int wide)
+    void show(ResourceKey shown, int wide)
     {
-        if (shown != type || wide != width)
+        if (!shown.equals(file) || wide != width)
         {
             close();
             final PixelBuffer picture = read(resources, shown);
             width = wide;
             height = (int) Math.round((double) wide * picture.getHeight() / picture.getWidth());
             texture = Integer.valueOf(textures.create(width, height, resize(picture, width, height)));
-            type = shown;
+            file = shown;
         }
     }
 
@@ -207,7 +194,7 @@ final class LiftPictures
         {
             textures.release(texture.intValue());
             texture = null;
-            type = null;
+            file = null;
         }
     }
 }

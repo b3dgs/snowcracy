@@ -212,8 +212,104 @@ public final class ResortEditor
                               graded,
                               resort.services(),
                               resort.town(),
-                              resort.peaks()));
+                              resort.peaks(),
+                              resort.cannons()));
         }
+    }
+
+    /**
+     * Draw snow cannons between two points of a run.
+     * 
+     * @param path The line of the run.
+     * @param first The index of a point.
+     * @param second The index of the other point, the same one for a single cannon.
+     * @param type Their model.
+     * @param mode How much snow they make.
+     * @return The cannons, and why they cannot be planned.
+     */
+    public CannonDraft draftCannons(Path path, int first, int second, CannonType type, CannonMode mode)
+    {
+        return CannonDraft.of(CannonLine.create(type, mode, path, first, second), resort.cannons());
+    }
+
+    /**
+     * Draw planned cannons again in another model.
+     * 
+     * @param index The index of the cannons.
+     * @param type The model.
+     * @return The cannons, and why they cannot be planned.
+     */
+    public CannonDraft redraftCannons(int index, CannonType type)
+    {
+        final List<CannonLine> others = new ArrayList<>(resort.cannons());
+        final CannonLine line = others.remove(index);
+        return CannonDraft.of(CannonLine.create(type, line.mode(), line.path(), line.from(), line.to()), others);
+    }
+
+    /**
+     * Plan snow cannons.
+     * 
+     * @param draft The cannons.
+     * @throws IllegalArgumentException If they have a problem.
+     */
+    public void add(CannonDraft draft)
+    {
+        check(draft.problem());
+        final List<CannonLine> cannons = new ArrayList<>(resort.cannons());
+        cannons.add(draft.line());
+        change(resort.with(cannons));
+    }
+
+    /**
+     * Replace snow cannons.
+     * 
+     * @param index The index of the cannons.
+     * @param draft The new ones.
+     * @throws IllegalArgumentException If they have a problem.
+     */
+    public void setCannons(int index, CannonDraft draft)
+    {
+        check(draft.problem());
+        setCannons(index, draft.line());
+    }
+
+    /**
+     * Change how much snow cannons make.
+     * 
+     * @param index The index of the cannons.
+     * @param mode The mode.
+     */
+    public void setCannons(int index, CannonMode mode)
+    {
+        setCannons(index, resort.cannons().get(index).with(mode));
+    }
+
+    /**
+     * Replace snow cannons, unless nothing changes.
+     * 
+     * @param index The index of the cannons.
+     * @param line The new ones.
+     */
+    private void setCannons(int index, CannonLine line)
+    {
+        if (!line.equals(resort.cannons().get(index)))
+        {
+            final List<CannonLine> cannons = new ArrayList<>(resort.cannons());
+            cannons.set(index, line);
+            change(resort.with(cannons));
+        }
+    }
+
+    /**
+     * Remove snow cannons.
+     * 
+     * @param index The index of the cannons.
+     */
+    public void removeCannons(int index)
+    {
+        final List<CannonLine> cannons = new ArrayList<>(resort.cannons());
+        cannons.remove(index);
+        change(resort.with(cannons));
     }
 
     /**

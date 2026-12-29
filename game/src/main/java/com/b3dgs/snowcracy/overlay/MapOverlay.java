@@ -24,7 +24,7 @@ import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.terrain.Exposure;
 
 /**
- * Draws the runs, the lifts, the names, the symbols and the legend over the picture of the map.
+ * Draws the runs, the lifts, the snow cannons, the names, the symbols and the legend over the picture of the map.
  */
 public final class MapOverlay // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|TrailingComment
 {
@@ -33,7 +33,7 @@ public final class MapOverlay // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCou
     /** The width kept free of names for the buttons of the tools, in units of the marks. */
     private static final double TOOLS_WIDTH = 200;
     /** The height kept free of names for the buttons of the tools, in units of the marks. */
-    private static final double TOOLS_HEIGHT = 300;
+    private static final double TOOLS_HEIGHT = 335;
 
     /** How fast the marks grow when the map is seen closer: as a power of the closeness, 1 as fast as the ground. */
     private static final double GROWTH = 0.4;
@@ -56,8 +56,8 @@ public final class MapOverlay // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCou
     }
 
     /**
-     * Draw the runs, the lifts, the names and the symbols. What is drawn first takes the best places: the longest runs
-     * and lifts have their name first.
+     * Draw the runs, the lifts, the snow cannons, the names and the symbols. What is drawn first takes the
+     * best places: the longest runs and lifts have their name first.
      * 
      * @param view The view at the size to draw, any part of it.
      * @param closeness How much closer than the whole map it is seen, 1 for the whole map: the marks grow much less
@@ -79,6 +79,7 @@ public final class MapOverlay // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCou
         lifts.drawLines();
         runs.drawArrows();
         lifts.drawStations();
+        new CannonLayer(sheet).draw();
         town.drawTown();
         town.drawServices();
         new PeakLayer(sheet).draw();

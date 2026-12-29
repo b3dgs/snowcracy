@@ -28,15 +28,11 @@ import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.overlay.Fonts;
 import com.b3dgs.snowcracy.planning.Planning;
 import com.b3dgs.snowcracy.planning.Tool;
-import com.b3dgs.snowcracy.resort.Grade;
-import com.b3dgs.snowcracy.resort.Lift;
-import com.b3dgs.snowcracy.resort.LiftType;
-import com.b3dgs.snowcracy.resort.Run;
 import com.b3dgs.snowcracy.season.Season;
 
 /**
  * The buttons of the tools and of the zoom at the right of the frame, the panel under the title of the map, with the
- * levels when a run is placed or selected, and the day at the bottom. The pictures are made when something changes, and
+ * choices for what is placed or selected, and the day at the bottom. The pictures are made when something changes, and
  * only drawn at each frame.
  */
 public final class Hud
@@ -44,9 +40,9 @@ public final class Hud
     /** The color of the plates. */
     static final int PLATE = 0xFF122C5C;
     /** The color of the text of a button that does nothing now. */
-    private static final int OFF = 0xFF7288B0;
+    static final int OFF = 0xFF7288B0;
     /** The color of the text. */
-    private static final int TEXT = 0xFFFFFFFF;
+    static final int TEXT = 0xFFFFFFFF;
     /** The color of the plate of a button to press again. */
     private static final int WARNING = 0xFFB4281E;
     /** The height of the frame for a letter. */
@@ -68,18 +64,18 @@ public final class Hud
     private final Label panel;
     /** The day. */
     private final SeasonPanel day;
-    /** The lift drawn or selected. */
-    private final LiftCard card;
+    /** The lift or the snow cannons drawn or selected. */
+    private final DataCard card;
     /** The buttons of the zoom. */
     private final ZoomBar zoomBar = new ZoomBar();
     /** The buttons of the tools. */
     private final List<Button> tools;
-    /** The buttons of the levels. */
-    private final ButtonRow levels;
-    /** The buttons of the types of lifts. */
-    private final ButtonRow types;
+    /** The buttons for what is drawn or selected. */
+    private final ChoiceRows choices;
     /** The width of the frame, in pixels. */
     private int width;
+    /** The height of the frame, in pixels. */
+    private int height;
     /** The size of the letters, in pixels. */
     private int size = MIN_LETTER;
     /** The first column of the buttons of the tools, in pixels. */
@@ -110,10 +106,9 @@ public final class Hud
         lines = new PlanningText(strings);
         panel = new Label(textures, fonts);
         day = new SeasonPanel(textures, fonts, strings);
-        card = new LiftCard(resources, textures, fonts, strings);
-        tools = new ButtonRow(textures, fonts, Command.TOOLS).getButtons();
-        levels = new ButtonRow(textures, fonts, Command.LEVELS);
-        types = new ButtonRow(textures, fonts, Command.TYPES);
+        card = new DataCard(resources, textures, fonts, strings);
+        tools = ButtonRow.createButtons(textures, fonts, Command.TOOLS);
+        choices = new ChoiceRows(textures, fonts, strings);
     }
 
     /**
@@ -127,6 +122,7 @@ public final class Hud
     public void setPlace(int frameWidth, int frameHeight, double x, double y)
     {
         width = frameWidth;
+        height = frameHeight;
         size = Maths.clamp(MIN_LETTER, frameHeight / LETTERS, frameHeight / SMALL_LETTERS);
         panelX = x;
         panelY = y;
@@ -182,11 +178,12 @@ public final class Hud
         }
         place(tools);
         panel.show(lines.getLines(planning, season), size, PLATE, TEXT);
-        showLevels(planning);
-        showTypes(planning, season);
+        choices.setPlace(panelX, panelY + panel.getHeight() + getSpace(), toolsX - size, getSpace());
+        choices.show(planning, season, size);
         card.show(planning, size);
         // The buttons of the zoom stay at its right.
-        card.setPlace(panelX, types.getBottom(), width - (1 + ZOOM) * size - 2 * getSpace(), toolsY + getSpace());
+        card.setPlace(panelX, choices.getBottom(), width - (1 + ZOOM) * size - 2 * getSpace(), toolsY + getSpace());
+        card.fit(height, toolsX - getSpace());
         day.show(season, planning.getEditor().getResort(), size);
     }
 
@@ -206,17 +203,13 @@ public final class Hud
         }
         if (found == null)
         {
-            found = levels.find(x, y);
-        }
-        if (found == null)
-        {
             found = zoomBar.find(x, y);
         }
-        return found == null ? types.find(x, y) : found;
+        return found == null ? choices.find(x, y) : found;
     }
 
     /**
-     * Follow the pointer: the card of the lift goes away from it.
+     * Follow the pointer: the card goes away from it.
      * 
      * @param x The column, in pixels.
      * @param y The line, in pixels.
@@ -252,8 +245,7 @@ public final class Hud
         day.draw(commands, shapes);
         zoomBar.draw(commands, shapes, closer, farther);
         panel.draw(commands, (float) panelX, (float) panelY);
-        levels.draw(commands, shapes);
-        types.draw(commands, shapes);
+        choices.draw(commands, shapes);
         card.draw(commands, shapes);
     }
 
@@ -265,90 +257,8 @@ public final class Hud
         panel.close();
         day.close();
         tools.forEach(button -> button.getLabel().close());
-        levels.close();
-        types.close();
+        choices.close();
         card.close();
-    }
-
-    /**
-     * Show the levels when they can be given.
-     * 
-     * @param planning What the player is doing.
-     */
-    private void showLevels(Planning planning)
-    {
-        final Run selected = planning.getSelectedRun();
-        final boolean drawn = planning.getTool() == Tool.RUN;
-        levels.setShown(drawn || selected != null);
-        if (drawn || selected != null)
-        {
-            final Grade grade = drawn ? planning.getWished() : selected.grade();
-            for (final Button button : levels.getButtons())
-            {
-                final Command command = button.getCommand();
-                final int ground = command.getGrade() == null ? PLATE : command.getGrade().getColor();
-                button.getLabel().show(List.of(strings.get(command.getKey())), size, ground, TEXT);
-                button.setLook(ground, command.getGrade() == grade);
-            }
-            placeRow(levels);
-        }
-    }
-
-    /**
-     * Show the types of lifts when they can be given.
-     * 
-     * @param planning What the player is doing.
-     * @param season The days.
-     */
-    private void showTypes(Planning planning, Season season)
-    {
-        final Lift selected = planning.getSelectedLift();
-        final boolean drawn = planning.getTool() == Tool.LIFT;
-        types.setShown(drawn || selected != null);
-        if (drawn || selected != null)
-        {
-            final LiftType type = drawn ? planning.getWishedType() : selected.type();
-            final int color = drawn || SeasonText.isRemovable(season, planning.getSelection()) ? TEXT : OFF;
-            for (final Button button : types.getButtons())
-            {
-                if (button.getCommand() == Command.MIDDLE)
-                {
-                    showMiddle(button, planning, type, color);
-                }
-                else
-                {
-                    button.getLabel().show(List.of(strings.get(button.getCommand().getKey())), size, PLATE, color);
-                    button.setLook(PLATE, button.getCommand().getLiftType() == type);
-                }
-            }
-            placeRow(types);
-        }
-    }
-
-    /**
-     * Show the button that gives a lift a turn or a mid station.
-     * 
-     * @param button The button.
-     * @param planning What the player is doing.
-     * @param type The type of the lift, <code>null</code> for any.
-     * @param color The color of its text when the type allows it.
-     */
-    private void showMiddle(Button button, Planning planning, LiftType type, int color)
-    {
-        final boolean usable = type == null || type.getFamily().hasMiddle();
-        button.getLabel()
-              .show(List.of(strings.get(PlanningText.getMiddleKey(planning))), size, PLATE, usable ? color : OFF);
-        button.setLook(PLATE, planning.isBent() || planning.getTool() == Tool.MIDDLE);
-    }
-
-    /**
-     * Place buttons under the panel, without going under those of the tools.
-     * 
-     * @param row The buttons.
-     */
-    private void placeRow(ButtonRow row)
-    {
-        row.place(panelX, panelY + panel.getHeight() + getSpace(), toolsX - size, getSpace());
     }
 
     /**
@@ -404,6 +314,7 @@ public final class Hud
         {
             case LIFT -> Command.LIFT;
             case RUN -> Command.RUN;
+            case CANNONS -> Command.CANNONS;
             case SELECT, MIDDLE -> null;
         };
     }

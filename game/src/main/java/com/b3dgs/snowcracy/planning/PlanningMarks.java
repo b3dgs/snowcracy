@@ -26,6 +26,8 @@ import com.b3dgs.snowcracy.operation.Operation;
 import com.b3dgs.snowcracy.operation.Status;
 import com.b3dgs.snowcracy.overlay.MapOverlay;
 import com.b3dgs.snowcracy.resort.Access;
+import com.b3dgs.snowcracy.resort.CannonDraft;
+import com.b3dgs.snowcracy.resort.CannonLine;
 import com.b3dgs.snowcracy.resort.GroundPoint;
 import com.b3dgs.snowcracy.resort.LiftDraft;
 import com.b3dgs.snowcracy.resort.Path;
@@ -54,6 +56,8 @@ public final class PlanningMarks
     private static final int CHOSEN = 0xFFFFC61E;
     /** The color of what is not linked with the town. */
     private static final int UNLINKED = 0xFFF07814;
+    /** The color of the run under snow cannons, and of the cannons. */
+    private static final int SNOW = 0xFF1EA0DC;
     /** The color of what is closed today. */
     private static final int CLOSED = 0xFFD01228;
     /** Half of the width of the bar of a closed sign, in shares of its radius. */
@@ -70,6 +74,8 @@ public final class PlanningMarks
     private static final double CHOSEN_WIDTH = 7;
     /** The radius of a point. */
     private static final double POINT = 5;
+    /** The radius of a snow cannon. */
+    private static final double CANNON = 3.5;
     /** The radius of the circle around what the pointer caught. */
     private static final double CAUGHT = 11;
     /** The radius of a mark. */
@@ -104,7 +110,7 @@ public final class PlanningMarks
         view = planning.getView();
         final Resort resort = planning.getEditor().getResort();
         addMarks(resort, planning.getEditor().getAccess(), operation);
-        if (planning.getTool() != Tool.SELECT)
+        if (planning.getTool() != Tool.SELECT && planning.getTool() != Tool.CANNONS)
         {
             // Where lifts and runs can start and end, the town first.
             resort.stations().forEach(station -> addPoint(station.getPoint(), STATION, POINT));
@@ -114,6 +120,11 @@ public final class PlanningMarks
             addSelected(resort, planning.getSelection());
         }
         addDraft(planning);
+        final CannonDraft cannons = planning.getCannons();
+        if (cannons != null)
+        {
+            addCannons(cannons.line(), EDGE, EDGE_WIDTH, cannons.problem() == Problem.NONE ? SNOW : REFUSED);
+        }
         final GroundPoint target = planning.getTarget();
         if (target != null)
         {
@@ -222,13 +233,34 @@ public final class PlanningMarks
             addPath(run.path(), EDGE, EDGE_WIDTH);
             addPath(run.path(), run.grade().getColor(), WIDTH);
         }
-        else if (!points.isEmpty() && planning.getTarget() != null)
+        else if (!points.isEmpty() && planning.getCannons() == null && planning.getTarget() != null)
         {
             final List<GroundPoint> line = new ArrayList<>(points);
             line.add(planning.getTarget());
             addLine(line, run == null ? LIFT : REFUSED, WIDTH);
         }
         points.forEach(point -> addPoint(point, LIFT, POINT));
+    }
+
+    /**
+     * Add snow cannons, with the part of the run they cover.
+     * 
+     * @param line The cannons.
+     * @param edge The color of the edge of the run.
+     * @param edgeWidth The width of this edge, in units of the marks of the map.
+     * @param color The color of the run and of the cannons.
+     */
+    private void addCannons(CannonLine line, int edge, double edgeWidth, int color)
+    {
+        final Path bent = line.path().bend(BENDS);
+        final List<GroundPoint> covered = new ArrayList<>();
+        for (int i = line.getFirst() * BENDS; i <= line.getLast() * BENDS; i++)
+        {
+            covered.add(bent.getPoint(i));
+        }
+        addLine(covered, edge, edgeWidth);
+        addLine(covered, color, WIDTH);
+        line.getPlaces().forEach(place -> addPoint(place, color, CANNON));
     }
 
     /**
@@ -239,17 +271,21 @@ public final class PlanningMarks
      */
     private void addSelected(Resort resort, Selection selection)
     {
-        if (selection.lift())
+        switch (selection.kind())
         {
-            final List<GroundPoint> line = resort.getLine(resort.lifts().get(selection.index()));
-            addLine(line, CHOSEN, CHOSEN_WIDTH);
-            addLine(line, LIFT, WIDTH);
-        }
-        else
-        {
-            final Run run = resort.runs().get(selection.index());
-            addPath(run.path(), CHOSEN, CHOSEN_WIDTH);
-            addPath(run.path(), run.grade().getColor(), WIDTH);
+            case LIFT ->
+            {
+                final List<GroundPoint> line = resort.getLine(resort.lifts().get(selection.index()));
+                addLine(line, CHOSEN, CHOSEN_WIDTH);
+                addLine(line, LIFT, WIDTH);
+            }
+            case RUN ->
+            {
+                final Run run = resort.runs().get(selection.index());
+                addPath(run.path(), CHOSEN, CHOSEN_WIDTH);
+                addPath(run.path(), run.grade().getColor(), WIDTH);
+            }
+            default -> addCannons(resort.cannons().get(selection.index()), CHOSEN, CHOSEN_WIDTH, SNOW);
         }
     }
 

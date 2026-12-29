@@ -89,6 +89,7 @@ final class Controls
                                     .bind(DOWN, Key.DOWN, GamepadButton.DPAD_DOWN)
                                     .bind(getAction(Command.LIFT), Key.L)
                                     .bind(getAction(Command.RUN), Key.R)
+                                    .bind(getAction(Command.CANNONS), Key.C)
                                     .bind(getAction(Command.REMOVE), Key.DELETE, Key.BACKSPACE)
                                     .bind(getAction(Command.UNDO), Key.U)
                                     .bind(getAction(Command.NEXT), Key.N, GamepadButton.Y)
@@ -116,8 +117,7 @@ final class Controls
     {
         for (int i = 0; i < ACTIONS.length; i++)
         {
-            // The types of lifts have their buttons only.
-            if (COMMANDS[i].getLiftType() == null && input.wasPressed(ACTIONS[i]))
+            if (!COMMANDS[i].isButtonOnly() && input.wasPressed(ACTIONS[i]))
             {
                 return COMMANDS[i];
             }

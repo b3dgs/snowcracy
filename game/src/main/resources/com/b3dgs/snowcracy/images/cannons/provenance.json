@@ -1,0 +1,56 @@
+{
+  "format": "game.provenance",
+  "version": 1,
+  "files": {
+    "air-water-gun.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0"
+      ],
+      "comment": "Picture of the snow cannon model air-water-gun shown while the player places a cannon, drawn by scripts/generate-cannon-pictures.py"
+    },
+    "lance.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0"
+      ],
+      "comment": "Picture of the snow cannon model lance shown while the player places a cannon, drawn by scripts/generate-cannon-pictures.py"
+    },
+    "fan-gun.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0"
+      ],
+      "comment": "Picture of the snow cannon model fan-gun shown while the player places a cannon, drawn by scripts/generate-cannon-pictures.py"
+    },
+    "fan-tower.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0"
+      ],
+      "comment": "Picture of the snow cannon model fan-tower shown while the player places a cannon, drawn by scripts/generate-cannon-pictures.py"
+    },
+    "snow-factory.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0"
+      ],
+      "comment": "Picture of the snow cannon model snow-factory shown while the player places a cannon, drawn by scripts/generate-cannon-pictures.py"
+    }
+  }
+}

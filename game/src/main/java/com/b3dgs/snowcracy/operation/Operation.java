@@ -29,6 +29,7 @@ import com.b3dgs.snowcracy.resort.Path;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.resort.Run;
 import com.b3dgs.snowcracy.resort.Station;
+import com.b3dgs.snowcracy.snowmaking.Snowmaking;
 import com.b3dgs.snowcracy.terrain.Terrain;
 import com.b3dgs.snowcracy.weather.Snowpack;
 import com.b3dgs.snowcracy.weather.Weather;
@@ -50,6 +51,8 @@ public final class Operation
     private final OperationRules rules;
     /** What is built. */
     private final Works works;
+    /** The snow made on the runs. */
+    private final Snowmaking snowmaking;
     /** The ground under the runs, by their line. */
     private final Map<Path, Slope> slopes = new IdentityHashMap<>();
     /** The resort. */
@@ -67,13 +70,15 @@ public final class Operation
      * @param terrain The ground.
      * @param rules When lifts and runs open.
      * @param works What is built.
+     * @param snowmaking The snow made on the runs.
      */
-    public Operation(Terrain terrain, OperationRules rules, Works works)
+    public Operation(Terrain terrain, OperationRules rules, Works works, Snowmaking snowmaking)
     {
         super();
         this.terrain = terrain;
         this.rules = rules;
         this.works = works;
+        this.snowmaking = snowmaking;
     }
 
     /**
@@ -102,7 +107,9 @@ public final class Operation
         for (int i = 0; i < runs.length; i++)
         {
             final Run run = resort.runs().get(i);
-            depths[i] = getSlope(run.path()).getDepth(snowpack, rules.cover());
+            depths[i] = getSlope(run.path()).getDepth(snowpack,
+                                                          rules.cover(),
+                                                          point -> snowmaking.getDepth(run.path(), point));
             runs[i] = getStatus(works.isBuilt(run), winter);
             if (runs[i] == Status.OPEN && depths[i] < rules.runDepth())
             {
@@ -205,7 +212,7 @@ public final class Operation
             status = Status.WIND;
         }
         else if (rules.getDepth(lift.type()) > 0
-                 && readLift(lift).getDepth(snowpack, 1) < rules.getDepth(lift.type()))
+                 && readLift(lift).getDepth(snowpack, 1, point -> 0) < rules.getDepth(lift.type()))
         {
             status = Status.SNOW;
         }

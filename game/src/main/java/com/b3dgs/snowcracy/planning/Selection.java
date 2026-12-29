@@ -17,12 +17,44 @@
 package com.b3dgs.snowcracy.planning;
 
 /**
- * The lift or the run the player selected.
+ * The lift, the run or the snow cannons the player selected.
  * 
- * @param lift Whether it is a lift, else a run.
+ * @param kind What it is.
  * @param index Its index in the resort.
  */
-public record Selection(boolean lift, int index)
+public record Selection(Kind kind, int index)
 {
-    // Values only.
+    /**
+     * Create the selection of a lift or a run.
+     * 
+     * @param lift Whether it is a lift, else a run.
+     * @param index Its index in the resort.
+     */
+    public Selection(boolean lift, int index)
+    {
+        this(lift ? Kind.LIFT : Kind.RUN, index);
+    }
+
+    /**
+     * Tell whether it is a lift.
+     * 
+     * @return <code>true</code> if it is.
+     */
+    public boolean lift()
+    {
+        return kind == Kind.LIFT;
+    }
+
+    /**
+     * What can be selected.
+     */
+    public enum Kind
+    {
+        /** A lift. */
+        LIFT,
+        /** A run. */
+        RUN,
+        /** Snow cannons along a run. */
+        CANNONS
+    }
 }

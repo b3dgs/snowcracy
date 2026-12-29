@@ -24,6 +24,7 @@ import com.b3dgs.snowcracy.planning.Planning;
 import com.b3dgs.snowcracy.planning.Selection;
 import com.b3dgs.snowcracy.planning.Tool;
 import com.b3dgs.snowcracy.resort.Access;
+import com.b3dgs.snowcracy.resort.CannonLine;
 import com.b3dgs.snowcracy.resort.Grade;
 import com.b3dgs.snowcracy.resort.Lift;
 import com.b3dgs.snowcracy.resort.LiftDraft;
@@ -76,6 +77,10 @@ final class PlanningText
         {
             addRun(lines, planning);
         }
+        else if (planning.getTool() == Tool.CANNONS)
+        {
+            addCannons(lines, planning);
+        }
         else if (planning.getSelection() != null)
         {
             addSelection(lines, planning);
@@ -127,7 +132,35 @@ final class PlanningText
     }
 
     /**
-     * Tell about the lift or the run selected.
+     * Tell about the snow cannons being placed.
+     * 
+     * @param lines The lines.
+     * @param planning What the player is doing.
+     */
+    private void addCannons(List<String> lines, Planning planning)
+    {
+        final String key;
+        if (planning.getEditor().getResort().runs().isEmpty())
+        {
+            key = "hint.cannon_none";
+        }
+        else if (!planning.getWishedCannon().isLine())
+        {
+            key = "hint.cannon_single";
+        }
+        else
+        {
+            key = planning.getPoints().isEmpty() ? "hint.cannon_first" : "hint.cannon_next";
+        }
+        lines.add(strings.get(key));
+        if (planning.getCannons() != null)
+        {
+            addProblem(lines, planning.getCannons().problem());
+        }
+    }
+
+    /**
+     * Tell about what is selected.
      * 
      * @param lines The lines.
      * @param planning What the player is doing.
@@ -138,23 +171,54 @@ final class PlanningText
         final Resort resort = planning.getEditor().getResort();
         final Access access = planning.getEditor().getAccess();
         final Access.Link link;
-        if (selection.lift())
+        switch (selection.kind())
         {
-            final Lift lift = resort.lifts().get(selection.index());
-            lines.add(strings.get(lift.name().key()));
-            link = access.getLift(selection.index());
-        }
-        else
-        {
-            final Run run = resort.runs().get(selection.index());
-            lines.add(strings.get(run.name().key()));
-            addProfile(lines, run.profile(), run.grade());
-            link = access.getRun(selection.index());
+            case LIFT ->
+            {
+                lines.add(strings.get(resort.lifts().get(selection.index()).name().key()));
+                link = access.getLift(selection.index());
+            }
+            case RUN ->
+            {
+                addRun(lines, resort.runs().get(selection.index()));
+                link = access.getRun(selection.index());
+            }
+            default ->
+            {
+                addCannons(lines, resort, resort.cannons().get(selection.index()));
+                link = Access.Link.LINKED;
+            }
         }
         if (link != Access.Link.LINKED)
         {
             lines.add(strings.get(link.getKey()));
         }
+    }
+
+    /**
+     * Tell about a run selected.
+     * 
+     * @param lines The lines.
+     * @param run The run.
+     */
+    private void addRun(List<String> lines, Run run)
+    {
+        lines.add(strings.get(run.name().key()));
+        addProfile(lines, run.profile(), run.grade());
+    }
+
+    /**
+     * Tell about snow cannons selected.
+     * 
+     * @param lines The lines.
+     * @param resort The resort.
+     * @param cannons The cannons.
+     */
+    private void addCannons(List<String> lines, Resort resort, CannonLine cannons)
+    {
+        lines.add(format("info.cannons",
+                         strings.get(cannons.type().getKey()),
+                         strings.get(resort.getRun(cannons).name().key())));
     }
 
     /**

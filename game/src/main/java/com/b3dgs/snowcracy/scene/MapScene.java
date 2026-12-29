@@ -544,19 +544,21 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         {
             case LIFT -> planning.choose(Tool.LIFT);
             case RUN -> planning.choose(Tool.RUN);
-            case REMOVE -> planning.remove(getSeason()::isLiftRemovable, getSeason()::isRunRemovable);
+            case CANNONS -> planning.choose(Tool.CANNONS);
+            case REMOVE -> planning.remove(getSeason()::isLiftRemovable,
+                                            getSeason()::isRunRemovable,
+                                            getSeason()::isCannonRemovable);
             case UNDO -> planning.undo();
             case NEXT, START -> leave(command);
             case PAUSE -> getSeason().togglePause();
-            case CLOSER -> zoom(1);
-            case FARTHER -> zoom(-1);
+            case CLOSER, FARTHER -> zoom(command);
             case SLOW, MEDIUM, FAST -> getSeason().setSpeed(command.getSpeed());
             default -> shape(command);
         }
     }
 
     /**
-     * Give what is drawn or selected a level, a type, a turn or a mid station.
+     * Give what is drawn or selected a level, a type, a turn, a mid station or a mode.
      * 
      * @param command The command.
      */
@@ -571,21 +573,42 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
                 planning.setGrade(null);
                 planning.setLiftType(null, getSeason()::isLiftRemovable);
             }
-            default -> planning.setLiftType(command.getLiftType(), getSeason()::isLiftRemovable);
+            default -> change(command);
+        }
+    }
+
+    /**
+     * Give what is drawn or selected a type of lift, a model or a mode of snow cannons.
+     * 
+     * @param command The command.
+     */
+    private void change(Command command)
+    {
+        if (command.getCannonType() != null)
+        {
+            planning.setCannonType(command.getCannonType(), getSeason()::isCannonRemovable);
+        }
+        else if (command.getCannonMode() != null)
+        {
+            planning.setCannonMode(command.getCannonMode());
+        }
+        else
+        {
+            planning.setLiftType(command.getLiftType(), getSeason()::isLiftRemovable);
         }
     }
 
     /**
      * Look closer or from farther, around the pointer if it is on the map, else around the middle.
      * 
-     * @param steps The levels, negative to look from farther.
+     * @param command The command.
      */
-    private void zoom(int steps)
+    private void zoom(Command command)
     {
         final Platform platform = context.getPlatform();
         final boolean pointed = input.isPointerInside(0) && isFree(0);
         viewer.getCamera()
-              .zoom(steps,
+              .zoom(command == Command.CLOSER ? 1 : -1,
                     pointed ? input.getPointerX(0) : platform.getLogicalWidth() / 2.0,
                     pointed ? input.getPointerY(0) : platform.getLogicalHeight() / 2.0);
     }

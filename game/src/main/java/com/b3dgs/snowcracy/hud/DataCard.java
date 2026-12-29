@@ -23,15 +23,18 @@ import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.snowcracy.economy.CannonCosts;
 import com.b3dgs.snowcracy.economy.LiftCosts;
 import com.b3dgs.snowcracy.overlay.Fonts;
 import com.b3dgs.snowcracy.planning.Planning;
+import com.b3dgs.snowcracy.season.SeasonRules;
 
 /**
- * The card of the lift being drawn or selected: the picture of its type, its measures and its cost. It takes no click
- * and goes to the other side of the map when the pointer comes, so that it is never in the way.
+ * The card of the lift or of the snow cannons being drawn or selected: the picture of their type, their measures and
+ * their cost. It takes no click and goes to the other side of the map when the pointer comes, so that it is never in
+ * the way.
  */
-final class LiftCard
+final class DataCard
 {
     /** The color of the text. */
     private static final int WHITE = 0xFFFFFFFF;
@@ -56,16 +59,18 @@ final class LiftCard
     /** The place of the twigs on a branch, and their length, in shares of it. */
     private static final double TWIG = 0.55;
 
-    /** The text. */
-    private final LiftText text;
+    /** The texts it can have. */
+    private final List<CardText> texts;
     /** The pictures. */
-    private final LiftPictures pictures;
+    private final CardPictures pictures;
     /** The name of the type. */
     private final Label title;
     /** The names of the figures. */
     private final Label names;
     /** The values of the figures. */
     private final Label values;
+    /** The text shown, <code>null</code> for none. */
+    private CardText text;
     /** The column at the left of the map, in pixels. */
     private double left;
     /** The line of the card at the left, in pixels. */
@@ -80,6 +85,8 @@ final class LiftCard
     private double width;
     /** The height, in pixels. */
     private double height;
+    /** Whether there is room for the picture. */
+    private boolean pictured;
     /** The size of the letters, in pixels. */
     private double letter = 1;
 
@@ -91,35 +98,46 @@ final class LiftCard
      * @param fonts The fonts.
      * @param strings The texts.
      */
-    LiftCard(Resources resources, TextureStore textures, Fonts fonts, StringTable strings)
+    DataCard(Resources resources, TextureStore textures, Fonts fonts, StringTable strings)
     {
         super();
-        text = new LiftText(strings, LiftCosts.load(resources));
-        pictures = new LiftPictures(resources, textures);
+        texts = List.of(new LiftText(strings, LiftCosts.load(resources)),
+                        new CannonText(strings,
+                                       CannonCosts.load(resources),
+                                       SeasonRules.load(resources).snowmaking()));
+        pictures = new CardPictures(resources, textures);
         title = new Label(textures, fonts);
         names = new Label(textures, fonts);
         values = new Label(textures, fonts);
     }
 
     /**
-     * Show the lift the player draws or has selected, if there is one.
+     * Show the lift or the snow cannons the player draws or has selected, if there are.
      * 
      * @param planning What the player is doing.
      * @param size The size of the letters, in pixels.
      */
     void show(Planning planning, int size)
     {
-        text.read(planning);
-        if (isShown())
+        text = null;
+        for (final CardText other : texts)
+        {
+            other.read(planning);
+            if (other.getPicture() != null)
+            {
+                text = other;
+            }
+        }
+        if (text != null)
         {
             letter = size;
             title.show(List.of(text.getTitle()), size, Hud.PLATE, WHITE);
             names.show(text.getNames(), size, Hud.PLATE, NAMES_COLOR);
             values.show(text.getValues(), size, Hud.PLATE, WHITE);
-            final int texts = Math.max(title.getWidth(), names.getWidth() + values.getWidth() + size);
-            pictures.show(text.getType(), Math.max(PICTURE_WIDTH * size, texts));
-            width = Math.max(PICTURE_WIDTH * size, texts);
-            height = (double) pictures.getHeight() + title.getHeight() + names.getHeight();
+            final int least = Math.max(title.getWidth(), names.getWidth() + values.getWidth() + size);
+            pictures.show(text.getPicture(), Math.max(PICTURE_WIDTH * size, least));
+            width = Math.max(PICTURE_WIDTH * size, least);
+            height = (double) title.getHeight() + names.getHeight();
         }
         else
         {
@@ -144,6 +162,26 @@ final class LiftCard
     }
 
     /**
+     * Fit the card in a frame, once it has its places: on a small one it goes up beside the tools, without its picture.
+     * 
+     * @param bottom The line under the frame, in pixels.
+     * @param tools The first column of the tools, in pixels.
+     */
+    void fit(double bottom, double tools)
+    {
+        pictured = Math.max(leftTop, rightTop) + pictures.getHeight() + height <= bottom;
+        if (pictured)
+        {
+            height += pictures.getHeight();
+        }
+        else if (rightTop + height > bottom)
+        {
+            right = tools;
+            rightTop = Math.max(0, bottom - height);
+        }
+    }
+
+    /**
      * Go to the other side when the pointer comes.
      * 
      * @param x The column of the pointer, in pixels.
@@ -161,13 +199,13 @@ final class LiftCard
     }
 
     /**
-     * Tell whether there is a lift to show.
+     * Tell whether there is something to show.
      * 
      * @return <code>true</code> if there is one.
      */
     boolean isShown()
     {
-        return text.getType() != null;
+        return text != null;
     }
 
     /**
@@ -191,7 +229,7 @@ final class LiftCard
     }
 
     /**
-     * Draw the card, if there is a lift to show.
+     * Draw the card, if there is something to show.
      * 
      * @param commands The frame.
      * @param shapes Draws the shapes.
@@ -210,8 +248,11 @@ final class LiftCard
                                  (float) (width + 2 * edge),
                                  (float) (height + 2 * edge));
             shapes.color(Hud.PLATE).fillRectangle(commands, (float) x, (float) y, (float) width, (float) height);
-            pictures.draw(commands, (float) x, (float) y);
-            final double under = y + pictures.getHeight();
+            if (pictured)
+            {
+                pictures.draw(commands, (float) x, (float) y);
+            }
+            final double under = pictured ? y + pictures.getHeight() : y;
             title.draw(commands, (float) x, (float) under);
             final double figures = under + title.getHeight();
             names.draw(commands, (float) x, (float) figures);

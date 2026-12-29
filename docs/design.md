@@ -97,6 +97,7 @@ holidays and attendance, what is open or closed, available workers, the layout a
   bought or merged, or into a free area.
 - **REQ-63 Game currency.** Money is a fictional currency of the game, never a real one. It is called Flakes,
   and its symbol is a gold snowflake.
+- **REQ-64 Snow cannons.** The player can place snow cannons, in several models.
 
 ### Texts and technology
 
@@ -135,6 +136,12 @@ holidays and attendance, what is open or closed, available workers, the layout a
   the level of a slope. All the types are available from the start.
 - **P-09 First costs of the lifts** for REQ-28, to be tuned with the budget: one Flake is about one euro, and the prices
   are orders of magnitude of real lifts, from about 30 000 for a rope tow to about 24 million for a long cable car.
+- **P-10 Snow cannons** for REQ-64: five models, from an old air-water gun to a snow factory that works in any weather,
+  placed in lines beside a run. By default they work by themselves from 1 November to 20 March, until the run has 50 cm
+  of snow. The player can also run them at full power, up to 120 cm, or stop them.
+  [The figures](game.md#snow-cannons) are orders of magnitude of real machines.
+- **P-11 First costs of the snow cannons**, to be tuned with the budget: orders of magnitude of real ones, from about
+  6 000 Flakes for an old gun to 650 000 for a snow factory, with 250 to 300 for each meter of run with pipes.
 
 ## Open questions
 
@@ -148,9 +155,8 @@ None of them blocks the first playable version (REQ-02).
   the town and the equipment. *Recommended:* lifts, slopes and town together, with matching running costs and debt.
 - **Q-09 How many ready-made ski areas, and are they invented?** *Recommended:* invented areas, since the name or plan
   of a real resort may need permission.
-- **Q-10 Which automations exist besides slope maintenance and opening (P-06)?** Candidates: snow making, hiring,
-  repairs, prices.
-- **Q-11 Is snow making in the game?** It has not been discussed, and it changes the weight of periods without snow.
+- **Q-10 Which automations exist besides slope maintenance and opening (P-06) and snow
+  making (P-10)?** Candidates: hiring, repairs, prices.
 - **Q-12 Does the player choose the calendar?** School holidays and the season depend on the country and the hemisphere.
   *Recommended:* one invented northern calendar first (P-04).
 - **Q-13 Which platform comes first?** The repository builds for desktop, Android, iOS and web. Drawing slopes with a
@@ -161,6 +167,8 @@ None of them blocks the first playable version (REQ-02).
   below is possible.
 - **Q-16 Who are the neighboring resorts?** They may compete for skiers, or only wait to be bought or merged.
 - **Q-17 Sound and music.** Nothing is defined.
+- **Q-19 Where does the water of the snow cannons come from?** Options: it never lacks; the river and the lake give a
+  limited amount; the player builds reservoirs. *Recommended:* it never lacks until the budget is there, then reservoirs.
 
 ## Not now
 

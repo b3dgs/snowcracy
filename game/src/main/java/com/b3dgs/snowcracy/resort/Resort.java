@@ -28,6 +28,7 @@ import java.util.List;
  * @param services Its services.
  * @param town Its town and hamlets.
  * @param peaks The summits around it, the highest first.
+ * @param cannons Its snow cannons.
  */
 public record Resort(Text name,
                      List<Station> stations,
@@ -35,7 +36,8 @@ public record Resort(Text name,
                      List<Run> runs,
                      List<Service> services,
                      Town town,
-                     List<Peak> peaks)
+                     List<Peak> peaks,
+                     List<CannonLine> cannons)
 {
     /**
      * Create a resort.
@@ -47,6 +49,58 @@ public record Resort(Text name,
         runs = List.copyOf(runs);
         services = List.copyOf(services);
         peaks = List.copyOf(peaks);
+        cannons = List.copyOf(cannons);
+    }
+
+    /**
+     * Create a resort without snow cannons.
+     * 
+     * @param name The name of its town.
+     * @param stations Its stations, the one of the town first.
+     * @param lifts Its lifts.
+     * @param runs Its runs.
+     * @param services Its services.
+     * @param town Its town and hamlets.
+     * @param peaks The summits around it, the highest first.
+     */
+    public Resort(Text name,
+                  List<Station> stations,
+                  List<Lift> lifts,
+                  List<Run> runs,
+                  List<Service> services,
+                  Town town,
+                  List<Peak> peaks)
+    {
+        this(name, stations, lifts, runs, services, town, peaks, List.of());
+    }
+
+    /**
+     * Get the run of snow cannons.
+     * 
+     * @param line The cannons, of this resort.
+     * @return The run.
+     */
+    public Run getRun(CannonLine line)
+    {
+        for (final Run run : runs)
+        {
+            if (run.path() == line.path())
+            {
+                return run;
+            }
+        }
+        throw new IllegalArgumentException("No run for these snow cannons !");
+    }
+
+    /**
+     * Get the same resort with other snow cannons.
+     * 
+     * @param others The cannons.
+     * @return The resort.
+     */
+    Resort with(List<CannonLine> others)
+    {
+        return new Resort(name, stations, lifts, runs, services, town, peaks, others);
     }
 
     /**

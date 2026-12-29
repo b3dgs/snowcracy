@@ -30,9 +30,12 @@ import com.b3dgs.lionengine.StringTable;
 import com.b3dgs.snowcracy.Game;
 import com.b3dgs.snowcracy.numeric.Pause;
 import com.b3dgs.snowcracy.panorama.Panorama;
+import com.b3dgs.snowcracy.resort.CannonMode;
+import com.b3dgs.snowcracy.resort.CannonType;
 import com.b3dgs.snowcracy.resort.GroundPoint;
 import com.b3dgs.snowcracy.resort.LiftDraft;
 import com.b3dgs.snowcracy.resort.LiftType;
+import com.b3dgs.snowcracy.resort.Path;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.resort.ResortEditor;
 import com.b3dgs.snowcracy.resort.ResortPlanner;
@@ -190,6 +193,23 @@ final class MapOverlayTest
         {
             assertTrue(isChanged(before, after, line.get(i - 1), line.get(i)));
         }
+    }
+
+    /**
+     * Test that snow cannons are drawn beside their run and told in the legend.
+     */
+    @Test
+    void testCannons()
+    {
+        final ResortEditor editor = new ResortPlanner(TERRAIN, PANORAMA).createEditor(RESORT);
+        final Path path = RESORT.runs().get(0).path();
+        editor.add(editor.draftCannons(path, 0, path.size() - 1, CannonType.FAN_GUN, CannonMode.AUTOMATIC));
+        assertFalse(Arrays.stream(draw(RESORT, "en")).anyMatch(color -> color == CannonSymbol.COLOR));
+        assertTrue(Arrays.stream(draw(editor.getResort(), "en")).anyMatch(color -> color == CannonSymbol.COLOR));
+
+        final Plate before = createOverlay("en").drawLegend(PANORAMA, RESORT, Exposure.EAST, Pause.NONE);
+        final Plate after = createOverlay("en").drawLegend(PANORAMA, editor.getResort(), Exposure.EAST, Pause.NONE);
+        assertFalse(Arrays.equals(before.getPixels(), after.getPixels()));
     }
 
     /**

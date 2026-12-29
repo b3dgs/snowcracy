@@ -40,7 +40,7 @@ public final class Strings
      */
     public static final String FONT_CHARACTERS = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`"
                                                  + "abcdefghijklmnopqrstuvwxyz{|}~"
-                                                 + "ÀÁÂÃÄÇÈÉÊËÌÍÎÏÑÒÓÔÕÖÙÚÛÜßàáâãäçèéêëìíîïñòóôõöùúûüŒœ¡¿«»€’…ºª·–°";
+                                                 + "ÀÁÂÃÄÇÈÉÊËÌÍÎÏÑÒÓÔÕÖÙÚÛÜßàáâãäçèéêëìíîïñòóôõöùúûüŒœ¡¿«»€’…ºª·–°³";
     /** Folder of the strings files in the game resources. */
     public static final String FOLDER = "strings";
 

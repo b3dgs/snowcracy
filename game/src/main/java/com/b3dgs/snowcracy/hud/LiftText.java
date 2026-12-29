@@ -16,8 +16,7 @@
  */
 package com.b3dgs.snowcracy.hud;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.Locale;
 
 import com.b3dgs.lionengine.StringTable;
 import com.b3dgs.snowcracy.economy.LiftCosts;
@@ -29,30 +28,17 @@ import com.b3dgs.snowcracy.resort.LiftType;
 import com.b3dgs.snowcracy.resort.Station;
 
 /**
- * What the card of a lift tells: the names of its figures and their values. The last one is the cost, once the lift has
- * a length.
+ * What the card of a lift tells. The cost comes once the lift has a length.
  */
-final class LiftText
+final class LiftText extends CardText
 {
     /** The seconds of a minute. */
     private static final double MINUTE = 60;
-    /** The key of a length. */
-    private static final String METERS = "unit.meters";
-    /** The digits between two spaces in a number. */
-    private static final int GROUP = 3;
 
-    /** The texts. */
-    private final StringTable strings;
     /** The costs. */
     private final LiftCosts costs;
-    /** The names of the figures. */
-    private final List<String> names = new ArrayList<>();
-    /** The values of the figures. */
-    private final List<String> values = new ArrayList<>();
     /** The type of the lift, <code>null</code> for no lift. */
     private LiftType type;
-    /** Whether the last figure is the cost. */
-    private boolean priced;
 
     /**
      * Create the text.
@@ -62,8 +48,7 @@ final class LiftText
      */
     LiftText(StringTable strings, LiftCosts costs)
     {
-        super();
-        this.strings = strings;
+        super(strings);
         this.costs = costs;
     }
 
@@ -72,11 +57,10 @@ final class LiftText
      * 
      * @param planning What the player is doing.
      */
+    @Override
     void read(Planning planning)
     {
-        names.clear();
-        values.clear();
-        priced = false;
+        clear();
         type = null;
         final LiftDraft draft = planning.getLift();
         final Lift selected = planning.getSelectedLift();
@@ -92,7 +76,7 @@ final class LiftText
         }
         else if (planning.getTool() == Tool.LIFT && planning.getWishedType() != null)
         {
-            type = planning.getWishedType();
+            setType(planning.getWishedType());
             add("card.longest", format(METERS, type.getFigures().maxLength()));
             addCapacity();
         }
@@ -108,7 +92,7 @@ final class LiftText
      */
     private void read(LiftType kind, double length, double rise, double turn)
     {
-        type = kind;
+        setType(kind);
         add("card.length", format(METERS, length));
         add("card.rise", format(METERS, rise));
         if (turn >= 1 && !kind.getFamily().hasMidStation())
@@ -128,14 +112,14 @@ final class LiftText
     }
 
     /**
-     * Add the cost.
+     * Tell about a type.
      * 
-     * @param cost The cost, in Flakes.
+     * @param kind The type.
      */
-    private void addCost(long cost)
+    private void setType(LiftType kind)
     {
-        add("card.cost", group(cost));
-        priced = true;
+        type = kind;
+        show(kind.getKey(), "lifts/" + kind.name().toLowerCase(Locale.ENGLISH));
     }
 
     /**
@@ -151,46 +135,6 @@ final class LiftText
     }
 
     /**
-     * Add a figure.
-     * 
-     * @param key The key of its name.
-     * @param value Its value.
-     */
-    private void add(String key, String value)
-    {
-        names.add(strings.get(key));
-        values.add(value);
-    }
-
-    /**
-     * Get a measure with its unit.
-     * 
-     * @param key The key of the unit.
-     * @param value The measure.
-     * @return The text.
-     */
-    private String format(String key, double value)
-    {
-        return strings.append(new StringBuilder(), key, group(Math.round(value))).toString();
-    }
-
-    /**
-     * Write a number with a space between the thousands, as all the languages of the game can read it.
-     * 
-     * @param number The number, 0 or more.
-     * @return The text.
-     */
-    static String group(long number)
-    {
-        final StringBuilder text = new StringBuilder(Long.toString(number));
-        for (int i = text.length() - GROUP; i > 0; i -= GROUP)
-        {
-            text.insert(i, ' ');
-        }
-        return text.toString();
-    }
-
-    /**
      * Get the type of the lift.
      * 
      * @return The type, <code>null</code> when there is no lift to tell about.
@@ -198,45 +142,5 @@ final class LiftText
     LiftType getType()
     {
         return type;
-    }
-
-    /**
-     * Get the name of the type.
-     * 
-     * @return The name.
-     */
-    String getTitle()
-    {
-        return strings.get(type.getKey());
-    }
-
-    /**
-     * Get the names of the figures.
-     * 
-     * @return The names.
-     */
-    List<String> getNames()
-    {
-        return names;
-    }
-
-    /**
-     * Get the values of the figures.
-     * 
-     * @return The values, in the order of their names.
-     */
-    List<String> getValues()
-    {
-        return values;
-    }
-
-    /**
-     * Tell whether the last figure is the cost.
-     * 
-     * @return <code>true</code> if it is.
-     */
-    boolean isPriced()
-    {
-        return priced;
     }
 }

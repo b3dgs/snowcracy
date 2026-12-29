@@ -67,6 +67,42 @@ final class ResortEditorTest
     }
 
     /**
+     * Test that snow cannons take their place along a run: not twice, but on each run, and beside a snow factory.
+     */
+    @Test
+    void testCannons()
+    {
+        final ResortEditor other = TestArea.create(Start.DEVELOPED).getEditor();
+        final Path first = other.getResort().runs().get(0).path();
+        final int last = first.size() - 1;
+        final CannonDraft draft = other.draftCannons(first, last, 0, CannonType.FAN_GUN, CannonMode.AUTOMATIC);
+        assertEquals(Problem.NONE, draft.problem());
+        assertEquals(0, draft.line().from());
+        assertEquals(last, draft.line().to());
+        assertEquals(draft.line().getCount(), draft.line().getPlaces().size());
+        assertEquals(first.getDistance(last), draft.line().getReach(), 0.001);
+        other.add(draft);
+
+        final CannonDraft second = other.draftCannons(first, 0, 1, CannonType.LANCE, CannonMode.FULL);
+        assertEquals(Problem.TAKEN, second.problem());
+        assertThrows(IllegalArgumentException.class, () -> other.add(second));
+        other.add(other.draftCannons(first, last, 0, CannonType.SNOW_FACTORY, CannonMode.FULL));
+        for (int i = 1; i < other.getResort().runs().size(); i++)
+        {
+            final Path path = other.getResort().runs().get(i).path();
+            other.add(other.draftCannons(path, 0, path.size() - 1, CannonType.LANCE, CannonMode.AUTOMATIC));
+        }
+        final int count = other.getResort().runs().size();
+        assertEquals(1 + count, other.getResort().cannons().size());
+        assertSame(other.getResort().runs().get(1), other.getResort().getRun(other.getResort().cannons().get(2)));
+
+        other.removeRun(0);
+        assertEquals(count - 1, other.getResort().cannons().size(), "Only the cannons of the run go away");
+        other.undo();
+        assertEquals(1 + count, other.getResort().cannons().size());
+    }
+
+    /**
      * Test that the lifts of a generated resort can be drawn, up from any end, with the same type.
      */
     @Test

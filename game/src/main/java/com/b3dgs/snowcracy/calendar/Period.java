@@ -29,7 +29,7 @@ import com.b3dgs.lionengine.Schema;
 public record Period(int first, int last)
 {
     /** The members of a period in a file. */
-    static final Schema SCHEMA = new Schema();
+    public static final Schema SCHEMA = new Schema();
     /** The first day. */
     private static final Parameter<String> FROM = SCHEMA.text("from")
                                                         .description("First day, month then day as in 12-25.")
@@ -46,7 +46,7 @@ public record Period(int first, int last)
      * @return The period.
      * @throws com.b3dgs.lionengine.DefinitionException If it is invalid.
      */
-    static Period read(Configuration file)
+    public static Period read(Configuration file)
     {
         return new Period(readDay(file, FROM), readDay(file, TO));
     }

@@ -30,7 +30,7 @@ import com.b3dgs.snowcracy.overlay.Fonts;
 final class ButtonRow
 {
     /** The buttons. */
-    private final List<Button> buttons = new ArrayList<>();
+    private final List<Button> buttons;
     /** The line under them, in pixels. */
     private double bottom;
     /** Whether they are there. */
@@ -46,7 +46,22 @@ final class ButtonRow
     ButtonRow(TextureStore textures, Fonts fonts, List<Command> commands)
     {
         super();
+        buttons = createButtons(textures, fonts, commands);
+    }
+
+    /**
+     * Create buttons.
+     * 
+     * @param textures The textures of the renderer.
+     * @param fonts The fonts.
+     * @param commands What they ask.
+     * @return The buttons, in the order of the commands.
+     */
+    static List<Button> createButtons(TextureStore textures, Fonts fonts, List<Command> commands)
+    {
+        final List<Button> buttons = new ArrayList<>();
         commands.forEach(command -> buttons.add(new Button(command, new Label(textures, fonts))));
+        return buttons;
     }
 
     /**

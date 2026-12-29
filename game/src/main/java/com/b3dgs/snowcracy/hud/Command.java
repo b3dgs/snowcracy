@@ -19,6 +19,8 @@ package com.b3dgs.snowcracy.hud;
 import java.util.List;
 import java.util.Locale;
 
+import com.b3dgs.snowcracy.resort.CannonMode;
+import com.b3dgs.snowcracy.resort.CannonType;
 import com.b3dgs.snowcracy.resort.Grade;
 import com.b3dgs.snowcracy.resort.LiftType;
 
@@ -31,6 +33,8 @@ public enum Command
     LIFT("tool.lift"),
     /** Places a run. */
     RUN("tool.run"),
+    /** Places snow cannons. */
+    CANNONS("tool.cannons"),
     /** Removes what is selected. */
     REMOVE("tool.remove"),
     /** Undoes the last change. */
@@ -73,6 +77,22 @@ public enum Command
     CABLE_CAR(LiftType.CABLE_CAR),
     /** Gives the lift a turn or a mid station, or takes it away. */
     MIDDLE("tool.middle"),
+    /** Makes old guns of the snow cannons. */
+    AIR_WATER_GUN(CannonType.AIR_WATER_GUN),
+    /** Makes lances of the snow cannons. */
+    LANCE(CannonType.LANCE),
+    /** Makes fan guns of the snow cannons. */
+    FAN_GUN(CannonType.FAN_GUN),
+    /** Makes fan guns on towers of the snow cannons. */
+    FAN_TOWER(CannonType.FAN_TOWER),
+    /** Makes a snow factory of the snow cannons. */
+    SNOW_FACTORY(CannonType.SNOW_FACTORY),
+    /** Lets the snow cannons work by themselves. */
+    AUTOMATIC(CannonMode.AUTOMATIC),
+    /** Lets the snow cannons work whenever they can. */
+    FULL(CannonMode.FULL),
+    /** Stops the snow cannons. */
+    STOPPED(CannonMode.STOPPED),
     /** Stops the time, or lets it run again. */
     PAUSE(""),
     /** Lets the time run at the first speed. */
@@ -87,7 +107,7 @@ public enum Command
     FARTHER("");
 
     /** The buttons of the tools, from top to bottom. */
-    static final List<Command> TOOLS = List.of(LIFT, RUN, REMOVE, UNDO, NEXT, START);
+    static final List<Command> TOOLS = List.of(LIFT, RUN, CANNONS, REMOVE, UNDO, NEXT, START);
     /** The buttons of the levels, from left to right. */
     static final List<Command> LEVELS = List.of(SUGGESTED, GREEN, BLUE, RED, BLACK);
     /** The buttons of the types of lifts, from left to right. */
@@ -104,6 +124,15 @@ public enum Command
                                                GONDOLA,
                                                CABLE_CAR,
                                                MIDDLE);
+    /** The buttons of the snow cannons, from left to right: their models, then how much snow they make. */
+    static final List<Command> SNOW = List.of(AIR_WATER_GUN,
+                                              LANCE,
+                                              FAN_GUN,
+                                              FAN_TOWER,
+                                              SNOW_FACTORY,
+                                              AUTOMATIC,
+                                              FULL,
+                                              STOPPED);
     /** The buttons of the time, from left to right: they have a sign and no text. */
     static final List<Command> SPEEDS = List.of(PAUSE, SLOW, MEDIUM, FAST);
 
@@ -113,6 +142,10 @@ public enum Command
     private final Grade grade;
     /** The type of lift it gives, <code>null</code> for none. */
     private final LiftType type;
+    /** The model of snow cannons it gives, <code>null</code> for none. */
+    private final CannonType cannon;
+    /** The mode of snow cannons it gives, <code>null</code> for none. */
+    private final CannonMode mode;
 
     /**
      * Create a command.
@@ -121,9 +154,7 @@ public enum Command
      */
     Command(String key)
     {
-        this.key = key;
-        grade = null;
-        type = null;
+        this(key, null, null, null, null);
     }
 
     /**
@@ -133,9 +164,7 @@ public enum Command
      */
     Command(Grade grade)
     {
-        key = grade.getKey();
-        this.grade = grade;
-        type = null;
+        this(grade.getKey(), grade, null, null, null);
     }
 
     /**
@@ -145,9 +174,45 @@ public enum Command
      */
     Command(LiftType type)
     {
-        key = "type." + type.name().toLowerCase(Locale.ENGLISH);
-        grade = null;
+        this("type." + type.name().toLowerCase(Locale.ENGLISH), null, type, null, null);
+    }
+
+    /**
+     * Create the command of a model of snow cannons.
+     * 
+     * @param cannon The model.
+     */
+    Command(CannonType cannon)
+    {
+        this(cannon.getKey(), null, null, cannon, null);
+    }
+
+    /**
+     * Create the command of a mode of snow cannons.
+     * 
+     * @param mode The mode.
+     */
+    Command(CannonMode mode)
+    {
+        this(mode.getKey(), null, null, null, mode);
+    }
+
+    /**
+     * Create a command that gives something.
+     * 
+     * @param key The key of its text.
+     * @param grade The level it gives, <code>null</code> for none.
+     * @param type The type of lift it gives, <code>null</code> for none.
+     * @param cannon The model of snow cannons it gives, <code>null</code> for none.
+     * @param mode The mode of snow cannons it gives, <code>null</code> for none.
+     */
+    Command(String key, Grade grade, LiftType type, CannonType cannon, CannonMode mode)
+    {
+        this.key = key;
+        this.grade = grade;
         this.type = type;
+        this.cannon = cannon;
+        this.mode = mode;
     }
 
     /**
@@ -178,6 +243,36 @@ public enum Command
     public LiftType getLiftType()
     {
         return type;
+    }
+
+    /**
+     * Get the model of snow cannons it gives.
+     * 
+     * @return The model, <code>null</code> if it gives none.
+     */
+    public CannonType getCannonType()
+    {
+        return cannon;
+    }
+
+    /**
+     * Get how much snow it asks of the snow cannons.
+     * 
+     * @return The mode, <code>null</code> if it gives none.
+     */
+    public CannonMode getCannonMode()
+    {
+        return mode;
+    }
+
+    /**
+     * Tell whether it can only be asked with its button of the screen.
+     * 
+     * @return <code>true</code> if it has no key.
+     */
+    public boolean isButtonOnly()
+    {
+        return type != null || SNOW.contains(this);
     }
 
     /**

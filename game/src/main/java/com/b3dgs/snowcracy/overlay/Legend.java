@@ -230,7 +230,7 @@ final class Legend
     }
 
     /**
-     * Draw the kinds of services of the resort.
+     * Draw the kinds of services of the resort, and its snow cannons.
      */
     private void drawServices()
     {
@@ -248,6 +248,14 @@ final class Legend
                 drawText(kind.getKey(), x + 19, row);
                 count++;
             }
+        }
+        if (!sheet.resort().cannons().isEmpty())
+        {
+            final int column = count / ROWS;
+            final double x = services + column * 150;
+            final int row = count % ROWS + 1;
+            new CannonSymbol(sheet.pen()).draw(getSymbol(x + 7, row));
+            drawText("legend.cannons", x + 19, row);
         }
     }
 

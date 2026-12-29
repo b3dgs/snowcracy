@@ -17,7 +17,7 @@
 package com.b3dgs.snowcracy.resort;
 
 /**
- * Why a lift or a run cannot be planned where the player draws it.
+ * Why a lift, a run or snow cannons cannot be planned where the player draws it.
  */
 public enum Problem
 {
@@ -44,7 +44,9 @@ public enum Problem
     /** The run does not go down. */
     UPHILL("problem.uphill"),
     /** The ground has no way down for the run, or none of the level asked. */
-    NO_WAY("problem.no_way");
+    NO_WAY("problem.no_way"),
+    /** Other snow cannons are already here. */
+    TAKEN("problem.taken");
 
     /** The key of its text. */
     private final String key;

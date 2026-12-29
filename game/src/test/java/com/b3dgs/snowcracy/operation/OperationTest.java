@@ -38,6 +38,8 @@ import com.b3dgs.snowcracy.weather.Weather;
  */
 final class OperationTest
 {
+    /** The rules of the game. */
+    private static final SeasonRules RULES = SeasonRules.load(Game.createResources());
     /** A cold day without wind. */
     private static final Weather FINE = new Weather(Sky.CLEAR, 0, 6, 0, 0.35, 10);
 
@@ -49,8 +51,9 @@ final class OperationTest
     private final Works works = new Works();
     /** What is open. */
     private final Operation operation = new Operation(terrain,
-                                                      SeasonRules.load(Game.createResources()).operation(),
-                                                      works);
+                                                      RULES.operation(),
+                                                      works,
+                                                      RULES.snowmaking().create(terrain));
     /** The snow. */
     private final Snowpack snowpack = new Snowpack(terrain.getBase(), terrain.getSettings().maxHeight());
 
