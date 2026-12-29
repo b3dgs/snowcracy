@@ -1,0 +1,143 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.snowcracy.hud;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Set;
+
+import org.junit.jupiter.api.Test;
+
+import com.b3dgs.lionengine.StringTable;
+import com.b3dgs.lionengine.testsupport.RecordingBackend;
+import com.b3dgs.snowcracy.Game;
+import com.b3dgs.snowcracy.map.MapView;
+import com.b3dgs.snowcracy.map.PisteMap;
+import com.b3dgs.snowcracy.map.Start;
+import com.b3dgs.snowcracy.map.TestArea;
+import com.b3dgs.snowcracy.overlay.Fonts;
+import com.b3dgs.snowcracy.planning.Planning;
+import com.b3dgs.snowcracy.planning.Tool;
+import com.b3dgs.snowcracy.resort.GroundPoint;
+import com.b3dgs.snowcracy.strings.Strings;
+
+/**
+ * Test {@link Hud} and {@link PlanningText}.
+ */
+final class HudTest
+{
+    /** The width of the frame. */
+    private static final int WIDTH = 1280;
+    /** The height of the frame. */
+    private static final int HEIGHT = 800;
+    /** The place of the panel. */
+    private static final int PANEL = 100;
+
+    /** The texts. */
+    private final StringTable strings = Strings.load(Game.createResources(), Strings.REFERENCE);
+    /** The textures. */
+    private final RecordingBackend renderer = new RecordingBackend();
+    /** The buttons and the panel. */
+    private final Hud hud = new Hud(renderer.getTextureStore(), Fonts.load(Game.createResources()), strings);
+    /** The area. */
+    private final PisteMap map = TestArea.create(Start.EMPTY);
+    /** Its view. */
+    private final MapView view = TestArea.open(map, WIDTH, HEIGHT);
+    /** What the player does. */
+    private final Planning planning = new Planning(map.getEditor(), view);
+
+    /**
+     * Create the test.
+     */
+    HudTest()
+    {
+        super();
+        hud.setPlace(WIDTH, HEIGHT, PANEL, PANEL);
+    }
+
+    /**
+     * Find the buttons of the whole frame.
+     * 
+     * @return Their commands.
+     */
+    private Set<Command> findAll()
+    {
+        final Set<Command> found = EnumSet.noneOf(Command.class);
+        for (int x = 0; x < WIDTH; x += 10)
+        {
+            for (int y = 0; y < HEIGHT; y += 10)
+            {
+                final Command command = hud.find(x, y);
+                if (command != null)
+                {
+                    found.add(command);
+                    assertTrue(hud.contains(x, y));
+                }
+            }
+        }
+        return found;
+    }
+
+    /**
+     * Test that the levels are there only for a run.
+     */
+    @Test
+    void testButtons()
+    {
+        hud.show(planning, Start.EMPTY, null);
+        assertEquals(EnumSet.copyOf(Command.TOOLS), findAll());
+        assertTrue(hud.contains(PANEL + 1, PANEL + 1));
+        assertNull(hud.find(PANEL + 1, PANEL + 1));
+        assertFalse(hud.contains(WIDTH / 2.0, HEIGHT / 2.0));
+
+        planning.choose(Tool.RUN);
+        hud.show(planning, Start.EMPTY, null);
+        assertEquals(EnumSet.allOf(Command.class), findAll());
+        hud.close();
+    }
+
+    /**
+     * Test that the panel gives the measures of a lift, why it cannot be placed, and what is not linked.
+     */
+    @Test
+    void testText()
+    {
+        final PlanningText text = new PlanningText(strings);
+        assertEquals(List.of(strings.get("hint.start")), text.getLines(planning));
+
+        final GroundPoint town = map.getEditor().getResort().stations().get(0).getPoint();
+        planning.choose(Tool.LIFT);
+        assertEquals(List.of(strings.get("hint.lift_first")), text.getLines(planning));
+        planning.move(view.getX(town), view.getY(town));
+        planning.click();
+        final List<String> lines = text.getLines(planning);
+        assertEquals(strings.get("hint.lift_second"), lines.get(0));
+        assertEquals(strings.get("problem.short"), lines.get(2));
+
+        map.getEditor().add(map.getEditor().draftLift(town, new GroundPoint(town.x(), town.y() + 900)));
+        planning.cancel();
+        planning.cancel();
+        assertEquals(2, text.getLines(planning).size());
+        assertTrue(text.getLines(planning).get(1).contains("1"));
+        hud.close();
+    }
+}

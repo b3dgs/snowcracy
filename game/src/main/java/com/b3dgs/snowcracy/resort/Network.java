@@ -377,7 +377,7 @@ final class Network
      * 
      * @param cell The cell.
      */
-    private void use(int cell)
+    void use(int cell)
     {
         for (int y = -MARGIN; y <= MARGIN; y++)
         {

@@ -16,17 +16,16 @@
  */
 package com.b3dgs.snowcracy.map;
 
-import com.b3dgs.snowcracy.overlay.MapOverlay;
 import com.b3dgs.snowcracy.painting.MapPainter;
 import com.b3dgs.snowcracy.panorama.Panorama;
 import com.b3dgs.snowcracy.resort.Resort;
+import com.b3dgs.snowcracy.resort.ResortEditor;
 import com.b3dgs.snowcracy.resort.ResortPlanner;
-import com.b3dgs.snowcracy.terrain.MapSettings;
 import com.b3dgs.snowcracy.terrain.Terrain;
 
 /**
- * A random ski area with its resort, which draws its piste map at any size. It takes seconds to create and to paint,
- * and touches nothing of the engine: a loading worker does both.
+ * A ski area with the resort the player plans on it, which gives its view at any size. It takes seconds to create and
+ * to paint, and touches nothing of the engine: a loading worker does both.
  */
 public final class PisteMap
 {
@@ -37,44 +36,58 @@ public final class PisteMap
 
     /** The ground. */
     private final Terrain terrain;
-    /** The resort. */
-    private final Resort resort;
+    /** The resort at the start: the forest was cut for its runs, and is not for the ones the player only plans. */
+    private final Resort built;
+    /** The resort the player plans. */
+    private final ResortEditor editor;
 
     /**
-     * Create a ski area. The same settings always give the same one.
+     * Create a ski area. The same ground and start always give the same one.
      * 
-     * @param settings What the player chose.
+     * @param terrain The ground.
+     * @param start What is on it.
      */
-    public PisteMap(MapSettings settings)
+    public PisteMap(Terrain terrain, Start start)
     {
         super();
-        terrain = new Terrain(settings);
-        resort = new ResortPlanner(terrain, new Panorama(terrain, PLAN_WIDTH, PLAN_HEIGHT)).plan();
+        this.terrain = terrain;
+        final ResortPlanner planner = new ResortPlanner(terrain, new Panorama(terrain, PLAN_WIDTH, PLAN_HEIGHT));
+        built = start == Start.EMPTY ? planner.planTown() : planner.plan();
+        editor = planner.createEditor(built);
     }
 
     /**
-     * Get the resort.
+     * Get the resort the player plans.
      * 
-     * @return The resort.
+     * @return The editor of the resort.
      */
-    public Resort getResort()
+    public ResortEditor getEditor()
     {
-        return resort;
+        return editor;
     }
 
     /**
-     * Paint the map.
+     * Get the ground.
+     * 
+     * @return The ground.
+     */
+    public Terrain getTerrain()
+    {
+        return terrain;
+    }
+
+    /**
+     * Paint the view of the area.
      * 
      * @param width The width of the picture, in pixels.
      * @param height The height of the picture, in pixels.
-     * @param overlay Draws the runs, the lifts and the names.
-     * @return The pixels, row by row, opaque.
+     * @return The view.
      */
-    public int[] paint(int width, int height, MapOverlay overlay)
+    public MapView createView(int width, int height)
     {
         final Panorama panorama = new Panorama(terrain, width, height);
-        final int[] pixels = new MapPainter(terrain, panorama, resort, 0).paint();
-        overlay.draw(panorama, resort, terrain.getSettings().exposure(), pixels);
-        return pixels;
+        return new MapView(panorama,
+                           terrain.getSettings().exposure(),
+                           new MapPainter(terrain, panorama, built, 0).paint());
     }
 }

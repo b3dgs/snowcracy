@@ -27,5 +27,13 @@ package com.b3dgs.snowcracy.resort;
  */
 public record RunProfile(double length, double drop, double averageSlope, double steepestSlope, double climb)
 {
-    // Values only.
+    /**
+     * Get the level the steepness suggests.
+     * 
+     * @return The level.
+     */
+    public Grade getSuggestedGrade()
+    {
+        return Grade.of(steepestSlope);
+    }
 }

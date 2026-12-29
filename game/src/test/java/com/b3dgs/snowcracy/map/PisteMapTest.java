@@ -16,22 +16,35 @@
  */
 package com.b3dgs.snowcracy.map;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.Arrays;
 
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.snowcracy.Game;
 import com.b3dgs.snowcracy.overlay.Fonts;
 import com.b3dgs.snowcracy.overlay.MapOverlay;
+import com.b3dgs.snowcracy.resort.GroundPoint;
+import com.b3dgs.snowcracy.resort.Resort;
+import com.b3dgs.snowcracy.resort.Station;
 import com.b3dgs.snowcracy.strings.Strings;
-import com.b3dgs.snowcracy.terrain.MapSettings;
 
 /**
- * Test {@link PisteMap}.
+ * Test {@link PisteMap} and {@link MapView}.
  */
 final class PisteMapTest
 {
+    /** The width of the view. */
+    private static final int WIDTH = 960;
+    /** The height of the view. */
+    private static final int HEIGHT = 540;
+
     /**
      * Create the test.
      */
@@ -41,16 +54,64 @@ final class PisteMapTest
     }
 
     /**
-     * Test that a map gives its resort and its picture, the same resort at every size.
+     * Test that both starts give the same mountain and names, one without lift and run.
      */
     @Test
-    void testMap()
+    void testStart()
     {
-        final PisteMap map = new PisteMap(MapSettings.of(5));
+        final Resort empty = TestArea.create(Start.EMPTY).getEditor().getResort();
+        final Resort developed = TestArea.create(Start.DEVELOPED).getEditor().getResort();
+
+        assertTrue(empty.lifts().isEmpty());
+        assertTrue(empty.runs().isEmpty());
+        assertEquals(1, empty.stations().size());
+        assertFalse(empty.town().buildings().isEmpty());
+        assertTrue(developed.lifts().size() >= 9);
+        assertEquals(developed.name(), empty.name());
+        assertEquals(developed.peaks(), empty.peaks());
+        assertEquals(developed.stations().get(0), empty.stations().get(0));
+    }
+
+    /**
+     * Test that a view is painted, and that the resort is drawn over it without changing it.
+     */
+    @Test
+    void testView()
+    {
+        final PisteMap map = TestArea.create(Start.EMPTY);
+        final Resort developed = TestArea.create(Start.DEVELOPED).getEditor().getResort();
         final MapOverlay overlay = new MapOverlay(Fonts.load(Game.createResources()),
                                                   Strings.load(Game.createResources(), Strings.REFERENCE));
-        assertTrue(map.getResort().lifts().size() >= 9);
-        assertEquals(960 * 540, map.paint(960, 540, overlay).length);
-        assertEquals(1200 * 800, map.paint(1200, 800, overlay).length);
+        final MapView view = map.createView(WIDTH, HEIGHT);
+        final int[] first = view.draw(map.getEditor().getResort(), overlay);
+
+        assertEquals(WIDTH * HEIGHT, first.length);
+        assertFalse(Arrays.equals(first, view.draw(developed, overlay)));
+        assertArrayEquals(first, view.draw(map.getEditor().getResort(), overlay));
+    }
+
+    /**
+     * Test that a place of the ground and its pixel give each other, and that there is no ground in the sky.
+     */
+    @Test
+    void testGround()
+    {
+        final PisteMap map = TestArea.create(Start.DEVELOPED);
+        final MapView view = TestArea.open(map, WIDTH, HEIGHT);
+        for (final Station station : map.getEditor().getResort().stations())
+        {
+            final GroundPoint point = station.getPoint();
+            if (view.isVisible(point))
+            {
+                final GroundPoint found = view.getGround(view.getX(point), view.getY(point) + 1);
+                assertNotNull(found);
+                assertTrue(found.getDistance(point) < 150, () -> "Distance " + found.getDistance(point));
+            }
+        }
+
+        assertNull(view.getGround(WIDTH / 2.0, 1));
+        assertNull(view.getGround(-1, HEIGHT / 2.0));
+        assertNull(view.getGround(WIDTH / 2.0, HEIGHT));
+        assertNull(view.getGround(Double.NaN, Double.NaN));
     }
 }

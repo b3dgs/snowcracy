@@ -57,6 +57,16 @@ final class Title
     }
 
     /**
+     * Get the place under the title that the panel of the player covers: no name goes there.
+     * 
+     * @return The place.
+     */
+    Box getPanel()
+    {
+        return new Box(box.x(), box.getBottom(), box.width(), 48 * sheet.unit());
+    }
+
+    /**
      * Write the title.
      */
     void draw()
