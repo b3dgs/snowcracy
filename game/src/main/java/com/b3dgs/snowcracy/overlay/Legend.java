@@ -19,7 +19,6 @@ package com.b3dgs.snowcracy.overlay;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.stream.Collectors;
 
 import com.b3dgs.snowcracy.resort.Grade;
 import com.b3dgs.snowcracy.resort.LiftType;
@@ -78,7 +77,7 @@ final class Legend
         super();
         this.sheet = sheet;
         final double unit = sheet.unit();
-        types = MODERN_FIRST.stream().filter(this::isUsed).collect(Collectors.toList());
+        types = List.of(MODERN_FIRST.stream().filter(this::isUsed).toArray(LiftType[]::new));
         final int columns = (types.size() + ROWS - 1) / ROWS;
         services = LIFTS + LIFTS_WIDTH * Math.max(1, columns);
         final double width = (OTHERS_WIDTH - LIFTS + services) * unit;

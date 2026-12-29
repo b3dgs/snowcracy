@@ -19,7 +19,6 @@ package com.b3dgs.snowcracy.resort;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.stream.Collectors;
 
 import com.b3dgs.snowcracy.numeric.Maths;
 
@@ -64,7 +63,7 @@ final class LiftSurveyor
         {
             Collections.reverse(line);
         }
-        final List<Station> stations = line.stream().map(ground::createStation).collect(Collectors.toList());
+        final List<Station> stations = List.of(line.stream().map(ground::createStation).toArray(Station[]::new));
         double length = 0;
         double distance = 0;
         for (int i = 1; i < line.size(); i++)
