@@ -52,9 +52,9 @@ final class LiftCostsTest
         final LiftCosts.Price price = costs.prices().get(LiftType.CHAIR_4);
         final double straight = price.stations() + price.meter() * LENGTH;
 
-        assertEquals(straight, costs.getCost(LiftType.CHAIR_4, LENGTH, false));
-        assertEquals(straight + price.middle(), costs.getCost(LiftType.CHAIR_4, LENGTH, true));
-        assertEquals(0, costs.getCost(LiftType.ROPE_TOW, 123.4, false) % 1000);
+        assertEquals(Math.round(straight), costs.getCost(LiftType.CHAIR_4, LENGTH));
+        assertEquals(Math.round(straight + price.middle()), costs.getBentCost(LiftType.CHAIR_4, LENGTH));
+        assertEquals(0, costs.getCost(LiftType.ROPE_TOW, 123.4) % 1000);
     }
 
     /**
@@ -69,7 +69,7 @@ final class LiftCostsTest
             final LiftType after = LiftType.values()[i];
             if (before.getFamily() == after.getFamily())
             {
-                assertTrue(costs.getCost(before, LENGTH, false) < costs.getCost(after, LENGTH, false));
+                assertTrue(costs.getCost(before, LENGTH) < costs.getCost(after, LENGTH));
             }
         }
     }

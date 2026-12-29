@@ -19,6 +19,7 @@ package com.b3dgs.snowcracy.hud;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.HashSet;
@@ -97,11 +98,11 @@ final class LiftCardTest
     {
         final LiftText text = new LiftText(strings, costs);
         text.read(planning);
-        assertEquals(null, text.getType());
+        assertNull(text.getType());
 
         planning.choose(Tool.LIFT);
         text.read(planning);
-        assertEquals(null, text.getType(), "The type is not known yet");
+        assertNull(text.getType(), "The type is not known yet");
 
         planning.setLiftType(LiftType.CHAIR_4, index -> true);
         text.read(planning);
@@ -116,7 +117,7 @@ final class LiftCardTest
         assertTrue(text.isPriced());
         assertEquals(text.getNames().size(), text.getValues().size());
         assertEquals(strings.get("card.cost"), text.getNames().get(text.getNames().size() - 1));
-        assertEquals(LiftText.group(costs.getCost(LiftType.CHAIR_4, length, false)),
+        assertEquals(LiftText.group(costs.getCost(LiftType.CHAIR_4, length)),
                      text.getValues().get(text.getValues().size() - 1));
         assertEquals(LiftText.group(Math.round(length)) + " m", text.getValues().get(0));
     }

@@ -167,7 +167,7 @@ final class LiftPictures
             close();
             final PixelBuffer picture = read(resources, shown);
             width = wide;
-            height = Math.round((float) wide * picture.getHeight() / picture.getWidth());
+            height = (int) Math.round((double) wide * picture.getHeight() / picture.getWidth());
             texture = Integer.valueOf(textures.create(width, height, resize(picture, width, height)));
             type = shown;
         }

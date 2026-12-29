@@ -128,17 +128,39 @@ public record LiftCosts(Map<LiftType, Price> prices)
     }
 
     /**
-     * Get what it costs to build a lift.
+     * Get what it costs to build a lift in a straight line.
      * 
      * @param type Its type.
      * @param length The length of its cable, in meters.
-     * @param middle Whether it has a turn or a mid station.
      * @return The cost, in Flakes, rounded to the thousand.
      */
-    public long getCost(LiftType type, double length, boolean middle)
+    public long getCost(LiftType type, double length)
     {
         final Price price = prices.get(type);
-        final double cost = price.stations + price.meter * length + (middle ? price.middle : 0);
+        return round(price.stations + price.meter * length);
+    }
+
+    /**
+     * Get what it costs to build a lift with a turn or a mid station.
+     * 
+     * @param type Its type.
+     * @param length The length of its cable, in meters.
+     * @return The cost, in Flakes, rounded to the thousand.
+     */
+    public long getBentCost(LiftType type, double length)
+    {
+        final Price price = prices.get(type);
+        return round(price.stations + price.meter * length + price.middle);
+    }
+
+    /**
+     * Round a cost.
+     * 
+     * @param cost The cost, in Flakes.
+     * @return The cost, rounded to the thousand.
+     */
+    private static long round(double cost)
+    {
         return Math.round(cost / ROUND) * (long) ROUND;
     }
 

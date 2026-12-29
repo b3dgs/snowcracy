@@ -26,6 +26,7 @@ import com.b3dgs.snowcracy.planning.Tool;
 import com.b3dgs.snowcracy.resort.Lift;
 import com.b3dgs.snowcracy.resort.LiftDraft;
 import com.b3dgs.snowcracy.resort.LiftType;
+import com.b3dgs.snowcracy.resort.Station;
 
 /**
  * What the card of a lift tells: the names of its figures and their values. The last one is the cost, once the lift has
@@ -82,12 +83,12 @@ final class LiftText
         if (draft != null && draft.length() >= 1)
         {
             read(draft.type(), draft.length(), draft.rise(), draft.middle() == null ? 0 : draft.getTurn());
-            addCost(draft.length(), draft.middle() != null);
+            addCost(getCost(draft.length(), draft.middle()));
         }
         else if (selected != null)
         {
             read(selected.type(), selected.length(), selected.rise(), 0);
-            addCost(selected.length(), selected.middle() != null);
+            addCost(getCost(selected.length(), selected.middle()));
         }
         else if (planning.getTool() == Tool.LIFT && planning.getWishedType() != null)
         {
@@ -129,13 +130,24 @@ final class LiftText
     /**
      * Add the cost.
      * 
-     * @param length The length of the lift, in meters.
-     * @param middle Whether it has a turn or a mid station.
+     * @param cost The cost, in Flakes.
      */
-    private void addCost(double length, boolean middle)
+    private void addCost(long cost)
     {
-        add("card.cost", group(costs.getCost(type, length, middle)));
+        add("card.cost", group(cost));
         priced = true;
+    }
+
+    /**
+     * Get the cost of a lift.
+     * 
+     * @param length Its length, in meters.
+     * @param middle Its turn or mid station, <code>null</code> for a straight line.
+     * @return The cost, in Flakes.
+     */
+    private long getCost(double length, Station middle)
+    {
+        return middle == null ? costs.getCost(type, length) : costs.getBentCost(type, length);
     }
 
     /**

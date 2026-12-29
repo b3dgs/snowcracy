@@ -34,17 +34,15 @@ import com.b3dgs.snowcracy.planning.Planning;
 final class LiftCard
 {
     /** The color of the text. */
-    private static final int TEXT = 0xFFFFFFFF;
+    private static final int WHITE = 0xFFFFFFFF;
     /** The color of the names of the figures. */
-    private static final int NAMES = 0xFFB9C8E6;
+    private static final int NAMES_COLOR = 0xFFB9C8E6;
     /** The color of the currency. */
     private static final int GOLD = 0xFFF5BF2A;
     /** The width of the picture, in letters. */
-    private static final int WIDTH = 19;
+    private static final int PICTURE_WIDTH = 19;
     /** The width of the edge, in letters. */
     private static final double EDGE = 0.12;
-    /** The height of a line of text, in letters. */
-    private static final double LINE = 1.6;
     /** The middle of the last line of a text above its end, in letters. */
     private static final double LAST = 1.3;
     /** The radius of the sign of the currency, in letters. */
@@ -115,12 +113,12 @@ final class LiftCard
         if (isShown())
         {
             letter = size;
-            title.show(List.of(text.getTitle()), size, Hud.PLATE, TEXT);
-            names.show(text.getNames(), size, Hud.PLATE, NAMES);
-            values.show(text.getValues(), size, Hud.PLATE, TEXT);
+            title.show(List.of(text.getTitle()), size, Hud.PLATE, WHITE);
+            names.show(text.getNames(), size, Hud.PLATE, NAMES_COLOR);
+            values.show(text.getValues(), size, Hud.PLATE, WHITE);
             final int texts = Math.max(title.getWidth(), names.getWidth() + values.getWidth() + size);
-            pictures.show(text.getType(), Math.max(WIDTH * size, texts));
-            width = Math.max(WIDTH * size, texts);
+            pictures.show(text.getType(), Math.max(PICTURE_WIDTH * size, texts));
+            width = Math.max(PICTURE_WIDTH * size, texts);
             height = (double) pictures.getHeight() + title.getHeight() + names.getHeight();
         }
         else
@@ -205,7 +203,7 @@ final class LiftCard
             final double x = Math.floor(getX());
             final double y = Math.floor(getY());
             final double edge = Math.ceil(EDGE * letter);
-            shapes.color(TEXT)
+            shapes.color(WHITE)
                   .fillRectangle(commands,
                                  (float) (x - edge),
                                  (float) (y - edge),
