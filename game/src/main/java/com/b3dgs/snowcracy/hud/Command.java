@@ -75,8 +75,6 @@ public enum Command
     GONDOLA(LiftType.GONDOLA),
     /** Makes a cable car of the lift. */
     CABLE_CAR(LiftType.CABLE_CAR),
-    /** Gives the lift a turn or a mid station, or takes it away. */
-    MIDDLE("tool.middle"),
     /** Makes old guns of the snow cannons. */
     AIR_WATER_GUN(CannonType.AIR_WATER_GUN),
     /** Makes lances of the snow cannons. */
@@ -122,8 +120,7 @@ public enum Command
                                                EXPRESS_6,
                                                EGG,
                                                GONDOLA,
-                                               CABLE_CAR,
-                                               MIDDLE);
+                                               CABLE_CAR);
     /** The buttons of the snow cannons, from left to right: their models, then how much snow they make. */
     static final List<Command> SNOW = List.of(AIR_WATER_GUN,
                                               LANCE,

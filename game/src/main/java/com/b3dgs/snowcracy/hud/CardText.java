@@ -21,40 +21,61 @@ import java.util.List;
 
 import com.b3dgs.lionengine.StringTable;
 import com.b3dgs.lionengine.resources.ResourceKey;
+import com.b3dgs.snowcracy.overlay.Caption;
+import com.b3dgs.snowcracy.overlay.Fonts;
 import com.b3dgs.snowcracy.planning.Planning;
 
 /**
- * What a card tells: a title, a picture, the names of the figures and their values. The last figure may be the cost.
+ * What a card tells: a title, a picture, the names of the figures and their values. A card always has the same figures,
+ * the cost last, and a dash for those not known yet. It tells the most room they can take, so that its size never
+ * changes.
  */
 abstract class CardText
 {
     /** The key of a length. */
     static final String METERS = "unit.meters";
+    /** The longest lift or run that is told about, in meters: more than what can be drawn on the largest area. */
+    static final int FAR = 25_000;
+    /** The value of a figure not known yet. */
+    static final String NONE = "-";
+    /** The key of the name of the cost. */
+    private static final String COST = "card.cost";
+    /** The digits, to find the widest one. */
+    private static final String DIGITS = "0123456789";
     /** The digits between two spaces in a number. */
     private static final int GROUP = 3;
 
     /** The texts. */
     private final StringTable strings;
+    /** The keys of the names of the figures, the cost last. */
+    private final List<String> keys = new ArrayList<>();
     /** The names of the figures. */
     private final List<String> names = new ArrayList<>();
     /** The values of the figures. */
     private final List<String> values = new ArrayList<>();
+    /** The width of the values, the largest ones, in pixels. */
+    private int valuesWidth;
     /** The title. */
     private String title = "";
     /** The file of the picture, <code>null</code> when there is nothing to tell about. */
     private ResourceKey picture;
-    /** Whether the last figure is the cost. */
+    /** Whether the cost is known. */
     private boolean priced;
 
     /**
      * Create the text.
      * 
      * @param strings The texts.
+     * @param figures The keys of the names of the figures, but the cost.
      */
-    CardText(StringTable strings)
+    CardText(StringTable strings, String... figures)
     {
         super();
         this.strings = strings;
+        keys.addAll(List.of(figures));
+        keys.add(COST);
+        keys.forEach(key -> names.add(strings.get(key)));
+        clear();
     }
 
     /**
@@ -65,12 +86,78 @@ abstract class CardText
     abstract void read(Planning planning);
 
     /**
+     * Get all the titles.
+     * 
+     * @return The titles.
+     */
+    abstract List<String> getTitles();
+
+    /**
+     * Get the widest values the figures can have. The digits do not matter, only how many they are.
+     * 
+     * @return The values.
+     */
+    abstract List<String> getWidest();
+
+    /**
+     * Measure the room for any title and any figures.
+     * 
+     * @param fonts The fonts.
+     * @param size The size of the letters, in pixels.
+     * @return The width, in pixels.
+     */
+    final int measure(Fonts fonts, int size)
+    {
+        final List<String> widest = new ArrayList<>(List.of(NONE));
+        for (final String value : getWidest())
+        {
+            for (int i = 0; i < DIGITS.length(); i++)
+            {
+                widest.add(fill(value, DIGITS.charAt(i)));
+            }
+        }
+        valuesWidth = Caption.getWidth(fonts, widest, size);
+        return Math.max(Caption.getWidth(fonts, getTitles(), size),
+                        Caption.getWidth(fonts, names, size) + valuesWidth + size);
+    }
+
+    /**
+     * Get a text with the same digit everywhere.
+     * 
+     * @param text The text.
+     * @param digit The digit.
+     * @return The text.
+     */
+    private static String fill(String text, char digit)
+    {
+        final StringBuilder filled = new StringBuilder(text);
+        for (int i = 0; i < filled.length(); i++)
+        {
+            if (DIGITS.indexOf(filled.charAt(i)) >= 0)
+            {
+                filled.setCharAt(i, digit);
+            }
+        }
+        return filled.toString();
+    }
+
+    /**
+     * Get the width of the values, whatever they are.
+     * 
+     * @return The width, in pixels, once measured.
+     */
+    final int getValuesWidth()
+    {
+        return valuesWidth;
+    }
+
+    /**
      * Forget what was read.
      */
     final void clear()
     {
-        names.clear();
         values.clear();
+        keys.forEach(key -> values.add(NONE));
         priced = false;
         picture = null;
     }
@@ -88,25 +175,24 @@ abstract class CardText
     }
 
     /**
-     * Add a figure.
+     * Give a figure.
      * 
      * @param key The key of its name.
      * @param value Its value.
      */
-    final void add(String key, String value)
+    final void set(String key, String value)
     {
-        names.add(strings.get(key));
-        values.add(value);
+        values.set(keys.indexOf(key), value);
     }
 
     /**
-     * Add the cost, the last figure.
+     * Give the cost, the last figure.
      * 
      * @param cost The cost, in Flakes.
      */
-    final void addCost(long cost)
+    final void setCost(long cost)
     {
-        add("card.cost", group(cost));
+        set(COST, group(cost));
         priced = true;
     }
 
@@ -190,7 +276,7 @@ abstract class CardText
     }
 
     /**
-     * Tell whether the last figure is the cost.
+     * Tell whether the cost is known.
      * 
      * @return <code>true</code> if it is.
      */

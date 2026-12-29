@@ -25,14 +25,15 @@ import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.snowcracy.economy.CannonCosts;
 import com.b3dgs.snowcracy.economy.LiftCosts;
+import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.overlay.Fonts;
 import com.b3dgs.snowcracy.planning.Planning;
 import com.b3dgs.snowcracy.season.SeasonRules;
 
 /**
  * The card of the lift or of the snow cannons being drawn or selected: the picture of their type, their measures and
- * their cost. It takes no click and goes to the other side of the map when the pointer comes, so that it is never in
- * the way.
+ * their cost. Its size is the same for all of them, whatever their figures are. It takes no click and goes to the other
+ * side of the map when the pointer comes, so that it is never in the way.
  */
 final class DataCard
 {
@@ -59,6 +60,8 @@ final class DataCard
     /** The place of the twigs on a branch, and their length, in shares of it. */
     private static final double TWIG = 0.55;
 
+    /** The fonts. */
+    private final Fonts fonts;
     /** The texts it can have. */
     private final List<CardText> texts;
     /** The pictures. */
@@ -82,13 +85,13 @@ final class DataCard
     /** Whether the card is at the left. */
     private boolean onLeft;
     /** The width, in pixels. */
-    private double width;
+    private int width;
     /** The height, in pixels. */
     private double height;
     /** Whether there is room for the picture. */
     private boolean pictured;
     /** The size of the letters, in pixels. */
-    private double letter = 1;
+    private int letter;
 
     /**
      * Create the card.
@@ -101,6 +104,7 @@ final class DataCard
     DataCard(Resources resources, TextureStore textures, Fonts fonts, StringTable strings)
     {
         super();
+        this.fonts = fonts;
         texts = List.of(new LiftText(strings, LiftCosts.load(resources)),
                         new CannonText(strings,
                                        CannonCosts.load(resources),
@@ -130,18 +134,34 @@ final class DataCard
         }
         if (text != null)
         {
-            letter = size;
+            measure(size);
             title.show(List.of(text.getTitle()), size, Hud.PLATE, WHITE);
             names.show(text.getNames(), size, Hud.PLATE, NAMES_COLOR);
             values.show(text.getValues(), size, Hud.PLATE, WHITE);
-            final int least = Math.max(title.getWidth(), names.getWidth() + values.getWidth() + size);
-            pictures.show(text.getPicture(), Math.max(PICTURE_WIDTH * size, least));
-            width = Math.max(PICTURE_WIDTH * size, least);
+            pictures.show(text.getPicture(), width);
             height = (double) title.getHeight() + names.getHeight();
         }
         else
         {
             onLeft = false;
+        }
+    }
+
+    /**
+     * Take the width that has room for all the texts, once for each size of the letters.
+     * 
+     * @param size The size of the letters, in pixels.
+     */
+    private void measure(int size)
+    {
+        if (size != letter)
+        {
+            letter = size;
+            width = PICTURE_WIDTH * size;
+            for (final CardText other : texts)
+            {
+                width = Math.max(width, other.measure(fonts, size));
+            }
         }
     }
 
@@ -169,7 +189,7 @@ final class DataCard
      */
     void fit(double bottom, double tools)
     {
-        pictured = Math.max(leftTop, rightTop) + pictures.getHeight() + height <= bottom;
+        pictured = rightTop + pictures.getHeight() + height <= bottom;
         if (pictured)
         {
             height += pictures.getHeight();
@@ -179,6 +199,7 @@ final class DataCard
             right = tools;
             rightTop = Math.max(0, bottom - height);
         }
+        leftTop = Maths.clamp(leftTop, 0, Math.max(0, bottom - height));
     }
 
     /**
@@ -229,6 +250,16 @@ final class DataCard
     }
 
     /**
+     * Get the height, once the card fits in the frame.
+     * 
+     * @return The height, in pixels.
+     */
+    double getHeight()
+    {
+        return height;
+    }
+
+    /**
      * Draw the card, if there is something to show.
      * 
      * @param commands The frame.
@@ -256,7 +287,7 @@ final class DataCard
             title.draw(commands, (float) x, (float) under);
             final double figures = under + title.getHeight();
             names.draw(commands, (float) x, (float) figures);
-            final double column = x + width - values.getWidth() - letter;
+            final double column = x + width - text.getValuesWidth() - letter;
             values.draw(commands, (float) column, (float) figures);
             if (text.isPriced())
             {
