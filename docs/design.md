@@ -66,7 +66,8 @@ holidays and attendance, what is open or closed, available workers, the layout a
 - **REQ-41 Active phase.** Time runs continuously when there is something to do: there is snow, there are workers, and
   the resort can be managed (lifts, slopes, buildings). For lifts and slopes, this means planning them (REQ-25).
 - **REQ-42 Quiet phase.** When there is nothing to do, with no snow and nothing special to plan, time is skipped as
-  needed or runs continuously at a very high speed. The summer works (REQ-25) go on during this phase.
+  needed or runs continuously at a very high speed. The summer works (REQ-25) go on during this phase,
+  and the player can still stop to develop the town.
 - **REQ-43 Speed set by testing.** The length of a game year is found by playing and adjusted to what is fun. The
   speeds are data, never values spread in the code.
 - **REQ-44 Two kinds of players.** The game is fun with 10 to 15 minutes to play, and does not become too repetitive
@@ -114,13 +115,7 @@ holidays and attendance, what is open or closed, available workers, the layout a
 
 ## Open questions
 
-### Needed first
-
-- **Q-02 What does the quiet phase allow?** The owner's note reads "nothing special to plan, expected the town". It is
-  understood here as "except the town": the town can still be developed.
-  *Recommended:* confirm this reading.
-
-### Needed later
+None of them blocks the first playable version (REQ-02).
 
 - **Q-06 Can the player lose?** Options: bankruptcy ends the game; debt limits what can be done; a setting decides.
   *Recommended:* a setting.
