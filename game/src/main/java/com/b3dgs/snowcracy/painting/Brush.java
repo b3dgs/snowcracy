@@ -59,6 +59,7 @@ final class Brush
         }
         for (int i = 0; i < strokes.length; i++)
         {
+            lines.getPause().take(i, panorama.getWidth());
             if (panorama.getDepth(i) >= 0)
             {
                 strokes[i] = getStroke(i);

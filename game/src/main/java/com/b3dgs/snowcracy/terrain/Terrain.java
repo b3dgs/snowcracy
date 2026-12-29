@@ -21,6 +21,7 @@ import com.b3dgs.snowcracy.numeric.Field;
 import com.b3dgs.snowcracy.numeric.Grid;
 import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.numeric.Noise;
+import com.b3dgs.snowcracy.numeric.Pause;
 
 /**
  * The ground of a ski area: a square of {@value #SIZE} meters seen from its front, and the ranges behind it.
@@ -56,6 +57,8 @@ public final class Terrain
         return Maths.smooth(0.88, 0.99, v);
     }
 
+    /** Cuts the computation of the map into slices. */
+    private final Pause pause = new Pause();
     /** The settings of the area. */
     private final MapSettings settings;
     /** The noise of the area. */
@@ -94,17 +97,22 @@ public final class Terrain
         base = settings.maxHeight() - rise;
         treeLine = Maths.mix(base + rise * 0.37, 2000, 0.3) + 120 * (random.nextDouble() - 0.5);
         massif = new Massif(settings, noise, random, rise);
-        final FarRanges ranges = new FarRanges(noise, random, rise);
+        final FarRanges ranges = new FarRanges(noise, random, rise, pause);
         sun = Sun.of(settings.exposure(), random.nextDouble() < 0.5 ? 1 : -1);
         far = ranges.build(rise * 0.16);
-        final RiverErosion rivers = new RiverErosion(massif, far, noise);
+        final RiverErosion rivers = new RiverErosion(massif, far, noise, pause);
         flow = rivers.getFlow().resize(GRID);
-        slide(fill(rivers.getGround().resize(GRID).blur(1).getValues()));
+        pause.take();
+        final Grid ground = rivers.getGround().resize(GRID);
+        pause.take();
+        slide(fill(ground.blur(1).getValues()));
         flattenVillage();
+        pause.take();
         if (random.nextDouble() < LAKE_EDGE)
         {
             Lake.dig(massif, random, near, lake.getValues());
         }
+        pause.take();
         raise(near.grid().getValues());
         raise(far.grid().getValues());
     }
@@ -117,6 +125,16 @@ public final class Terrain
     public MapSettings getSettings()
     {
         return settings;
+    }
+
+    /**
+     * Get the pauses of what computes the map from this ground.
+     * 
+     * @return The pauses.
+     */
+    public Pause getPause()
+    {
+        return pause;
     }
 
     /**
@@ -331,6 +349,7 @@ public final class Terrain
         final float[] steps = new float[heights.length];
         for (int i = 0; i < heights.length; i++)
         {
+            pause.take(i, GRID);
             final double u = near.getU(i % GRID);
             final double v = near.getV(i / GRID);
             final double back = getBack(v);
@@ -352,6 +371,7 @@ public final class Terrain
     {
         for (int pass = 0; pass < SLIDES; pass++)
         {
+            pause.take();
             for (int i = 0; i < steps.length; i++)
             {
                 if (i % GRID < GRID - 1)
@@ -397,6 +417,7 @@ public final class Terrain
         final float[] heights = near.grid().getValues();
         for (int i = 0; i < heights.length; i++)
         {
+            pause.take(i, GRID);
             final double depth = near.getV(i / GRID) - v;
             final double distance = Maths.length((near.getU(i % GRID) - u) / 0.07, depth / 0.036);
             if (distance < 1)

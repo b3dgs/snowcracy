@@ -29,7 +29,7 @@ def picture(color):
 
 def result(**changes):
     """Return the result of a page that shows the first scene, with changes."""
-    return {"started": True, "seconds": 1.0, "frames": 200, "errors": [], "picture": picture("blue"), **changes}
+    return {"started": True, "seconds": 1.0, "frames": 200, "stop": 0.1, "errors": [], "picture": picture("blue"), **changes}
 
 
 class CheckWebTest(unittest.TestCase):
@@ -43,6 +43,10 @@ class CheckWebTest(unittest.TestCase):
         self.assertEqual(["the game did not start"], check_web.judge(result(started=False, frames=0), CHECK))
         self.assertEqual(["the game drew no frame"], check_web.judge(result(frames=0), CHECK))
         self.assertEqual(["an error: lost"], check_web.judge(result(errors=["lost"]), CHECK))
+
+    def test_page_that_freezes(self):
+        self.assertEqual([], check_web.judge(result(stop=1.0), CHECK))
+        self.assertEqual(["the page stopped for 5.5 s, more than 1.0 s"], check_web.judge(result(stop=5.5), CHECK))
 
     def test_wrong_scene(self):
         problems = check_web.judge(result(picture=picture("red")), CHECK)

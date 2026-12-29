@@ -57,6 +57,7 @@ final class Streaks
         grid = new Grid(panorama.getWidth() / 2, panorama.getHeight() / 2);
         for (int i = 0; i < grid.getValues().length; i++)
         {
+            lines.getPause().take(i, grid.getWidth());
             final int pixel = 2 * (i / grid.getWidth()) * panorama.getWidth() + 2 * (i % grid.getWidth());
             if (panorama.getDepth(pixel) >= 0)
             {

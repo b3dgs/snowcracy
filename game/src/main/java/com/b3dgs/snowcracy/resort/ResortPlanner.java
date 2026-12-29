@@ -58,7 +58,7 @@ public final class ResortPlanner // CHECKSTYLE IGNORE LINE: ClassDataAbstraction
     public Resort plan()
     {
         final RandomSource random = new RandomSource(seed * 104_729 + 0x77AA);
-        final RouteFinder finder = new RouteFinder();
+        final RouteFinder finder = new RouteFinder(survey.getTerrain().getPause());
         final RunPlanner runs = new RunPlanner(survey, network, finder);
         final LiftPlanner lifts = new LiftPlanner(survey, network, runs, random);
         lifts.plan();

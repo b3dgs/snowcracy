@@ -16,6 +16,7 @@
  */
 package com.b3dgs.snowcracy.painting;
 
+import com.b3dgs.snowcracy.numeric.Pause;
 import com.b3dgs.snowcracy.panorama.Panorama;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.terrain.Terrain;
@@ -52,15 +53,18 @@ public final class MapPainter // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCou
     {
         final Panorama panorama = subject.panorama();
         final Canvas canvas = new Canvas(panorama.getWidth(), panorama.getHeight());
+        final Pause pause = subject.terrain().getPause();
         final Relief near = Relief.createNear(subject.terrain());
         final Relief far = Relief.createFar(subject.terrain());
-        final FallLines lines = new FallLines(panorama, near, far);
+        final FallLines lines = new FallLines(panorama, near, far, pause);
         final Streaks streaks = new Streaks(subject.terrain().getNoise(), lines);
         final Spot spot = new Spot(subject, near, far, new Brush(lines));
         new GroundPainter(subject, streaks).paint(spot, canvas.getPixels());
         final WayPainter ways = new WayPainter(subject, canvas);
         ways.paintRiver();
+        pause.take();
         ways.paintRoads();
+        pause.take();
         new ForestPainter(subject, near, streaks, canvas).paint();
         ways.paintStreets();
         new TownPainter(subject, canvas).paint();

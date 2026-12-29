@@ -19,6 +19,7 @@ package com.b3dgs.snowcracy.resort;
 import java.util.List;
 
 import com.b3dgs.snowcracy.numeric.MinHeap;
+import com.b3dgs.snowcracy.numeric.Pause;
 
 /**
  * Finds the cheapest way between two cells.
@@ -31,7 +32,11 @@ final class RouteFinder
     private static final double DISTANCE_WEIGHT = 1.15;
     /** Cost of a meter on a way already built: new ways join it. */
     private static final double SHORTCUT_COST = 0.75;
+    /** Cells visited between two looks at the clock. */
+    private static final int BATCH = 128;
 
+    /** Cuts the searches into slices. */
+    private final Pause pause;
     /** The steps tried from a cell. */
     private final List<Move> moves = Move.createAll();
     /** The cost to reach each cell. */
@@ -47,10 +52,13 @@ final class RouteFinder
 
     /**
      * Create the finder.
+     * 
+     * @param pause Cuts the searches into slices.
      */
-    RouteFinder()
+    RouteFinder(Pause pause)
     {
         super();
+        this.pause = pause;
     }
 
     /**
@@ -68,6 +76,7 @@ final class RouteFinder
         reach(from, NONE, 0, to);
         for (int tries = rule.getLimit(); tries > 0 && !heap.isEmpty(); tries--)
         {
+            pause.take(tries, BATCH);
             final int cell = heap.pop();
             if (cell == to)
             {

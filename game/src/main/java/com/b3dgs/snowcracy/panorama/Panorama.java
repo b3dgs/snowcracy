@@ -220,6 +220,7 @@ public final class Panorama
         }
         for (int x = 0; x < width; x++)
         {
+            terrain.getPause().take();
             lookColumn(lines, x);
         }
     }
