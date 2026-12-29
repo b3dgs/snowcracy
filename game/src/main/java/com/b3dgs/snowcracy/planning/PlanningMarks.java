@@ -239,6 +239,11 @@ public final class PlanningMarks
             line.add(planning.getTarget());
             addLine(line, run == null ? LIFT : REFUSED, WIDTH);
         }
+        if (planning.getLiftEnd() != null)
+        {
+            // Where a second click plans the lift.
+            addPoint(planning.getLiftEnd(), CHOSEN, CAUGHT);
+        }
         points.forEach(point -> addPoint(point, LIFT, POINT));
     }
 

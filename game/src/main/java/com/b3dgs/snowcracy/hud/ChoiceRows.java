@@ -237,34 +237,11 @@ final class ChoiceRows
             final int color = drawn || SeasonText.isRemovable(season, planning.getSelection()) ? Hud.TEXT : Hud.OFF;
             for (final Button button : types.getButtons())
             {
-                if (button.getCommand() == Command.MIDDLE)
-                {
-                    showMiddle(button, planning, type, color);
-                }
-                else
-                {
-                    button.getLabel().show(List.of(strings.get(button.getCommand().getKey())), size, Hud.PLATE, color);
-                    button.setLook(Hud.PLATE, button.getCommand().getLiftType() == type);
-                }
+                button.getLabel().show(List.of(strings.get(button.getCommand().getKey())), size, Hud.PLATE, color);
+                button.setLook(Hud.PLATE, button.getCommand().getLiftType() == type);
             }
             placeRow(types);
         }
-    }
-
-    /**
-     * Show the button that gives a lift a turn or a mid station.
-     * 
-     * @param button The button.
-     * @param planning What the player is doing.
-     * @param type The type of the lift, <code>null</code> for any.
-     * @param color The color of its text when the type allows it.
-     */
-    private void showMiddle(Button button, Planning planning, LiftType type, int color)
-    {
-        final boolean usable = type == null || type.getFamily().hasMiddle();
-        final String text = strings.get(PlanningText.getMiddleKey(planning));
-        button.getLabel().show(List.of(text), size, Hud.PLATE, usable ? color : Hud.OFF);
-        button.setLook(Hud.PLATE, planning.isBent() || planning.getTool() == Tool.MIDDLE);
     }
 
     /**

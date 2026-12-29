@@ -99,7 +99,6 @@ final class Controls
                                     .bind(getAction(Command.BLUE), Key.DIGIT_2)
                                     .bind(getAction(Command.RED), Key.DIGIT_3)
                                     .bind(getAction(Command.BLACK), Key.DIGIT_4)
-                                    .bind(getAction(Command.MIDDLE), Key.T)
                                     .bind(getAction(Command.PAUSE), Key.SPACE, GamepadButton.START)
                                     .bind(getAction(Command.SLOW), Key.DIGIT_5)
                                     .bind(getAction(Command.MEDIUM), Key.DIGIT_6)

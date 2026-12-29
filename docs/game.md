@@ -61,10 +61,9 @@ What the player places is a plan (REQ-21, REQ-25). It is built when the winter s
 
 | Action | Mouse or finger | Key |
 |---|---|---|
-| Place a lift: one end, then the other, in any order | Button `tool.lift`, two clicks | L |
+| Place a lift, from any end: a click for each point, and a second click on the last one to plan it | Button `tool.lift`, clicks | L |
 | Place a run: its top, bends if wanted, then its end | Button `tool.run`, clicks | R |
 | Choose the type of a lift, before or after it is placed: suggested, or one of the eleven | Buttons of the types | |
-| Give a lift a turn or a mid station: the middle is clicked between the two ends. For a selected lift, a click gives the place, or the button makes it straight again | Button `tool.middle` | T |
 | Choose the level: suggested, or one of the four | Buttons of the levels | 0, 1 to 4 |
 | Place snow cannons: one end on a run, then the other along the same run; one click for a snow factory | Button `tool.cannons`, clicks | C |
 | Choose the model of snow cannons, before or after they are placed, and how much snow they make | Buttons of the models and of the modes | |
@@ -120,10 +119,18 @@ What a lift can do in its middle comes from its family, `LiftFamily` (REQ-29):
   most.
 - A gondola and a cable car are straight, between two stations.
 
-While a lift is drawn, and when one is selected, a card (`DataCard`) shows the picture of its type with its length, height
-difference, time to the top, skiers an hour and cost (REQ-28). When a type is asked and nothing is drawn yet, it shows
-the longest line of this type. The card takes no click and goes to the other side of the map when the pointer comes. On a
-small display it has no picture.
+The turn and the mid station are drawn with the lift, without a mode of their own (`LiftTool`). After the first two
+points, a click elsewhere goes on: the second point becomes the turn or the mid station, one for a lift at most. When the
+type or the angle does not allow it, the click moves the end instead, and so does each click after the turn. The suggested
+type follows the line: a chairlift up to 30°, a ski lift from there to 90°. The end has a yellow ring: a second click on it
+plans the lift. Each step back removes one point. A lift placed keeps its line: to change it, it is removed and drawn again.
+
+While a lift is drawn, and when one is selected, a card (`DataCard`) shows the picture of its type with its length, the
+longest one of its type, its height difference, turn, time to the top, skiers an hour and cost (REQ-28). When a type is
+asked and nothing is drawn yet, what is not known is a dash. The size of the card never changes: it always has the same
+lines, and `CardText` measures the widest name, and the longest line and highest cost that can be drawn on the area, for
+all the lifts and snow cannons in the language of the player. The card takes no click and goes to the other side of the map
+when the pointer comes. On a small display it has no picture.
 
 The cost is that of the two stations, of each meter of line, and of a turn or a mid station, rounded to 1000 Flakes. The
 prices are in `economy/lift-costs.json` (P-09). Nothing is paid yet: there is no budget. The pictures

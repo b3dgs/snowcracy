@@ -16,6 +16,10 @@
  */
 package com.b3dgs.snowcracy.hud;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
 import com.b3dgs.lionengine.StringTable;
 import com.b3dgs.snowcracy.economy.CannonCosts;
 import com.b3dgs.snowcracy.planning.Planning;
@@ -30,6 +34,19 @@ import com.b3dgs.snowcracy.snowmaking.SnowmakingRules;
  */
 final class CannonText extends CardText
 {
+    /** The key of the name of the number of cannons. */
+    private static final String COUNT = "card.count";
+    /** The key of the name of the length of run covered. */
+    private static final String COVERED = "card.covered";
+    /** The key of the name of the temperature. */
+    private static final String START = "card.start";
+    /** The key of the name of the snow made. */
+    private static final String SNOW = "card.snow";
+    /** The key of the name of the power. */
+    private static final String POWER = "card.power";
+    /** The key of the name of the wind. */
+    private static final String GUSTS = "card.gusts";
+
     /** The costs. */
     private final CannonCosts costs;
     /** The rules of the snow. */
@@ -44,7 +61,7 @@ final class CannonText extends CardText
      */
     CannonText(StringTable strings, CannonCosts costs, SnowmakingRules rules)
     {
-        super(strings);
+        super(strings, COUNT, COVERED, START, SNOW, POWER, GUSTS);
         this.costs = costs;
         this.rules = rules;
     }
@@ -74,10 +91,10 @@ final class CannonText extends CardText
      */
     private void read(CannonLine line)
     {
-        add("card.count", group(line.getCount()));
-        add("card.covered", format(METERS, line.getReach()));
         read(line.type());
-        addCost(costs.getCost(line));
+        set(COUNT, group(line.getCount()));
+        set(COVERED, format(METERS, line.getReach()));
+        setCost(costs.getCost(line));
     }
 
     /**
@@ -87,11 +104,76 @@ final class CannonText extends CardText
      */
     private void read(CannonType type)
     {
-        final CannonType.Figures figures = type.getFigures();
         show(type.getKey(), "cannons/" + type.getKey().substring(type.getKey().indexOf('.') + 1));
-        add("card.start", type.isAnyWeather() ? get("card.any_weather") : format("season.degrees", figures.start()));
-        add("card.snow", format("unit.flow", rules.getSnow(figures.mostWater())));
-        add("card.power", format("unit.kilowatts", figures.power()));
-        add("card.gusts", type.isAnyWeather() ? get("card.any_wind") : format("unit.speed", figures.gusts()));
+        set(START, getStart(type));
+        set(SNOW, getSnow(type));
+        set(POWER, getPower(type));
+        set(GUSTS, getGusts(type));
+    }
+
+    /**
+     * Get from which temperature a model works.
+     * 
+     * @param type The model.
+     * @return The text.
+     */
+    private String getStart(CannonType type)
+    {
+        return type.isAnyWeather() ? get("card.any_weather") : format("season.degrees", type.getFigures().start());
+    }
+
+    /**
+     * Get how much snow a model makes at most.
+     * 
+     * @param type The model.
+     * @return The text.
+     */
+    private String getSnow(CannonType type)
+    {
+        return format("unit.flow", rules.getSnow(type.getFigures().mostWater()));
+    }
+
+    /**
+     * Get the power of a model.
+     * 
+     * @param type The model.
+     * @return The text.
+     */
+    private String getPower(CannonType type)
+    {
+        return format("unit.kilowatts", type.getFigures().power());
+    }
+
+    /**
+     * Get which wind stops a model.
+     * 
+     * @param type The model.
+     * @return The text.
+     */
+    private String getGusts(CannonType type)
+    {
+        return type.isAnyWeather() ? get("card.any_wind") : format("unit.speed", type.getFigures().gusts());
+    }
+
+    @Override
+    List<String> getTitles()
+    {
+        return List.of(Arrays.stream(CannonType.values()).map(type -> get(type.getKey())).toArray(String[]::new));
+    }
+
+    @Override
+    List<String> getWidest()
+    {
+        final List<String> widest = new ArrayList<>(List.of(format(METERS, FAR)));
+        for (final CannonType type : CannonType.values())
+        {
+            final int count = type.isLine() ? (int) (FAR / type.getFigures().spacing()) : 1;
+            widest.addAll(List.of(getStart(type),
+                                  getSnow(type),
+                                  getPower(type),
+                                  getGusts(type),
+                                  group(costs.getCost(type, count, FAR))));
+        }
+        return widest;
     }
 }

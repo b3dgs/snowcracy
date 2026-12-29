@@ -16,6 +16,9 @@
  */
 package com.b3dgs.snowcracy.hud;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Locale;
 
 import com.b3dgs.lionengine.StringTable;
@@ -28,10 +31,24 @@ import com.b3dgs.snowcracy.resort.LiftType;
 import com.b3dgs.snowcracy.resort.Station;
 
 /**
- * What the card of a lift tells. The cost comes once the lift has a length.
+ * What the card of a lift tells. Its measures and its cost come once it has a length.
  */
 final class LiftText extends CardText
 {
+    /** The key of the name of the length. */
+    private static final String LENGTH = "card.length";
+    /** The key of the name of the greatest length of the type. */
+    private static final String LONGEST = "card.longest";
+    /** The key of the name of the rise. */
+    private static final String RISE = "card.rise";
+    /** The key of the name of the turn. */
+    private static final String TURN = "card.turn";
+    /** The key of the name of the time. */
+    private static final String TIME = "card.time";
+    /** The key of the name of the capacity. */
+    private static final String CAPACITY = "card.capacity";
+    /** The key of a time. */
+    private static final String MINUTES = "unit.minutes";
     /** The seconds of a minute. */
     private static final double MINUTE = 60;
 
@@ -48,7 +65,7 @@ final class LiftText extends CardText
      */
     LiftText(StringTable strings, LiftCosts costs)
     {
-        super(strings);
+        super(strings, LENGTH, LONGEST, RISE, TURN, TIME, CAPACITY);
         this.costs = costs;
     }
 
@@ -66,20 +83,37 @@ final class LiftText extends CardText
         final Lift selected = planning.getSelectedLift();
         if (draft != null && draft.length() >= 1)
         {
-            read(draft.type(), draft.length(), draft.rise(), draft.middle() == null ? 0 : draft.getTurn());
-            addCost(getCost(draft.length(), draft.middle()));
+            read(draft.type(), draft.length(), draft.rise());
+            read(draft.middle(), draft.length(), draft.getTurn());
         }
         else if (selected != null)
         {
-            read(selected.type(), selected.length(), selected.rise(), 0);
-            addCost(getCost(selected.length(), selected.middle()));
+            read(selected.type(), selected.length(), selected.rise());
+            read(selected.middle(), selected.length(), planning.getEditor().getResort().getTurn(selected));
         }
         else if (planning.getTool() == Tool.LIFT && planning.getWishedType() != null)
         {
             setType(planning.getWishedType());
-            add("card.longest", format(METERS, type.getFigures().maxLength()));
-            addCapacity();
         }
+    }
+
+    @Override
+    List<String> getTitles()
+    {
+        return List.of(Arrays.stream(LiftType.values()).map(kind -> get(kind.getKey())).toArray(String[]::new));
+    }
+
+    @Override
+    List<String> getWidest()
+    {
+        final List<String> widest = new ArrayList<>(List.of(format(METERS, FAR)));
+        for (final LiftType kind : LiftType.values())
+        {
+            widest.add(format(MINUTES, kind.getFigures().getTime(FAR) / MINUTE));
+            widest.add(group(kind.getFigures().capacity()));
+            widest.add(group(costs.getBentCost(kind, FAR)));
+        }
+        return widest;
     }
 
     /**
@@ -88,27 +122,33 @@ final class LiftText extends CardText
      * @param kind Its type.
      * @param length Its length, in meters.
      * @param rise Its rise, in meters.
-     * @param turn How much it turns, in degrees.
      */
-    private void read(LiftType kind, double length, double rise, double turn)
+    private void read(LiftType kind, double length, double rise)
     {
         setType(kind);
-        add("card.length", format(METERS, length));
-        add("card.rise", format(METERS, rise));
-        if (turn >= 1 && !kind.getFamily().hasMidStation())
-        {
-            add("card.turn", format("unit.degrees", turn));
-        }
-        add("card.time", format("unit.minutes", Math.max(1, kind.getFigures().getTime(length) / MINUTE)));
-        addCapacity();
+        set(LENGTH, format(METERS, length));
+        set(RISE, format(METERS, rise));
+        set(TIME, format(MINUTES, Math.max(1, kind.getFigures().getTime(length) / MINUTE)));
     }
 
     /**
-     * Add what the type carries.
+     * Read the middle of a lift, and its cost.
+     * 
+     * @param middle Its turn or mid station, <code>null</code> for a straight line.
+     * @param length Its length, in meters.
+     * @param turn How much it turns, in degrees.
      */
-    private void addCapacity()
+    private void read(Station middle, double length, double turn)
     {
-        add("card.capacity", group(type.getFigures().capacity()));
+        if (middle == null)
+        {
+            setCost(costs.getCost(type, length));
+        }
+        else
+        {
+            set(TURN, format("unit.degrees", turn));
+            setCost(costs.getBentCost(type, length));
+        }
     }
 
     /**
@@ -120,18 +160,8 @@ final class LiftText extends CardText
     {
         type = kind;
         show(kind.getKey(), "lifts/" + kind.name().toLowerCase(Locale.ENGLISH));
-    }
-
-    /**
-     * Get the cost of a lift.
-     * 
-     * @param length Its length, in meters.
-     * @param middle Its turn or mid station, <code>null</code> for a straight line.
-     * @return The cost, in Flakes.
-     */
-    private long getCost(double length, Station middle)
-    {
-        return middle == null ? costs.getCost(type, length) : costs.getBentCost(type, length);
+        set(LONGEST, format(METERS, kind.getFigures().maxLength()));
+        set(CAPACITY, group(kind.getFigures().capacity()));
     }
 
     /**

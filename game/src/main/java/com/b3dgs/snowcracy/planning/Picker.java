@@ -20,6 +20,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.b3dgs.snowcracy.map.MapView;
+import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.overlay.MapOverlay;
 import com.b3dgs.snowcracy.resort.GroundPoint;
 import com.b3dgs.snowcracy.resort.Lift;
@@ -111,6 +112,19 @@ final class Picker
         final int index = stations.getNearest(x, y);
         final double limit = index == 0 ? townReach : thingReach;
         return stations.getDistance(index, x, y) <= limit ? stations.getPoint(index) : null;
+    }
+
+    /**
+     * Tell whether the pointer is at a place.
+     * 
+     * @param point The place.
+     * @param x The column of the pointer, in pixels.
+     * @param y The line of the pointer, in pixels.
+     * @return <code>true</code> if it is.
+     */
+    boolean isNear(GroundPoint point, double x, double y)
+    {
+        return Maths.length(view.getX(point) - x, view.getY(point) - y) <= thingReach;
     }
 
     /**

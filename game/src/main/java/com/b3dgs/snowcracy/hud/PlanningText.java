@@ -26,9 +26,7 @@ import com.b3dgs.snowcracy.planning.Tool;
 import com.b3dgs.snowcracy.resort.Access;
 import com.b3dgs.snowcracy.resort.CannonLine;
 import com.b3dgs.snowcracy.resort.Grade;
-import com.b3dgs.snowcracy.resort.Lift;
 import com.b3dgs.snowcracy.resort.LiftDraft;
-import com.b3dgs.snowcracy.resort.LiftType;
 import com.b3dgs.snowcracy.resort.Problem;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.resort.Run;
@@ -69,7 +67,7 @@ final class PlanningText
     List<String> getLines(Planning planning, Season season)
     {
         final List<String> lines = new ArrayList<>();
-        if (planning.getTool() == Tool.LIFT || planning.getTool() == Tool.MIDDLE)
+        if (planning.getTool() == Tool.LIFT)
         {
             addLift(lines, planning);
         }
@@ -104,7 +102,7 @@ final class PlanningText
     private void addLift(List<String> lines, Planning planning)
     {
         final LiftDraft lift = planning.getLift();
-        lines.add(strings.get(getLiftHint(planning)));
+        lines.add(strings.get(planning.getLiftStep().getKey()));
         if (lift != null)
         {
             addProblem(lines, lift.problem());
@@ -271,53 +269,6 @@ final class PlanningText
         {
             lines.add(strings.get("info.wrong_level"));
         }
-    }
-
-    /**
-     * Get the key of what the next click does for a lift.
-     * 
-     * @param planning What the player is doing.
-     * @return The key.
-     */
-    private static String getLiftHint(Planning planning)
-    {
-        final int placed = planning.getPoints().size();
-        final String key;
-        if (planning.getTool() == Tool.MIDDLE || planning.isBent() && placed == 1)
-        {
-            key = "hint.lift_middle";
-        }
-        else
-        {
-            key = placed == 0 ? "hint.lift_first" : "hint.lift_second";
-        }
-        return key;
-    }
-
-    /**
-     * Get the key of the button that gives a lift a turn or a mid station.
-     * 
-     * @param planning What the player is doing.
-     * @return The key.
-     */
-    static String getMiddleKey(Planning planning)
-    {
-        final Lift selected = planning.getSelectedLift();
-        final LiftType type = selected == null ? planning.getWishedType() : selected.type();
-        final String key;
-        if (selected != null && selected.middle() != null)
-        {
-            key = "tool.straight";
-        }
-        else if (type == null || !type.getFamily().hasMiddle())
-        {
-            key = "tool.middle";
-        }
-        else
-        {
-            key = type.getFamily().hasMidStation() ? "tool.station" : "tool.turn";
-        }
-        return key;
     }
 
     /**

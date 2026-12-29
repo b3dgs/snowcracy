@@ -20,7 +20,6 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
-import java.util.Objects;
 
 /**
  * The resort the player plans: lifts and runs are drawn, checked against the ground, added, changed, removed, and each
@@ -92,33 +91,22 @@ public final class ResortEditor
     }
 
     /**
-     * Measure a lift of the resort with another type or another middle, without changing it.
+     * Measure a lift of the resort with another type, without changing it. What it crosses is there already.
      * 
      * @param index The index of the lift.
      * @param wished The type asked, <code>null</code> for the one that suits the lift.
-     * @param middle The turn or the mid station, <code>null</code> for a straight line.
      * @return The lift, with why it cannot be planned if so.
      */
-    public LiftDraft redraftLift(int index, LiftType wished, GroundPoint middle)
+    public LiftDraft redraftLift(int index, LiftType wished)
     {
-        final List<Lift> others = new ArrayList<>(resort.lifts());
-        final Lift lift = others.remove(index);
-        final GroundPoint before = lift.middle() == null ? null : lift.middle().getPoint();
-        if (Objects.equals(before, middle))
-        {
-            // It stays where it is: what it crosses is there already.
-            others.clear();
-        }
-        final GroundPoint from = resort.stations().get(lift.from()).getPoint();
-        final GroundPoint to = resort.stations().get(lift.to()).getPoint();
-        return lifts.measure(middle == null ? List.of(from, to) : List.of(from, middle, to), wished, others, resort);
+        return lifts.measure(resort.getLine(resort.lifts().get(index)), wished, List.of(), resort);
     }
 
     /**
-     * Give a lift another type or another line. It keeps its name.
+     * Give a lift another type. It keeps its name.
      * 
      * @param index The index of the lift.
-     * @param draft The lift, from {@link #redraftLift(int, LiftType, GroundPoint)}.
+     * @param draft The lift, from {@link #redraftLift(int, LiftType)}.
      * @throws IllegalArgumentException If it has a problem.
      */
     public void setLift(int index, LiftDraft draft)
