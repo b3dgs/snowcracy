@@ -19,6 +19,8 @@ package com.b3dgs.snowcracy.resort;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.b3dgs.snowcracy.numeric.Pause;
+
 /**
  * Finds the way down of the runs the player draws, from a point to the next one, on the real slopes.
  */
@@ -29,7 +31,7 @@ final class RunSurveyor
     /** The ground. */
     private final Survey survey;
     /** Finds the ways. */
-    private final RouteFinder finder = new RouteFinder();
+    private final RouteFinder finder = new RouteFinder(Pause.NONE);
     /** Rounds them. */
     private final RunShaper shaper;
 

@@ -61,7 +61,7 @@ public final class ResortPlanner // CHECKSTYLE IGNORE LINE: ClassDataAbstraction
     public Resort plan()
     {
         final RandomSource random = createRandom();
-        final RouteFinder finder = new RouteFinder();
+        final RouteFinder finder = new RouteFinder(survey.getTerrain().getPause());
         final RunPlanner runs = new RunPlanner(survey, network, finder);
         final LiftPlanner lifts = new LiftPlanner(survey, network, runs, random);
         lifts.plan();
@@ -77,7 +77,7 @@ public final class ResortPlanner // CHECKSTYLE IGNORE LINE: ClassDataAbstraction
      */
     public Resort planTown()
     {
-        return settle(new RouteFinder(), createRandom());
+        return settle(new RouteFinder(survey.getTerrain().getPause()), createRandom());
     }
 
     /**

@@ -8,7 +8,7 @@ settings, so that the first map is the same everywhere. It has no lift and no ru
 ([Lifts and runs of the player](#lifts-and-runs-of-the-player)).
 
 - The map takes a few seconds to draw: a loading worker does it, behind the text `map.drawing` on a plain blue ground.
-  A web page has a single thread: it stands still meanwhile.
+  A web page has a single thread: the drawing stops for a moment every 16 ms (`Pause`), so that the page goes on.
 - The button `tool.next` (key N, button Y of a gamepad) asks for the area of the next seed. The button
   `tool.developed` (key M) starts again on the same area with a generated resort, and then `tool.empty` without. The map
   shown stays until the new one is ready, and a press meanwhile does nothing. When the player changed something, both
@@ -125,7 +125,7 @@ the class it tests. The shared logic of the `game` module:
 | `com.b3dgs.snowcracy.resort` | The lifts, runs, town, services and names of an area, generated or placed by the player: `ResortPlanner`, `ResortEditor`, `Resort`, `Access` | `panorama`, `terrain`, `numeric` |
 | `com.b3dgs.snowcracy.panorama` | The view of the area from the front: `Panorama` | `terrain`, `numeric` |
 | `com.b3dgs.snowcracy.terrain` | The ground of an area: `MapSettings`, `Terrain` | `numeric` |
-| `com.b3dgs.snowcracy.numeric` | Grids, noise and functions with the same result on every system | The engine |
+| `com.b3dgs.snowcracy.numeric` | Grids, noise and functions with the same result on every system, and `Pause`, which cuts a long computation into slices | The engine |
 | `com.b3dgs.snowcracy.strings` | The texts the player sees: `Strings` | The engine |
 
 Add a package for each new subject (for example `world`, `audio`, `save`) with its row here; no package calls the root

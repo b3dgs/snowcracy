@@ -19,6 +19,7 @@ package com.b3dgs.snowcracy.terrain;
 import java.util.Arrays;
 
 import com.b3dgs.snowcracy.numeric.MinHeap;
+import com.b3dgs.snowcracy.numeric.Pause;
 
 /**
  * The way the water runs down a grid: the cell each one flows to, and the ground it drains.
@@ -29,6 +30,8 @@ final class Drainage
     private static final float DIAGONAL = (float) Math.sqrt(2);
     /** Height a hollow is filled to over its outlet, in meters, so that its water leaves. */
     private static final double FILL = 0.02;
+    /** Cells computed between two looks at the clock. */
+    private static final int BATCH = 1024;
     /** The distance to each neighbor, in cells. */
     private static final float[] STEPS =
     {
@@ -41,6 +44,8 @@ final class Drainage
     private final int[] neighbors;
     /** The cells where the water leaves the grid. */
     private final boolean[] outlets;
+    /** Cuts the computation into slices. */
+    private final Pause pause;
     /** The cells from the outlets up. */
     private final int[] order;
     /** The cell each one flows to. */
@@ -61,12 +66,14 @@ final class Drainage
      * 
      * @param width The number of columns.
      * @param outlets The cells where the water leaves the grid.
+     * @param pause Cuts the computation into slices.
      */
-    Drainage(int width, boolean[] outlets)
+    Drainage(int width, boolean[] outlets, Pause pause)
     {
         super();
         this.width = width;
         this.outlets = outlets;
+        this.pause = pause;
         neighbors = new int[]
         {
             1, -1, width, -width, width + 1, width - 1, -width + 1, -width - 1
@@ -89,6 +96,7 @@ final class Drainage
         climb(heights);
         for (int i = 0; i < heights.length; i++)
         {
+            pause.take(i, BATCH);
             if (!outlets[i])
             {
                 steepen(heights, i);
@@ -190,6 +198,7 @@ final class Drainage
         }
         while (!heap.isEmpty())
         {
+            pause.take(count, BATCH);
             final int cell = heap.pop();
             order[count] = cell;
             count++;

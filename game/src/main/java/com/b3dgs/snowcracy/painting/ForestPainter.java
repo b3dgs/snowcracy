@@ -83,6 +83,7 @@ final class ForestPainter
         final Grid grid = relief.heights().grid();
         for (int i = 0; i < ROWS * COLUMNS && amount > 0; i++)
         {
+            terrain.getPause().take(i, COLUMNS);
             final int row = i / COLUMNS;
             final double u = 0.02 + (i % COLUMNS + random.nextDouble()) / PLACES;
             final double v = 0.985 - (row - random.nextDouble()) / PLACES;

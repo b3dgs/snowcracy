@@ -25,6 +25,7 @@ import java.util.TreeSet;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.RandomSource;
+import com.b3dgs.snowcracy.numeric.Pause;
 
 /**
  * Test {@link Drainage}.
@@ -54,7 +55,7 @@ final class DrainageTest
             heights[i] = (float) random.nextDouble() * 100;
             outlets[i] = i < side;
         }
-        final Drainage drainage = new Drainage(side, outlets);
+        final Drainage drainage = new Drainage(side, outlets, new Pause());
         drainage.update(heights);
 
         final Set<Integer> reached = new TreeSet<>();
