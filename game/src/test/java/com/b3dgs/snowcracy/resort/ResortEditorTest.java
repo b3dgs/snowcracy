@@ -29,6 +29,7 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.snowcracy.map.Start;
 import com.b3dgs.snowcracy.map.TestArea;
+import com.b3dgs.snowcracy.panorama.Panorama;
 
 /**
  * Test {@link ResortEditor}, {@link Access} and {@link ResortBuilder}.
@@ -76,7 +77,7 @@ final class ResortEditorTest
         {
             final Station from = DEVELOPED.stations().get(lift.from());
             final Station to = DEVELOPED.stations().get(lift.to());
-            final LiftDraft draft = editor.draftLift(to.getPoint(), from.getPoint());
+            final LiftDraft draft = editor.draftLift(List.of(to.getPoint(), from.getPoint()), null);
 
             assertEquals(Problem.NONE, draft.problem());
             assertEquals(from.getPoint(), draft.from().getPoint());
@@ -92,16 +93,17 @@ final class ResortEditorTest
     @Test
     void testLiftProblems()
     {
-        final GroundPoint beside = new GroundPoint(town.x() + 100, town.y());
+        final GroundPoint beside = new GroundPoint(town.x() + 50, town.y());
         final GroundPoint far = new GroundPoint(town.x() - 1500, town.y());
         final GroundPoint edge = new GroundPoint(20, top.y());
 
-        assertEquals(Problem.SHORT, editor.draftLift(town, beside).problem());
-        assertEquals(Problem.GROUND, editor.draftLift(town, edge).problem());
-        assertTrue(List.of(Problem.FLAT, Problem.GROUND).contains(editor.draftLift(town, far).problem()));
+        assertEquals(Problem.SHORT, editor.draftLift(List.of(town, beside), null).problem());
+        assertEquals(Problem.GROUND, editor.draftLift(List.of(town, edge), null).problem());
+        assertTrue(List.of(Problem.FLAT, Problem.GROUND)
+                       .contains(editor.draftLift(List.of(town, far), null).problem()));
 
-        editor.add(editor.draftLift(town, top));
-        final LiftDraft same = editor.draftLift(town, top);
+        editor.add(editor.draftLift(List.of(town, top), null));
+        final LiftDraft same = editor.draftLift(List.of(town, top), null);
         assertEquals(Problem.CROSSING, same.problem());
         assertThrows(IllegalArgumentException.class, () -> editor.add(same));
         assertEquals(List.of(1, 0), count());
@@ -113,12 +115,14 @@ final class ResortEditorTest
     @Test
     void testCrossing()
     {
-        editor.add(editor.draftLift(town, top));
+        editor.add(editor.draftLift(List.of(town, top), null));
         final double x = (town.x() + top.x()) / 2;
         final double y = (town.y() + top.y()) / 2;
         final double dx = (top.y() - town.y()) / 4;
         final double dy = (town.x() - top.x()) / 4;
-        final Problem problem = editor.draftLift(new GroundPoint(x - dx, y - dy), new GroundPoint(x + dx, y + dy))
+        final Problem problem = editor.draftLift(List.of(new GroundPoint(x - dx, y - dy),
+                                                        new GroundPoint(x + dx, y + dy)),
+                                                null)
                                       .problem();
 
         assertNotSame(Problem.NONE, problem);
@@ -126,8 +130,8 @@ final class ResortEditorTest
         final long others = DEVELOPED.lifts()
                                      .stream()
                                      .filter(lift -> lift.from() == 0 && lift != LIFT)
-                                     .map(lift -> DEVELOPED.stations().get(lift.to()).getPoint())
-                                     .filter(point -> editor.draftLift(town, point).problem() == Problem.NONE)
+                                     .map(lift -> List.of(town, DEVELOPED.stations().get(lift.to()).getPoint()))
+                                     .filter(line -> editor.draftLift(line, null).problem() == Problem.NONE)
                                      .count();
         assertTrue(others > 0);
     }
@@ -183,7 +187,7 @@ final class ResortEditorTest
     {
         assertEquals(0, editor.getAccess().countUnlinked());
 
-        editor.add(editor.draftLift(town, top));
+        editor.add(editor.draftLift(List.of(town, top), null));
         assertEquals(Access.Link.NO_RETURN, editor.getAccess().getLift(0));
 
         editor.add(editor.draftRun(List.of(top, town), null));
@@ -195,7 +199,7 @@ final class ResortEditorTest
         assertEquals(Access.Link.UNREACHED, editor.getAccess().getRun(0));
         assertFalse(editor.getResort().runs().get(0).start().isStation());
 
-        editor.add(editor.draftLift(town, top));
+        editor.add(editor.draftLift(List.of(town, top), null));
         assertEquals(0, editor.getAccess().countUnlinked(), "The run is linked again to the new lift");
     }
 
@@ -205,7 +209,7 @@ final class ResortEditorTest
     @Test
     void testBranch()
     {
-        editor.add(editor.draftLift(town, top));
+        editor.add(editor.draftLift(List.of(town, top), null));
         editor.add(editor.draftRun(List.of(top, town), null));
         final Path path = editor.getResort().runs().get(0).path();
         final RunDraft branch = editor.draftRun(List.of(path.getPoint(path.size() / 3), town), null);
@@ -253,7 +257,7 @@ final class ResortEditorTest
         editor.undo();
         assertSame(empty, editor.getResort());
 
-        editor.add(editor.draftLift(town, top));
+        editor.add(editor.draftLift(List.of(town, top), null));
         editor.add(editor.draftRun(List.of(top, town), null));
         editor.removeLift(0);
         assertEquals(List.of(0, 1), count());
@@ -272,7 +276,7 @@ final class ResortEditorTest
     @Test
     void testSettle()
     {
-        editor.add(editor.draftLift(town, top));
+        editor.add(editor.draftLift(List.of(town, top), null));
         assertTrue(editor.isUndoable());
         editor.settle();
         assertFalse(editor.isUndoable());
@@ -295,5 +299,142 @@ final class ResortEditorTest
         assertEquals(DEVELOPED.runs(), rebuilt.runs());
         assertEquals(DEVELOPED.services(), rebuilt.services());
         assertEquals(0, new Access(rebuilt).countUnlinked());
+    }
+
+    /**
+     * Get a point beside the middle of the first lift.
+     * 
+     * @param share How far from the line, in shares of half its length.
+     * @return The point: the line turns there by twice the angle whose tangent is the share.
+     */
+    private GroundPoint getMiddle(double share)
+    {
+        return new GroundPoint((town.x() + top.x() + (top.y() - town.y()) * share) / 2,
+                               (town.y() + top.y() - (top.x() - town.x()) * share) / 2);
+    }
+
+    /**
+     * Test that the type asked is the one of the lift, and that each type has its limits.
+     */
+    @Test
+    void testTypes()
+    {
+        final List<GroundPoint> line = List.of(town, top);
+        for (final LiftType type : LiftType.values())
+        {
+            final LiftDraft draft = editor.draftLift(line, type);
+            assertEquals(type, draft.type());
+            assertEquals(draft.length() > type.getFigures().maxLength(), draft.problem() == Problem.LONG);
+        }
+        assertEquals(Problem.LONG, editor.draftLift(line, LiftType.ROPE_TOW).problem());
+        assertEquals(Problem.NONE, editor.draftLift(line, LiftType.CABLE_CAR).problem());
+    }
+
+    /**
+     * Test the types suggested, from the shortest lift to the longest.
+     */
+    @Test
+    void testSuggestedTypes()
+    {
+        assertEquals(LiftType.ROPE_TOW, LiftType.of(200, 20, true));
+        assertEquals(LiftType.PLATTER, LiftType.of(600, 150, false));
+        assertEquals(LiftType.CHAIR_3, LiftType.of(600, 400, false));
+        assertEquals(LiftType.CHAIR_4, LiftType.of(1200, 300, false));
+        assertEquals(LiftType.EXPRESS_4, LiftType.of(1800, 300, false));
+        assertEquals(LiftType.EXPRESS_6, LiftType.of(2800, 600, false));
+        assertEquals(LiftType.GONDOLA, LiftType.of(1800, 500, true));
+        assertEquals(LiftType.GONDOLA, LiftType.of(4000, 900, false));
+        assertEquals(LiftType.CABLE_CAR, LiftType.of(6000, 1200, false));
+    }
+
+    /**
+     * Test that a surface lift turns by 30 to 90 degrees, a chairlift by less, and a gondola not at all.
+     */
+    @Test
+    void testTurns()
+    {
+        for (final double share : new double[]
+        {
+            0, 0.1, 0.4, 0.8, 1.2
+        })
+        {
+            final double angle = Math.toDegrees(2 * Math.atan(share));
+            final List<GroundPoint> line = List.of(town, getMiddle(share), top);
+            final LiftDraft surface = editor.draftLift(line, LiftType.PLATTER);
+            assertEquals(angle, surface.getTurn(), 0.1);
+            if (surface.problem() != Problem.GROUND)
+            {
+                assertEquals(angle < 30 || angle > 90, surface.problem() == Problem.TURN);
+                assertEquals(angle > 30, editor.draftLift(line, LiftType.CHAIR_4).problem() == Problem.TURN);
+                assertEquals(Problem.TURN, editor.draftLift(line, LiftType.GONDOLA).problem());
+                final LiftFamily suggested = editor.draftLift(line, null).type().getFamily();
+                assertEquals(angle < 30 ? LiftFamily.CHAIR : LiftFamily.SURFACE, suggested);
+            }
+        }
+    }
+
+    /**
+     * Test that skiers get on and off at a mid station: a run from there brings them back when the top has none.
+     */
+    @Test
+    void testMidStation()
+    {
+        final GroundPoint middle = getMiddle(0.05);
+        editor.add(editor.draftLift(List.of(top, middle, town), LiftType.EXPRESS_6));
+        final Lift lift = editor.getResort().lifts().get(0);
+        assertTrue(lift.hasMidStation());
+        assertEquals(List.of(town, middle, top), editor.getResort().getLine(lift));
+        assertEquals(middle, editor.getResort().stations().get(lift.mid()).getPoint());
+
+        editor.add(editor.draftRun(List.of(middle, town), null));
+        assertEquals(lift.mid(), editor.getResort().runs().get(0).start().station());
+        assertEquals(Access.Link.LINKED, editor.getAccess().getRun(0));
+        assertEquals(Access.Link.NO_RETURN, editor.getAccess().getLift(0));
+
+        editor.setLift(0, editor.redraftLift(0, LiftType.EXPRESS_6, null));
+        assertFalse(editor.getResort().lifts().get(0).hasMidStation());
+        assertEquals(lift.name(), editor.getResort().lifts().get(0).name());
+        assertEquals(Access.Link.UNREACHED, editor.getAccess().getRun(0));
+        editor.undo();
+        assertEquals(lift, editor.getResort().lifts().get(0));
+    }
+
+    /**
+     * Test that the type of a lift is changed, unless the new one does not suit it.
+     */
+    @Test
+    void testOtherType()
+    {
+        editor.add(editor.draftLift(List.of(town, top), null));
+        editor.setLift(0, editor.redraftLift(0, LiftType.EGG, null));
+        assertEquals(LiftType.EGG, editor.getResort().lifts().get(0).type());
+
+        final LiftDraft refused = editor.redraftLift(0, LiftType.ROPE_TOW, null);
+        assertThrows(IllegalArgumentException.class, () -> editor.setLift(0, refused));
+        assertEquals(LiftType.EGG, editor.getResort().lifts().get(0).type());
+    }
+
+    /**
+     * Test that a lift that crosses another one already, as in a generated resort, still takes another type.
+     */
+    @Test
+    void testOtherTypeAcross()
+    {
+        editor.add(editor.draftLift(List.of(town, top), null));
+        final Resort one = editor.getResort();
+        final Lift lift = one.lifts().get(0);
+        final Resort two = new Resort(one.name(),
+                                      one.stations(),
+                                      List.of(lift, lift),
+                                      one.runs(),
+                                      one.services(),
+                                      one.town(),
+                                      one.peaks());
+        final Panorama panorama = new Panorama(TestArea.TERRAIN, 640, 400);
+        final ResortEditor other = new ResortPlanner(TestArea.TERRAIN, panorama).createEditor(two);
+
+        assertEquals(Problem.NONE, other.redraftLift(0, LiftType.EGG, null).problem());
+        final GroundPoint middle = new GroundPoint((town.x() + top.x()) / 2, (town.y() + top.y()) / 2);
+        assertEquals(Problem.CROSSING, other.redraftLift(0, LiftType.EXPRESS_6, middle).problem());
     }
 }

@@ -27,7 +27,6 @@ import com.b3dgs.snowcracy.operation.Status;
 import com.b3dgs.snowcracy.overlay.MapOverlay;
 import com.b3dgs.snowcracy.resort.Access;
 import com.b3dgs.snowcracy.resort.GroundPoint;
-import com.b3dgs.snowcracy.resort.Lift;
 import com.b3dgs.snowcracy.resort.LiftDraft;
 import com.b3dgs.snowcracy.resort.Path;
 import com.b3dgs.snowcracy.resort.Problem;
@@ -214,7 +213,7 @@ public final class PlanningMarks
         final List<GroundPoint> points = planning.getPoints();
         if (lift != null)
         {
-            final List<GroundPoint> line = List.of(lift.from().getPoint(), lift.to().getPoint());
+            final List<GroundPoint> line = lift.getLine();
             addLine(line, EDGE, EDGE_WIDTH);
             addLine(line, lift.problem() == Problem.NONE ? LIFT : REFUSED, WIDTH);
         }
@@ -223,11 +222,11 @@ public final class PlanningMarks
             addPath(run.path(), EDGE, EDGE_WIDTH);
             addPath(run.path(), run.grade().getColor(), WIDTH);
         }
-        else if (run != null)
+        else if (!points.isEmpty() && planning.getTarget() != null)
         {
             final List<GroundPoint> line = new ArrayList<>(points);
             line.add(planning.getTarget());
-            addLine(line, REFUSED, WIDTH);
+            addLine(line, run == null ? LIFT : REFUSED, WIDTH);
         }
         points.forEach(point -> addPoint(point, LIFT, POINT));
     }
@@ -242,7 +241,7 @@ public final class PlanningMarks
     {
         if (selection.lift())
         {
-            final List<GroundPoint> line = getLine(resort, resort.lifts().get(selection.index()));
+            final List<GroundPoint> line = resort.getLine(resort.lifts().get(selection.index()));
             addLine(line, CHOSEN, CHOSEN_WIDTH);
             addLine(line, LIFT, WIDTH);
         }
@@ -268,9 +267,11 @@ public final class PlanningMarks
             final int color = getMark(operation.getLift(i), access.getLift(i));
             if (color != 0)
             {
-                final List<GroundPoint> line = getLine(resort, resort.lifts().get(i));
-                addDot((view.getX(line.get(0)) + view.getX(line.get(1))) / 2,
-                       (view.getY(line.get(0)) + view.getY(line.get(1))) / 2,
+                final List<GroundPoint> line = resort.getLine(resort.lifts().get(i));
+                final GroundPoint first = line.get(line.size() - 2);
+                final GroundPoint last = line.get(line.size() - 1);
+                addDot((view.getX(first) + view.getX(last)) / 2,
+                       (view.getY(first) + view.getY(last)) / 2,
                        color,
                        MARK);
             }
@@ -301,18 +302,6 @@ public final class PlanningMarks
             case SNOW, WIND, LINK -> CLOSED;
             case PLANNED, SEASON -> link == Access.Link.LINKED ? 0 : UNLINKED;
         };
-    }
-
-    /**
-     * Get the ends of a lift.
-     * 
-     * @param resort The resort.
-     * @param lift The lift.
-     * @return Its ends.
-     */
-    private static List<GroundPoint> getLine(Resort resort, Lift lift)
-    {
-        return List.of(resort.stations().get(lift.from()).getPoint(), resort.stations().get(lift.to()).getPoint());
     }
 
     /**

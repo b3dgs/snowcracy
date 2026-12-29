@@ -23,8 +23,10 @@ public enum Tool
 {
     /** It selects a lift or a run. */
     SELECT,
-    /** It places an end of a lift. */
+    /** It places an end, the turn or the mid station of a lift. */
     LIFT,
+    /** It places the turn or the mid station of the lift selected. */
+    MIDDLE,
     /** It places the top, a bend or the bottom of a run. */
     RUN
 }

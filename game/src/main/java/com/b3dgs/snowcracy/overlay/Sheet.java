@@ -16,10 +16,12 @@
  */
 package com.b3dgs.snowcracy.overlay;
 
+import java.util.List;
+
 import com.b3dgs.snowcracy.panorama.Panorama;
+import com.b3dgs.snowcracy.resort.GroundPoint;
 import com.b3dgs.snowcracy.resort.Lift;
 import com.b3dgs.snowcracy.resort.Resort;
-import com.b3dgs.snowcracy.resort.Station;
 import com.b3dgs.snowcracy.terrain.Terrain;
 
 /**
@@ -94,24 +96,21 @@ record Sheet(Sketch pen,
      * Get the line of a lift.
      * 
      * @param lift The lift.
-     * @return The line, from its bottom station.
+     * @return The line, from its bottom to its top.
      */
     Route getRoute(Lift lift)
     {
-        final Station from = resort.stations().get(lift.from());
-        final Station to = resort.stations().get(lift.to());
-        final double[] xs =
+        final List<GroundPoint> line = resort.getLine(lift);
+        final double[] xs = new double[line.size()];
+        final double[] ys = new double[xs.length];
+        final boolean[] visible = new boolean[xs.length];
+        for (int i = 0; i < xs.length; i++)
         {
-            getX(from.x(), from.y()), getX(to.x(), to.y())
-        };
-        final double[] ys =
-        {
-            getY(from.x(), from.y()), getY(to.x(), to.y())
-        };
-        return new Route(xs, ys, new boolean[]
-        {
-            true, true
-        });
+            xs[i] = getX(line.get(i).x(), line.get(i).y());
+            ys[i] = getY(line.get(i).x(), line.get(i).y());
+            visible[i] = true;
+        }
+        return new Route(xs, ys, visible);
     }
 
     /**
@@ -125,9 +124,12 @@ record Sheet(Sketch pen,
         for (final Lift lift : resort.lifts())
         {
             final Route route = getRoute(lift);
-            if (box.isCrossed(route.getX(0), route.getY(0), route.getX(1), route.getY(1)))
+            for (int i = 1; i < route.size(); i++)
             {
-                return true;
+                if (box.isCrossed(route.getX(i - 1), route.getY(i - 1), route.getX(i), route.getY(i)))
+                {
+                    return true;
+                }
             }
         }
         return false;

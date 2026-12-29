@@ -17,16 +17,27 @@
 package com.b3dgs.snowcracy.resort;
 
 /**
- * A lift, in a straight line between two stations.
+ * A lift between two stations, in a straight line or through a place in the middle: a turn of a surface lift, or the
+ * mid station of a chairlift.
  * 
  * @param name Its name.
  * @param type Its kind.
  * @param from The index of its bottom station.
  * @param to The index of its top station.
+ * @param middle The place in the middle, <code>null</code> for a straight line.
+ * @param mid The index of its mid station, {@link RunEnd#NONE} if there is none.
  * @param length The length of its cable, in meters.
  * @param rise The height it climbs, in meters.
  */
-public record Lift(Text name, LiftType type, int from, int to, double length, double rise)
+public record Lift(Text name, LiftType type, int from, int to, Station middle, int mid, double length, double rise)
 {
-    // Values only.
+    /**
+     * Tell whether skiers get on and off in the middle.
+     * 
+     * @return <code>true</code> if there is a mid station.
+     */
+    public boolean hasMidStation()
+    {
+        return mid != RunEnd.NONE;
+    }
 }

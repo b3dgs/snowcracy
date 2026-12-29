@@ -48,4 +48,17 @@ public record Resort(Text name,
         services = List.copyOf(services);
         peaks = List.copyOf(peaks);
     }
+
+    /**
+     * Get the line of a lift.
+     * 
+     * @param lift The lift.
+     * @return Its points, from the bottom to the top: its stations, and its turn if it has one.
+     */
+    public List<GroundPoint> getLine(Lift lift)
+    {
+        final GroundPoint from = stations.get(lift.from()).getPoint();
+        final GroundPoint to = stations.get(lift.to()).getPoint();
+        return lift.middle() == null ? List.of(from, to) : List.of(from, lift.middle().getPoint(), to);
+    }
 }

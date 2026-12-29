@@ -25,6 +25,7 @@ import com.b3dgs.lionengine.FormatHeader;
 import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.Parameter;
 import com.b3dgs.lionengine.Schema;
+import com.b3dgs.snowcracy.resort.LiftFamily;
 import com.b3dgs.snowcracy.resort.LiftType;
 
 /**
@@ -136,6 +137,6 @@ public record OperationRules(double runDepth, double dragDepth, double cover, Ma
      */
     public double getDepth(LiftType type)
     {
-        return type == LiftType.DRAG ? dragDepth : 0;
+        return type.getFamily() == LiftFamily.SURFACE ? dragDepth : 0;
     }
 }

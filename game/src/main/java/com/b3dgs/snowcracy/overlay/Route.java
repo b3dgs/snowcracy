@@ -163,6 +163,16 @@ final class Route
     }
 
     /**
+     * Get the whole line.
+     * 
+     * @return The shape, open.
+     */
+    Outline getLine()
+    {
+        return getPart(0, xs.length - 1);
+    }
+
+    /**
      * Get a part of the line.
      * 
      * @param from The index of its first point.

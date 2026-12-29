@@ -35,6 +35,10 @@ public enum Problem
     STEEP("problem.steep"),
     /** The mountain rises above the cable. */
     CABLE("problem.cable"),
+    /** The ground is too steep or goes down under a lift that pulls the skiers on the snow. */
+    SNOW_WAY("problem.snow_way"),
+    /** The lift does not turn enough, or too much, for its type. */
+    TURN("problem.turn"),
     /** The lift crosses another one. */
     CROSSING("problem.crossing"),
     /** The run does not go down. */

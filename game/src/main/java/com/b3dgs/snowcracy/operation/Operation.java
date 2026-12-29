@@ -18,10 +18,12 @@ package com.b3dgs.snowcracy.operation;
 
 import java.util.Arrays;
 import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Map;
 
 import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.resort.Access;
+import com.b3dgs.snowcracy.resort.GroundPoint;
 import com.b3dgs.snowcracy.resort.Lift;
 import com.b3dgs.snowcracy.resort.Path;
 import com.b3dgs.snowcracy.resort.Resort;
@@ -196,7 +198,6 @@ public final class Operation
      */
     private Status getStatus(Lift lift, Weather weather, Snowpack snowpack)
     {
-        final Station from = resort.stations().get(lift.from());
         final Station to = resort.stations().get(lift.to());
         final Status status;
         if (weather.getGusts(to.altitude()) > rules.getGusts(lift.type()))
@@ -204,7 +205,7 @@ public final class Operation
             status = Status.WIND;
         }
         else if (rules.getDepth(lift.type()) > 0
-                 && readLift(from, to).getDepth(snowpack, 1) < rules.getDepth(lift.type()))
+                 && readLift(lift).getDepth(snowpack, 1) < rules.getDepth(lift.type()))
         {
             status = Status.SNOW;
         }
@@ -232,7 +233,7 @@ public final class Operation
         for (int i = 0; i < lifts.length; i++)
         {
             if (lifts[i] == Status.OPEN
-                && (access.getLift(i) != Access.Link.LINKED || !useful[resort.lifts().get(i).to()]))
+                && (access.getLift(i) != Access.Link.LINKED || !isUseful(resort.lifts().get(i), useful)))
             {
                 lifts[i] = Status.LINK;
             }
@@ -254,21 +255,37 @@ public final class Operation
                 useful[resort.runs().get(i).start().station()] = true;
             }
         }
-        boolean changed = true;
-        while (changed)
+        boolean found = true;
+        while (found)
         {
-            changed = false;
-            for (int i = 0; i < lifts.length; i++)
+            found = spread(useful);
+        }
+        return useful;
+    }
+
+    /**
+     * Go down the open lifts from the stations that lead to an open run.
+     * 
+     * @param useful Whether each station leads to one, changed.
+     * @return <code>true</code> if a station was found.
+     */
+    private boolean spread(boolean[] useful)
+    {
+        boolean found = false;
+        for (int i = 0; i < lifts.length; i++)
+        {
+            final Lift lift = resort.lifts().get(i);
+            if (lifts[i] == Status.OPEN && isUseful(lift, useful))
             {
-                final Lift lift = resort.lifts().get(i);
-                if (lifts[i] == Status.OPEN && useful[lift.to()] && !useful[lift.from()])
+                found |= !useful[lift.from()] || lift.hasMidStation() && !useful[lift.mid()] && useful[lift.to()];
+                useful[lift.from()] = true;
+                if (lift.hasMidStation())
                 {
-                    useful[lift.from()] = true;
-                    changed = true;
+                    useful[lift.mid()] |= useful[lift.to()];
                 }
             }
         }
-        return useful;
+        return found;
     }
 
     /**
@@ -298,21 +315,35 @@ public final class Operation
     /**
      * Read the ground under a lift.
      * 
-     * @param from Its bottom station.
-     * @param to Its top station.
+     * @param lift The lift.
      * @return The ground.
      */
-    private Slope readLift(Station from, Station to)
+    private Slope readLift(Lift lift)
     {
-        final double[] xs = new double[LIFT_POINTS];
-        final double[] ys = new double[LIFT_POINTS];
-        for (int i = 0; i < LIFT_POINTS; i++)
+        final List<GroundPoint> line = resort.getLine(lift);
+        final double[] xs = new double[(line.size() - 1) * LIFT_POINTS];
+        final double[] ys = new double[xs.length];
+        for (int i = 0; i < xs.length; i++)
         {
-            final double share = i / (LIFT_POINTS - 1.0);
+            final GroundPoint from = line.get(i / LIFT_POINTS);
+            final GroundPoint to = line.get(i / LIFT_POINTS + 1);
+            final double share = i % LIFT_POINTS / (LIFT_POINTS - 1.0);
             xs[i] = Maths.mix(from.x(), to.x(), share);
             ys[i] = Maths.mix(from.y(), to.y(), share);
         }
         return new Slope(terrain, xs, ys);
+    }
+
+    /**
+     * Tell whether a lift leads to an open run, from its top or from its mid station.
+     * 
+     * @param lift The lift.
+     * @param useful Whether each station leads to one.
+     * @return <code>true</code> if it does.
+     */
+    private static boolean isUseful(Lift lift, boolean[] useful)
+    {
+        return useful[lift.to()] || lift.hasMidStation() && useful[lift.mid()];
     }
 
     /**

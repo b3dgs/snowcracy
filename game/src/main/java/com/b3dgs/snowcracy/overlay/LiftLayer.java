@@ -32,6 +32,8 @@ final class LiftLayer
 
     /** A station. */
     private static final Outline STATION = Outline.box(-4.2, -3.2, 4.2, 3.2);
+    /** The pulley where a lift turns. */
+    private static final Outline PULLEY = Outline.circle(2.4);
     /** The places tried for the symbol, in shares of the cable. */
     private static final double[] SYMBOL_PLACES =
     {
@@ -71,13 +73,13 @@ final class LiftLayer
         final double unit = sheet.unit();
         for (final Lift lift : lifts)
         {
-            sheet.pen().draw(sheet.getRoute(lift).getPart(0, 1), Placement.NONE, 3.8 * unit, 0xC8FFFFFF);
+            sheet.pen().draw(sheet.getRoute(lift).getLine(), Placement.NONE, 3.8 * unit, 0xC8FFFFFF);
         }
         for (final Lift lift : lifts)
         {
-            sheet.pen().draw(sheet.getRoute(lift).getPart(0, 1),
+            sheet.pen().draw(sheet.getRoute(lift).getLine(),
                              Placement.NONE,
-                             (lift.type() == LiftType.DRAG ? 1.3 : 1.9) * unit,
+                             getWidth(lift.type()) * unit,
                              Sheet.BLACK);
         }
     }
@@ -97,8 +99,11 @@ final class LiftLayer
                                                              route.getY(i),
                                                              unit,
                                                              route.getMark(0).angle());
-                sheet.pen().draw(STATION, placement, 2.2 * unit, Sheet.WHITE);
-                sheet.pen().fill(STATION, placement, Sheet.BLACK);
+                // A turn has no station: a pulley only.
+                final boolean pulley = i > 0 && i < route.size() - 1 && !lift.hasMidStation();
+                final Outline shape = pulley ? PULLEY : STATION;
+                sheet.pen().draw(shape, placement, 2.2 * unit, Sheet.WHITE);
+                sheet.pen().fill(shape, placement, Sheet.BLACK);
                 sheet.room().take(Box.around(route.getX(i), route.getY(i), 6 * unit));
             }
         }
@@ -133,6 +138,22 @@ final class LiftLayer
                 }
             }
         }
+    }
+
+    /**
+     * Get the width of a cable.
+     * 
+     * @param type The kind of lift.
+     * @return The width, in units.
+     */
+    private static double getWidth(LiftType type)
+    {
+        return switch (type.getFamily())
+        {
+            case SURFACE -> 1.3;
+            case CHAIR -> 1.9;
+            case CABIN -> 2.4;
+        };
     }
 
     /**

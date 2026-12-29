@@ -20,6 +20,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * The resort the player plans: lifts and runs are drawn, checked against the ground, added, changed, removed, and each
@@ -81,13 +82,51 @@ public final class ResortEditor
     /**
      * Measure a lift, without planning it. It goes up, whichever end is given first.
      * 
-     * @param first One end.
-     * @param second The other end.
-     * @return The lift.
+     * @param points One end, the turn or the mid station if there is one, and the other end.
+     * @param wished The type asked, <code>null</code> for the one that suits the lift.
+     * @return The lift, with why it cannot be planned if so.
      */
-    public LiftDraft draftLift(GroundPoint first, GroundPoint second)
+    public LiftDraft draftLift(List<GroundPoint> points, LiftType wished)
     {
-        return lifts.measure(first, second, resort);
+        return lifts.measure(points, wished, resort.lifts(), resort);
+    }
+
+    /**
+     * Measure a lift of the resort with another type or another middle, without changing it.
+     * 
+     * @param index The index of the lift.
+     * @param wished The type asked, <code>null</code> for the one that suits the lift.
+     * @param middle The turn or the mid station, <code>null</code> for a straight line.
+     * @return The lift, with why it cannot be planned if so.
+     */
+    public LiftDraft redraftLift(int index, LiftType wished, GroundPoint middle)
+    {
+        final List<Lift> others = new ArrayList<>(resort.lifts());
+        final Lift lift = others.remove(index);
+        final GroundPoint before = lift.middle() == null ? null : lift.middle().getPoint();
+        if (Objects.equals(before, middle))
+        {
+            // It stays where it is: what it crosses is there already.
+            others.clear();
+        }
+        final GroundPoint from = resort.stations().get(lift.from()).getPoint();
+        final GroundPoint to = resort.stations().get(lift.to()).getPoint();
+        return lifts.measure(middle == null ? List.of(from, to) : List.of(from, middle, to), wished, others, resort);
+    }
+
+    /**
+     * Give a lift another type or another line. It keeps its name.
+     * 
+     * @param index The index of the lift.
+     * @param draft The lift, from {@link #redraftLift(int, LiftType, GroundPoint)}.
+     * @throws IllegalArgumentException If it has a problem.
+     */
+    public void setLift(int index, LiftDraft draft)
+    {
+        check(draft.problem());
+        final ResortBuilder builder = new ResortBuilder(resort);
+        builder.setLift(index, draft);
+        change(builder.build());
     }
 
     /**

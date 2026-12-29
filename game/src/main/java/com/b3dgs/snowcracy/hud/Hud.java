@@ -29,6 +29,8 @@ import com.b3dgs.snowcracy.overlay.Fonts;
 import com.b3dgs.snowcracy.planning.Planning;
 import com.b3dgs.snowcracy.planning.Tool;
 import com.b3dgs.snowcracy.resort.Grade;
+import com.b3dgs.snowcracy.resort.Lift;
+import com.b3dgs.snowcracy.resort.LiftType;
 import com.b3dgs.snowcracy.resort.Run;
 import com.b3dgs.snowcracy.season.Season;
 
@@ -71,11 +73,15 @@ public final class Hud
     /** The buttons of the tools. */
     private final List<Button> tools = new ArrayList<>();
     /** The buttons of the levels. */
-    private final List<Button> levels = new ArrayList<>();
+    private final ButtonRow levels;
+    /** The buttons of the types of lifts. */
+    private final ButtonRow types;
     /** The width of the frame, in pixels. */
     private int width;
     /** The size of the letters, in pixels. */
     private int size = MIN_LETTER;
+    /** The first column of the buttons of the tools, in pixels. */
+    private double toolsX;
     /** The first column of the panel, in pixels. */
     private double panelX;
     /** The first line of the panel, in pixels. */
@@ -84,8 +90,6 @@ public final class Hud
     private boolean closer = true;
     /** Whether the map can be looked at from farther. */
     private boolean farther;
-    /** Whether the buttons of the levels are there. */
-    private boolean levelsShown;
 
     /**
      * Create the buttons and the panel.
@@ -102,7 +106,8 @@ public final class Hud
         panel = new Label(textures, fonts);
         day = new SeasonPanel(textures, fonts, strings);
         Command.TOOLS.forEach(command -> tools.add(new Button(command, new Label(textures, fonts))));
-        Command.LEVELS.forEach(command -> levels.add(new Button(command, new Label(textures, fonts))));
+        levels = new ButtonRow(textures, fonts, Command.LEVELS);
+        types = new ButtonRow(textures, fonts, Command.TYPES);
     }
 
     /**
@@ -172,6 +177,7 @@ public final class Hud
         place(tools);
         panel.show(lines.getLines(planning, season), size, PLATE, TEXT);
         showLevels(planning);
+        showTypes(planning, season);
         day.show(season, planning.getEditor().getResort(), size);
     }
 
@@ -184,16 +190,20 @@ public final class Hud
      */
     public Command find(double x, double y)
     {
-        Command found = find(tools, x, y);
+        Command found = Button.find(tools, x, y);
         if (found == null)
         {
             found = day.find(x, y);
         }
         if (found == null)
         {
+            found = levels.find(x, y);
+        }
+        if (found == null)
+        {
             found = zoomBar.find(x, y);
         }
-        return found == null && levelsShown ? find(levels, x, y) : found;
+        return found == null ? types.find(x, y) : found;
     }
 
     /**
@@ -222,10 +232,8 @@ public final class Hud
         day.draw(commands, shapes);
         zoomBar.draw(commands, shapes, closer, farther);
         panel.draw(commands, (float) panelX, (float) panelY);
-        if (levelsShown)
-        {
-            draw(levels, commands, shapes);
-        }
+        levels.draw(commands, shapes);
+        types.draw(commands, shapes);
     }
 
     /**
@@ -236,7 +244,8 @@ public final class Hud
         panel.close();
         day.close();
         tools.forEach(button -> button.getLabel().close());
-        levels.forEach(button -> button.getLabel().close());
+        levels.close();
+        types.close();
     }
 
     /**
@@ -248,21 +257,76 @@ public final class Hud
     {
         final Run selected = planning.getSelectedRun();
         final boolean drawn = planning.getTool() == Tool.RUN;
-        levelsShown = drawn || selected != null;
-        if (levelsShown)
+        levels.setShown(drawn || selected != null);
+        if (drawn || selected != null)
         {
             final Grade grade = drawn ? planning.getWished() : selected.grade();
-            double x = panelX;
-            for (final Button button : levels)
+            for (final Button button : levels.getButtons())
             {
                 final Command command = button.getCommand();
                 final int ground = command.getGrade() == null ? PLATE : command.getGrade().getColor();
                 button.getLabel().show(List.of(strings.get(command.getKey())), size, ground, TEXT);
                 button.setLook(ground, command.getGrade() == grade);
-                button.setPlace(x, panelY + panel.getHeight() + getSpace(), button.getLabel().getWidth());
-                x += button.getLabel().getWidth() + getSpace();
             }
+            placeRow(levels);
         }
+    }
+
+    /**
+     * Show the types of lifts when they can be given.
+     * 
+     * @param planning What the player is doing.
+     * @param season The days.
+     */
+    private void showTypes(Planning planning, Season season)
+    {
+        final Lift selected = planning.getSelectedLift();
+        final boolean drawn = planning.getTool() == Tool.LIFT;
+        types.setShown(drawn || selected != null);
+        if (drawn || selected != null)
+        {
+            final LiftType type = drawn ? planning.getWishedType() : selected.type();
+            final int color = drawn || SeasonText.isRemovable(season, planning.getSelection()) ? TEXT : OFF;
+            for (final Button button : types.getButtons())
+            {
+                if (button.getCommand() == Command.MIDDLE)
+                {
+                    showMiddle(button, planning, type, color);
+                }
+                else
+                {
+                    button.getLabel().show(List.of(strings.get(button.getCommand().getKey())), size, PLATE, color);
+                    button.setLook(PLATE, button.getCommand().getLiftType() == type);
+                }
+            }
+            placeRow(types);
+        }
+    }
+
+    /**
+     * Show the button that gives a lift a turn or a mid station.
+     * 
+     * @param button The button.
+     * @param planning What the player is doing.
+     * @param type The type of the lift, <code>null</code> for any.
+     * @param color The color of its text when the type allows it.
+     */
+    private void showMiddle(Button button, Planning planning, LiftType type, int color)
+    {
+        final boolean usable = type == null || type.getFamily().hasMiddle();
+        button.getLabel()
+              .show(List.of(strings.get(PlanningText.getMiddleKey(planning))), size, PLATE, usable ? color : OFF);
+        button.setLook(PLATE, planning.isBent() || planning.getTool() == Tool.MIDDLE);
+    }
+
+    /**
+     * Place buttons under the panel, without going under those of the tools.
+     * 
+     * @param row The buttons.
+     */
+    private void placeRow(ButtonRow row)
+    {
+        row.place(panelX, panelY + panel.getHeight() + getSpace(), toolsX - size, getSpace());
     }
 
     /**
@@ -274,9 +338,10 @@ public final class Hud
     {
         final int widest = buttons.stream().mapToInt(button -> button.getLabel().getWidth()).max().orElse(0);
         double y = size;
+        toolsX = (double) width - widest - size;
         for (final Button button : buttons)
         {
-            button.setPlace((double) width - widest - size, y, widest);
+            button.setPlace(toolsX, y, widest);
             y += button.getLabel().getHeight() + getSpace();
         }
         zoomBar.setPlace((double) width - size, y + getSpace(), ZOOM * size, getSpace());
@@ -316,7 +381,7 @@ public final class Hud
         {
             case LIFT -> Command.LIFT;
             case RUN -> Command.RUN;
-            case SELECT -> null;
+            case SELECT, MIDDLE -> null;
         };
     }
 
@@ -336,26 +401,6 @@ public final class Hud
             case UNDO -> planning.getEditor().isUndoable();
             default -> true;
         };
-    }
-
-    /**
-     * Find the button at a point.
-     * 
-     * @param buttons The buttons.
-     * @param x The column, in pixels.
-     * @param y The line, in pixels.
-     * @return What it asks, <code>null</code> if there is none.
-     */
-    private static Command find(List<Button> buttons, double x, double y)
-    {
-        for (int i = 0; i < buttons.size(); i++)
-        {
-            if (buttons.get(i).contains(x, y))
-            {
-                return buttons.get(i).getCommand();
-            }
-        }
-        return null;
     }
 
     /**

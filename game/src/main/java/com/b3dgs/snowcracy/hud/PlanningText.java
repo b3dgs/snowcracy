@@ -41,6 +41,9 @@ import com.b3dgs.snowcracy.season.Season;
  */
 final class PlanningText
 {
+    /** The seconds of a minute. */
+    private static final double MINUTE = 60;
+
     /** The texts. */
     private final StringTable strings;
     /** The texts of the days. */
@@ -68,7 +71,7 @@ final class PlanningText
     List<String> getLines(Planning planning, Season season)
     {
         final List<String> lines = new ArrayList<>();
-        if (planning.getTool() == Tool.LIFT)
+        if (planning.getTool() == Tool.LIFT || planning.getTool() == Tool.MIDDLE)
         {
             addLift(lines, planning);
         }
@@ -79,6 +82,7 @@ final class PlanningText
         else if (planning.getSelection() != null)
         {
             addSelection(lines, planning);
+            addProblem(lines, planning.getRefusal());
             lines.addAll(days.getStatus(season, planning.getSelection()));
         }
         else
@@ -98,10 +102,14 @@ final class PlanningText
     private void addLift(List<String> lines, Planning planning)
     {
         final LiftDraft lift = planning.getLift();
-        lines.add(strings.get(planning.getPoints().isEmpty() ? "hint.lift_first" : "hint.lift_second"));
+        lines.add(strings.get(getLiftHint(planning)));
         if (lift != null)
         {
-            lines.add(getLift(lift.type(), lift.length(), lift.rise()));
+            addLift(lines, lift.type(), lift.length(), lift.rise());
+            if (lift.middle() != null && !lift.type().getFamily().hasMidStation())
+            {
+                lines.add(format("info.turn", round(lift.getTurn())));
+            }
             addProblem(lines, lift.problem());
         }
     }
@@ -142,7 +150,7 @@ final class PlanningText
         {
             final Lift lift = resort.lifts().get(selection.index());
             lines.add(strings.get(lift.name().key()));
-            lines.add(getLift(lift.type(), lift.length(), lift.rise()));
+            addLift(lines, lift.type(), lift.length(), lift.rise());
             link = access.getLift(selection.index());
         }
         else
@@ -213,14 +221,64 @@ final class PlanningText
     /**
      * Tell about a lift.
      * 
+     * @param lines The lines.
      * @param type Its type.
      * @param length Its length, in meters.
      * @param rise Its rise, in meters.
-     * @return The text.
      */
-    private String getLift(LiftType type, double length, double rise)
+    private void addLift(List<String> lines, LiftType type, double length, double rise)
     {
-        return format("info.lift", strings.get(type.getKey()), round(length), round(rise));
+        lines.add(format("info.lift", strings.get(type.getKey()), round(length), round(rise)));
+        lines.add(format("info.ride",
+                         round(Math.max(1, type.getFigures().getTime(length) / MINUTE)),
+                         Integer.toString(type.getFigures().capacity())));
+    }
+
+    /**
+     * Get the key of what the next click does for a lift.
+     * 
+     * @param planning What the player is doing.
+     * @return The key.
+     */
+    private static String getLiftHint(Planning planning)
+    {
+        final int placed = planning.getPoints().size();
+        final String key;
+        if (planning.getTool() == Tool.MIDDLE || planning.isBent() && placed == 1)
+        {
+            key = "hint.lift_middle";
+        }
+        else
+        {
+            key = placed == 0 ? "hint.lift_first" : "hint.lift_second";
+        }
+        return key;
+    }
+
+    /**
+     * Get the key of the button that gives a lift a turn or a mid station.
+     * 
+     * @param planning What the player is doing.
+     * @return The key.
+     */
+    static String getMiddleKey(Planning planning)
+    {
+        final Lift selected = planning.getSelectedLift();
+        final LiftType type = selected == null ? planning.getWishedType() : selected.type();
+        final String key;
+        if (selected != null && selected.middle() != null)
+        {
+            key = "tool.straight";
+        }
+        else if (type == null || !type.getFamily().hasMiddle())
+        {
+            key = "tool.middle";
+        }
+        else
+        {
+            key = type.getFamily().hasMidStation() ? "tool.station" : "tool.turn";
+        }
+        return key;
     }
 
     /**

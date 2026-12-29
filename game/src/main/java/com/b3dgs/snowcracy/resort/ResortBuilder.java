@@ -59,8 +59,18 @@ final class ResortBuilder
      */
     void addLift(Text name, LiftDraft draft)
     {
-        final Lift lift = new Lift(name, draft.type(), 0, 0, draft.length(), draft.rise());
-        cables.add(new Cable(lift, draft.from(), draft.to()));
+        cables.add(createCable(name, draft));
+    }
+
+    /**
+     * Give a lift another type or another line. It keeps its name.
+     * 
+     * @param index The index of the lift.
+     * @param draft The lift as it becomes.
+     */
+    void setLift(int index, LiftDraft draft)
+    {
+        cables.set(index, createCable(cables.get(index).lift.name(), draft));
     }
 
     /**
@@ -111,6 +121,8 @@ final class ResortBuilder
                                lift.type(),
                                addStation(cable.from),
                                addStation(cable.to),
+                               lift.middle(),
+                               cable.hasMidStation() ? addStation(lift.middle()) : RunEnd.NONE,
                                lift.length(),
                                lift.rise()));
         }
@@ -131,6 +143,26 @@ final class ResortBuilder
                           Service.create(stations, lifts),
                           origin.town(),
                           origin.peaks());
+    }
+
+    /**
+     * Create a lift between its stations.
+     * 
+     * @param name Its name.
+     * @param draft The lift.
+     * @return The lift, without the indexes of its stations.
+     */
+    private static Cable createCable(Text name, LiftDraft draft)
+    {
+        final Lift lift = new Lift(name,
+                                   draft.type(),
+                                   0,
+                                   0,
+                                   draft.middle(),
+                                   RunEnd.NONE,
+                                   draft.length(),
+                                   draft.rise());
+        return new Cable(lift, draft.from(), draft.to());
     }
 
     /**
@@ -209,6 +241,14 @@ final class ResortBuilder
      */
     private record Cable(Lift lift, Station from, Station to)
     {
-        // Values only.
+        /**
+         * Tell whether skiers get on and off in the middle.
+         * 
+         * @return <code>true</code> if there is a mid station.
+         */
+        private boolean hasMidStation()
+        {
+            return lift.middle() != null && lift.type().getFamily().hasMidStation();
+        }
     }
 }

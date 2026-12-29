@@ -66,7 +66,7 @@ final class Picker
         stations = new Trace(view, resort.stations().stream().map(Station::getPoint).toArray(GroundPoint[]::new));
         for (final Lift lift : resort.lifts())
         {
-            lifts.add(new Trace(view, stations.getPoint(lift.from()), stations.getPoint(lift.to())));
+            lifts.add(new Trace(view, resort.getLine(lift).toArray(new GroundPoint[0])));
         }
         for (final Run run : resort.runs())
         {

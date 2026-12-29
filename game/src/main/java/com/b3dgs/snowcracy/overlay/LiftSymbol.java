@@ -16,6 +16,7 @@
  */
 package com.b3dgs.snowcracy.overlay;
 
+import com.b3dgs.snowcracy.resort.LiftFamily;
 import com.b3dgs.snowcracy.resort.LiftType;
 
 /**
@@ -29,22 +30,40 @@ final class LiftSymbol
     private static final double LINE = 1.5;
     /** The disc around the symbol. */
     private static final Outline DISC = Outline.circle(8);
-    /** The pole of a drag lift. */
+    /** The rope of a rope tow. */
+    private static final Outline ROPE = Outline.line(-5, 3, 5, -3);
+    /** The hand on the rope. */
+    private static final Outline HAND = Outline.circle(2);
+    /** The pole of a surface lift. */
     private static final Outline POLE = Outline.line(0, -4.5, 0, 3);
-    /** The bar of a drag lift. */
+    /** The disc of a platter lift. */
+    private static final Outline PLATTER = Outline.ellipse(0, 3, 2.6, 1.3);
+    /** The bar of a T-bar lift. */
     private static final Outline BAR = Outline.line(-3.6, 3, 3.6, 3);
     /** The cable of the other lifts. */
     private static final Outline CABLE = Outline.line(-4.5, -4.6, 4.5, -4.6);
     /** What holds a chair or a cabin. */
     private static final Outline ARM = Outline.line(0, -4.6, 0, -1.5);
     /** A chair. */
-    private static final Outline CHAIR = Outline.line(-3.4, -1.6, -3.4, 2.6, 3.4, 2.6, 3.4, -1.6);
-    /** The seat of a large chair. */
-    private static final Outline SEAT = Outline.box(-3.4, 0.4, 3.4, 2.6);
+    private static final Outline CHAIR = Outline.line(-3.8, -1.6, -3.8, 2.9, 3.8, 2.9, 3.8, -1.6);
+    /** The seat of a fast chair. */
+    private static final Outline SEAT = Outline.box(-3.8, 2.1, 3.8, 4.3);
+    /** The back of a seat. */
+    private static final Outline BACK = Outline.line(0, -1, 0, 1.6);
+    /** The width between the first and the last back. */
+    private static final double BACKS = 4.6;
+    /** A round cabin. */
+    private static final Outline EGG = Outline.ellipse(0, 1.1, 3, 3.4);
+    /** The window of a round cabin. */
+    private static final Outline EGG_WINDOW = Outline.box(-1.8, -0.4, 1.8, 1);
     /** A cabin. */
-    private static final Outline CABIN = Outline.roundBox(new Box(-3.6, -2.2, 7.2, 6), 1.2);
+    private static final Outline CABIN = Outline.roundBox(new Box(-3.8, -2.2, 7.6, 6), 1.2);
     /** The window of a cabin. */
-    private static final Outline WINDOW = Outline.box(-2.4, -1, 2.4, 0.9);
+    private static final Outline WINDOW = Outline.box(-2.6, -1, 2.6, 0.9);
+    /** The cabin of a cable car. */
+    private static final Outline LARGE = Outline.roundBox(new Box(-5.4, -1.6, 10.8, 5.2), 1);
+    /** The window of the cabin of a cable car. */
+    private static final Outline LARGE_WINDOW = Outline.box(-4.2, -0.5, 4.2, 1.3);
 
     /** Keeps the shapes. */
     private final Sketch pen;
@@ -71,28 +90,88 @@ final class LiftSymbol
         final double line = LINE * placement.scale();
         pen.fill(DISC, placement, Sheet.WHITE);
         pen.draw(DISC, placement, line, Sheet.BLACK);
-        if (type == LiftType.DRAG)
+        if (type.getFamily() == LiftFamily.SURFACE)
         {
-            pen.draw(POLE, placement, line, Sheet.BLACK);
-            pen.draw(BAR, placement, line, Sheet.BLACK);
+            drawSurface(type, placement);
         }
         else
         {
             pen.draw(CABLE, placement, line, Sheet.BLACK);
             pen.draw(ARM, placement, line, Sheet.BLACK);
+            if (type.getFamily() == LiftFamily.CHAIR)
+            {
+                drawChair(type, placement);
+            }
+            else
+            {
+                drawCabin(type, placement);
+            }
         }
-        if (type == LiftType.CHAIR || type == LiftType.EXPRESS)
+    }
+
+    /**
+     * Draw what pulls the skiers.
+     * 
+     * @param type The kind of lift.
+     * @param placement The place of the symbol.
+     */
+    private void drawSurface(LiftType type, Placement placement)
+    {
+        final double line = LINE * placement.scale();
+        pen.draw(type == LiftType.ROPE_TOW ? ROPE : POLE, placement, line, Sheet.BLACK);
+        if (type == LiftType.T_BAR)
         {
-            pen.draw(CHAIR, placement, line, Sheet.BLACK);
+            pen.draw(BAR, placement, line, Sheet.BLACK);
         }
-        if (type == LiftType.EXPRESS)
+        else
+        {
+            pen.fill(type == LiftType.ROPE_TOW ? HAND : PLATTER, placement, Sheet.BLACK);
+        }
+    }
+
+    /**
+     * Draw a chair, with a back for each seat.
+     * 
+     * @param type The kind of lift.
+     * @param placement The place of the symbol.
+     */
+    private void drawChair(LiftType type, Placement placement)
+    {
+        final double line = LINE * placement.scale();
+        final int seats = type.getFigures().seats();
+        pen.draw(CHAIR, placement, line, Sheet.BLACK);
+        for (int i = 0; i < seats; i++)
+        {
+            final double x = placement.x() + (i / (seats - 1.0) - 0.5) * BACKS * placement.scale();
+            pen.draw(BACK, Placement.at(x, placement.y(), placement.scale()), line * 0.5, Sheet.BLACK);
+        }
+        if (type == LiftType.EXPRESS_4 || type == LiftType.EXPRESS_6)
         {
             pen.fill(SEAT, placement, Sheet.BLACK);
         }
-        if (type == LiftType.GONDOLA)
+    }
+
+    /**
+     * Draw a cabin.
+     * 
+     * @param type The kind of lift.
+     * @param placement The place of the symbol.
+     */
+    private void drawCabin(LiftType type, Placement placement)
+    {
+        final Outline cabin;
+        final Outline window;
+        if (type == LiftType.EGG)
         {
-            pen.fill(CABIN, placement, Sheet.BLACK);
-            pen.fill(WINDOW, placement, Sheet.WHITE);
+            cabin = EGG;
+            window = EGG_WINDOW;
         }
+        else
+        {
+            cabin = type == LiftType.GONDOLA ? CABIN : LARGE;
+            window = type == LiftType.GONDOLA ? WINDOW : LARGE_WINDOW;
+        }
+        pen.fill(cabin, placement, Sheet.BLACK);
+        pen.fill(window, placement, Sheet.WHITE);
     }
 }

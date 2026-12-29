@@ -63,6 +63,8 @@ What the player places is a plan (REQ-21, REQ-25). It is built when the winter s
 |---|---|---|
 | Place a lift: one end, then the other, in any order | Button `tool.lift`, two clicks | L |
 | Place a run: its top, bends if wanted, then its end | Button `tool.run`, clicks | R |
+| Choose the type of a lift, before or after it is placed: suggested, or one of the eleven | Buttons of the types | |
+| Give a lift a turn or a mid station: the middle is clicked between the two ends. For a selected lift, a click gives the place, or the button makes it straight again | Button `tool.middle` | T |
 | Choose the level: suggested, or one of the four | Buttons of the levels | 0, 1 to 4 |
 | Select a lift or a run | A click on it without a tool | |
 | Remove what is selected; what is built, only in the works season | Button `tool.remove` | Delete, Backspace |
@@ -73,8 +75,8 @@ What the player places is a plan (REQ-21, REQ-25). It is built when the winter s
 
 - The pointer catches the stations, and the runs for the run tool. The town is caught from farther. The panel under the
   title tells the next step, the measures of what is drawn, and why it cannot be placed.
-- A lift is a straight line of 200 to 4500 m, from 5 % to 100 % of slope on average, that crosses no other lift and
-  has no ground more than 60 m above the line between its stations. Its type follows from its length and its rise.
+- A lift crosses no other lift and has no ground more than 60 m above the line between its stations. The rest depends on
+  its type ([Types of lifts](#types-of-lifts)).
 - A run starts at a station or on another run and ends the same way. The game finds its way down on the real slopes,
   through the bends. Without a level asked it takes the gentlest one the ground allows without a long detour. With one,
   it looks for a way of this level.
@@ -86,6 +88,38 @@ What the player places is a plan (REQ-21, REQ-25). It is built when the winter s
 
 A gamepad cannot place anything: it has no pointer. The size of the buttons follows the height of the frame, so they are
 small on a phone.
+
+## Types of lifts
+
+The game suggests a type from the length and the rise of a lift, and the player can ask another one (REQ-28). A lift
+its type does not allow is refused, and the panel tells why. The figures are in `LiftType` (P-08).
+
+| Type | Places | Speed | Skiers an hour | Longest | Steepest | Middle | Stops at gusts of |
+|---|---|---|---|---|---|---|---|
+| Rope tow | 1 | 1.5 m/s | 600 | 300 m | 30 % | turn | 90 km/h |
+| Platter lift, detachable | 1 | 3.5 m/s | 900 | 2000 m | 55 % | turn | 90 km/h |
+| T-bar | 2 | 2.8 m/s | 1200 | 1800 m | 50 % | turn | 90 km/h |
+| 2-seat wooden chairlift | 2 | 2 m/s | 900 | 1800 m | 100 % | mid station | 55 km/h |
+| 3-seat chairlift | 3 | 2.3 m/s | 1800 | 2000 m | 100 % | mid station | 60 km/h |
+| 4-seat chairlift | 4 | 2.3 m/s | 2400 | 2400 m | 100 % | mid station | 65 km/h |
+| Fast 4-seat chairlift, detachable | 4 | 5 m/s | 2400 | 3500 m | 100 % | mid station | 70 km/h |
+| Fast 6-seat chairlift, detachable | 6 | 5 m/s | 3000 | 4500 m | 100 % | mid station | 70 km/h |
+| Egg gondola | 6 | 3.4 m/s | 1600 | 4500 m | 100 % | none | 65 km/h |
+| 12-seat gondola | 12 | 6 m/s | 2800 | 5000 m | 100 % | none | 80 km/h |
+| Cable car | 80 | 10 m/s | 900 | 7000 m | 150 % | none | 75 km/h |
+
+A ski lift is 80 m long at least, the others 200 m, with an average slope of 5 % at least.
+
+What a lift can do in its middle comes from its family, `LiftFamily` (REQ-29):
+
+- A ski lift, which pulls skiers on the snow, turns by 30° to 90° around a pulley. Nobody gets on or off there. Its
+  track goes up all the way, but for small dips, and passes on no water and no cliff.
+- A chairlift has a mid station, where skiers get on and off: runs start and end there. Its line turns there by 30° at
+  most.
+- A gondola and a cable car are straight, between two stations.
+
+Each type has its own symbol on its cable and in the legend, which lists the types of the area only. The cable car, with
+its two cabins that go opposite ways, is a symbol too: nothing moves on the map.
 
 ## Calendar, snow and opening
 
