@@ -113,10 +113,7 @@ public final class CrowdPainter
                 for (int member = near ? walker.count() - 1 : 0; member >= 0; member--)
                 {
                     locate(camera, walker, member, unit);
-                    if (spot.seen)
-                    {
-                        draw(commands, shapes, walker, member, side, alpha);
-                    }
+                    draw(commands, shapes, walker, member, side, alpha);
                 }
             }
         }
@@ -140,19 +137,39 @@ public final class CrowdPainter
             double best = REACH * getSide(unit);
             for (final Walker walker : crowd.getWalkers())
             {
-                for (int member = 0; member < walker.count(); member++)
+                final double distance = getDistance(column, line, camera, walker, unit);
+                if (distance < best)
                 {
-                    locate(camera, walker, member, unit);
-                    final double distance = Math.hypot(x - column, y - HALF * getSide(unit) - line);
-                    if (spot.seen && distance < best)
-                    {
-                        best = distance;
-                        found = walker.getParty();
-                    }
+                    best = distance;
+                    found = walker.getParty();
                 }
             }
         }
         return found;
+    }
+
+    /**
+     * Get how far a party is from the pointer.
+     * 
+     * @param column The column of the pointer, in pixels.
+     * @param line The line of the pointer, in pixels.
+     * @param camera How the map is seen.
+     * @param walker The party.
+     * @param unit The unit of the marks, in pixels.
+     * @return The distance to the nearest of them who is seen, in pixels.
+     */
+    private double getDistance(double column, double line, MapCamera camera, Walker walker, double unit)
+    {
+        double nearest = Double.MAX_VALUE;
+        for (int member = 0; member < walker.count(); member++)
+        {
+            locate(camera, walker, member, unit);
+            if (spot.seen)
+            {
+                nearest = Math.min(nearest, Math.hypot(x - column, y - HALF * getSide(unit) - line));
+            }
+        }
+        return nearest;
     }
 
     /**
@@ -218,7 +235,7 @@ public final class CrowdPainter
     }
 
     /**
-     * Draw somebody.
+     * Draw somebody who is not behind the mountain.
      * 
      * @param commands The frame.
      * @param shapes Draws shapes.
@@ -229,14 +246,12 @@ public final class CrowdPainter
      */
     private void draw(CommandBuffer commands, Shapes shapes, Walker walker, int member, int side, double alpha)
     {
-        if (spot.family == LiftFamily.CABIN)
+        final boolean riding = spot.family == LiftFamily.CABIN;
+        if (spot.seen && riding && member == 0)
         {
-            if (member == 0)
-            {
-                drawCabin(commands, shapes, side);
-            }
+            drawCabin(commands, shapes, side);
         }
-        else
+        else if (spot.seen && !riding)
         {
             final int outfit = walker.getOutfit(member, Outfits.ADULTS, Outfits.CHILDREN);
             outfits.draw(commands, outfit, getPose(), x, y, alpha);
@@ -307,10 +322,11 @@ public final class CrowdPainter
     {
         locate(camera, walker, 0, unit);
         final int side = getSide(unit);
+        final float radius = side;
         final float middle = (float) (y - HALF * side);
-        shapes.color(SHADE).fillCircle(commands, (float) x, middle, side);
+        shapes.color(SHADE).fillCircle(commands, (float) x, middle, radius);
         shapes.color(CHOSEN)
               .width((float) Math.max(2, EDGE_WIDTH * 2 * side))
-              .circle(commands, (float) x, middle, side);
+              .circle(commands, (float) x, middle, radius);
     }
 }

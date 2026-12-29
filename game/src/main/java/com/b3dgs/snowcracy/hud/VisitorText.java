@@ -37,7 +37,7 @@ import com.b3dgs.snowcracy.visitors.Visitors;
 final class VisitorText
 {
     /** The key of the name of the satisfaction. */
-    private static final String SATISFACTION = "visitors.satisfaction";
+    private static final String OPINION = "visitors.satisfaction";
     /** The key of the name of the budget. */
     private static final String BUDGET = "visitors.budget";
     /** The key of an amount of money. */
@@ -91,7 +91,7 @@ final class VisitorText
         start("everyone", strings.get("visitors.title"), summary.getSatisfaction());
         add("visitors.people", CardText.group(summary.getPeople()));
         add("visitors.day", CardText.group(summary.getDayVisitors()));
-        add(SATISFACTION, getPercent(satisfaction));
+        add(OPINION, getPercent(satisfaction));
         add("visitors.reputation", getPercent(visitors.getReputation() / Visitors.BEST));
         for (final SkiLevel level : SkiLevel.values())
         {
@@ -121,7 +121,7 @@ final class VisitorText
         add(BUDGET, format(FLAKES, Integer.toString(party.getBudget())));
         add("visitors.stay",
             format("visitors.stay_of", Integer.toString(party.getDay()), Integer.toString(party.getDays())));
-        add(SATISFACTION, getPercent(satisfaction));
+        add(OPINION, getPercent(satisfaction));
         notes.add(strings.get(party.getReason().getKey()));
         if (party.isGone())
         {

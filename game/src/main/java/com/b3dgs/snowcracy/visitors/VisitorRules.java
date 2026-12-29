@@ -39,17 +39,17 @@ public record VisitorRules(Market market, People people, Opinion opinion)
     /** The kind and the version of the file. */
     private static final FormatHeader HEADER = SCHEMA.header(FORMAT, 1);
     /** How many people think of coming. */
-    private static final Parameter<Configuration> MARKET = SCHEMA.object("market", Market.SCHEMA)
-                                                                 .description("How many people think of coming.")
-                                                                 .required();
+    private static final Parameter<Configuration> MARKET_KEY = SCHEMA.object("market", Market.SCHEMA)
+                                                                     .description("How many people think of coming.")
+                                                                     .required();
     /** Who they are. */
-    private static final Parameter<Configuration> PEOPLE = SCHEMA.object("people", People.SCHEMA)
-                                                                 .description("Who the visitors are.")
-                                                                 .required();
+    private static final Parameter<Configuration> PEOPLE_KEY = SCHEMA.object("people", People.SCHEMA)
+                                                                     .description("Who the visitors are.")
+                                                                     .required();
     /** What they think. */
-    private static final Parameter<Configuration> OPINION = SCHEMA.object("opinion", Opinion.SCHEMA)
-                                                                  .description("What the visitors think.")
-                                                                  .required();
+    private static final Parameter<Configuration> OPINION_KEY = SCHEMA.object("opinion", Opinion.SCHEMA)
+                                                                      .description("What the visitors think.")
+                                                                      .required();
 
     /**
      * Read the rules.
@@ -62,9 +62,9 @@ public record VisitorRules(Market market, People people, Opinion opinion)
     {
         final Configuration file = new Configuration(root.asObject());
         HEADER.read(file);
-        final VisitorRules rules = new VisitorRules(Market.read(MARKET.read(file)),
-                                                    People.read(PEOPLE.read(file)),
-                                                    Opinion.read(OPINION.read(file)));
+        final VisitorRules rules = new VisitorRules(Market.read(MARKET_KEY.read(file)),
+                                                    People.read(PEOPLE_KEY.read(file)),
+                                                    Opinion.read(OPINION_KEY.read(file)));
         file.checkAllRead();
         return rules;
     }

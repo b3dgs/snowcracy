@@ -22,7 +22,7 @@ package com.b3dgs.snowcracy.visitors;
 public final class Party
 {
     /** The part of the opinion that is left when somebody was hurt. */
-    private static final double HURT = 0.3;
+    private static final double INJURY = 0.3;
 
     /** Its number, never given twice. */
     private final int number;
@@ -86,7 +86,7 @@ public final class Party
      */
     void setToday(double opinion, Reason complaint)
     {
-        today = hurt ? opinion * HURT : opinion;
+        today = hurt ? opinion * INJURY : opinion;
         reason = hurt ? Reason.ACCIDENT : complaint;
     }
 

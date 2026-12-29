@@ -37,8 +37,6 @@ public record People(double leastBudget,
 {
     /** The members of the file. */
     static final Schema SCHEMA = new Schema();
-    /** The least of a divider. */
-    private static final double LEAST = 0.1;
     /** The least each one may spend a day, in Flakes. */
     private static final Parameter<Double> LEAST_BUDGET_KEY = SCHEMA.real("leastBudget")
                                                                     .description("Least each spends a day, in Flakes.")

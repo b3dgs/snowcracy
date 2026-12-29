@@ -53,7 +53,7 @@ final class DayJudge
     /** What the visitors think of things. */
     private final Opinion rules;
     /** The concerns of each level, from 0 to 1. */
-    private final double[][] concerns = new double[LEVELS.length][CONCERNS.length];
+    private final double[][] opinions = new double[LEVELS.length][CONCERNS.length];
     /** Whether the runs of each level are too hard, not too easy. */
     private final boolean[] hard = new boolean[LEVELS.length];
     /** How dangerous the day is for each level, 1 on good runs of its level. */
@@ -79,7 +79,7 @@ final class DayJudge
         final double cold = Math.max(0, COLD - weather.getTemperature(height)) * COLD_LOSS;
         for (final SkiLevel level : LEVELS)
         {
-            final double[] marks = concerns[level.ordinal()];
+            final double[] marks = opinions[level.ordinal()];
             judge(level, traffic, terrain, snowpack);
             marks[Concern.VARIETY.ordinal()] = traffic.getTrails().getKilometers(level);
             marks[Concern.WEATHER.ordinal()] = rules.skies().get(weather.sky()).doubleValue() - cold;
@@ -126,7 +126,7 @@ final class DayJudge
             }
             index++;
         }
-        final double[] marks = concerns[level.ordinal()];
+        final double[] marks = opinions[level.ordinal()];
         final double all = Math.max(Double.MIN_NORMAL, length);
         final double queue = waits / Math.max(Double.MIN_NORMAL, rides) / rules.patience();
         marks[Concern.LEVEL.ordinal()] = fit / all;
@@ -163,7 +163,7 @@ final class DayJudge
      */
     private double getMark(Party party, Concern concern)
     {
-        final double mark = concerns[party.getLevel().ordinal()][concern.ordinal()];
+        final double mark = opinions[party.getLevel().ordinal()][concern.ordinal()];
         // Those who stay long want more runs.
         final double good = concern == Concern.VARIETY ? 1 - Maths.exp(-mark / (RUNS + party.getDay())) : mark;
         return Maths.clamp(good, WORST, 1);

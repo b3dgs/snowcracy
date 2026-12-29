@@ -50,7 +50,7 @@ final class VisitorCard
     /** The satisfaction from which it is good. */
     private static final double FINE = 0.75;
     /** The width, in letters. */
-    private static final int WIDTH = 25;
+    private static final int LETTERS = 25;
     /** The width of the edge, in letters. */
     private static final double EDGE = 0.12;
     /** The height of the gauge, in letters. */
@@ -133,7 +133,7 @@ final class VisitorCard
         names.show(text.getNames(), size, Hud.PLATE, NAMES_COLOR);
         values.show(text.getValues(), size, Hud.PLATE, WHITE);
         notes.show(text.getNotes(), size, Hud.PLATE, WHITE);
-        width = Math.max((double) WIDTH * size, Math.max(title.getWidth(), getLeast()));
+        width = Math.max((double) LETTERS * size, Math.max(title.getWidth(), getLeast()));
         pictures.show(text.getPicture(), (int) width);
         height = title.getHeight() + GAUGE * size + names.getHeight() + notes.getHeight();
     }

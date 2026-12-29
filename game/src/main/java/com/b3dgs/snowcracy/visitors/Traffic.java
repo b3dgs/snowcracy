@@ -39,7 +39,7 @@ public final class Traffic
     /** The times the queues are corrected. */
     private static final int ROUNDS = 40;
     /** The steps of the skiers between two corrections. */
-    private static final int STEPS = 10;
+    private static final int WALK = 10;
     /** The share of the visitors who ski at the same time. */
     private static final double SKIING = 0.75;
     /** How fast the queues are corrected. */
@@ -226,7 +226,8 @@ public final class Traffic
                 for (final Integer exit : trails.getExits(node))
                 {
                     final Leg leg = legs[exit.intValue()];
-                    value = Math.max(value, Math.min(getTaste(level, leg), best[leg.to()]));
+                    final double way = Math.min(getTaste(level, leg), best[leg.to()]);
+                    value = Math.max(value, way);
                 }
                 if (value < best[node])
                 {
@@ -299,10 +300,22 @@ public final class Traffic
                 chances[level][exit.intValue()] = chance;
                 total += chance;
             }
-            for (final Integer exit : exits)
-            {
-                chances[level][exit.intValue()] /= total;
-            }
+            share(chances[level], exits, total);
+        }
+    }
+
+    /**
+     * Turn weights into chances.
+     * 
+     * @param weights The weights of the legs, changed for some of them.
+     * @param exits The indexes of these ones.
+     * @param total Their sum.
+     */
+    private static void share(double[] weights, List<Integer> exits, double total)
+    {
+        for (final Integer exit : exits)
+        {
+            weights[exit.intValue()] /= total;
         }
     }
 
@@ -315,7 +328,7 @@ public final class Traffic
     private void walk(int level, double[] places)
     {
         final double[] next = new double[places.length];
-        for (int step = 0; step < STEPS; step++)
+        for (int step = 0; step < WALK; step++)
         {
             for (int node = 0; node < places.length; node++)
             {

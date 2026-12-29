@@ -19,6 +19,7 @@ package com.b3dgs.snowcracy.crowd;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -185,7 +186,7 @@ final class CrowdTest
                 target = walker;
             }
         }
-        assertTrue(target != null);
+        assertNotNull(target);
         crowd.locate(target, 0, spot);
         assertNull(painter.find(spot.x, spot.y, camera, view), "Too far");
 
@@ -198,7 +199,7 @@ final class CrowdTest
         final double x = camera.getLeft() + spot.x * camera.getScale();
         final double y = camera.getTop() + spot.y * camera.getScale();
         final Party found = painter.find(x, y - 2, camera, view);
-        assertTrue(found != null);
+        assertNotNull(found);
         crowd.follow(found);
         assertSame(found, crowd.getFollowed());
         assertNull(painter.find(-1000, -1000, camera, view));
