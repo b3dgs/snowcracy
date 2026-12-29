@@ -19,7 +19,7 @@ package com.b3dgs.snowcracy.overlay;
 import com.b3dgs.snowcracy.numeric.Pause;
 
 /**
- * A picture that stays at its place on the display when the map moves: the title and the legend.
+ * A picture that is no part of the ground, at its place over the whole map: the title or the legend.
  */
 public final class Plate
 {

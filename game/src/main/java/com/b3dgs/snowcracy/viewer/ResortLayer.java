@@ -30,7 +30,7 @@ import com.b3dgs.snowcracy.resort.Resort;
 
 /**
  * What is drawn over the mountain: the runs, the lifts and the names, again for each closeness and after each change of
- * the resort, and the title and the legend, which stay at their place. The last drawing stays until the next one is
+ * the resort, and the title and the legend of the whole map. The last drawing stays until the next one is
  * ready.
  */
 final class ResortLayer
@@ -39,8 +39,8 @@ final class ResortLayer
     private static final double FADE = 0.15;
     /** The tiles kept more than those of the display. */
     private static final int SPARE = 24;
-    /** How fast the legend leaves when the map comes closer, for a closeness that doubles. */
-    private static final double LEGEND = 4;
+    /** How fast the title and the legend leave when the map comes closer, for a closeness that doubles. */
+    private static final double LEAVE = 4;
     /** The textures of the renderer. */
     private final TextureStore textures;
     /** The workers. */
@@ -210,7 +210,7 @@ final class ResortLayer
     }
 
     /**
-     * Draw the title, and the legend while the whole map is shown.
+     * Draw the title and the legend while the whole map is shown.
      * 
      * @param pen Draws the pictures.
      * @param camera The camera.
@@ -218,8 +218,9 @@ final class ResortLayer
     void drawPlates(TilePen pen, MapCamera camera)
     {
         final PictureFrame frame = camera.getFrame();
-        title.draw(pen, frame.x(), frame.y(), 1);
-        legend.draw(pen, frame.x(), frame.y(), 1 - LEGEND * (camera.getCloseness() - 1));
+        final double alpha = 1 - LEAVE * (camera.getCloseness() - 1);
+        title.draw(pen, frame.x(), frame.y(), alpha);
+        legend.draw(pen, frame.x(), frame.y(), alpha);
     }
 
     /**

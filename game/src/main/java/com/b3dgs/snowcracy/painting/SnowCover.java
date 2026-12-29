@@ -112,6 +112,18 @@ final class SnowCover
     }
 
     /**
+     * Set a pixel of something that stands on the ground.
+     * 
+     * @param index The index of the pixel.
+     * @param altitude The altitude of its foot, in meters.
+     */
+    void setFlat(int index, double altitude)
+    {
+        altitudes[index] = (float) altitude;
+        sides[index] = (byte) (getStep(0) * STEPS + getStep(0));
+    }
+
+    /**
      * Get the altitudes where the snow ends, for each side.
      * 
      * @param lines Where the snow ends.

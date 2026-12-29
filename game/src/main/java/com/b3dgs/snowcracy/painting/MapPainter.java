@@ -105,15 +105,17 @@ public final class MapPainter // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCou
      */
     private Painting paint(Panorama view, Brush strokes)
     {
-        final Canvas white = new Canvas(view.getWidth(), view.getHeight());
-        final Canvas green = new Canvas(view.getWidth(), view.getHeight());
-        final SnowCover cover = new SnowCover(white.getPixels().length, terrain.getSettings().exposure());
+        final int width = view.getWidth();
+        final int height = view.getHeight();
+        final SnowCover cover = new SnowCover(width * height, terrain.getSettings().exposure());
+        final Canvas white = new Canvas(width, height, cover, Ink.DEEP);
+        final Canvas green = new Canvas(width, height, cover, Ink.DUSK);
         final Subject subject = new Subject(terrain, view, resort, true);
         final Spot spot = new Spot(subject, near, far, strokes);
         new GroundPainter(subject, streaks).paint(spot, white.getPixels(), green.getPixels(), cover);
         paint(subject, white);
         paint(new Subject(terrain, view, resort, false), green);
-        return new Painting(view.getWidth(), white.getPixels(), green.getPixels(), cover, terrain.getPause());
+        return new Painting(width, white.getPixels(), green.getPixels(), cover, terrain.getPause());
     }
 
     /**

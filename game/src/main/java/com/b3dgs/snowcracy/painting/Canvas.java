@@ -25,6 +25,8 @@ final class Canvas
 {
     /** The middle of a pixel. */
     private static final double HALF = 0.5;
+    /** From how much of a pixel is painted nothing is seen under it. */
+    private static final double SOLID = 0.9;
 
     /** The width, in pixels. */
     private final int width;
@@ -32,6 +34,12 @@ final class Canvas
     private final int height;
     /** The pixels, row by row. */
     private final int[] pixels;
+    /** The snow the pixels show. */
+    private final SnowCover cover;
+    /** The color of the shadows. */
+    private final int shadow;
+    /** The altitude of what is drawn, in meters, not a number while it is a part of the ground. */
+    private double altitude = Double.NaN;
     /** How much the way being drawn covers each pixel, <code>null</code> before the first one. */
     private float[] covers;
     /** The first line it covers. */
@@ -48,13 +56,37 @@ final class Canvas
      * 
      * @param width The width, in pixels.
      * @param height The height, in pixels.
+     * @param cover The snow the pixels show.
+     * @param shadow The color of the shadows.
      */
-    Canvas(int width, int height)
+    Canvas(int width, int height, SnowCover cover, int shadow)
     {
         super();
         this.width = width;
         this.height = height;
+        this.cover = cover;
+        this.shadow = shadow;
         pixels = new int[width * height];
+    }
+
+    /**
+     * Take the altitude of what is drawn from now on: it has its own snow, whatever the ground behind it.
+     * 
+     * @param meters The altitude, in meters.
+     */
+    void setAltitude(double meters)
+    {
+        altitude = meters;
+    }
+
+    /**
+     * Get the color of the shadows.
+     * 
+     * @return The color.
+     */
+    int getShadow()
+    {
+        return shadow;
     }
 
     /**
@@ -106,6 +138,10 @@ final class Canvas
         {
             final int index = y * width + x;
             pixels[index] = tone.set(pixels[index]).mix(color, Math.min(1, share)).getColor();
+            if (share > SOLID && !Double.isNaN(altitude))
+            {
+                cover.setFlat(index, altitude);
+            }
         }
     }
 

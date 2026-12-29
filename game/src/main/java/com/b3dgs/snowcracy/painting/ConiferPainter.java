@@ -127,8 +127,8 @@ final class ConiferPainter
     {
         final double wide = height * width * 0.75;
         final double end = x + shadowSide * height * 0.8;
-        canvas.fill(Ink.DEEP, 0.3, x, y - wide * 0.45, end, y + height * 0.2, x, y + wide * 0.4);
-        canvas.fill(Ink.DEEP, 0.2, x - wide, y, x, y - wide * 0.4, x + wide, y, x, y + wide * 0.4);
+        canvas.fill(canvas.getShadow(), 0.3, x, y - wide * 0.45, end, y + height * 0.2, x, y + wide * 0.4);
+        canvas.fill(canvas.getShadow(), 0.2, x - wide, y, x, y - wide * 0.4, x + wide, y, x, y + wide * 0.4);
     }
 
     /**

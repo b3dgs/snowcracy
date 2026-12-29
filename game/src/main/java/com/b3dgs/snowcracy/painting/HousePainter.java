@@ -152,7 +152,7 @@ final class HousePainter
         final double x = item.x();
         final double y = item.y();
         final House house = new House(9.5 * scale, 13 * scale, 8 * scale, 6 * scale, 1, CHURCH, CHURCH);
-        paint(new TownItem(item.kind(), x + 5 * scale, y, scale, 0, 0, item.snowy()), house);
+        paint(new TownItem(item.kind(), x + 5 * scale, y, scale, 0, 0, item.altitude(), item.snowy()), house);
         paintWindows(new Windows(x + 4 * scale, x + 16 * scale, y - 7 * scale, y - 2 * scale, 3, 1),
                      1.7 * scale,
                      4 * scale);
@@ -235,7 +235,7 @@ final class HousePainter
     {
         final double up = house.length * RISE;
         final double eave = x - sun * house.wall * 0.75;
-        canvas.fill(Ink.DEEP,
+        canvas.fill(canvas.getShadow(),
                     0.34,
                     x,
                     y + 0.6 * zoom,

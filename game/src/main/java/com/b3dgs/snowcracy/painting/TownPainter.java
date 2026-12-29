@@ -89,6 +89,7 @@ final class TownPainter
         }
         items.sort(Comparator.comparingDouble(TownItem::y));
         items.forEach(this::paint);
+        canvas.setAltitude(Double.NaN);
     }
 
     /**
@@ -110,6 +111,7 @@ final class TownPainter
                                    building.size() * panorama.getScale(v) / 265,
                                    building.shape(),
                                    building.look(),
+                                   subject.terrain().getAltitude(u, v),
                                    subject.snowy()));
         }
     }
@@ -134,6 +136,7 @@ final class TownPainter
                                        (0.8 + 0.6 * random.nextDouble()) * size,
                                        random.nextDouble(),
                                        0,
+                                       item.altitude(),
                                        item.snowy()));
             }
         }
@@ -146,6 +149,7 @@ final class TownPainter
      */
     private void paint(TownItem item)
     {
+        canvas.setAltitude(item.altitude());
         switch (item.kind())
         {
             case CHALET -> houses.paintChalet(item);
@@ -171,7 +175,7 @@ final class TownPainter
         final double top = y - 8.5 * scale;
         final double wide = half + 1.5 * scale;
         final double narrow = half - 1.5 * scale;
-        canvas.fill(Ink.DEEP,
+        canvas.fill(canvas.getShadow(),
                     0.3,
                     x - half - 5 * scale,
                     y + 2.4 * scale,
@@ -248,7 +252,7 @@ final class TownPainter
     {
         final double x = item.x();
         final double height = 9 * item.scale();
-        canvas.line(x, item.y(), x - sun * height * 0.6, item.y() + zoom, 1.8 * zoom, Ink.DEEP, 0.3);
+        canvas.line(x, item.y(), x - sun * height * 0.6, item.y() + zoom, 1.8 * zoom, canvas.getShadow(), 0.3);
         for (int i = 0; i < 3; i++)
         {
             final double y = item.y() - height * i * 0.26;

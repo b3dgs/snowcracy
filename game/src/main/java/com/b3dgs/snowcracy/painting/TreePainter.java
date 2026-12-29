@@ -148,7 +148,7 @@ final class TreePainter
         final int length = (int) Math.round(height * 0.75);
         for (int i = 1; i <= length; i++)
         {
-            canvas.blend(x + shadowSide * i, y + i / 4, Ink.DEEP, 0.4 * (1 - i / (length + 1.0)));
+            canvas.blend(x + shadowSide * i, y + i / 4, canvas.getShadow(), 0.4 * (1 - i / (length + 1.0)));
         }
     }
 
