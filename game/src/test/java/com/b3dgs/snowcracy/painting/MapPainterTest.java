@@ -28,6 +28,7 @@ import com.b3dgs.snowcracy.panorama.Panorama;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.resort.ResortPlanner;
 import com.b3dgs.snowcracy.terrain.MapSettings;
+import com.b3dgs.snowcracy.terrain.SnowLines;
 import com.b3dgs.snowcracy.terrain.Terrain;
 
 /**
@@ -42,7 +43,7 @@ final class MapPainterTest
     /** The resort of the checks. */
     private static final Resort RESORT = new ResortPlanner(TERRAIN, PANORAMA).plan();
     /** The picture of the checks. */
-    private static final int[] PIXELS = new MapPainter(TERRAIN, PANORAMA, RESORT, 0).paint();
+    private static final int[] PIXELS = new MapPainter(TERRAIN, PANORAMA, RESORT).paint().draw(SnowLines.WHITE);
 
     /**
      * Count the pixels near white.
@@ -79,11 +80,13 @@ final class MapPainterTest
     @Test
     void testSame()
     {
-        assertArrayEquals(PIXELS, new MapPainter(TERRAIN, PANORAMA, RESORT, 0).paint());
+        final Painting again = new MapPainter(TERRAIN, PANORAMA, RESORT).paint();
+        again.draw(new SnowLines(1200, 1500, 1900, 1600));
+        assertArrayEquals(PIXELS, again.draw(SnowLines.WHITE));
     }
 
     /**
-     * Test that the sky is blue, that snow covers much of the ground and leaves it under the snow line.
+     * Test that the sky is blue, that snow covers much of the ground, and that it leaves the low ground first.
      */
     @Test
     void testSnow()
@@ -95,6 +98,17 @@ final class MapPainterTest
         }
         final long white = countWhite(PIXELS);
         assertTrue(white > PIXELS.length / 4, () -> white + " white pixels");
-        assertTrue(countWhite(new MapPainter(TERRAIN, PANORAMA, RESORT, 2000).paint()) < white * 0.8);
+        final Painting painting = new MapPainter(TERRAIN, PANORAMA, RESORT).paint();
+        long previous = white + 1;
+        for (final double line : new double[]
+        {
+            0, 1500, 2000, 2500, 4000
+        })
+        {
+            final long count = countWhite(painting.draw(new SnowLines(line, line, line, line)));
+            assertTrue(count < previous, count + " white pixels over " + line + " m, " + previous + " before");
+            previous = count;
+        }
+        assertTrue(previous < white / 2, previous + " white pixels without snow, " + white + " with it");
     }
 }

@@ -33,6 +33,7 @@ import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.resort.Run;
 import com.b3dgs.snowcracy.resort.RunDraft;
 import com.b3dgs.snowcracy.resort.RunProfile;
+import com.b3dgs.snowcracy.season.Season;
 
 /**
  * Tells in words what the player is doing on the map: what the next click does, the measures of what is drawn or
@@ -42,6 +43,8 @@ final class PlanningText
 {
     /** The texts. */
     private final StringTable strings;
+    /** The texts of the days. */
+    private final SeasonText days;
 
     /**
      * Create the text.
@@ -52,15 +55,17 @@ final class PlanningText
     {
         super();
         this.strings = strings;
+        days = new SeasonText(strings);
     }
 
     /**
      * Get the lines of the panel.
      * 
      * @param planning What the player is doing.
+     * @param season The days.
      * @return The lines, one at least.
      */
-    List<String> getLines(Planning planning)
+    List<String> getLines(Planning planning, Season season)
     {
         final List<String> lines = new ArrayList<>();
         if (planning.getTool() == Tool.LIFT)
@@ -74,9 +79,11 @@ final class PlanningText
         else if (planning.getSelection() != null)
         {
             addSelection(lines, planning);
+            lines.addAll(days.getStatus(season, planning.getSelection()));
         }
         else
         {
+            lines.addAll(days.getNotice(season, planning.getEditor().getResort()));
             addResort(lines, planning);
         }
         return lines;

@@ -1,0 +1,125 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.snowcracy.hud;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+
+import com.b3dgs.lionengine.StringTable;
+import com.b3dgs.snowcracy.Game;
+import com.b3dgs.snowcracy.map.PisteMap;
+import com.b3dgs.snowcracy.map.Start;
+import com.b3dgs.snowcracy.map.TestArea;
+import com.b3dgs.snowcracy.planning.Selection;
+import com.b3dgs.snowcracy.resort.Resort;
+import com.b3dgs.snowcracy.season.Notice;
+import com.b3dgs.snowcracy.season.Season;
+import com.b3dgs.snowcracy.strings.Strings;
+
+/**
+ * Test {@link SeasonText} over a year, in each language.
+ */
+final class SeasonTextTest
+{
+    /** Longer than any day at the highest speed, in seconds. */
+    private static final double DAY = 0.2;
+
+    /** The area. */
+    private final PisteMap map = TestArea.create(Start.DEVELOPED);
+    /** Its resort. */
+    private final Resort resort = map.getEditor().getResort();
+    /** Its days. */
+    private final Season season = TestArea.createSeason(map, true);
+
+    /**
+     * Create the test.
+     */
+    SeasonTextTest()
+    {
+        super();
+    }
+
+    /**
+     * Check that texts are complete.
+     * 
+     * @param lines The lines.
+     */
+    private static void check(List<String> lines)
+    {
+        for (final String line : lines)
+        {
+            assertFalse(line.isBlank());
+            assertFalse(line.contains("{"), line);
+        }
+    }
+
+    /**
+     * Let the time run until it stops by itself, and check the texts on the way.
+     * 
+     * @param text The text.
+     */
+    private void run(SeasonText text)
+    {
+        season.setSpeed(2);
+        while (!season.isPaused())
+        {
+            season.update(DAY, false);
+            final List<String> lines = text.getLines(season, resort);
+            assertEquals(5, lines.size());
+            check(lines);
+            check(text.getForecast(season, 1));
+            check(text.getStatus(season, new Selection(true, 0)));
+            check(text.getStatus(season, new Selection(false, 0)));
+        }
+    }
+
+    /**
+     * Test the texts of a year.
+     */
+    @Test
+    void testYear()
+    {
+        final StringTable strings = Strings.load(Game.createResources(), Strings.REFERENCE);
+        final SeasonText text = new SeasonText(strings);
+        assertEquals(1, text.getNotice(season, resort).size());
+        assertTrue(text.getNotice(season, resort).get(0).contains("30 November"));
+        assertTrue(text.getLines(season, resort).get(0).contains("15 November"));
+
+        run(text);
+        assertEquals(Notice.WINTER_STARTS, season.getNotice());
+        assertEquals(List.of(strings.get("notice.winter_starts")), text.getNotice(season, resort));
+        assertFalse(SeasonText.isRemovable(season, new Selection(false, 0)));
+        assertFalse(SeasonText.isRemovable(season, null));
+        assertTrue(text.getStatus(season, new Selection(true, 0)).contains(strings.get("status.kept")));
+
+        run(text);
+        final List<String> report = text.getNotice(season, resort);
+        assertEquals(4, report.size());
+        assertTrue(report.get(1).contains("146"), report.get(1));
+        assertTrue(SeasonText.isRemovable(season, new Selection(false, 0)));
+        assertTrue(text.getStatus(season, new Selection(true, 0)).get(0).contains("1 December"));
+        for (final String language : Strings.LANGUAGES)
+        {
+            check(new SeasonText(Strings.load(Game.createResources(), language)).getNotice(season, resort));
+        }
+    }
+}
