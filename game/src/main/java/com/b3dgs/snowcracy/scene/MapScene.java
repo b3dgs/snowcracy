@@ -30,12 +30,12 @@ import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.runtime.Scene;
 import com.b3dgs.snowcracy.hud.Command;
 import com.b3dgs.snowcracy.hud.Hud;
-import com.b3dgs.snowcracy.map.Start;
 import com.b3dgs.snowcracy.overlay.Caption;
 import com.b3dgs.snowcracy.overlay.Fonts;
 import com.b3dgs.snowcracy.planning.Planning;
 import com.b3dgs.snowcracy.planning.PlanningMarks;
 import com.b3dgs.snowcracy.planning.Tool;
+import com.b3dgs.snowcracy.resort.ResortEditor;
 import com.b3dgs.snowcracy.season.Season;
 import com.b3dgs.snowcracy.strings.Strings;
 import com.b3dgs.snowcracy.viewer.MapViewer;
@@ -84,6 +84,8 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     private final MapHand hand;
     /** Prepares the maps. */
     private final MapLoader loader;
+    /** Saves the game. */
+    private final AutoSave save;
     /** The marks over the map. */
     private final PlanningMarks marks = new PlanningMarks();
     /** Draws the marks, the plates and the dots of the notices. */
@@ -110,10 +112,6 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     private int changes;
     /** The command to ask again before it is done. */
     private final Confirmation confirmation = new Confirmation();
-    /** The area of the last map asked. */
-    private long seed = FIRST_SEED;
-    /** What was on the last map asked. */
-    private Start start = Start.EMPTY;
     /** Number of update steps since the start. */
     private long steps;
     /** Simulated time since the start, in seconds. */
@@ -158,6 +156,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         strings = Strings.load(resources, Locale.getDefault().getLanguage());
         fonts = Fonts.load(resources);
         loader = new MapLoader(context, workers, source, strings, fonts, this::open);
+        save = new AutoSave(context, loader);
         viewer = loader.getViewer();
         hand = new MapHand(viewer.getCamera(), this::isFree);
     }
@@ -174,6 +173,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         crowd = new CrowdLayer(context.getOptions().shaders(), getTextures());
         fit();
         context.addInput(input);
+        save.attach();
     }
 
     /**
@@ -188,11 +188,16 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         time += stepSeconds;
         if (steps == START_STEP)
         {
-            loader.load(seed, start);
+            loader.load(save.getRequest());
         }
         else if (surface.update(stepSeconds))
         {
             resize();
+        }
+        else if (loader.isRefused())
+        {
+            save.refuse();
+            loader.loadFresh();
         }
         else
         {
@@ -259,6 +264,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     public void exit()
     {
         context.getWiring().removeInput(input);
+        save.close();
         close();
         if (surroundings != null)
         {
@@ -396,7 +402,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         fit();
         if (other)
         {
-            loader.load(seed, start);
+            loader.reload();
         }
         else
         {
@@ -444,6 +450,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         final boolean right = !loader.isTownRight();
         hud.setDayPlace(viewer.getX(right ? -DAY_X : DAY_X), right, viewer.getY(-LEGEND), viewer.getBottom());
         confirmation.clear();
+        save.save();
         show();
     }
 
@@ -530,7 +537,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
             {
                 getSeason().update(stepSeconds, planning.getTool() != Tool.SELECT);
                 crowd.update(stepSeconds);
-                refresh();
+                refresh(stepSeconds);
             }
         }
     }
@@ -582,8 +589,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     {
         if (planning == null)
         {
-            seed++;
-            loader.load(seed, start);
+            loader.loadNext();
         }
         else
         {
@@ -592,9 +598,11 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     }
 
     /**
-     * Show what changed.
+     * Show what changed, and save it from time to time.
+     * 
+     * @param stepSeconds The duration of the step, in seconds.
      */
-    private void refresh()
+    private void refresh(double stepSeconds)
     {
         hud.setZoom(!viewer.getCamera().isClosest(), !viewer.getCamera().isWhole());
         if (confirmation.isOver(time))
@@ -613,7 +621,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
             viewer.setSnow(getSeason().getSnow());
             show();
         }
-        if (planning.getRevision() != shown)
+        if (save.update(stepSeconds) || planning.getRevision() != shown)
         {
             show();
         }
@@ -627,7 +635,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         shown = planning.getRevision();
         seen = getSeason().getRevision();
         marks.show(planning, getSeason().getOperation());
-        hud.show(planning, getSeason(), start, confirmation.getCommand());
+        hud.show(planning, getSeason(), loader.getStart(), confirmation.getCommand(), save.getWarning());
         crowd.show(getSeason(), loader.getView());
         hud.showVisitors(getSeason(), crowd.isAsked(), crowd.getFollowed());
         hud.showBudget(getSeason(), planning.getEditor().getResort());
@@ -715,7 +723,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
      */
     private void end()
     {
-        if (exit && confirmation.getCommand() == Command.EXIT)
+        if (exit && (confirmation.getCommand() == Command.EXIT || save.save()))
         {
             context.getWiring().stop();
         }
@@ -737,6 +745,17 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     }
 
     /**
+     * Check if the player has something to lose on this area.
+     * 
+     * @return <code>true</code> if something was changed, or if a resort has already lived.
+     */
+    private boolean isPlayed()
+    {
+        final ResortEditor editor = planning.getEditor();
+        return editor.isChanged() || getSeason().isStarted() && !editor.getResort().lifts().isEmpty();
+    }
+
+    /**
      * Leave the area for another one, or for the same one with the other start. What the player planned would be lost:
      * the command must then be asked twice.
      * 
@@ -744,7 +763,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
      */
     private void leave(Command command)
     {
-        if (planning.getEditor().isChanged() && confirmation.getCommand() != command)
+        if (isPlayed() && confirmation.getCommand() != command)
         {
             confirm(command);
         }
@@ -752,13 +771,12 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         {
             if (command == Command.NEXT)
             {
-                seed++;
+                loader.loadNext();
             }
             else
             {
-                start = start == Start.EMPTY ? Start.DEVELOPED : Start.EMPTY;
+                loader.loadOther();
             }
-            loader.load(seed, start);
         }
     }
 }

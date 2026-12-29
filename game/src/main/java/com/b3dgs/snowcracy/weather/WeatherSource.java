@@ -22,6 +22,8 @@ import java.util.List;
 import com.b3dgs.lionengine.RandomSource;
 import com.b3dgs.snowcracy.calendar.GameDate;
 import com.b3dgs.snowcracy.numeric.Maths;
+import com.b3dgs.snowcracy.save.StateReader;
+import com.b3dgs.snowcracy.save.StateWriter;
 
 /**
  * Gives the weather day after day. The same seed always gives the same days: fine weather and bad weather follow each
@@ -29,6 +31,20 @@ import com.b3dgs.snowcracy.numeric.Maths;
  */
 public final class WeatherSource
 {
+    /** The name in a saved game of: next. */
+    private static final String NEXT_KEY = "next";
+    /** The name in a saved game of: drift. */
+    private static final String DRIFT_KEY = "drift";
+    /** The name in a saved game of: wet. */
+    private static final String WET_KEY = "wet";
+    /** The name in a saved game of: left. */
+    private static final String LEFT_KEY = "left";
+    /** The name in a saved game of: warmth. */
+    private static final String WARMTH_KEY = "warmth";
+    /** The name in a saved game of: abundance. */
+    private static final String ABUNDANCE_KEY = "abundance";
+    /** The name in a saved game of: days. */
+    private static final String DAYS_KEY = "days";
     /** The days known after the current one. */
     public static final int FORECAST = 3;
     /** The day of the year when a winter is drawn, the first of July. */
@@ -38,7 +54,7 @@ public final class WeatherSource
     /** What spreads the seeds, so that near ones have other days. */
     private static final long SPREAD = 6_700_417;
     /** What parts the days from the other uses of a seed. */
-    private static final long SHIFT = 641;
+    private static final long SHIFT = 643;
     /** The least water of a winter, against a normal one. */
     private static final double DRIEST = 0.6;
     /** The shortest spell and the least rain, against the mean one. */
@@ -60,6 +76,8 @@ public final class WeatherSource
     private final Climate climate;
     /** The generator of the days. */
     private final RandomSource random;
+    /** What the random numbers of each day are drawn from. */
+    private final long seed;
     /** The weather of the current day and of the next ones. */
     private final List<Weather> days = new ArrayList<>();
     /** The day after the last one drawn. */
@@ -86,7 +104,8 @@ public final class WeatherSource
     {
         super();
         this.climate = climate;
-        random = new RandomSource(seed * SPREAD + SHIFT);
+        this.seed = seed * SPREAD + SHIFT;
+        random = new RandomSource(this.seed);
         next = first;
         drawWinter();
         while (days.size() <= FORECAST)
@@ -102,6 +121,47 @@ public final class WeatherSource
     {
         days.remove(0);
         draw();
+    }
+
+    /**
+     * Write the days ahead and what the next ones depend on for a saved game.
+     * 
+     * @param file Where to write.
+     */
+    public void write(StateWriter file)
+    {
+        file.put(NEXT_KEY, next.number());
+        file.put(DRIFT_KEY, drift);
+        file.put(WET_KEY, wet);
+        file.put(LEFT_KEY, left);
+        file.put(WARMTH_KEY, warmth);
+        file.put(ABUNDANCE_KEY, abundance);
+        file.putList(DAYS_KEY, days, Weather::write);
+    }
+
+    /**
+     * Read the days ahead again from a saved game.
+     * 
+     * @param file What was written.
+     * @throws IllegalArgumentException If it does not fit.
+     */
+    public void read(StateReader file)
+    {
+        next = new GameDate(file.getInt(NEXT_KEY, next.number()));
+        drift = file.getDouble(DRIFT_KEY, drift);
+        wet = file.getBoolean(WET_KEY, wet);
+        left = file.getInt(LEFT_KEY, left);
+        warmth = file.getDouble(WARMTH_KEY, warmth);
+        abundance = file.getDouble(ABUNDANCE_KEY, abundance);
+        final List<StateReader> read = file.getList(DAYS_KEY);
+        if (read.size() != days.size())
+        {
+            throw new IllegalArgumentException(read.size() + " days of weather");
+        }
+        for (int i = 0; i < read.size(); i++)
+        {
+            days.set(i, Weather.read(read.get(i), days.get(i)));
+        }
     }
 
     /**
@@ -129,6 +189,8 @@ public final class WeatherSource
      */
     private void draw()
     {
+        // Each day has its own numbers: a saved game goes on as if it had not stopped.
+        random.reseed(RandomSource.mix64(seed + next.number()));
         if (next.getDayOfYear() == WINTER)
         {
             drawWinter();

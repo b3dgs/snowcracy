@@ -20,6 +20,8 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.Set;
+import java.util.function.IntPredicate;
+import java.util.stream.IntStream;
 
 import com.b3dgs.snowcracy.resort.CannonLine;
 import com.b3dgs.snowcracy.resort.CannonMode;
@@ -29,6 +31,8 @@ import com.b3dgs.snowcracy.resort.Path;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.resort.Run;
 import com.b3dgs.snowcracy.resort.Station;
+import com.b3dgs.snowcracy.save.StateReader;
+import com.b3dgs.snowcracy.save.StateWriter;
 
 /**
  * Knows what is built among what the player planned. A lift is known by its two stations, a run by its line, snow
@@ -36,6 +40,13 @@ import com.b3dgs.snowcracy.resort.Station;
  */
 public final class Works
 {
+    /** The name of the lifts in a saved game. */
+    private static final String LIFTS_KEY = "lifts";
+    /** The name of the runs in a saved game. */
+    private static final String RUNS_KEY = "runs";
+    /** The name of the snow cannons in a saved game. */
+    private static final String CANNONS_KEY = "cannons";
+
     /** The lifts built. */
     private final Set<Cable> lifts = new HashSet<>();
     /** The lines of the runs built. */
@@ -58,12 +69,69 @@ public final class Works
      */
     public void build(Resort resort)
     {
-        lifts.clear();
-        runs.clear();
-        cannons.clear();
+        clear();
         resort.lifts().forEach(lift -> lifts.add(Cable.of(resort, lift)));
         resort.runs().forEach(run -> runs.add(run.path()));
         resort.cannons().forEach(line -> cannons.add(line.with(CannonMode.AUTOMATIC)));
+    }
+
+    /**
+     * Write what is built for a saved game, by its place in the resort.
+     * 
+     * @param resort The resort.
+     * @param file Where to write.
+     */
+    public void write(Resort resort, StateWriter file)
+    {
+        file.put(LIFTS_KEY, find(resort.lifts().size(), i -> isBuilt(resort, resort.lifts().get(i))));
+        file.put(RUNS_KEY, find(resort.runs().size(), i -> isBuilt(resort.runs().get(i))));
+        file.put(CANNONS_KEY, find(resort.cannons().size(), i -> isBuilt(resort.cannons().get(i))));
+    }
+
+    /**
+     * Read what is built again from a saved game.
+     * 
+     * @param resort The resort, read before.
+     * @param file What was written.
+     * @throws IndexOutOfBoundsException If it does not fit.
+     */
+    public void read(Resort resort, StateReader file)
+    {
+        clear();
+        for (final int index : file.getInts(LIFTS_KEY))
+        {
+            lifts.add(Cable.of(resort, resort.lifts().get(index)));
+        }
+        for (final int index : file.getInts(RUNS_KEY))
+        {
+            runs.add(resort.runs().get(index).path());
+        }
+        for (final int index : file.getInts(CANNONS_KEY))
+        {
+            cannons.add(resort.cannons().get(index).with(CannonMode.AUTOMATIC));
+        }
+    }
+
+    /**
+     * Find what is built.
+     * 
+     * @param count The count of what is planned.
+     * @param built Tells what is built.
+     * @return The places of what is built.
+     */
+    private static int[] find(int count, IntPredicate built)
+    {
+        return IntStream.range(0, count).filter(built).toArray();
+    }
+
+    /**
+     * Forget what is built.
+     */
+    private void clear()
+    {
+        lifts.clear();
+        runs.clear();
+        cannons.clear();
     }
 
     /**

@@ -19,11 +19,24 @@ package com.b3dgs.snowcracy.visitors;
 import java.util.EnumMap;
 import java.util.Map;
 
+import com.b3dgs.snowcracy.save.StateReader;
+import com.b3dgs.snowcracy.save.StateWriter;
+
 /**
  * The visitors of a winter, counted when they go home.
  */
 public final class Attendance
 {
+    /** The name in a saved game of: people. */
+    private static final String PEOPLE_KEY = "people";
+    /** The name in a saved game of: days. */
+    private static final String DAYS_KEY = "days";
+    /** The name in a saved game of: opinions. */
+    private static final String OPINIONS_KEY = "opinions";
+    /** The name in a saved game of: accidents. */
+    private static final String ACCIDENTS_KEY = "accidents";
+    /** The name of the complaints in a saved game. */
+    private static final String REASONS_KEY = "reasons";
     /** The share of the people whose complaint is not told: they are too few. */
     private static final double FEW = 0.15;
     /** The people who came. */
@@ -65,6 +78,45 @@ public final class Attendance
     void addDay(int present)
     {
         days += present;
+    }
+
+    /**
+     * Read figures from a saved game.
+     * 
+     * @param file What was written.
+     * @return The figures.
+     */
+    static Attendance read(StateReader file)
+    {
+        final Attendance attendance = new Attendance();
+        attendance.people = file.getInt(PEOPLE_KEY, 0);
+        attendance.days = file.getInt(DAYS_KEY, 0);
+        attendance.opinions = file.getDouble(OPINIONS_KEY, 0);
+        attendance.accidents = file.getInt(ACCIDENTS_KEY, 0);
+        final StateReader part = file.getPart(REASONS_KEY);
+        for (final Reason reason : Reason.values())
+        {
+            if (part.has(reason.name()))
+            {
+                attendance.reasons.put(reason, Integer.valueOf(part.getInt(reason.name(), 0)));
+            }
+        }
+        return attendance;
+    }
+
+    /**
+     * Write the figures for a saved game.
+     * 
+     * @param file Where to write.
+     */
+    void write(StateWriter file)
+    {
+        file.put(PEOPLE_KEY, people);
+        file.put(DAYS_KEY, days);
+        file.put(OPINIONS_KEY, opinions);
+        file.put(ACCIDENTS_KEY, accidents);
+        file.putPart(REASONS_KEY,
+                     part -> reasons.forEach((reason, count) -> part.put(reason.name(), count.longValue())));
     }
 
     /**

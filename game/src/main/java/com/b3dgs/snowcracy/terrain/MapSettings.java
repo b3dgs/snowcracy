@@ -17,6 +17,8 @@
 package com.b3dgs.snowcracy.terrain;
 
 import com.b3dgs.lionengine.Checks;
+import com.b3dgs.snowcracy.save.StateReader;
+import com.b3dgs.snowcracy.save.StateWriter;
 
 /**
  * What the player chooses for a random ski area. The same settings always give the same area.
@@ -37,6 +39,20 @@ public record MapSettings(long seed,
                           double liftAccess,
                           Exposure exposure)
 {
+    /** The name in a saved game of: seed. */
+    private static final String SEED_KEY = "seed";
+    /** The name in a saved game of: max height. */
+    private static final String MAX_HEIGHT_KEY = "maxHeight";
+    /** The name in a saved game of: max slope. */
+    private static final String MAX_SLOPE_KEY = "maxSlope";
+    /** The name in a saved game of: flatness. */
+    private static final String FLATNESS_KEY = "flatness";
+    /** The name in a saved game of: trees. */
+    private static final String TREES_KEY = "trees";
+    /** The name in a saved game of: lift access. */
+    private static final String LIFT_ACCESS_KEY = "liftAccess";
+    /** The name in a saved game of: exposure. */
+    private static final String EXPOSURE_KEY = "exposure";
     /** The highest summit of an area by default, in meters. */
     private static final double MAX_HEIGHT = 2700;
     /** The steepest slope of an area by default, in percent. */
@@ -58,6 +74,25 @@ public record MapSettings(long seed,
     }
 
     /**
+     * Read settings from a saved game.
+     * 
+     * @param file What was written.
+     * @return The settings, the average ones for what is missing.
+     * @throws IllegalArgumentException If one is not valid.
+     */
+    public static MapSettings read(StateReader file)
+    {
+        final MapSettings average = of(file.getLong(SEED_KEY, 0));
+        return new MapSettings(average.seed,
+                               file.getDouble(MAX_HEIGHT_KEY, average.maxHeight),
+                               file.getDouble(MAX_SLOPE_KEY, average.maxSlope),
+                               file.getDouble(FLATNESS_KEY, average.flatness),
+                               file.getDouble(TREES_KEY, average.trees),
+                               file.getDouble(LIFT_ACCESS_KEY, average.liftAccess),
+                               file.getEnum(EXPOSURE_KEY, average.exposure));
+    }
+
+    /**
      * Create the settings.
      * 
      * @throws IllegalArgumentException If a height or a slope is not over 0, an amount is not from 0 to 1, or there is
@@ -71,5 +106,21 @@ public record MapSettings(long seed,
         Checks.unit(trees, "Forest");
         Checks.unit(liftAccess, "Lift access difficulty");
         Checks.notNull(exposure, "Exposure");
+    }
+
+    /**
+     * Write the settings for a saved game.
+     * 
+     * @param file Where to write.
+     */
+    public void write(StateWriter file)
+    {
+        file.put(SEED_KEY, seed);
+        file.put(MAX_HEIGHT_KEY, maxHeight);
+        file.put(MAX_SLOPE_KEY, maxSlope);
+        file.put(FLATNESS_KEY, flatness);
+        file.put(TREES_KEY, trees);
+        file.put(LIFT_ACCESS_KEY, liftAccess);
+        file.put(EXPOSURE_KEY, exposure);
     }
 }

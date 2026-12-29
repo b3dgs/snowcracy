@@ -17,6 +17,8 @@
 package com.b3dgs.snowcracy.snowmaking;
 
 import com.b3dgs.snowcracy.resort.Path;
+import com.b3dgs.snowcracy.save.StateReader;
+import com.b3dgs.snowcracy.save.StateWriter;
 import com.b3dgs.snowcracy.terrain.Exposure;
 import com.b3dgs.snowcracy.terrain.Terrain;
 import com.b3dgs.snowcracy.weather.Snowpack;
@@ -26,6 +28,9 @@ import com.b3dgs.snowcracy.weather.Snowpack;
  */
 final class Bed
 {
+    /** The name of the snow made in a saved game. */
+    private static final String WATER_KEY = "water";
+
     /** The altitudes of its points, in meters. */
     private final double[] altitudes;
     /** The exposures of its points. */
@@ -87,6 +92,27 @@ final class Bed
     void add(int index, double amount)
     {
         water[index] += amount;
+    }
+
+    /**
+     * Write the snow made for a saved game.
+     * 
+     * @param file Where to write.
+     */
+    void write(StateWriter file)
+    {
+        file.put(WATER_KEY, water);
+    }
+
+    /**
+     * Read the snow made again from a saved game.
+     * 
+     * @param file What was written.
+     * @throws IllegalArgumentException If it does not fit.
+     */
+    void read(StateReader file)
+    {
+        file.fill(WATER_KEY, water);
     }
 
     /**

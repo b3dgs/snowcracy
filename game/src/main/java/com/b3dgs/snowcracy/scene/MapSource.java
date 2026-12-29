@@ -31,9 +31,9 @@ interface MapSource
     MapSource GAME = new MapSource()
     {
         @Override
-        public PisteMap create(long seed, Start start)
+        public PisteMap create(MapSettings settings, Start start)
         {
-            return new PisteMap(new Terrain(MapSettings.of(seed)), start);
+            return new PisteMap(new Terrain(settings), start);
         }
 
         @Override
@@ -46,11 +46,11 @@ interface MapSource
     /**
      * Create an area.
      * 
-     * @param seed Its seed.
+     * @param settings What it is made from.
      * @param start What is on it.
      * @return The area.
      */
-    PisteMap create(long seed, Start start);
+    PisteMap create(MapSettings settings, Start start);
 
     /**
      * Paint the view of an area.

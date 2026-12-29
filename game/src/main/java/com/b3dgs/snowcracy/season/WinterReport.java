@@ -17,6 +17,8 @@
 package com.b3dgs.snowcracy.season;
 
 import com.b3dgs.snowcracy.economy.Ledger;
+import com.b3dgs.snowcracy.save.StateReader;
+import com.b3dgs.snowcracy.save.StateWriter;
 import com.b3dgs.snowcracy.visitors.Attendance;
 
 /**
@@ -24,6 +26,21 @@ import com.b3dgs.snowcracy.visitors.Attendance;
  */
 public final class WinterReport
 {
+    /** The name of the days with open runs in a saved game. */
+    private static final String OPEN_KEY = "openDays";
+    /** The name of the days without in a saved game. */
+    private static final String CLOSED_KEY = "closedDays";
+    /** The name of the snow in town in a saved game. */
+    private static final String TOWN_KEY = "townDepth";
+    /** The name of the snow at the top in a saved game. */
+    private static final String TOP_KEY = "topDepth";
+    /** The name of the water used in a saved game. */
+    private static final String WATER_KEY = "water";
+    /** The name of the electricity used in a saved game. */
+    private static final String ENERGY_KEY = "energy";
+    /** The name of the accounts in a saved game. */
+    private static final String ACCOUNTS_KEY = "accounts";
+
     /** The visitors. */
     private final Attendance attendance;
     /** The money of the season, <code>null</code> before its end. */
@@ -81,6 +98,42 @@ public final class WinterReport
         }
         townDepth = Math.max(townDepth, town);
         topDepth = Math.max(topDepth, top);
+    }
+
+    /**
+     * Write the report for a saved game.
+     * 
+     * @param file Where to write.
+     */
+    void write(StateWriter file)
+    {
+        file.put(OPEN_KEY, openDays);
+        file.put(CLOSED_KEY, closedDays);
+        file.put(TOWN_KEY, townDepth);
+        file.put(TOP_KEY, topDepth);
+        file.put(WATER_KEY, water);
+        file.put(ENERGY_KEY, energy);
+        if (accounts != null)
+        {
+            file.putPart(ACCOUNTS_KEY, accounts::write);
+        }
+    }
+
+    /**
+     * Read the report again from a saved game.
+     * 
+     * @param file What was written.
+     * @throws IllegalArgumentException If it does not fit.
+     */
+    void read(StateReader file)
+    {
+        openDays = file.getInt(OPEN_KEY, 0);
+        closedDays = file.getInt(CLOSED_KEY, 0);
+        townDepth = file.getDouble(TOWN_KEY, 0);
+        topDepth = file.getDouble(TOP_KEY, 0);
+        water = file.getDouble(WATER_KEY, 0);
+        energy = file.getDouble(ENERGY_KEY, 0);
+        accounts = file.has(ACCOUNTS_KEY) ? Ledger.read(file.getPart(ACCOUNTS_KEY)) : null;
     }
 
     /**

@@ -170,4 +170,16 @@ final class LiftSurveyor
         }
         return false;
     }
+
+    /**
+     * Check if stations are on this ground.
+     * 
+     * @param stations The stations.
+     * @return <code>true</code> if the ground is at their altitude.
+     */
+    boolean isGround(List<Station> stations)
+    {
+        return stations.stream()
+                       .allMatch(station -> Math.abs(ground.getAltitude(station.getPoint()) - station.altitude()) < 5);
+    }
 }

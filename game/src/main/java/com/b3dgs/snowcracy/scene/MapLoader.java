@@ -62,6 +62,10 @@ final class MapLoader
     private PisteMap map;
     /** Its days, <code>null</code> before the first one. */
     private Season season;
+    /** What was on it at the start. */
+    private Start start = Start.EMPTY;
+    /** The last area asked. */
+    private AreaRequest request = AreaRequest.FIRST;
     /** Its view, <code>null</code> before the first one. */
     private MapView view;
     /** The pictures of the weather, <code>null</code> before the first area. */
@@ -109,18 +113,49 @@ final class MapLoader
     /**
      * Prepare an area.
      * 
-     * @param seed The seed of the area.
-     * @param start What is on it.
+     * @param area The area.
      */
-    void load(long seed, Start start)
+    void load(AreaRequest area)
     {
+        request = area;
         final PictureFrame place = viewer.getCamera().getFrame();
         next = workers.submit(() ->
         {
-            final PisteMap area = source.create(seed, start);
-            final Season days = new Season(rules, area.getTerrain(), area.getEditor(), start == Start.DEVELOPED);
-            return prepare(area, days, place);
+            final PisteMap created = area.createMap(source);
+            return prepare(created, area.createSeason(created, rules), area.start(), place);
         }, this::show);
+    }
+
+    /**
+     * Prepare the last area asked again.
+     */
+    void reload()
+    {
+        load(request);
+    }
+
+    /**
+     * Prepare the area of the next seed.
+     */
+    void loadNext()
+    {
+        load(request.next());
+    }
+
+    /**
+     * Prepare the same area, empty or with a generated resort: the other one than now.
+     */
+    void loadOther()
+    {
+        load(request.with(start == Start.EMPTY ? Start.DEVELOPED : Start.EMPTY));
+    }
+
+    /**
+     * Prepare the area of a saved game that does not fit it, without the game.
+     */
+    void loadFresh()
+    {
+        load(request.with(request.start()));
     }
 
     /**
@@ -131,7 +166,8 @@ final class MapLoader
         final PictureFrame place = viewer.getCamera().getFrame();
         final PisteMap area = map;
         final Season days = season;
-        next = workers.submit(() -> prepare(area, days, place), this::show);
+        final Start first = start;
+        next = workers.submit(() -> prepare(area, days, first, place), this::show);
     }
 
     /**
@@ -166,6 +202,16 @@ final class MapLoader
     }
 
     /**
+     * Check if a saved game does not fit its area.
+     * 
+     * @return <code>true</code> if it does not.
+     */
+    boolean isRefused()
+    {
+        return isFailed() && map == null && request.saved() != null;
+    }
+
+    /**
      * Tell whether the last area or view asked could not be prepared.
      * 
      * @return <code>true</code> if it failed.
@@ -193,6 +239,16 @@ final class MapLoader
     Season getSeason()
     {
         return season;
+    }
+
+    /**
+     * Get what was on the area shown at the start.
+     * 
+     * @return What was on it, on an empty area before the first one.
+     */
+    Start getStart()
+    {
+        return start;
     }
 
     /**
@@ -240,14 +296,16 @@ final class MapLoader
      * 
      * @param area The area.
      * @param days Its days.
+     * @param first What was on it at the start.
      * @param place The place of the picture.
      * @return The view with its first pictures.
      */
-    private Picture prepare(PisteMap area, Season days, PictureFrame place)
+    private Picture prepare(PisteMap area, Season days, Start first, PictureFrame place)
     {
         final MapView opened = source.open(area, place.width(), place.height());
         return new Picture(area,
                            days,
+                           first,
                            images == null ? WeatherImages.read(resources, opened.getPause()) : images,
                            opened.createElevations(),
                            new Opening(opened, area.getEditor().getResort(), days.getSnow(), place, overlay));
@@ -262,6 +320,8 @@ final class MapLoader
     {
         map = picture.map;
         season = picture.season;
+        start = picture.start;
+        request = request.with(request.start());
         images = picture.images;
         elevations = picture.elevations;
         view = picture.opening.getView();
@@ -274,11 +334,17 @@ final class MapLoader
      * 
      * @param map The area.
      * @param season Its days.
+     * @param start What was on it at the start.
      * @param images The pictures of the weather.
      * @param elevations How high the ground seen is.
      * @param opening Its view.
      */
-    private record Picture(PisteMap map, Season season, WeatherImages images, Elevations elevations, Opening opening)
+    private record Picture(PisteMap map,
+                           Season season,
+                           Start start,
+                           WeatherImages images,
+                           Elevations elevations,
+                           Opening opening)
     {
         // Values only.
     }

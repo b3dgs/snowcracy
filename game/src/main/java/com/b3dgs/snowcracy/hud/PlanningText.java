@@ -63,9 +63,10 @@ final class PlanningText
      * 
      * @param planning What the player is doing.
      * @param season The days.
+     * @param warning The key of a warning to show first, <code>null</code> for none.
      * @return The lines, one at least.
      */
-    List<String> getLines(Planning planning, Season season)
+    List<String> getLines(Planning planning, Season season, String warning)
     {
         final List<String> lines = new ArrayList<>();
         if (planning.getTool() == Tool.LIFT)
@@ -88,6 +89,10 @@ final class PlanningText
         }
         else
         {
+            if (warning != null)
+            {
+                lines.add(strings.get(warning));
+            }
             lines.addAll(days.getNotice(season, planning.getEditor().getResort()));
             addResort(lines, planning);
         }

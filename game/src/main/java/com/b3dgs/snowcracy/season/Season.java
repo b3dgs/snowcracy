@@ -28,6 +28,8 @@ import com.b3dgs.snowcracy.operation.Works;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.resort.ResortEditor;
 import com.b3dgs.snowcracy.resort.Station;
+import com.b3dgs.snowcracy.save.StateReader;
+import com.b3dgs.snowcracy.save.StateWriter;
 import com.b3dgs.snowcracy.snowmaking.Snowmaking;
 import com.b3dgs.snowcracy.terrain.SnowDepths;
 import com.b3dgs.snowcracy.terrain.Terrain;
@@ -43,6 +45,29 @@ import com.b3dgs.snowcracy.weather.WeatherSource;
  */
 public final class Season
 {
+    /** The name of the date in a saved game. */
+    private static final String DATE_KEY = "date";
+    /** The name of the share of the day that passed in a saved game. */
+    private static final String PASSED_KEY = "passed";
+    /** The name of the speed in a saved game. */
+    private static final String SPEED_KEY = "speed";
+    /** The name of the news in a saved game. */
+    private static final String NOTICE_KEY = "notice";
+    /** The name of the report of the winter in a saved game. */
+    private static final String REPORT_KEY = "report";
+    /** The name of what is built in a saved game. */
+    private static final String WORKS_KEY = "works";
+    /** The name of the weather in a saved game. */
+    private static final String WEATHER_KEY = "weather";
+    /** The name of the snow in a saved game. */
+    private static final String SNOW_KEY = "snow";
+    /** The name of the snow made in a saved game. */
+    private static final String SNOWMAKING_KEY = "snowmaking";
+    /** The name of the money in a saved game. */
+    private static final String BUDGET_KEY = "budget";
+    /** The name of the visitors in a saved game. */
+    private static final String VISITORS_KEY = "visitors";
+
     /** The days of weather before the first one of the game: the first snow is already there. */
     private static final int BEFORE = 75;
 
@@ -140,6 +165,67 @@ public final class Season
             passed -= 1;
             pass();
         }
+    }
+
+    /**
+     * Write the days for a saved game. The resort is written apart, by its editor.
+     * 
+     * @param file Where to write.
+     */
+    public void write(StateWriter file)
+    {
+        final Resort resort = editor.getResort();
+        file.put(DATE_KEY, date.number());
+        file.put(PASSED_KEY, passed);
+        file.put(SPEED_KEY, speed);
+        if (notice != null)
+        {
+            file.put(NOTICE_KEY, notice);
+        }
+        file.putPart(REPORT_KEY, report::write);
+        file.putPart(WORKS_KEY, part -> works.write(resort, part));
+        file.putPart(WEATHER_KEY, weather::write);
+        file.putPart(SNOW_KEY, snowpack::write);
+        file.putPart(SNOWMAKING_KEY, part -> snowmaking.write(resort, part));
+        file.putPart(BUDGET_KEY, budget::write);
+        file.putPart(VISITORS_KEY, visitors::write);
+    }
+
+    /**
+     * Read the days again from a saved game, with the time stopped. The resort has to be read before, by its editor.
+     * 
+     * @param file What was written.
+     * @throws IllegalArgumentException If it does not fit the area.
+     * @throws IndexOutOfBoundsException If it does not fit the resort.
+     */
+    public void read(StateReader file)
+    {
+        final Resort resort = editor.getResort();
+        date = new GameDate(file.getInt(DATE_KEY, date.number()));
+        passed = Maths.clamp(file.getDouble(PASSED_KEY, 0), 0, 1);
+        speed = Maths.clamp(file.getInt(SPEED_KEY, 0), 0, Pace.COUNT - 1);
+        notice = file.has(NOTICE_KEY) ? file.getEnum(NOTICE_KEY, Notice.START) : null;
+        paused = true;
+        quiet = false;
+        works.read(resort, file.getPart(WORKS_KEY));
+        weather.read(file.getPart(WEATHER_KEY));
+        snowpack.read(file.getPart(SNOW_KEY));
+        snowmaking.read(resort, file.getPart(SNOWMAKING_KEY));
+        budget.read(file.getPart(BUDGET_KEY));
+        visitors.read(file.getPart(VISITORS_KEY));
+        report = new WinterReport(visitors.getAttendance());
+        report.read(file.getPart(REPORT_KEY));
+        refresh();
+    }
+
+    /**
+     * Check if the time went on since the first day.
+     * 
+     * @return <code>true</code> if it did.
+     */
+    public boolean isStarted()
+    {
+        return getTime() > calendar.start().number();
     }
 
     /**
@@ -489,7 +575,7 @@ public final class Season
         final List<Party> parties = List.copyOf(visitors.getParties());
         if (isWinter())
         {
-            visitors.end();
+            visitors.end(date);
         }
         final double water = snowmaking.getWater();
         final double energy = snowmaking.getEnergy();
