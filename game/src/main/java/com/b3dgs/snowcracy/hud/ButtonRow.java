@@ -31,6 +31,8 @@ final class ButtonRow
 {
     /** The buttons. */
     private final List<Button> buttons = new ArrayList<>();
+    /** The line under them, in pixels. */
+    private double bottom;
     /** Whether they are there. */
     private boolean shown;
 
@@ -88,8 +90,19 @@ final class ButtonRow
                 y += button.getLabel().getHeight() + space;
             }
             button.setPlace(x, y, width);
+            bottom = y + button.getLabel().getHeight() + space;
             x += width + space;
         }
+    }
+
+    /**
+     * Get the line under the buttons and their space.
+     * 
+     * @return The line, in pixels.
+     */
+    double getBottom()
+    {
+        return bottom;
     }
 
     /**

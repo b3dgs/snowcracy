@@ -16,13 +16,13 @@
  */
 package com.b3dgs.snowcracy.hud;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import com.b3dgs.lionengine.StringTable;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.render.TextureStore;
+import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.snowcracy.map.Start;
 import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.overlay.Fonts;
@@ -68,10 +68,12 @@ public final class Hud
     private final Label panel;
     /** The day. */
     private final SeasonPanel day;
+    /** The lift drawn or selected. */
+    private final LiftCard card;
     /** The buttons of the zoom. */
     private final ZoomBar zoomBar = new ZoomBar();
     /** The buttons of the tools. */
-    private final List<Button> tools = new ArrayList<>();
+    private final List<Button> tools;
     /** The buttons of the levels. */
     private final ButtonRow levels;
     /** The buttons of the types of lifts. */
@@ -82,6 +84,8 @@ public final class Hud
     private int size = MIN_LETTER;
     /** The first column of the buttons of the tools, in pixels. */
     private double toolsX;
+    /** The line under the buttons of the tools, in pixels. */
+    private double toolsY;
     /** The first column of the panel, in pixels. */
     private double panelX;
     /** The first line of the panel, in pixels. */
@@ -94,18 +98,20 @@ public final class Hud
     /**
      * Create the buttons and the panel.
      * 
+     * @param resources The game resources.
      * @param textures The textures of the renderer.
      * @param fonts The fonts.
      * @param strings The texts.
      */
-    public Hud(TextureStore textures, Fonts fonts, StringTable strings)
+    public Hud(Resources resources, TextureStore textures, Fonts fonts, StringTable strings)
     {
         super();
         this.strings = strings;
         lines = new PlanningText(strings);
         panel = new Label(textures, fonts);
         day = new SeasonPanel(textures, fonts, strings);
-        Command.TOOLS.forEach(command -> tools.add(new Button(command, new Label(textures, fonts))));
+        card = new LiftCard(resources, textures, fonts, strings);
+        tools = new ButtonRow(textures, fonts, Command.TOOLS).getButtons();
         levels = new ButtonRow(textures, fonts, Command.LEVELS);
         types = new ButtonRow(textures, fonts, Command.TYPES);
     }
@@ -178,6 +184,9 @@ public final class Hud
         panel.show(lines.getLines(planning, season), size, PLATE, TEXT);
         showLevels(planning);
         showTypes(planning, season);
+        card.show(planning, size);
+        // The buttons of the zoom stay at its right.
+        card.setPlace(panelX, types.getBottom(), width - (1 + ZOOM) * size - 2 * getSpace(), toolsY + getSpace());
         day.show(season, planning.getEditor().getResort(), size);
     }
 
@@ -204,6 +213,17 @@ public final class Hud
             found = zoomBar.find(x, y);
         }
         return found == null ? types.find(x, y) : found;
+    }
+
+    /**
+     * Follow the pointer: the card of the lift goes away from it.
+     * 
+     * @param x The column, in pixels.
+     * @param y The line, in pixels.
+     */
+    public void move(double x, double y)
+    {
+        card.avoid(x, y);
     }
 
     /**
@@ -234,6 +254,7 @@ public final class Hud
         panel.draw(commands, (float) panelX, (float) panelY);
         levels.draw(commands, shapes);
         types.draw(commands, shapes);
+        card.draw(commands, shapes);
     }
 
     /**
@@ -246,6 +267,7 @@ public final class Hud
         tools.forEach(button -> button.getLabel().close());
         levels.close();
         types.close();
+        card.close();
     }
 
     /**
@@ -344,6 +366,7 @@ public final class Hud
             button.setPlace(toolsX, y, widest);
             y += button.getLabel().getHeight() + getSpace();
         }
+        toolsY = y;
         zoomBar.setPlace((double) width - size, y + getSpace(), ZOOM * size, getSpace());
     }
 

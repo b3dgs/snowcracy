@@ -58,7 +58,10 @@ final class HudTest
     /** The textures. */
     private final RecordingBackend renderer = new RecordingBackend();
     /** The buttons and the panel. */
-    private final Hud hud = new Hud(renderer.getTextureStore(), Fonts.load(Game.createResources()), strings);
+    private final Hud hud = new Hud(Game.createResources(),
+                                    renderer.getTextureStore(),
+                                    Fonts.load(Game.createResources()),
+                                    strings);
     /** The area. */
     private final PisteMap map = TestArea.create(Start.EMPTY);
     /** Its view. */
@@ -170,7 +173,7 @@ final class HudTest
         planning.click();
         final List<String> lines = text.getLines(planning, season);
         assertEquals(strings.get("hint.lift_second"), lines.get(0));
-        assertEquals(strings.get("problem.short"), lines.get(3));
+        assertEquals(strings.get("problem.short"), lines.get(1));
 
         map.getEditor().add(map.getEditor().draftLift(List.of(town, new GroundPoint(town.x(), town.y() + 900)), null));
         planning.cancel();

@@ -41,9 +41,6 @@ import com.b3dgs.snowcracy.season.Season;
  */
 final class PlanningText
 {
-    /** The seconds of a minute. */
-    private static final double MINUTE = 60;
-
     /** The texts. */
     private final StringTable strings;
     /** The texts of the days. */
@@ -105,11 +102,6 @@ final class PlanningText
         lines.add(strings.get(getLiftHint(planning)));
         if (lift != null)
         {
-            addLift(lines, lift.type(), lift.length(), lift.rise());
-            if (lift.middle() != null && !lift.type().getFamily().hasMidStation())
-            {
-                lines.add(format("info.turn", round(lift.getTurn())));
-            }
             addProblem(lines, lift.problem());
         }
     }
@@ -150,7 +142,6 @@ final class PlanningText
         {
             final Lift lift = resort.lifts().get(selection.index());
             lines.add(strings.get(lift.name().key()));
-            addLift(lines, lift.type(), lift.length(), lift.rise());
             link = access.getLift(selection.index());
         }
         else
@@ -216,22 +207,6 @@ final class PlanningText
         {
             lines.add(strings.get("info.wrong_level"));
         }
-    }
-
-    /**
-     * Tell about a lift.
-     * 
-     * @param lines The lines.
-     * @param type Its type.
-     * @param length Its length, in meters.
-     * @param rise Its rise, in meters.
-     */
-    private void addLift(List<String> lines, LiftType type, double length, double rise)
-    {
-        lines.add(format("info.lift", strings.get(type.getKey()), round(length), round(rise)));
-        lines.add(format("info.ride",
-                         round(Math.max(1, type.getFigures().getTime(length) / MINUTE)),
-                         Integer.toString(type.getFigures().capacity())));
     }
 
     /**

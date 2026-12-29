@@ -1,0 +1,116 @@
+{
+  "format": "game.provenance",
+  "version": 1,
+  "files": {
+    "rope-tow.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0"
+      ],
+      "comment": "Picture of the lift type rope-tow shown while the player draws a lift, drawn by scripts/generate-lift-pictures.py"
+    },
+    "platter.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0"
+      ],
+      "comment": "Picture of the lift type platter shown while the player draws a lift, drawn by scripts/generate-lift-pictures.py"
+    },
+    "t-bar.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0"
+      ],
+      "comment": "Picture of the lift type t-bar shown while the player draws a lift, drawn by scripts/generate-lift-pictures.py"
+    },
+    "chair-2.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0"
+      ],
+      "comment": "Picture of the lift type chair-2 shown while the player draws a lift, drawn by scripts/generate-lift-pictures.py"
+    },
+    "chair-3.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0"
+      ],
+      "comment": "Picture of the lift type chair-3 shown while the player draws a lift, drawn by scripts/generate-lift-pictures.py"
+    },
+    "chair-4.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0"
+      ],
+      "comment": "Picture of the lift type chair-4 shown while the player draws a lift, drawn by scripts/generate-lift-pictures.py"
+    },
+    "express-4.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0"
+      ],
+      "comment": "Picture of the lift type express-4 shown while the player draws a lift, drawn by scripts/generate-lift-pictures.py"
+    },
+    "express-6.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0"
+      ],
+      "comment": "Picture of the lift type express-6 shown while the player draws a lift, drawn by scripts/generate-lift-pictures.py"
+    },
+    "egg.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0"
+      ],
+      "comment": "Picture of the lift type egg shown while the player draws a lift, drawn by scripts/generate-lift-pictures.py"
+    },
+    "gondola.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0"
+      ],
+      "comment": "Picture of the lift type gondola shown while the player draws a lift, drawn by scripts/generate-lift-pictures.py"
+    },
+    "cable-car.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0"
+      ],
+      "comment": "Picture of the lift type cable-car shown while the player draws a lift, drawn by scripts/generate-lift-pictures.py"
+    }
+  }
+}
