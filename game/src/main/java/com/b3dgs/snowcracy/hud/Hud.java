@@ -24,6 +24,7 @@ import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.snowcracy.map.Start;
+import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.overlay.Fonts;
 import com.b3dgs.snowcracy.planning.Planning;
 import com.b3dgs.snowcracy.planning.Tool;
@@ -50,6 +51,8 @@ public final class Hud
     private static final int LETTERS = 64;
     /** The smallest size of the letters, in pixels. */
     private static final int MIN_LETTER = 13;
+    /** The height of a small frame for a letter: it is then under the smallest one, so that the buttons leave room. */
+    private static final int SMALL_LETTERS = 32;
     /** The space between two buttons, in letters. */
     private static final double SPACE = 0.35;
 
@@ -105,7 +108,7 @@ public final class Hud
     public void setPlace(int frameWidth, int frameHeight, double x, double y)
     {
         width = frameWidth;
-        size = Math.max(MIN_LETTER, frameHeight / LETTERS);
+        size = Maths.clamp(MIN_LETTER, frameHeight / LETTERS, frameHeight / SMALL_LETTERS);
         panelX = x;
         panelY = y;
         day.setDisplay(frameHeight);
