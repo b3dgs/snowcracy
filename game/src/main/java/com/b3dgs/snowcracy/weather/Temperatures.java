@@ -35,35 +35,35 @@ public record Temperatures(double mean, double swing, double lapse, double sprea
     /** The members of the temperatures in a file. */
     static final Schema SCHEMA = new Schema();
     /** The mean of the year. */
-    private static final Parameter<Double> MEAN = SCHEMA.real("mean")
-                                                        .description("Mean of the year at the level of the sea, in °C.")
-                                                        .required();
+    private static final Parameter<Double> MEAN_KEY = SCHEMA.real("mean")
+                                                            .description("Mean of the year at sea level, in °C.")
+                                                            .required();
     /** The distance of the seasons to the mean. */
-    private static final Parameter<Double> SWING = SCHEMA.real("swing")
-                                                         .description("Distance of the seasons to the mean, in °C.")
-                                                         .min(0.0)
-                                                         .required();
+    private static final Parameter<Double> SWING_KEY = SCHEMA.real("swing")
+                                                             .description("Distance of the seasons to the mean, in °C.")
+                                                             .min(0.0)
+                                                             .required();
     /** The loss with the altitude. */
-    private static final Parameter<Double> LAPSE = SCHEMA.real("lapse")
-                                                         .description("Loss for each kilometer up, in °C.")
-                                                         .min(0.0)
-                                                         .required();
+    private static final Parameter<Double> LAPSE_KEY = SCHEMA.real("lapse")
+                                                             .description("Loss for each kilometer up, in °C.")
+                                                             .min(0.0)
+                                                             .required();
     /** The distance of the days to normal. */
-    private static final Parameter<Double> SPREAD = SCHEMA.real("spread")
-                                                          .description("Distance of the days to normal, in °C.")
-                                                          .min(0.0)
-                                                          .required();
+    private static final Parameter<Double> SPREAD_KEY = SCHEMA.real("spread")
+                                                              .description("Distance of the days to normal, in °C.")
+                                                              .min(0.0)
+                                                              .required();
     /** The share that stays the next day. */
-    private static final Parameter<Double> MEMORY = SCHEMA.real("memory")
-                                                          .description("Share of this distance kept the next day.")
-                                                          .min(0.0)
-                                                          .max(1.0)
-                                                          .required();
+    private static final Parameter<Double> MEMORY_KEY = SCHEMA.real("memory")
+                                                              .description("Share of this distance kept the next day.")
+                                                              .min(0.0)
+                                                              .max(1.0)
+                                                              .required();
     /** The distance of a whole winter to normal. */
-    private static final Parameter<Double> WINTERS = SCHEMA.real("winters")
-                                                           .description("Distance of a whole winter to normal, in °C.")
-                                                           .min(0.0)
-                                                           .required();
+    private static final Parameter<Double> WINTERS_KEY = SCHEMA.real("winters")
+                                                               .description("Distance of a winter to normal, in °C.")
+                                                               .min(0.0)
+                                                               .required();
 
     /**
      * Read the temperatures.
@@ -74,11 +74,11 @@ public record Temperatures(double mean, double swing, double lapse, double sprea
      */
     static Temperatures read(Configuration file)
     {
-        return new Temperatures(MEAN.readDouble(file),
-                                SWING.readDouble(file),
-                                LAPSE.readDouble(file),
-                                SPREAD.readDouble(file),
-                                MEMORY.readDouble(file),
-                                WINTERS.readDouble(file));
+        return new Temperatures(MEAN_KEY.readDouble(file),
+                                SWING_KEY.readDouble(file),
+                                LAPSE_KEY.readDouble(file),
+                                SPREAD_KEY.readDouble(file),
+                                MEMORY_KEY.readDouble(file),
+                                WINTERS_KEY.readDouble(file));
     }
 }

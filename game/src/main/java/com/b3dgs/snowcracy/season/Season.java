@@ -116,10 +116,11 @@ public final class Season
             return;
         }
         setQuiet(!busy && isCalm());
-        passed += seconds * calendar.pace().getDays(speed, quiet);
+        final Pace pace = calendar.pace();
+        passed += seconds * (quiet ? pace.getQuietDays(speed) : pace.getDays(speed));
         while (passed >= 1 && !paused)
         {
-            passed--;
+            passed -= 1;
             pass();
         }
     }
@@ -148,7 +149,7 @@ public final class Season
      */
     public void setSpeed(int index)
     {
-        speed = Maths.clamp(index, 0, Pace.SPEEDS - 1);
+        speed = Maths.clamp(index, 0, Pace.COUNT - 1);
         setPaused(false);
     }
 
