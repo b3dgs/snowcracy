@@ -73,7 +73,7 @@ final class Streaks
      * @param y The line.
      * @return The streak, about from -1 to 1.
      */
-    double get(int x, int y)
+    double get(double x, double y)
     {
         return grid.sample(Math.min(grid.getWidth() - EDGE, x / 2.0), Math.min(grid.getHeight() - EDGE, y / 2.0));
     }

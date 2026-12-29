@@ -69,6 +69,41 @@ public final class Painting
     }
 
     /**
+     * Cut the middle of a square painting.
+     * 
+     * @param margin The pixels to leave on each side.
+     * @param side The width and the height to keep, in pixels.
+     * @return The part kept.
+     */
+    Painting crop(int margin, int side)
+    {
+        return new Painting(side,
+                            crop(snowy, width, margin, side),
+                            crop(bare, width, margin, side),
+                            cover.crop(width, margin, side),
+                            pause);
+    }
+
+    /**
+     * Cut the middle of a square of pixels.
+     * 
+     * @param pixels The pixels.
+     * @param width The width of the square.
+     * @param margin The pixels to leave on each side.
+     * @param side The width and the height to keep.
+     * @return The pixels kept.
+     */
+    private static int[] crop(int[] pixels, int width, int margin, int side)
+    {
+        final int[] kept = new int[side * side];
+        for (int y = 0; y < side; y++)
+        {
+            System.arraycopy(pixels, (y + margin) * width + margin, kept, y * side, side);
+        }
+        return kept;
+    }
+
+    /**
      * Get the picture of a day.
      * 
      * @param snow Where the ground is white.

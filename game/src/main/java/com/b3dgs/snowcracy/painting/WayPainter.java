@@ -16,6 +16,8 @@
  */
 package com.b3dgs.snowcracy.painting;
 
+import java.util.List;
+
 import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.panorama.Panorama;
 import com.b3dgs.snowcracy.resort.Path;
@@ -33,6 +35,8 @@ final class WayPainter
     private static final int RIVER_POINTS = 667;
     /** The place from front to back where a road has its own width. */
     private static final double ROAD_DEPTH = 0.1;
+    /** The parts a line is cut in between two points to be seen from close. */
+    private static final int BENDS = 4;
 
     /** What is painted. */
     private final Subject subject;
@@ -60,8 +64,20 @@ final class WayPainter
      */
     void paintRiver()
     {
+        paintRiver(new Pen(3.2, 1.2, Ink.DEEP, 0.35));
+        paintRiver(new Pen(2.6, 0, Ink.WATER, 0.9));
+    }
+
+    /**
+     * Paint the river.
+     * 
+     * @param pen What it is painted with.
+     */
+    private void paintRiver(Pen pen)
+    {
         final Terrain terrain = subject.terrain();
         final double size = panorama.getSize();
+        final double drop = pen.drop * size;
         double x = 0;
         double y = 0;
         boolean drawn = false;
@@ -74,13 +90,13 @@ final class WayPainter
             final boolean visible = panorama.isVisible(u, v) && !terrain.isLake(u, v);
             if (visible && drawn)
             {
-                canvas.line(x, y + 1.2 * size, nextX, nextY + 1.2 * size, 3.2 * size, Ink.DEEP, 0.35);
-                canvas.line(x, y, nextX, nextY, 2.6 * size, Ink.WATER, 0.9);
+                canvas.addPart(x, y + drop, nextX, nextY + drop, pen.width * size);
             }
             x = nextX;
             y = nextY;
             drawn = visible;
         }
+        canvas.paintWay(pen.color, pen.share);
     }
 
     /**
@@ -89,8 +105,8 @@ final class WayPainter
     void paintRoads()
     {
         final Town town = subject.resort().town();
-        town.roads().forEach(road -> paint(road, new Pen(4.4, 0.8, Ink.ROAD_EDGE, 0.55), true));
-        town.roads().forEach(road -> paint(road, new Pen(3, 0, Ink.ROAD, 0.95), true));
+        paint(town.roads(), new Pen(4.4, 0.8, Ink.ROAD_EDGE, 0.55), true);
+        paint(town.roads(), new Pen(3, 0, Ink.ROAD, 0.95), true);
     }
 
     /**
@@ -99,18 +115,34 @@ final class WayPainter
     void paintStreets()
     {
         final Town town = subject.resort().town();
-        town.streets().forEach(street -> paint(street, new Pen(4.4, 0.6, Ink.STREET_EDGE, 0.4), false));
-        town.streets().forEach(street -> paint(street, new Pen(3.2, 0, Ink.ROAD, 0.9), false));
+        paint(town.streets(), new Pen(4.4, 0.6, Ink.STREET_EDGE, 0.4), false);
+        paint(town.streets(), new Pen(3.2, 0, Ink.ROAD, 0.9), false);
     }
 
     /**
-     * Paint a way.
+     * Paint ways as one: they do not darken each other where they cross.
+     * 
+     * @param paths The ways.
+     * @param pen What they are painted with.
+     * @param far <code>true</code> if they go far: hidden parts are left out, and they are less wide in the distance.
+     */
+    private void paint(List<Path> paths, Pen pen, boolean far)
+    {
+        for (final Path path : paths)
+        {
+            add(far && panorama.getZoom() > 1 ? path.bend(BENDS) : path, pen, far);
+        }
+        canvas.paintWay(pen.color, pen.share);
+    }
+
+    /**
+     * Draw a way.
      * 
      * @param path The points of the way.
      * @param pen What it is painted with.
      * @param far <code>true</code> if it goes far: hidden parts are left out, and it is less wide in the distance.
      */
-    private void paint(Path path, Pen pen, boolean far)
+    private void add(Path path, Pen pen, boolean far)
     {
         final double size = panorama.getSize();
         for (int i = 1; i < path.size(); i++)
@@ -122,13 +154,11 @@ final class WayPainter
             if (!far || panorama.isVisible(u0, v0) && panorama.isVisible(u1, v1))
             {
                 final double scale = far ? panorama.getScale(v0) / panorama.getScale(ROAD_DEPTH) : 1;
-                canvas.line(panorama.getX(u0, v0),
-                            panorama.getY(u0, v0) + pen.drop * size,
-                            panorama.getX(u1, v1),
-                            panorama.getY(u1, v1) + pen.drop * size,
-                            pen.width * size * scale,
-                            pen.color,
-                            pen.share);
+                canvas.addPart(panorama.getX(u0, v0),
+                               panorama.getY(u0, v0) + pen.drop * size,
+                               panorama.getX(u1, v1),
+                               panorama.getY(u1, v1) + pen.drop * size,
+                               pen.width * size * scale);
             }
         }
     }

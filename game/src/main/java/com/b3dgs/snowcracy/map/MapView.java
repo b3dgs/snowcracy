@@ -16,7 +16,10 @@
  */
 package com.b3dgs.snowcracy.map;
 
+import com.b3dgs.snowcracy.numeric.Pause;
 import com.b3dgs.snowcracy.overlay.MapOverlay;
+import com.b3dgs.snowcracy.overlay.Plate;
+import com.b3dgs.snowcracy.overlay.Sketch;
 import com.b3dgs.snowcracy.painting.Painting;
 import com.b3dgs.snowcracy.panorama.Panorama;
 import com.b3dgs.snowcracy.resort.GroundPoint;
@@ -26,20 +29,28 @@ import com.b3dgs.snowcracy.terrain.SnowLines;
 import com.b3dgs.snowcracy.terrain.Terrain;
 
 /**
- * An area seen at one size of picture: the painted mountain, over which the lifts and runs are drawn again after each
- * change, and the link between the pixels and the ground.
+ * An area seen at one size of picture: the painted mountain, whole or a part of it closer, what is drawn over it after
+ * each change of the resort, and the link between the pixels and the ground.
  */
 public final class MapView
 {
-    /** The smallest size of the marks over the map, for the size they are drawn for. */
-    private static final double MIN_UNIT = 0.8;
+    /** The size at which places are computed, so that they are the same however close they are looked at. */
+    private static final double CLOSE = 2;
+    /** How far from the depth of a pixel the depth of a point in it is searched, in sides of the area. */
+    private static final double REACH = 0.004;
+    /** The steps of this search: each one halves the error. */
+    private static final int STEPS = 16;
 
     /** The view. */
     private final Panorama panorama;
+    /** The same view, closer: it gives the places between the pixels. */
+    private final Panorama exact;
     /** The side of the mountain. */
     private final Exposure exposure;
     /** The painted mountain, without lift, run or text. */
     private final Painting painting;
+    /** Paints the parts closer. */
+    private final GroundSource parts;
 
     /**
      * Create the view.
@@ -47,13 +58,16 @@ public final class MapView
      * @param panorama The view.
      * @param exposure The side of the mountain.
      * @param painting The painted mountain, of the size of the view.
+     * @param parts Paints the parts of this mountain closer.
      */
-    public MapView(Panorama panorama, Exposure exposure, Painting painting)
+    public MapView(Panorama panorama, Exposure exposure, Painting painting, GroundSource parts)
     {
         super();
         this.panorama = panorama;
         this.exposure = exposure;
         this.painting = painting;
+        this.parts = parts;
+        exact = panorama.cut(CLOSE, 0, 0, 0, 0);
     }
 
     /**
@@ -83,22 +97,82 @@ public final class MapView
      */
     public double getUnit()
     {
-        return Math.max(MIN_UNIT, panorama.getSize());
+        return MapOverlay.getUnit(panorama, 1);
     }
 
     /**
-     * Draw the map of a resort. Several threads can do it at the same time.
+     * Draw the mountain. Several threads can do it at the same time.
      * 
-     * @param resort The resort.
      * @param snow Where the ground is white.
-     * @param overlay Draws the runs, the lifts and the names.
      * @return The pixels, row by row, opaque.
      */
-    public int[] draw(Resort resort, SnowLines snow, MapOverlay overlay)
+    public int[] drawGround(SnowLines snow)
     {
-        final int[] pixels = painting.draw(snow);
-        overlay.draw(panorama, resort, exposure, pixels);
-        return pixels;
+        return painting.draw(snow);
+    }
+
+    /**
+     * Paint a square part of the mountain closer. Several threads can do it at the same time.
+     * 
+     * @param zoom The size against the whole picture.
+     * @param left The first column, in pixels of this size.
+     * @param top The first line, in pixels of this size.
+     * @param side The width and the height, in pixels.
+     * @return The part.
+     */
+    public Painting paintGround(double zoom, int left, int top, int side)
+    {
+        return parts.paint(zoom, left, top, side);
+    }
+
+    /**
+     * Draw the runs, the lifts and the names. Several threads can do it at the same time.
+     * 
+     * @param resort The resort.
+     * @param overlay Draws them.
+     * @param zoom The size against the whole picture.
+     * @param closeness How much closer than the whole map it is seen, 1 for the whole map.
+     * @return What goes over the mountain of this size.
+     */
+    public Sketch drawResort(Resort resort, MapOverlay overlay, double zoom, double closeness)
+    {
+        return overlay.draw(getSight(zoom), closeness, resort);
+    }
+
+    /**
+     * Write the title.
+     * 
+     * @param resort The resort.
+     * @param overlay Writes it.
+     * @param zoom The size against the whole picture.
+     * @return The title.
+     */
+    public Plate drawTitle(Resort resort, MapOverlay overlay, double zoom)
+    {
+        return overlay.drawTitle(getSight(zoom), resort, getPause());
+    }
+
+    /**
+     * Draw the legend.
+     * 
+     * @param resort The resort.
+     * @param overlay Draws it.
+     * @param zoom The size against the whole picture.
+     * @return The legend.
+     */
+    public Plate drawLegend(Resort resort, MapOverlay overlay, double zoom)
+    {
+        return overlay.drawLegend(getSight(zoom), resort, exposure, getPause());
+    }
+
+    /**
+     * Get the pauses of what is drawn over the mountain on a loading worker.
+     * 
+     * @return The pauses.
+     */
+    public Pause getPause()
+    {
+        return panorama.getPause();
     }
 
     /**
@@ -109,7 +183,7 @@ public final class MapView
      */
     public double getX(GroundPoint point)
     {
-        return panorama.getX(point.x() / Terrain.SIZE, point.y() / Terrain.SIZE);
+        return exact.getX(point.x() / Terrain.SIZE, point.y() / Terrain.SIZE) / CLOSE;
     }
 
     /**
@@ -120,7 +194,7 @@ public final class MapView
      */
     public double getY(GroundPoint point)
     {
-        return panorama.getY(point.x() / Terrain.SIZE, point.y() / Terrain.SIZE);
+        return exact.getY(point.x() / Terrain.SIZE, point.y() / Terrain.SIZE) / CLOSE;
     }
 
     /**
@@ -148,9 +222,64 @@ public final class MapView
         {
             return null;
         }
-        final double v = panorama.getDepth((int) y * width + (int) x);
+        final double v = getDepth(x, y, panorama.getDepth((int) y * width + (int) x));
         final double u = panorama.getU(x, v);
         return isShare(u) && isShare(v) ? new GroundPoint(u * Terrain.SIZE, v * Terrain.SIZE) : null;
+    }
+
+    /**
+     * Get the view of the whole picture at another size, without its pixels.
+     * 
+     * @param zoom The size against the whole picture.
+     * @return The view.
+     */
+    private Panorama getSight(double zoom)
+    {
+        return panorama.cut(zoom, 0, 0, 0, 0);
+    }
+
+    /**
+     * Get the depth of a point between the pixels.
+     * 
+     * @param x The column, in pixels.
+     * @param y The line, in pixels.
+     * @param depth The depth of its pixel.
+     * @return The depth, the one of the pixel if the ground turns away there.
+     */
+    private double getDepth(double x, double y, double depth)
+    {
+        double near = depth - REACH;
+        double far = depth + REACH;
+        if (getOffset(x, y, near) < 0 || getOffset(x, y, far) > 0)
+        {
+            return depth;
+        }
+        for (int i = 0; i < STEPS; i++)
+        {
+            final double middle = (near + far) / 2;
+            if (getOffset(x, y, middle) < 0)
+            {
+                far = middle;
+            }
+            else
+            {
+                near = middle;
+            }
+        }
+        return (near + far) / 2;
+    }
+
+    /**
+     * Get how far under a line the ground is, at a depth.
+     * 
+     * @param x The column, in pixels.
+     * @param y The line, in pixels.
+     * @param v The depth.
+     * @return The distance, in pixels of the closer view, negative if the ground is over the line.
+     */
+    private double getOffset(double x, double y, double v)
+    {
+        return exact.getY(exact.getU(x * CLOSE, v), v) - y * CLOSE;
     }
 
     /**

@@ -14,7 +14,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.snowcracy.scene;
+package com.b3dgs.snowcracy.viewer;
 
 import com.b3dgs.snowcracy.numeric.Maths;
 
@@ -28,7 +28,7 @@ import com.b3dgs.snowcracy.numeric.Maths;
  * @param height The height of the picture, in its own pixels.
  * @param scale The pixels of the frame for a pixel of the picture.
  */
-record PictureFrame(float x, float y, int width, int height, float scale)
+public record PictureFrame(float x, float y, int width, int height, float scale)
 {
     /** The narrowest picture, its width for a height of 1. */
     private static final double MIN_ASPECT = 1.5;
@@ -40,35 +40,13 @@ record PictureFrame(float x, float y, int width, int height, float scale)
     private static final int MAX_WIDTH = 2560;
 
     /**
-     * Get the column of the picture at a column of the frame.
-     * 
-     * @param frameX The column, in pixels of the frame.
-     * @return The column, in pixels of the picture.
-     */
-    double getPictureX(double frameX)
-    {
-        return (frameX - x) / scale;
-    }
-
-    /**
-     * Get the line of the picture at a line of the frame.
-     * 
-     * @param frameY The line, in pixels of the frame.
-     * @return The line, in pixels of the picture.
-     */
-    double getPictureY(double frameY)
-    {
-        return (frameY - y) / scale;
-    }
-
-    /**
      * Place the picture.
      * 
      * @param frameWidth The width of the frame, in pixels.
      * @param frameHeight The height of the frame, in pixels.
      * @return The place.
      */
-    static PictureFrame of(int frameWidth, int frameHeight)
+    public static PictureFrame of(int frameWidth, int frameHeight)
     {
         final double aspect = Maths.clamp(frameWidth / (double) frameHeight, MIN_ASPECT, MAX_ASPECT);
         final double shownWidth = Math.min(frameWidth, frameHeight * aspect);

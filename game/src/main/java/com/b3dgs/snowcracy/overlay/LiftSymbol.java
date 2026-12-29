@@ -65,15 +65,15 @@ final class LiftSymbol
     /** The window of the cabin of a cable car. */
     private static final Outline LARGE_WINDOW = Outline.box(-4.2, -0.5, 4.2, 1.3);
 
-    /** Draws the shapes. */
-    private final Pen pen;
+    /** Keeps the shapes. */
+    private final Sketch pen;
 
     /**
      * Create the symbols.
      * 
-     * @param pen Draws the shapes.
+     * @param pen Keeps the shapes.
      */
-    LiftSymbol(Pen pen)
+    LiftSymbol(Sketch pen)
     {
         super();
         this.pen = pen;

@@ -18,6 +18,7 @@ package com.b3dgs.snowcracy.painting;
 
 import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.numeric.Noise;
+import com.b3dgs.snowcracy.panorama.Panorama;
 
 /**
  * Paints the rock of the steep ground: a wash of ochre and slate cut by gullies of snow along the way down, with ledges
@@ -29,6 +30,8 @@ final class RockPainter
 
     /** The noise of the area. */
     private final Noise noise;
+    /** The view. */
+    private final Panorama panorama;
     /** The broad streaks. */
     private final Streaks streaks;
     /** The color of the rock. */
@@ -42,12 +45,14 @@ final class RockPainter
      * Create the painter.
      * 
      * @param noise The noise of the area.
+     * @param panorama The view.
      * @param streaks The broad streaks.
      */
-    RockPainter(Noise noise, Streaks streaks)
+    RockPainter(Noise noise, Panorama panorama, Streaks streaks)
     {
         super();
         this.noise = noise;
+        this.panorama = panorama;
         this.streaks = streaks;
     }
 
@@ -55,14 +60,17 @@ final class RockPainter
      * Paint a pixel, when there is rock.
      * 
      * @param spot The pixel.
-     * @param streak The streak on the pixel.
      * @param tone The tone to complete.
      */
-    void paint(Spot spot, double streak, Tone tone)
+    void paint(Spot spot, Tone tone)
     {
         final double rock = getRock(spot);
         if (rock >= 0.02)
         {
+            final int index = spot.getIndex();
+            final int row = index / panorama.getWidth();
+            final double streak = streaks.get((panorama.getLeft() + index % panorama.getWidth()) / panorama.getZoom(),
+                                              (panorama.getTop() + row) / panorama.getZoom());
             // Gullies stay white, and the edge is frayed by the brush.
             final double bare = Maths.smooth(0, 0.16, rock * 1.35 - 0.66 - 0.72 * streak + 0.2 * spot.getStroke())
                                 * Maths.smooth(0.08, 0.32, rock);
@@ -71,16 +79,6 @@ final class RockPainter
                 paintFace(spot, bare, tone);
             }
         }
-    }
-
-    /**
-     * Get the broad streaks.
-     * 
-     * @return The streaks.
-     */
-    Streaks getStreaks()
-    {
-        return streaks;
     }
 
     /**
@@ -132,15 +130,50 @@ final class RockPainter
         tone.mix(wash, bare * (0.88 - 0.42 * far));
         final double strokes = 0.42 + 0.3 * Maths.smooth(-0.2, 0.5, noise.get(spot.getX() / 23, spot.getY() / 19 + 50));
         tone.mix(Ink.ROCK_STROKE, bare * Maths.smooth(0.3, 0.75, stroke) * strokes * (1 - 0.55 * far));
+        // From close, a ledge ends little by little.
+        final double fade = Math.min(1, spot.getDetail());
         if (broken > 0.05)
         {
             final double under = Maths.smooth(0.62, 0.78, height) * (1 - Maths.smooth(0.84, 0.9, height));
-            tone.mix(Ink.ROCK_LEDGE, bare * 0.45 * under * (1 - 0.6 * far));
+            tone.mix(Ink.ROCK_LEDGE,
+                     bare * 0.45 * under * (1 - 0.6 * far) * Maths.mix(1, Maths.smooth(0.05, 0.3, broken), fade));
         }
         if (broken > 0.22)
         {
             ledge.set(Ink.SHADE).mix(Ink.SNOW, sunny);
-            tone.mix(ledge, bare * 0.7 * Maths.smooth(0.8, 0.92, height + 0.1 * stroke));
+            tone.mix(ledge,
+                     bare * 0.7
+                            * Maths.smooth(0.8, 0.92, height + 0.1 * stroke)
+                            * Maths.mix(1, Maths.smooth(0.22, 0.42, broken), fade));
         }
+        if (spot.getDetail() > 1)
+        {
+            paintCracks(spot, layer, bare * Math.min(1, spot.getDetail() - 1) * (1 - 0.5 * far), tone);
+        }
+    }
+
+    /**
+     * Paint what is seen of the rock from close only: thin layers between the ledges, blocks lit on one side, and some
+     * snow on them.
+     * 
+     * @param spot The pixel.
+     * @param layer The layers of the rock.
+     * @param share How much they are seen, from 0 to 1.
+     * @param tone The color to complete.
+     */
+    private void paintCracks(Spot spot, double layer, double share, Tone tone)
+    {
+        final double thin = layer * 5 + 0.7 * spot.getNoise(7, 5, 40);
+        final double number = Math.floor(thin);
+        final double height = thin - number;
+        final double across = spot.getX() / 5.5 + 0.8 * spot.getNoise(9, 5, 60);
+        final double block = noise.get(across + number * 7.3, number * 2.9);
+        tone.tint(1 + 0.2 * share * block);
+        tone.mix(Ink.ROCK_LEDGE, 0.5 * share * Maths.smooth(0.16, 0.02, height) * Maths.smooth(-0.3, 0.3, block));
+        ledge.set(Ink.SHADE).mix(Ink.SNOW, spot.getSunny());
+        tone.mix(ledge,
+                 0.75 * share
+                        * Maths.smooth(0.62, 0.9, height + 0.12 * spot.getStroke())
+                        * Maths.smooth(0.18, 0.45, block));
     }
 }

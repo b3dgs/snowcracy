@@ -110,6 +110,7 @@ final class HudTest
         hud.show(planning, season, Start.EMPTY, null);
         final Set<Command> expected = EnumSet.copyOf(Command.TOOLS);
         expected.addAll(Command.SPEEDS);
+        expected.addAll(EnumSet.of(Command.CLOSER, Command.FARTHER));
         assertEquals(expected, findAll());
         assertTrue(hud.contains(PANEL + 1, PANEL + 1));
         assertNull(hud.find(PANEL + 1, PANEL + 1));

@@ -27,15 +27,23 @@ import com.b3dgs.snowcracy.terrain.Terrain;
 /**
  * What every part of the map is drawn with.
  * 
- * @param pen Draws the shapes.
+ * @param pen Keeps the shapes.
  * @param fonts The fonts.
  * @param words The texts.
  * @param room The places taken.
  * @param unit The pixels of the picture for a pixel of the drawing of the symbols and of the size of the texts.
+ * @param closeness How much closer than the whole map it is seen, 1 for the whole map.
  * @param panorama The view.
  * @param resort The resort.
  */
-record Sheet(Pen pen, Fonts fonts, Words words, Room room, double unit, Panorama panorama, Resort resort)
+record Sheet(Sketch pen,
+             Fonts fonts,
+             Words words,
+             Room room,
+             double unit,
+             double closeness,
+             Panorama panorama,
+             Resort resort)
 {
     /** The color of the lines and of the names. */
     static final int BLACK = 0xFF14161E;
@@ -47,6 +55,18 @@ record Sheet(Pen pen, Fonts fonts, Words words, Room room, double unit, Panorama
     static final int HALO = 0xEBFFFFFF;
     /** The width of the line around the letters, in units. */
     private static final double EDGE = 2.8;
+
+    /**
+     * Get how many times something is drawn along a line, so that a part of the map seen closer has it too.
+     * 
+     * @param length The length of the line, in pixels.
+     * @param space The length for each time, in units.
+     * @return The count, 1 on the whole map.
+     */
+    int getRepeats(double length, double space)
+    {
+        return closeness > 1 ? Math.max(1, (int) (length / (space * unit))) : 1;
+    }
 
     /**
      * Get the column of a place.

@@ -28,6 +28,7 @@ import java.util.Arrays;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.snowcracy.Game;
+import com.b3dgs.snowcracy.numeric.Pause;
 import com.b3dgs.snowcracy.overlay.Fonts;
 import com.b3dgs.snowcracy.overlay.MapOverlay;
 import com.b3dgs.snowcracy.resort.GroundPoint;
@@ -43,8 +44,23 @@ final class PisteMapTest
 {
     /** The width of the view. */
     private static final int WIDTH = 960;
+    /** The side of a part, in pixels. */
+    private static final int SIDE = 32;
     /** The height of the view. */
     private static final int HEIGHT = 540;
+
+    /**
+     * Draw the runs, the lifts and the names.
+     * 
+     * @param view The view.
+     * @param resort The resort.
+     * @param overlay Draws them.
+     * @return The pixels, row by row.
+     */
+    private static int[] draw(MapView view, Resort resort, MapOverlay overlay)
+    {
+        return view.drawResort(resort, overlay, 1, 1).paint(0, 0, WIDTH, HEIGHT, Pause.NONE);
+    }
 
     /**
      * Create the test.
@@ -84,11 +100,13 @@ final class PisteMapTest
         final MapOverlay overlay = new MapOverlay(Fonts.load(Game.createResources()),
                                                   Strings.load(Game.createResources(), Strings.REFERENCE));
         final MapView view = map.createView(WIDTH, HEIGHT);
-        final int[] first = view.draw(map.getEditor().getResort(), SnowLines.WHITE, overlay);
-
-        assertEquals(WIDTH * HEIGHT, first.length);
-        assertFalse(Arrays.equals(first, view.draw(developed, SnowLines.WHITE, overlay)));
-        assertArrayEquals(first, view.draw(map.getEditor().getResort(), SnowLines.WHITE, overlay));
+        final int[] first = draw(view, map.getEditor().getResort(), overlay);
+        assertEquals(WIDTH * HEIGHT, view.drawGround(SnowLines.WHITE).length);
+        assertFalse(Arrays.equals(first, draw(view, developed, overlay)));
+        assertArrayEquals(first, draw(view, map.getEditor().getResort(), overlay));
+        assertEquals(SIDE * SIDE, view.paintGround(4, 1000, 1500, SIDE).draw(SnowLines.WHITE).length);
+        assertTrue(view.drawTitle(developed, overlay, 1).getWidth() < WIDTH);
+        assertTrue(view.drawLegend(developed, overlay, 1).getY() > HEIGHT / 2);
     }
 
     /**
@@ -107,6 +125,10 @@ final class PisteMapTest
                 final GroundPoint found = view.getGround(view.getX(point), view.getY(point) + 1);
                 assertNotNull(found);
                 assertTrue(found.getDistance(point) < 150, () -> "Distance " + found.getDistance(point));
+                // Between two pixels: the map is also looked at eight times closer.
+                final GroundPoint exact = view.getGround(view.getX(point), view.getY(point) + 0.4);
+                final double error = view.getY(exact) - view.getY(point) - 0.4;
+                assertTrue(Math.abs(error) < 0.1, () -> "Error " + error);
             }
         }
 

@@ -17,6 +17,7 @@
 package com.b3dgs.snowcracy.overlay;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -27,6 +28,7 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.StringTable;
 import com.b3dgs.snowcracy.Game;
+import com.b3dgs.snowcracy.numeric.Pause;
 import com.b3dgs.snowcracy.panorama.Panorama;
 import com.b3dgs.snowcracy.resort.GroundPoint;
 import com.b3dgs.snowcracy.resort.LiftDraft;
@@ -35,6 +37,7 @@ import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.resort.ResortEditor;
 import com.b3dgs.snowcracy.resort.ResortPlanner;
 import com.b3dgs.snowcracy.resort.Run;
+import com.b3dgs.snowcracy.resort.Station;
 import com.b3dgs.snowcracy.strings.Strings;
 import com.b3dgs.snowcracy.terrain.Exposure;
 import com.b3dgs.snowcracy.terrain.MapSettings;
@@ -53,6 +56,29 @@ final class MapOverlayTest
     private static final Resort RESORT = new ResortPlanner(TERRAIN, PANORAMA).plan();
 
     /**
+     * Create the overlay.
+     * 
+     * @param language The language.
+     * @return The overlay.
+     */
+    private static MapOverlay createOverlay(String language)
+    {
+        final StringTable strings = Strings.load(Game.createResources(), language);
+        return new MapOverlay(Fonts.load(Game.createResources()), strings);
+    }
+
+    /**
+     * Count the pixels where something is drawn.
+     * 
+     * @param pixels The pixels.
+     * @return The count.
+     */
+    private static long count(int[] pixels)
+    {
+        return Arrays.stream(pixels).filter(color -> color != 0).count();
+    }
+
+    /**
      * Draw a resort on a plain picture.
      * 
      * @param resort The resort.
@@ -61,11 +87,8 @@ final class MapOverlayTest
      */
     private static int[] draw(Resort resort, String language)
     {
-        final int[] pixels = new int[PANORAMA.getWidth() * PANORAMA.getHeight()];
-        Arrays.fill(pixels, 0xFFE0E8F0);
-        final StringTable strings = Strings.load(Game.createResources(), language);
-        new MapOverlay(Fonts.load(Game.createResources()), strings).draw(PANORAMA, resort, Exposure.EAST, pixels);
-        return pixels;
+        return createOverlay(language).draw(PANORAMA, 1, resort)
+                                      .paint(0, 0, PANORAMA.getWidth(), PANORAMA.getHeight(), Pause.NONE);
     }
 
     /**
@@ -130,7 +153,6 @@ final class MapOverlayTest
     void testColors()
     {
         final int[] pixels = draw(RESORT, "en");
-        assertTrue(Arrays.stream(pixels).allMatch(color -> color >>> 24 == 0xFF));
         for (final Run run : RESORT.runs())
         {
             assertTrue(Arrays.stream(pixels).anyMatch(color -> color == run.grade().getColor()));
@@ -177,5 +199,41 @@ final class MapOverlayTest
     void testWithoutLift()
     {
         assertFalse(Arrays.equals(draw(RESORT, "en"), draw(createTown(), "en")));
+    }
+
+    /**
+     * Test that the marks grow less than the ground where the map is seen closer, and that there are more of them.
+     */
+    @Test
+    void testCloser()
+    {
+        final Panorama closer = PANORAMA.cut(8, 0, 0, 0, 0);
+        final double unit = MapOverlay.getUnit(PANORAMA, 1);
+        assertEquals(unit * MapOverlay.getGrowth(8), MapOverlay.getUnit(closer, 8), 1.0E-9);
+        assertTrue(MapOverlay.getGrowth(8) < 3);
+        assertEquals(1, MapOverlay.getGrowth(1));
+
+        final Sketch sketch = createOverlay("en").draw(closer, 8, RESORT);
+        assertEquals(8 * PANORAMA.getWidth(), sketch.getWidth());
+        final Station town = RESORT.stations().get(0);
+        final int x = (int) closer.getX(town.x() / Terrain.SIZE, town.y() / Terrain.SIZE);
+        final int y = (int) closer.getY(town.x() / Terrain.SIZE, town.y() / Terrain.SIZE);
+        final int[] part = sketch.paint(x - 200, y - 200, 400, 400, Pause.NONE);
+        assertTrue(count(part) > 0);
+        assertTrue(count(part) < part.length / 2);
+    }
+
+    /**
+     * Test that the title and the legend are pictures of their own.
+     */
+    @Test
+    void testPlates()
+    {
+        final MapOverlay overlay = createOverlay("en");
+        final Plate title = overlay.drawTitle(PANORAMA, RESORT, Pause.NONE);
+        final Plate legend = overlay.drawLegend(PANORAMA, RESORT, Exposure.EAST, Pause.NONE);
+        assertTrue(count(title.getPixels()) > 0);
+        assertTrue(count(legend.getPixels()) > legend.getPixels().length / 2);
+        assertTrue(title.getY() + title.getHeight() < legend.getY());
     }
 }

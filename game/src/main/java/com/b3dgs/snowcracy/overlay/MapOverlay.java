@@ -17,6 +17,8 @@
 package com.b3dgs.snowcracy.overlay;
 
 import com.b3dgs.lionengine.StringTable;
+import com.b3dgs.snowcracy.numeric.Maths;
+import com.b3dgs.snowcracy.numeric.Pause;
 import com.b3dgs.snowcracy.panorama.Panorama;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.terrain.Exposure;
@@ -33,6 +35,8 @@ public final class MapOverlay // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCou
     /** The height kept free of names for the buttons of the tools, in units of the marks. */
     private static final double TOOLS_HEIGHT = 300;
 
+    /** How fast the marks grow when the map is seen closer: as a power of the closeness, 1 as fast as the ground. */
+    private static final double GROWTH = 0.4;
     /** The fonts. */
     private final Fonts fonts;
     /** The texts. */
@@ -52,28 +56,22 @@ public final class MapOverlay // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCou
     }
 
     /**
-     * Draw the map. What is drawn first takes the best places: the longest runs and lifts have their name first.
+     * Draw the runs, the lifts, the names and the symbols. What is drawn first takes the best places: the longest runs
+     * and lifts have their name first.
      * 
-     * @param panorama The view, of the size of the picture.
+     * @param view The view at the size to draw, any part of it.
+     * @param closeness How much closer than the whole map it is seen, 1 for the whole map: the marks grow much less
+     *            than the ground, which leaves room for more of them.
      * @param resort The resort.
-     * @param exposure The exposure of the ground that faces the viewer.
-     * @param pixels The pixels to draw on, row by row, opaque.
+     * @return What is drawn, of the size of the whole view.
      */
-    public void draw(Panorama panorama, Resort resort, Exposure exposure, int[] pixels)
+    public Sketch draw(Panorama view, double closeness, Resort resort)
     {
-        final int width = panorama.getWidth();
-        final int height = panorama.getHeight();
-        final Room room = new Room(width, height);
-        final double unit = Math.max(MIN_UNIT, panorama.getSize());
-        final Sheet sheet = new Sheet(new Pen(width, height, pixels), fonts, words, room, unit, panorama, resort);
-        final Legend legend = new Legend(sheet);
-        final Title title = new Title(sheet);
-        room.take(legend.getBox());
-        room.take(legend.getDay());
-        room.take(title.getBox());
-        room.take(title.getPanel());
-        // The buttons of the tools are over the top right corner.
-        room.take(new Box(width - TOOLS_WIDTH * unit, 0, TOOLS_WIDTH * unit, TOOLS_HEIGHT * unit));
+        final Sheet sheet = createSheet(view, closeness, resort);
+        if (closeness <= 1)
+        {
+            keepRoom(sheet);
+        }
         final RunLayer runs = new RunLayer(sheet);
         final LiftLayer lifts = new LiftLayer(sheet);
         final TownLayer town = new TownLayer(sheet);
@@ -86,7 +84,104 @@ public final class MapOverlay // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCou
         new PeakLayer(sheet).draw();
         lifts.drawNames();
         runs.drawNames();
-        legend.draw(exposure);
+        return sheet.pen();
+    }
+
+    /**
+     * Write the title, for the whole map.
+     * 
+     * @param view The view at the size to draw, any part of it.
+     * @param resort The resort.
+     * @param pause The pauses of the painting.
+     * @return The title.
+     */
+    public Plate drawTitle(Panorama view, Resort resort, Pause pause)
+    {
+        final Sheet sheet = createSheet(view, 1, resort);
+        final Title title = new Title(sheet);
         title.draw();
+        return new Plate(sheet.pen(), title.getBox(), pause);
+    }
+
+    /**
+     * Draw the legend, for the whole map.
+     * 
+     * @param view The view at the size to draw, any part of it.
+     * @param resort The resort.
+     * @param exposure The exposure of the ground that faces the viewer.
+     * @param pause The pauses of the painting.
+     * @return The legend.
+     */
+    public Plate drawLegend(Panorama view, Resort resort, Exposure exposure, Pause pause)
+    {
+        final Sheet sheet = createSheet(view, 1, resort);
+        final Legend legend = new Legend(sheet);
+        legend.draw(exposure);
+        return new Plate(sheet.pen(), legend.getBox(), pause);
+    }
+
+    /**
+     * Get the size of the marks.
+     * 
+     * @param view The view at the size to draw, any part of it.
+     * @param closeness How much closer than the whole map it is seen, 1 for the whole map.
+     * @return The pixels for one of the picture they are drawn for.
+     */
+    public static double getUnit(Panorama view, double closeness)
+    {
+        final double first = Math.max(MIN_UNIT, view.getWhole().getSize()) * view.getZoom() / closeness;
+        return first * getGrowth(closeness);
+    }
+
+    /**
+     * Get the size of the marks against the one on the whole map.
+     * 
+     * @param closeness How much closer than the whole map it is seen, 1 for the whole map.
+     * @return The size.
+     */
+    public static double getGrowth(double closeness)
+    {
+        return Maths.pow(closeness, GROWTH);
+    }
+
+    /**
+     * Create an empty sheet.
+     * 
+     * @param view The view.
+     * @param closeness How much closer than the whole map it is seen.
+     * @param resort The resort.
+     * @return The sheet.
+     */
+    private Sheet createSheet(Panorama view, double closeness, Resort resort)
+    {
+        final int width = (int) Math.round(view.getFullWidth());
+        final int height = (int) Math.round(view.getFullHeight());
+        return new Sheet(new Sketch(width, height),
+                         fonts,
+                         words,
+                         new Room(width, height),
+                         getUnit(view, closeness),
+                         closeness,
+                         view,
+                         resort);
+    }
+
+    /**
+     * Keep the names away from what stays over the whole map.
+     * 
+     * @param sheet The sheet.
+     */
+    private static void keepRoom(Sheet sheet)
+    {
+        final Room room = sheet.room();
+        final double unit = sheet.unit();
+        final Legend legend = new Legend(sheet);
+        final Title title = new Title(sheet);
+        room.take(legend.getBox());
+        room.take(legend.getDay());
+        room.take(title.getBox());
+        room.take(title.getPanel());
+        // The buttons of the tools are over the top right corner.
+        room.take(new Box(sheet.pen().getWidth() - TOOLS_WIDTH * unit, 0, TOOLS_WIDTH * unit, TOOLS_HEIGHT * unit));
     }
 }
