@@ -24,13 +24,28 @@ import com.b3dgs.lionengine.render.Shapes;
  */
 final class SpeedBar
 {
-    // CHECKSTYLE OFF: MagicNumber (the shapes of the signs, in shares of the size of a button)
-
     /** The color of a sign. */
     private static final int SIGN = 0xFFFFFFFF;
+    /** The first column of the first bar of the pause, in shares of the button. */
+    private static final float BAR_X = 0.32F;
+    /** The space between the starts of the two bars. */
+    private static final float BAR_STEP = 0.23F;
+    /** The first line of the bars. */
+    private static final float BAR_Y = 0.28F;
+    /** The width of a bar. */
+    private static final float BAR_WIDTH = 0.13F;
+    /** The height of a bar. */
+    private static final float BAR_HEIGHT = 0.44F;
+    /** The space between the starts of two arrows. */
+    private static final float ARROW = 0.2F;
+    /** The points of an arrow, from the middle of its back: it touches the next one. */
+    private static final float[] ARROW_SHAPE =
+    {
+        0, -0.2F, 0.22F, 0, 0, 0.2F
+    };
 
     /** The points of an arrow, in pixels, set at each drawing. */
-    private final float[] arrow = new float[6];
+    private final float[] arrow = new float[ARROW_SHAPE.length];
     /** The button in use. */
     private int used;
     /** The first column, in pixels. */
@@ -123,12 +138,12 @@ final class SpeedBar
             shapes.color(SIGN);
             if (i == 0)
             {
-                shapes.fillRectangle(commands, x + 0.32F * size, y + 0.28F * size, 0.13F * size, 0.44F * size);
-                shapes.fillRectangle(commands, x + 0.55F * size, y + 0.28F * size, 0.13F * size, 0.44F * size);
+                drawBar(commands, shapes, x + BAR_X * size, y, size);
+                drawBar(commands, shapes, x + (BAR_X + BAR_STEP) * size, y, size);
             }
             else
             {
-                final float width = 0.2F * size;
+                final float width = ARROW * size;
                 for (int j = 0; j < i; j++)
                 {
                     drawArrow(commands, shapes, x + (size - i * width) / 2 + j * width, y + size / 2, size);
@@ -142,6 +157,20 @@ final class SpeedBar
     }
 
     /**
+     * Draw a bar of the pause.
+     * 
+     * @param commands The frame.
+     * @param shapes Draws the shapes.
+     * @param x Its first column, in pixels.
+     * @param y The first line of the button, in pixels.
+     * @param size The side of the button, in pixels.
+     */
+    private static void drawBar(CommandBuffer commands, Shapes shapes, float x, float y, float size)
+    {
+        shapes.fillRectangle(commands, x, y + BAR_Y * size, BAR_WIDTH * size, BAR_HEIGHT * size);
+    }
+
+    /**
      * Draw an arrow.
      * 
      * @param commands The frame.
@@ -152,12 +181,11 @@ final class SpeedBar
      */
     private void drawArrow(CommandBuffer commands, Shapes shapes, float x, float y, float size)
     {
-        arrow[0] = x;
-        arrow[1] = y - 0.2F * size;
-        arrow[2] = x + 0.22F * size;
-        arrow[3] = y;
-        arrow[4] = x;
-        arrow[5] = y + 0.2F * size;
+        for (int i = 0; i < arrow.length; i += 2)
+        {
+            arrow[i] = x + ARROW_SHAPE[i] * size;
+            arrow[i + 1] = y + ARROW_SHAPE[i + 1] * size;
+        }
         shapes.fillPolygon(commands, arrow);
     }
 }

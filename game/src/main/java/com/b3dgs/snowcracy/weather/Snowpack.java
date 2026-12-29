@@ -26,8 +26,6 @@ import com.b3dgs.snowcracy.terrain.SnowLines;
  */
 public final class Snowpack
 {
-    // CHECKSTYLE OFF: MagicNumber (weights of the snow, each read once beside what it weighs)
-
     /** The height of a band, in meters. */
     private static final double BAND = 50;
     /** The exposures. */
@@ -54,6 +52,18 @@ public final class Snowpack
     private static final double COVER = 6;
     /** The days a hard snow stays without fresh snow: the works of each night break it. */
     private static final int HARD_DAYS = 4;
+    /** The share of the snow of the last days that is still fresh a day later. */
+    private static final double FRESHNESS = 0.45;
+    /** The snow that a millimeter of rain takes away, in millimeters of water. */
+    private static final double WASH = 0.1;
+    /** How much the sun thaws the snow that looks at the north. */
+    private static final double SUN_NORTH = 0.6;
+    /** How much the sun thaws the snow that looks at the east. */
+    private static final double SUN_EAST = 0.95;
+    /** How much the sun thaws the snow that looks at the south. */
+    private static final double SUN_SOUTH = 1.45;
+    /** How much the sun thaws the snow that looks at the west. */
+    private static final double SUN_WEST = 1.1;
 
     /** The altitude of the lowest band, in meters. */
     private final double base;
@@ -210,15 +220,14 @@ public final class Snowpack
         final double temperature = weather.getTemperature(altitude);
         // Under clouds, all the sides thaw alike.
         final double sun = weather.sky() == Sky.CLEAR ? getSun(exposure) : 1;
-        final double warm = Math.max(0, temperature + AFTERNOON * sun) * THAW * 0.5
-                            + Math.max(0, temperature) * THAW * 0.5;
-        final double thaw = Math.min(water[cell] + snow, warm * sun + 0.1 * (fallen - snow));
+        final double warm = (Math.max(0, temperature + AFTERNOON * sun) + Math.max(0, temperature)) / 2 * THAW;
+        final double thaw = Math.min(water[cell] + snow, warm * sun + WASH * (fallen - snow));
         final double before = water[cell];
         final double settled = depths[cell] + SETTLING * (before * OLD - depths[cell]);
         water[cell] = before + snow - thaw;
         final double deep = settled + snow * FRESH;
         depths[cell] = before + snow > 0 ? deep * water[cell] / (before + snow) : 0;
-        fresh[cell] = Math.min(depths[cell], 0.45 * fresh[cell] + snow * FRESH);
+        fresh[cell] = Math.min(depths[cell], FRESHNESS * fresh[cell] + snow * FRESH);
         thawed[cell] = thaw;
         if (snow * FRESH >= COVER)
         {
@@ -244,10 +253,10 @@ public final class Snowpack
     {
         return switch (exposure)
         {
-            case NORTH -> 0.6;
-            case EAST -> 0.95;
-            case SOUTH -> 1.45;
-            case WEST -> 1.1;
+            case NORTH -> SUN_NORTH;
+            case EAST -> SUN_EAST;
+            case SOUTH -> SUN_SOUTH;
+            case WEST -> SUN_WEST;
         };
     }
 }

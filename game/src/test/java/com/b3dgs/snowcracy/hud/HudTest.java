@@ -75,7 +75,7 @@ final class HudTest
     {
         super();
         hud.setPlace(WIDTH, HEIGHT, PANEL, PANEL);
-        hud.setDayPlace(0, HEIGHT, false);
+        hud.setDayPlace(0, false, HEIGHT, HEIGHT);
     }
 
     /**
@@ -126,6 +126,29 @@ final class HudTest
         final Set<Command> types = EnumSet.copyOf(expected);
         types.addAll(Command.TYPES);
         assertEquals(types, findAll());
+        hud.close();
+    }
+
+    /**
+     * Test that the day goes under the map when there is room, else over the legend, or on it on a small display.
+     */
+    @Test
+    void testDayPlace()
+    {
+        hud.setDayPlace(0, false, 200, 300);
+        hud.show(planning, season, Start.EMPTY, null);
+        assertTrue(hud.contains(1, 400));
+        assertFalse(hud.contains(1, 280));
+
+        hud.setDayPlace(0, false, HEIGHT - 60, HEIGHT);
+        hud.show(planning, season, Start.EMPTY, null);
+        assertTrue(hud.contains(1, HEIGHT - 80));
+        assertFalse(hud.contains(1, HEIGHT - 50));
+
+        hud.setDayPlace(WIDTH, true, HEIGHT - 250, HEIGHT);
+        hud.show(planning, season, Start.EMPTY, null);
+        assertTrue(hud.contains(WIDTH - 1, HEIGHT - 50));
+        assertFalse(hud.contains(1, HEIGHT - 50));
         hud.close();
     }
 
