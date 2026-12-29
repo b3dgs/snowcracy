@@ -16,62 +16,42 @@
  */
 package com.b3dgs.snowcracy.painting;
 
-import com.b3dgs.lionengine.RandomSource;
-import com.b3dgs.snowcracy.numeric.Grid;
-import com.b3dgs.snowcracy.numeric.Maths;
-import com.b3dgs.snowcracy.numeric.Noise;
 import com.b3dgs.snowcracy.panorama.Panorama;
-import com.b3dgs.snowcracy.terrain.Sun;
-import com.b3dgs.snowcracy.terrain.Terrain;
 
 /**
- * Paints the forest, from far to near. It is streaked along the way down and torn by gullies of snow, dense and dark on
- * the shaded sides, thin and dry in the light.
+ * Paints the trees of the forest seen on a picture or on a part of it, from far to near. From close, each tree has its
+ * branches; from far, a few strokes.
  */
 final class ForestPainter
 {
-    // CHECKSTYLE OFF: MagicNumber (weights of the forest, each read once beside what it weighs)
+    // CHECKSTYLE OFF: MagicNumber (what a tree covers around its foot, each read once beside what it does)
 
-    /** The places where a tree may grow on a side of the area. */
-    private static final double PLACES = 900;
-    /** The rows of such places. */
-    private static final int ROWS = 884;
-    /** The places of a row. */
-    private static final int COLUMNS = 864;
-
-    /** What is painted. */
-    private final Subject subject;
-    /** The ground. */
-    private final Terrain terrain;
-    /** The relief of the ski area. */
-    private final Relief relief;
-    /** The broad streaks. */
-    private final Streaks streaks;
-    /** The ground without trees. */
-    private final Clearings clearings;
-    /** Paints the trees. */
+    /** The view. */
+    private final Panorama panorama;
+    /** Tells whether snow covers the trees. */
+    private final boolean snowy;
+    /** The trees. */
+    private final Forest forest;
+    /** Paints the trees from far. */
     private final TreePainter trees;
-    /** The amount of forest, from 0 to 1. */
-    private final double amount;
+    /** Paints the trees from close. */
+    private final ConiferPainter conifers;
 
     /**
      * Create the painter.
      * 
      * @param subject What is painted.
-     * @param relief The relief of the ski area.
-     * @param streaks The broad streaks.
+     * @param forest The trees.
      * @param canvas The picture.
      */
-    ForestPainter(Subject subject, Relief relief, Streaks streaks, Canvas canvas)
+    ForestPainter(Subject subject, Forest forest, Canvas canvas)
     {
         super();
-        this.subject = subject;
-        terrain = subject.terrain();
-        this.relief = relief;
-        this.streaks = streaks;
-        clearings = new Clearings(terrain, subject.resort());
+        panorama = subject.panorama();
+        snowy = subject.snowy();
+        this.forest = forest;
         trees = new TreePainter(subject, canvas);
-        amount = terrain.getSettings().trees();
+        conifers = new ConiferPainter(canvas, subject.getShadowSide());
     }
 
     /**
@@ -79,160 +59,40 @@ final class ForestPainter
      */
     void paint()
     {
-        final RandomSource random = new RandomSource(terrain.getSettings().seed() * 131 + 77);
-        final Grid grid = relief.heights().grid();
-        for (int i = 0; i < ROWS * COLUMNS && amount > 0; i++)
+        final double zoom = panorama.getZoom();
+        for (int i = 0; i < forest.size(); i++)
         {
-            terrain.getPause().take(i, COLUMNS);
-            final int row = i / COLUMNS;
-            final double u = 0.02 + (i % COLUMNS + random.nextDouble()) / PLACES;
-            final double v = 0.985 - (row - random.nextDouble()) / PLACES;
-            final double chance = random.nextDouble();
-            final double height = random.nextDouble();
-            final double look = random.nextDouble();
-            final int cell = grid.getNearestIndex(u * (grid.getWidth() - 1), v * (grid.getHeight() - 1));
-            if (!clearings.isClear(cell) && terrain.getLake().getValues()[cell] <= 0)
+            final double x = forest.getX(i) * zoom - panorama.getLeft();
+            final double y = forest.getY(i) * zoom - panorama.getTop();
+            final double height = forest.getSize(i) * panorama.getScale(forest.getV(i)) / 270;
+            if (x > -height && x < panorama.getWidth() + height && y > -height * 0.3
+                && y < panorama.getHeight() + height * 1.1)
             {
-                paint(new Place(u, v, cell), chance, height, look);
+                paint(i, x, y, height);
             }
         }
     }
 
     /**
-     * Paint a tree if one grows at a place.
+     * Paint a tree.
      * 
-     * @param place The place.
-     * @param chance A random share, from 0 to 1: the tree grows if the forest is denser.
-     * @param height A random share for its height, from 0 to 1.
-     * @param look A random share for its shape and colors, from 0 to 1.
+     * @param tree The index of the tree.
+     * @param x The column of its foot.
+     * @param y The line of its foot.
+     * @param height Its height, in pixels.
      */
-    private void paint(Place place, double chance, double height, double look)
+    private void paint(int tree, double x, double y, double height)
     {
-        final Noise noise = terrain.getNoise();
-        final double u = place.u;
-        final double v = place.v;
-        final double shade = getShade(place.cell);
-        final double detail = noise.getFractal(u * 31 + 5, v * 31, 2);
-        final double altitude = relief.heights().grid().getValues()[place.cell];
-        final double band = Maths.smooth(terrain.getTreeLine() + 90,
-                                         terrain.getTreeLine() - 260,
-                                         altitude + 230 * noise.get(u * 17, v * 17) + 150 * detail);
-        final double dense = getDensity(place, detail, shade) * band;
-        if (dense < 0.02 || !isVisible(u, v))
+        final float tone = forest.getTone(tree);
+        trees.setTone(tone > 0, Math.abs(tone), forest.getDry(tree), forest.getV(tree));
+        if (panorama.getZoom() > 1)
         {
-            return;
+            conifers.setColors(trees.getDark(), trees.getBright(), tone > 0);
+            conifers.paint(x, y, height, forest.getLook(tree), snowy);
         }
-        final double density = dense * getTear(place, dense);
-        if (chance <= density * 0.9)
+        else
         {
-            final boolean sunny = relief.shadows().getValues()[place.cell] < 0.25 && shade < 0.25;
-            final double stand = 0.5 + 0.5 * noise.get(u * 44 + 12, v * 44);
-            final double dry = Maths.smooth(0.25, 0.85, 0.6 * stand + 0.4 * chance / Math.max(0.05, density));
-            trees.setTone(sunny, 0.62 + 0.36 * stand + 0.34 * look, dry, v);
-            trees.paint(u,
-                        v,
-                        (3.6 + 4.6 * height * height + 1.2 * look) * (0.72 + 0.4 * band),
-                        look,
-                        subject.snowy());
+            trees.paint((int) x, (int) y, height, forest.getLook(tree), snowy);
         }
-    }
-
-    /**
-     * Get how much a cell is turned away from the light.
-     * 
-     * @param cell The index of the cell.
-     * @return The slope away from the light, in meters per meter.
-     */
-    private double getShade(int cell)
-    {
-        final Sun light = terrain.getSun();
-        return -(relief.softX().getValues()[cell] * light.x() + relief.softY().getValues()[cell] * light.y())
-               / light.getGroundLength();
-    }
-
-    /**
-     * Get the slope of a cell.
-     * 
-     * @param cell The index of the cell.
-     * @return The slope, in meters per meter.
-     */
-    private double getSlope(int cell)
-    {
-        return Maths.length(relief.slopeX().getValues()[cell], relief.slopeY().getValues()[cell]);
-    }
-
-    /**
-     * Get how dense the forest is, before the gullies.
-     * 
-     * @param place The place.
-     * @param detail The noise of the edges of the forest.
-     * @param shade How much it is turned away from the light.
-     * @return The density, from 0 to 1.
-     */
-    private double getDensity(Place place, double detail, double shade)
-    {
-        final Noise noise = terrain.getNoise();
-        final double slope = getSlope(place.cell);
-        final double limit = Maths.mix(0.5, -0.24, amount);
-        final double patch = Maths.smooth(limit - 0.16,
-                                          limit + 0.2,
-                                          noise.getFractal(place.u * 6.5 + 3, place.v * 6.5 + 9, 3)
-                                                       + 0.45 * detail
-                                                       - 0.42 * Maths.clamp(shade, -0.5, 0.5)
-                                                       + 0.25 * Maths.smooth(0.1, 0.45, slope));
-        final double ground = Maths.smooth(0.05, 0.17, slope) * (1 - Maths.smooth(0.8, 1.15, slope));
-        final boolean low = relief.heights().grid().getValues()[place.cell] < terrain.getBase() + 90;
-        final double copse = low ? Maths.smooth(0.16,
-                                                0.34,
-                                                noise.getFractal(place.u * 17 + 2, place.v * 17 + 7, 2))
-                                   * 0.8
-                                 : 0;
-        return Math.max(patch * ground, copse * (0.3 + 1.4 * amount));
-    }
-
-    /**
-     * Get how much the gullies and the water leave of the forest: the steeper the ground, the clearer the streaks.
-     * 
-     * @param place The place.
-     * @param density The density of the forest, from 0 to 1.
-     * @return The share left, from 0 to 1.
-     */
-    private double getTear(Place place, double density)
-    {
-        final Panorama panorama = subject.panorama();
-        final double streak = streaks.get((int) panorama.getX(place.u, place.v), (int) panorama.getY(place.u, place.v));
-        final double torn = 0.5 * terrain.getNoise().getFractal(place.u * 58 + 1, place.v * 58 + 2, 2)
-                            + density
-                            - 0.62
-                            - 1.15 * streak * Maths.smooth(0.08, 0.3, getSlope(place.cell));
-        return Maths.smooth(-0.55, 0.08, torn)
-               * (1 - 0.8 * Maths.smooth(7.2, 9, terrain.getFlow().getValues()[place.cell]));
-    }
-
-    /**
-     * Tell whether a tree is seen, away from the edges of the picture.
-     * 
-     * @param u The place from left to right.
-     * @param v The place from front to back.
-     * @return <code>true</code> if it is.
-     */
-    private boolean isVisible(double u, double v)
-    {
-        final Panorama panorama = subject.panorama();
-        final double x = panorama.getX(u, v);
-        final double y = panorama.getY(u, v);
-        return Math.min(x, panorama.getWidth() - x) >= 2 && y >= 12 && panorama.isVisible(u, v);
-    }
-
-    /**
-     * A place where a tree may grow.
-     * 
-     * @param u The place from left to right.
-     * @param v The place from front to back.
-     * @param cell The index of the nearest cell of the ground.
-     */
-    private record Place(double u, double v, int cell)
-    {
-        // Values only.
     }
 }

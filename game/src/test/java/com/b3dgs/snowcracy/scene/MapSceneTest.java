@@ -46,6 +46,8 @@ import com.b3dgs.snowcracy.planning.Selection;
 import com.b3dgs.snowcracy.planning.Tool;
 import com.b3dgs.snowcracy.resort.GroundPoint;
 import com.b3dgs.snowcracy.resort.Resort;
+import com.b3dgs.snowcracy.resort.Station;
+import com.b3dgs.snowcracy.viewer.MapCamera;
 
 /**
  * Test {@link MapScene}.
@@ -157,11 +159,11 @@ final class MapSceneTest
     private void click(MapScene scene, GroundPoint point)
     {
         final MapView view = scene.getPlanning().getView();
-        final PictureFrame frame = scene.getFrame();
+        final MapCamera camera = scene.getViewer().getCamera();
         scene.getInput()
              .setPointer(0,
-                         frame.x() + view.getX(point) * frame.scale(),
-                         frame.y() + view.getY(point) * frame.scale(),
+                         camera.getLeft() + view.getX(point) * camera.getScale(),
+                         camera.getTop() + view.getY(point) * camera.getScale(),
                          true);
         press(scene, PointerButton.LEFT);
     }
@@ -189,6 +191,16 @@ final class MapSceneTest
         click(scene, town);
         click(scene, new GroundPoint(town.x(), town.y() + 1500));
         assertEquals(1, getResort(scene).lifts().size());
+    }
+
+    /**
+     * Get the first picture over the ground.
+     * 
+     * @return The texture.
+     */
+    private int getOver()
+    {
+        return renderer.getLastFrame().get(2).getTexture();
     }
 
     /**
@@ -285,9 +297,11 @@ final class MapSceneTest
     {
         final MapScene scene = start();
         iterate(5);
-        final int first = getPicture();
+        final int ground = getPicture();
+        final int first = getOver();
         placeLift(scene);
-        final int second = getPicture();
+        final int second = getOver();
+        assertEquals(ground, getPicture());
         assertNotEquals(first, second);
         assertFalse(renderer.isAlive(first));
 
@@ -295,7 +309,7 @@ final class MapSceneTest
         assertEquals(Tool.SELECT, scene.getPlanning().getTool());
         press(scene, Key.U);
         assertTrue(getResort(scene).lifts().isEmpty());
-        assertNotEquals(second, getPicture());
+        assertNotEquals(second, getOver());
         launch.close();
     }
 
@@ -464,7 +478,8 @@ final class MapSceneTest
         final int[] keys =
         {
             Key.L, Key.R, Key.DELETE, Key.U, Key.N, Key.M, Key.DIGIT_0, Key.DIGIT_1, Key.DIGIT_2, Key.DIGIT_3, Key.DIGIT_4,
-            Key.T, Key.SPACE, Key.DIGIT_5, Key.DIGIT_6, Key.DIGIT_7
+            Key.T, Key.SPACE, Key.DIGIT_5, Key.DIGIT_6, Key.DIGIT_7,
+            Key.EQUAL, Key.MINUS
         };
         final List<Command> commands = Arrays.stream(Command.values())
                                              .filter(command -> command.getLiftType() == null)
@@ -480,5 +495,100 @@ final class MapSceneTest
             input.advance();
         }
         assertEquals(commands.size(), keys.length);
+    }
+
+    /**
+     * Test the wheel, the keys and the buttons of the zoom, and that a lift is placed at the same place of the ground
+     * where the map is seen closer.
+     */
+    @Test
+    void testZoom()
+    {
+        final MapScene scene = start();
+        iterate(5);
+        final MapCamera camera = scene.getViewer().getCamera();
+        final MapView view = scene.getPlanning().getView();
+        final GroundPoint town = getResort(scene).stations().get(0).getPoint();
+        final GroundPoint top = new GroundPoint(town.x(), town.y() + 1500);
+        final double x = view.getX(town);
+        final double y = view.getY(town);
+        scene.getInput().setPointer(0, x, y, true);
+        press(scene, PointerButton.WHEEL_UP);
+        press(scene, Key.EQUAL);
+        iterate(60);
+        assertEquals(2, camera.getLevel());
+        assertEquals(x, camera.getPictureX(x), 1);
+
+        press(scene, Key.L);
+        click(scene, town);
+        click(scene, top);
+        assertEquals(1, getResort(scene).lifts().size());
+        final Station station = getResort(scene).stations().get(1);
+        assertTrue(station.getPoint().getDistance(top) < 20, () -> "Distance " + station.getPoint().getDistance(top));
+
+        press(scene, PointerButton.WHEEL_DOWN);
+        press(scene, Key.MINUS);
+        press(scene, Key.MINUS);
+        iterate(60);
+        assertEquals(0, camera.getLevel());
+        launch.close();
+    }
+
+    /**
+     * Test that the map follows the pointer and the arrow keys, and that a press that moves it is not a click.
+     */
+    @Test
+    void testDrag()
+    {
+        final MapScene scene = start();
+        iterate(5);
+        final MapCamera camera = scene.getViewer().getCamera();
+        final InputState input = scene.getInput();
+        press(scene, Key.EQUAL);
+        press(scene, Key.EQUAL);
+        iterate(60);
+        press(scene, Key.L);
+        final double left = camera.getLeft();
+        input.setPointer(0, WIDTH / 2.0, HEIGHT / 2.0, true);
+        input.press(PointerButton.LEFT);
+        iterate(2);
+        input.setPointer(0, WIDTH / 2.0 + 50, HEIGHT / 2.0, true);
+        iterate(2);
+        input.release(PointerButton.LEFT);
+        iterate(2);
+        assertEquals(left + 50, camera.getLeft());
+        assertTrue(scene.getPlanning().getPoints().isEmpty());
+        press(scene, PointerButton.LEFT);
+        assertEquals(1, scene.getPlanning().getPoints().size());
+
+        input.press(Key.RIGHT);
+        iterate(10);
+        input.release(Key.RIGHT);
+        assertTrue(camera.getLeft() < left + 50);
+        launch.close();
+    }
+
+    /**
+     * Test that two fingers bring the map closer.
+     */
+    @Test
+    void testPinch()
+    {
+        final MapScene scene = start();
+        iterate(5);
+        final InputState input = scene.getInput();
+        input.setPointer(0, WIDTH / 2.0 - 50, HEIGHT / 2.0, true);
+        input.setPointer(1, WIDTH / 2.0 + 50, HEIGHT / 2.0, true);
+        iterate(2);
+        input.setPointer(0, WIDTH / 2.0 - 100, HEIGHT / 2.0, true);
+        input.setPointer(1, WIDTH / 2.0 + 100, HEIGHT / 2.0, true);
+        iterate(2);
+        final MapCamera camera = scene.getViewer().getCamera();
+        assertEquals(2, camera.getCloseness(), 0.1);
+        input.setPointer(0, 0, 0, false);
+        input.setPointer(1, 0, 0, false);
+        iterate(60);
+        assertEquals(2, camera.getLevel());
+        launch.close();
     }
 }

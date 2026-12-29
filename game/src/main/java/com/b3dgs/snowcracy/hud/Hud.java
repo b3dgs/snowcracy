@@ -16,7 +16,6 @@
  */
 package com.b3dgs.snowcracy.hud;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import com.b3dgs.lionengine.StringTable;
@@ -25,6 +24,7 @@ import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.snowcracy.map.Start;
+import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.overlay.Fonts;
 import com.b3dgs.snowcracy.planning.Planning;
 import com.b3dgs.snowcracy.planning.Tool;
@@ -35,9 +35,9 @@ import com.b3dgs.snowcracy.resort.Run;
 import com.b3dgs.snowcracy.season.Season;
 
 /**
- * The buttons of the tools at the right of the frame, the panel under the title of the map, with the levels when a run
- * is placed or selected, and the day at the bottom. The pictures are made when something changes, and only drawn at
- * each frame.
+ * The buttons of the tools and of the zoom at the right of the frame, the panel under the title of the map, with the
+ * levels when a run is placed or selected, and the day at the bottom. The pictures are made when something changes, and
+ * only drawn at each frame.
  */
 public final class Hud
 {
@@ -53,6 +53,10 @@ public final class Hud
     private static final int LETTERS = 64;
     /** The smallest size of the letters, in pixels. */
     private static final int MIN_LETTER = 13;
+    /** The side of a button of the zoom, in letters. */
+    private static final double ZOOM = 2.2;
+    /** The height of a small frame for a letter: it is then under the smallest one, so that the buttons leave room. */
+    private static final int SMALL_LETTERS = 32;
     /** The space between two buttons, in letters. */
     private static final double SPACE = 0.35;
 
@@ -66,8 +70,10 @@ public final class Hud
     private final SeasonPanel day;
     /** The lift drawn or selected. */
     private final LiftCard card;
+    /** The buttons of the zoom. */
+    private final ZoomBar zoomBar = new ZoomBar();
     /** The buttons of the tools. */
-    private final List<Button> tools = new ArrayList<>();
+    private final List<Button> tools;
     /** The buttons of the levels. */
     private final ButtonRow levels;
     /** The buttons of the types of lifts. */
@@ -84,6 +90,10 @@ public final class Hud
     private double panelX;
     /** The first line of the panel, in pixels. */
     private double panelY;
+    /** Whether the map can be looked at closer. */
+    private boolean closer = true;
+    /** Whether the map can be looked at from farther. */
+    private boolean farther;
 
     /**
      * Create the buttons and the panel.
@@ -101,7 +111,7 @@ public final class Hud
         panel = new Label(textures, fonts);
         day = new SeasonPanel(textures, fonts, strings);
         card = new LiftCard(resources, textures, fonts, strings);
-        Command.TOOLS.forEach(command -> tools.add(new Button(command, new Label(textures, fonts))));
+        tools = new ButtonRow(textures, fonts, Command.TOOLS).getButtons();
         levels = new ButtonRow(textures, fonts, Command.LEVELS);
         types = new ButtonRow(textures, fonts, Command.TYPES);
     }
@@ -117,7 +127,7 @@ public final class Hud
     public void setPlace(int frameWidth, int frameHeight, double x, double y)
     {
         width = frameWidth;
-        size = Math.max(MIN_LETTER, frameHeight / LETTERS);
+        size = Maths.clamp(MIN_LETTER, frameHeight / LETTERS, frameHeight / SMALL_LETTERS);
         panelX = x;
         panelY = y;
         day.setDisplay(frameHeight);
@@ -134,6 +144,18 @@ public final class Hud
     public void setDayPlace(double edge, boolean right, double legend, double map)
     {
         day.setPlace(new SeasonPanel.Place(edge, right, legend, map));
+    }
+
+    /**
+     * Tell how the map can be looked at.
+     * 
+     * @param nearer Whether it can be looked at closer.
+     * @param away Whether it can be looked at from farther.
+     */
+    public void setZoom(boolean nearer, boolean away)
+    {
+        closer = nearer;
+        farther = away;
     }
 
     /**
@@ -163,7 +185,8 @@ public final class Hud
         showLevels(planning);
         showTypes(planning, season);
         card.show(planning, size);
-        card.setPlace(panelX, types.getBottom(), (double) width - size, toolsY);
+        // The buttons of the zoom stay at its right.
+        card.setPlace(panelX, types.getBottom(), width - (1 + ZOOM) * size - 2 * getSpace(), toolsY + getSpace());
         day.show(season, planning.getEditor().getResort(), size);
     }
 
@@ -184,6 +207,10 @@ public final class Hud
         if (found == null)
         {
             found = levels.find(x, y);
+        }
+        if (found == null)
+        {
+            found = zoomBar.find(x, y);
         }
         return found == null ? types.find(x, y) : found;
     }
@@ -223,6 +250,7 @@ public final class Hud
     {
         draw(tools, commands, shapes);
         day.draw(commands, shapes);
+        zoomBar.draw(commands, shapes, closer, farther);
         panel.draw(commands, (float) panelX, (float) panelY);
         levels.draw(commands, shapes);
         types.draw(commands, shapes);
@@ -339,6 +367,7 @@ public final class Hud
             y += button.getLabel().getHeight() + getSpace();
         }
         toolsY = y;
+        zoomBar.setPlace((double) width - size, y + getSpace(), ZOOM * size, getSpace());
     }
 
     /**

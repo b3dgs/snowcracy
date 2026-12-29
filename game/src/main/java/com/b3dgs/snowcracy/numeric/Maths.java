@@ -201,6 +201,25 @@ public final class Maths
     }
 
     /**
+     * Get the cubic curve through two values, bent by those around them.
+     * 
+     * @param before The value before the first one.
+     * @param from The first value.
+     * @param to The second value.
+     * @param after The value after the second one.
+     * @param share The share of the way from the first value to the second one.
+     * @return The value of the curve.
+     */
+    public static double bend(double before, double from, double to, double after, double share)
+    {
+        // CHECKSTYLE OFF: MagicNumber (the coefficients of the Catmull-Rom curve)
+        final double third = 3 * (from - to) + after - before;
+        final double second = 2 * before - 5 * from + 4 * to - after;
+        return from + share * (to - before + share * (second + share * third)) / 2;
+        // CHECKSTYLE ON: MagicNumber
+    }
+
+    /**
      * Private constructor.
      */
     private Maths()

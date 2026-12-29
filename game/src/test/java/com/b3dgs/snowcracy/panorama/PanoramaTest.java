@@ -17,6 +17,7 @@
 package com.b3dgs.snowcracy.panorama;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
@@ -84,5 +85,36 @@ final class PanoramaTest
         }
         assertTrue(hidden > 0);
         assertTrue(PANORAMA.isVisible(TERRAIN.getVillageU(), TERRAIN.getVillageV()));
+    }
+
+    /**
+     * Test that a part seen closer shows the same places as the whole picture, and hides the same ones.
+     */
+    @Test
+    void testCut()
+    {
+        final Panorama part = PANORAMA.cut(4, 1800, 1400, 64, 48);
+        assertEquals(64, part.getWidth());
+        assertEquals(48, part.getHeight());
+        assertEquals(1800, part.getLeft());
+        assertEquals(1400, part.getTop());
+        assertEquals(3840, part.getFullWidth());
+        assertEquals(2400, part.getFullHeight());
+        assertEquals(4, part.getZoom());
+        assertSame(PANORAMA, part.getWhole());
+        assertEquals(4 * PANORAMA.getX(0.3, 0.5) - 1800, part.getX(0.3, 0.5), 1.0E-6);
+        assertEquals(4 * PANORAMA.getY(0.3, 0.5) - 1400, part.getY(0.3, 0.5), 12, "The ground is only smoother");
+        assertEquals(0.3, part.getU(part.getX(0.3, 0.5), 0.5), 1.0E-6);
+        for (int i = 0; i < part.getWidth() * part.getHeight(); i++)
+        {
+            final int x = (part.getLeft() + i % part.getWidth()) / 4;
+            final int y = (part.getTop() + i / part.getWidth()) / 4;
+            final double depth = PANORAMA.getDepth(y * PANORAMA.getWidth() + x);
+            assertEquals(depth, part.getDepth(i), 0.02);
+        }
+        for (int i = 0; i < 100; i++)
+        {
+            assertEquals(PANORAMA.isVisible(i / 100.0, 0.85), part.isVisible(i / 100.0, 0.85));
+        }
     }
 }

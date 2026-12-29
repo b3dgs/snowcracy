@@ -27,6 +27,7 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.snowcracy.panorama.Panorama;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.resort.ResortPlanner;
+import com.b3dgs.snowcracy.resort.Station;
 import com.b3dgs.snowcracy.terrain.MapSettings;
 import com.b3dgs.snowcracy.terrain.SnowLines;
 import com.b3dgs.snowcracy.terrain.Terrain;
@@ -38,6 +39,10 @@ final class MapPainterTest
 {
     /** The ground of the checks. */
     private static final Terrain TERRAIN = new Terrain(MapSettings.of(38));
+    /** The side of a part, in pixels. */
+    private static final int PART = 96;
+    /** The snow of the parts, in the middle of the mountain. */
+    private static final SnowLines LINES = new SnowLines(1600, 1800, 2000, 1900);
     /** The view of the checks. */
     private static final Panorama PANORAMA = new Panorama(TERRAIN, 960, 600);
     /** The resort of the checks. */
@@ -110,5 +115,63 @@ final class MapPainterTest
             previous = count;
         }
         assertTrue(previous < white / 2, previous + " white pixels without snow, " + white + " with it");
+    }
+
+    /**
+     * Test that two parts give the same pixels where they meet, whatever the closeness: no line shows between them.
+     */
+    @Test
+    void testParts()
+    {
+        final MapPainter painter = new MapPainter(TERRAIN, PANORAMA, RESORT);
+        final Station town = RESORT.stations().get(0);
+        final double x = PANORAMA.getX(town.x() / Terrain.SIZE, town.y() / Terrain.SIZE);
+        final double y = PANORAMA.getY(town.x() / Terrain.SIZE, town.y() / Terrain.SIZE);
+        for (final double zoom : new double[]
+        {
+            1.5, 4, 8
+        })
+        {
+            for (final double up : new double[]
+            {
+                0, 150, 300, 450
+            })
+            {
+                final int left = (int) (x * zoom) - PART;
+                final int top = (int) (Math.max(20, y - up) * zoom) - PART;
+                final int[] first = painter.paint(zoom, left, top, PART).draw(LINES);
+                final int[] second = painter.paint(zoom, left + PART / 2, top + PART / 2, PART).draw(LINES);
+                for (int i = 0; i < PART / 2 * (PART / 2); i++)
+                {
+                    final int column = i % (PART / 2);
+                    final int row = i / (PART / 2);
+                    assertEquals(Integer.toHexString(first[(row + PART / 2) * PART + column + PART / 2]),
+                                 Integer.toHexString(second[row * PART + column]),
+                                 () -> "Zoom " + zoom + " up " + up + " at " + column + ", " + row);
+                }
+            }
+        }
+    }
+
+    /**
+     * Test that a part has the colors of the same place of the whole picture, and more details.
+     */
+    @Test
+    void testCloser()
+    {
+        final int[] part = new MapPainter(TERRAIN, PANORAMA, RESORT).paint(4, 1600, 1000, 256).draw(SnowLines.WHITE);
+        assertTrue(Arrays.stream(part).allMatch(color -> color >>> 24 == 0xFF));
+        double whole = 0;
+        double closer = 0;
+        for (int i = 0; i < 64 * 64; i++)
+        {
+            whole += (PIXELS[(250 + i / 64) * 960 + 400 + i % 64] >> 16 & 0xFF) / (64.0 * 64);
+        }
+        for (final int color : part)
+        {
+            closer += (color >> 16 & 0xFF) / (double) part.length;
+        }
+        assertEquals(whole, closer, 16);
+        assertTrue(Arrays.stream(part).distinct().count() > 1000);
     }
 }

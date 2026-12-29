@@ -34,10 +34,11 @@ final class LineLabelTest
     private static final int HEIGHT = 200;
 
     /** What the names are drawn with. */
-    private final Sheet sheet = new Sheet(new Pen(WIDTH, HEIGHT, new int[WIDTH * HEIGHT]),
+    private final Sheet sheet = new Sheet(new Sketch(WIDTH, HEIGHT),
                                           Fonts.load(Game.createResources()),
                                           null,
                                           new Room(WIDTH, HEIGHT),
+                                          1,
                                           1,
                                           null,
                                           null);

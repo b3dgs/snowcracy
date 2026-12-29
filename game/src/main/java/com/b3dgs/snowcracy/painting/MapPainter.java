@@ -27,65 +27,112 @@ import com.b3dgs.snowcracy.terrain.Terrain;
  */
 public final class MapPainter // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|TrailingComment
 {
-    /** What is painted under the snow. */
-    private final Subject subject;
-    /** What is painted without snow. */
-    private final Subject bare;
+    /** The pixels painted around a part of the picture, so that a stroke or a crest goes on from a part to the next. */
+    private static final int MARGIN = 24;
+
+    /** The ground. */
+    private final Terrain terrain;
+    /** The whole picture. */
+    private final Panorama whole;
+    /** The resort. */
+    private final Resort resort;
+    /** The relief of the ski area. */
+    private final Relief near;
+    /** The relief of the far ranges. */
+    private final Relief far;
+    /** The strokes of the brush on the whole picture. */
+    private final Brush brush;
+    /** The broad streaks of the whole picture. */
+    private final Streaks streaks;
+    /** The trees. */
+    private final Forest forest;
 
     /**
-     * Create the painter.
+     * Create the painter: it prepares what the whole picture and its parts share.
      * 
      * @param terrain The ground.
-     * @param panorama The view, of the size of the picture.
+     * @param panorama The view, of the size of the whole picture.
      * @param resort The resort.
      */
     public MapPainter(Terrain terrain, Panorama panorama, Resort resort)
     {
         super();
-        subject = new Subject(terrain, panorama, resort, true);
-        bare = new Subject(terrain, panorama, resort, false);
+        this.terrain = terrain;
+        this.resort = resort;
+        whole = panorama;
+        near = Relief.createNear(terrain);
+        far = Relief.createFar(terrain);
+        final FallLines lines = new FallLines(panorama, near, far, terrain.getPause());
+        brush = new Brush(lines);
+        streaks = new Streaks(terrain.getNoise(), lines);
+        forest = new Forest(new Subject(terrain, panorama, resort, true), near, streaks);
     }
 
     /**
-     * Paint the picture. The same subject always gives the same picture.
+     * Paint the whole picture. The same subject always gives the same picture.
      * 
      * @return The picture, for any snow.
      */
     public Painting paint()
     {
-        final Panorama panorama = subject.panorama();
-        final Terrain terrain = subject.terrain();
-        final Canvas white = new Canvas(panorama.getWidth(), panorama.getHeight());
-        final Canvas green = new Canvas(panorama.getWidth(), panorama.getHeight());
-        final SnowCover cover = new SnowCover(white.getPixels().length, terrain.getSettings().exposure());
-        final Relief near = Relief.createNear(terrain);
-        final Relief far = Relief.createFar(terrain);
-        final FallLines lines = new FallLines(panorama, near, far, terrain.getPause());
-        final Streaks streaks = new Streaks(terrain.getNoise(), lines);
-        final Spot spot = new Spot(subject, near, far, new Brush(lines));
+        return paint(whole, brush);
+    }
+
+    /**
+     * Paint a square part of the picture at another size, with the details seen from there. Two parts side by side meet
+     * without a seam. Several threads can do it at the same time.
+     * 
+     * @param zoom The size of the picture the part is cut from, against the whole one.
+     * @param left The first column of the part.
+     * @param top The first line of the part.
+     * @param side The width and the height of the part, in pixels.
+     * @return The part, for any snow.
+     */
+    public Painting paint(double zoom, int left, int top, int side)
+    {
+        final int size = side + 2 * MARGIN;
+        final Panorama part = whole.cut(zoom, left - MARGIN, top - MARGIN, size, size);
+        final Brush fine = new Brush(new FallLines(part, near, far, terrain.getPause()), brush);
+        return paint(part, fine).crop(MARGIN, side);
+    }
+
+    /**
+     * Paint a view.
+     * 
+     * @param view The view.
+     * @param strokes The strokes of the brush on it.
+     * @return The picture.
+     */
+    private Painting paint(Panorama view, Brush strokes)
+    {
+        final int width = view.getWidth();
+        final int height = view.getHeight();
+        final SnowCover cover = new SnowCover(width * height, terrain.getSettings().exposure());
+        final Canvas white = new Canvas(width, height, cover, Ink.DEEP);
+        final Canvas green = new Canvas(width, height, cover, Ink.DUSK);
+        final Subject subject = new Subject(terrain, view, resort, true);
+        final Spot spot = new Spot(subject, near, far, strokes);
         new GroundPainter(subject, streaks).paint(spot, white.getPixels(), green.getPixels(), cover);
-        paint(subject, near, streaks, white);
-        paint(bare, near, streaks, green);
-        return new Painting(panorama.getWidth(), white.getPixels(), green.getPixels(), cover, terrain.getPause());
+        paint(subject, white);
+        paint(new Subject(terrain, view, resort, false), green);
+        return new Painting(width, white.getPixels(), green.getPixels(), cover, terrain.getPause());
     }
 
     /**
      * Paint what is on the ground.
      * 
      * @param shown What is painted.
-     * @param near The relief of the ski area.
-     * @param streaks The broad streaks.
      * @param canvas The picture.
      */
-    private static void paint(Subject shown, Relief near, Streaks streaks, Canvas canvas)
+    private void paint(Subject shown, Canvas canvas)
     {
-        final Pause pause = shown.terrain().getPause();
+        final Pause pause = terrain.getPause();
         final WayPainter ways = new WayPainter(shown, canvas);
         ways.paintRiver();
         pause.take();
         ways.paintRoads();
         pause.take();
-        new ForestPainter(shown, near, streaks, canvas).paint();
+        new ForestPainter(shown, forest, canvas).paint();
         ways.paintStreets();
         new TownPainter(shown, canvas).paint();
     }

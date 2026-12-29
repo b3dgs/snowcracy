@@ -17,10 +17,13 @@
 package com.b3dgs.snowcracy.painting;
 
 import com.b3dgs.lionengine.RandomSource;
+import com.b3dgs.snowcracy.numeric.Grid;
+import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.panorama.Panorama;
 
 /**
- * The strokes of the brush: grains smeared along the way down.
+ * The strokes of the brush: grains smeared along the way down. On a part of a picture looked at closer, the strokes of
+ * the whole picture stay, and finer ones are painted over them.
  */
 final class Brush
 {
@@ -30,6 +33,23 @@ final class Brush
     private static final int SEED = 9;
     /** The pixels between two grains of a stroke. */
     private static final double STEP = 1.3;
+    /** Values in the range of an integer. */
+    private static final double RANGE = 4294967296.0;
+
+    /**
+     * Get the grain of a pixel of an endless paper.
+     * 
+     * @param x The column.
+     * @param y The line.
+     * @return The grain, from 0 to 1.
+     */
+    static float getGrain(int x, int y)
+    {
+        int hash = x * 0x9E3779B1 ^ y * 0x85EBCA77;
+        hash = (hash ^ hash >>> 15) * 0x2C1B3C6D;
+        hash = (hash ^ hash >>> 12) * 0x297A2D39;
+        return (float) (((hash ^ hash >>> 15) & 0xFFFFFFFFL) / RANGE);
+    }
 
     /** The ways down. */
     private final FallLines lines;
@@ -41,22 +61,96 @@ final class Brush
     private final float[] strokes;
 
     /**
-     * Paint the strokes.
+     * Paint the strokes of a whole picture.
      * 
      * @param lines The ways down.
      */
     Brush(FallLines lines)
     {
+        this(lines, createGrains(lines.getPanorama()));
+        paint();
+    }
+
+    /**
+     * Paint the strokes of a part of a picture looked at closer.
+     * 
+     * @param lines The ways down.
+     * @param whole The strokes of the whole picture.
+     */
+    Brush(FallLines lines, Brush whole)
+    {
+        this(lines, createFineGrains(lines.getPanorama()));
+        paint();
+        final double zoom = panorama.getZoom();
+        final double fine = 0.66 * Math.min(1, zoom - 1);
+        final Grid strong = new Grid(whole.panorama.getWidth(), whole.panorama.getHeight(), whole.strokes);
+        for (int i = 0; i < strokes.length; i++)
+        {
+            final double x = (panorama.getLeft() + i % panorama.getWidth() + 0.5) / zoom - 0.5;
+            final int line = i / panorama.getWidth();
+            final double y = (panorama.getTop() + line + 0.5) / zoom - 0.5;
+            strokes[i] = (float) (strong.sample(x, y) * 0.95 + strokes[i] * fine);
+        }
+    }
+
+    /**
+     * Prepare the strokes.
+     * 
+     * @param lines The ways down.
+     * @param grains The grains.
+     */
+    private Brush(FallLines lines, float[] grains)
+    {
         super();
         this.lines = lines;
+        this.grains = grains;
         panorama = lines.getPanorama();
-        grains = new float[panorama.getWidth() * panorama.getHeight()];
         strokes = new float[grains.length];
+    }
+
+    /**
+     * Create the grains of a whole picture.
+     * 
+     * @param panorama The view.
+     * @return The grains, from 0 to 1.
+     */
+    private static float[] createGrains(Panorama panorama)
+    {
+        final float[] grains = new float[panorama.getWidth() * panorama.getHeight()];
         final RandomSource random = new RandomSource(SEED);
         for (int i = 0; i < grains.length; i++)
         {
             grains[i] = (float) random.nextDouble();
         }
+        return grains;
+    }
+
+    /**
+     * Create the grains of a part of a picture: those of a pixel, and larger ones between them and those of the whole
+     * picture.
+     * 
+     * @param panorama The view.
+     * @return The grains, about from 0 to 1.
+     */
+    private static float[] createFineGrains(Panorama panorama)
+    {
+        final float[] grains = new float[panorama.getWidth() * panorama.getHeight()];
+        final double large = 0.75 * Maths.clamp(panorama.getZoom() / 2 - 1, 0, 1);
+        for (int i = 0; i < grains.length; i++)
+        {
+            final int x = panorama.getLeft() + i % panorama.getWidth();
+            final int y = panorama.getTop() + i / panorama.getWidth();
+            final double coarse = getGrain(Math.floorDiv(x, 3) + 7919, Math.floorDiv(y, 3)) - 0.5;
+            grains[i] = (float) (getGrain(x, y) + large * coarse);
+        }
+        return grains;
+    }
+
+    /**
+     * Paint every stroke.
+     */
+    private void paint()
+    {
         for (int i = 0; i < strokes.length; i++)
         {
             lines.getPause().take(i, panorama.getWidth());

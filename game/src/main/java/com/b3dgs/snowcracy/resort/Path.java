@@ -49,6 +49,56 @@ public final class Path
     }
 
     /**
+     * Create a line.
+     * 
+     * @param xs The places of its points from left to right, in meters.
+     * @param ys The places of its points from front to back, in meters.
+     */
+    private Path(double[] xs, double[] ys)
+    {
+        super();
+        this.xs = xs;
+        this.ys = ys;
+    }
+
+    /**
+     * Get the same line with more points, bent through the first ones instead of turning at them: to be seen closer.
+     * 
+     * @param steps The parts to cut each part of the line in.
+     * @return The line, which keeps each point at its index multiplied by the steps.
+     */
+    public Path bend(int steps)
+    {
+        final double[] bentX = new double[(xs.length - 1) * steps + 1];
+        final double[] bentY = new double[bentX.length];
+        for (int i = 0; i < bentX.length; i++)
+        {
+            final double share = i % steps / (double) steps;
+            bentX[i] = bend(xs, i / steps, share);
+            bentY[i] = bend(ys, i / steps, share);
+        }
+        return new Path(bentX, bentY);
+    }
+
+    /**
+     * Get a place between two points along the curve through the points around them.
+     * 
+     * @param values The places of the points.
+     * @param from The index of the first point.
+     * @param share The share of the way to the next one, from 0 to 1 excluded.
+     * @return The place.
+     */
+    private static double bend(double[] values, int from, double share)
+    {
+        final int last = values.length - 1;
+        return Maths.bend(values[Math.max(0, from - 1)],
+                          values[from],
+                          values[Math.min(last, from + 1)],
+                          values[Math.min(last, from + 2)],
+                          share);
+    }
+
+    /**
      * Get the number of its points.
      * 
      * @return The count.

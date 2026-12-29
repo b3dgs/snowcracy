@@ -25,9 +25,17 @@ package com.b3dgs.snowcracy.painting;
  * @param scale Its size, in pixels for a pixel of its drawing.
  * @param shape A random share for its shape, from 0 to 1.
  * @param look A random share for its colors, from 0 to 1.
+ * @param altitude The altitude of its foot, in meters.
  * @param snowy <code>true</code> with snow on it.
  */
-record TownItem(Kind kind, double x, double y, double scale, double shape, double look, boolean snowy)
+record TownItem(Kind kind,
+                double x,
+                double y,
+                double scale,
+                double shape,
+                double look,
+                double altitude,
+                boolean snowy)
 {
     /**
      * What it is.

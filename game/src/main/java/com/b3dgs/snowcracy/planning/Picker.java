@@ -20,6 +20,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.b3dgs.snowcracy.map.MapView;
+import com.b3dgs.snowcracy.overlay.MapOverlay;
 import com.b3dgs.snowcracy.resort.GroundPoint;
 import com.b3dgs.snowcracy.resort.Lift;
 import com.b3dgs.snowcracy.resort.Path;
@@ -38,9 +39,11 @@ final class Picker
     private static final double TOWN_REACH = 45;
 
     /** The reach, in pixels. */
-    private final double thingReach;
+    private double thingReach;
     /** The reach of the station of the town, in pixels. */
-    private final double townReach;
+    private double townReach;
+    /** The view. */
+    private final MapView view;
     /** The stations. */
     private final Trace stations;
     /** The lifts, from the bottom to the top. */
@@ -53,12 +56,13 @@ final class Picker
      * 
      * @param view The view of the area.
      * @param resort The resort.
+     * @param closeness How much closer than the whole map the player looks.
      */
-    Picker(MapView view, Resort resort)
+    Picker(MapView view, Resort resort, double closeness)
     {
         super();
-        thingReach = REACH * view.getUnit();
-        townReach = TOWN_REACH * view.getUnit();
+        this.view = view;
+        setCloseness(closeness);
         stations = new Trace(view, resort.stations().stream().map(Station::getPoint).toArray(GroundPoint[]::new));
         for (final Lift lift : resort.lifts())
         {
@@ -74,6 +78,18 @@ final class Picker
             }
             runs.add(new Trace(view, points));
         }
+    }
+
+    /**
+     * Take how close the player looks.
+     * 
+     * @param closeness How much closer than the whole map, 1 for the whole map.
+     */
+    void setCloseness(double closeness)
+    {
+        final double unit = view.getUnit() * MapOverlay.getGrowth(closeness) / closeness;
+        thingReach = REACH * unit;
+        townReach = TOWN_REACH * unit;
     }
 
     /**

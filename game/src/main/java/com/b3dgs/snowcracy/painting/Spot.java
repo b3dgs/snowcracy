@@ -20,6 +20,7 @@ import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.numeric.Noise;
 import com.b3dgs.snowcracy.panorama.Panorama;
 import com.b3dgs.snowcracy.terrain.Sun;
+import com.b3dgs.snowcracy.terrain.Terrain;
 
 /**
  * What the picture shows at a pixel. It moves from pixel to pixel, so that nothing is created for each of them.
@@ -40,6 +41,8 @@ final class Spot
     private final Relief far;
     /** The strokes of the brush. */
     private final Brush brush;
+    /** How many times finer than the whole picture the details are, as a power of 2. */
+    private final double detail;
     /** The light under which snow is in the shade. */
     private final double threshold;
     /** The index of the pixel. */
@@ -58,6 +61,10 @@ final class Spot
     private double slopeX;
     /** How much it goes up to the back, in meters per meter. */
     private double slopeY;
+    /** How much a small bump goes up to the right. */
+    private double roughX;
+    /** How much a small bump goes up to the back. */
+    private double roughY;
     /** The altitude, in meters. */
     private double altitude;
     /** How much it is over the ground around it, from -1 to 1. */
@@ -87,6 +94,7 @@ final class Spot
         this.far = far;
         this.brush = brush;
         threshold = sunlight.z() - 0.13;
+        detail = Math.log(panorama.getZoom()) / Math.log(2);
     }
 
     /**
@@ -98,8 +106,9 @@ final class Spot
     {
         index = pixel;
         final int column = pixel % panorama.getWidth();
-        x = column / panorama.getSize();
-        y = pixel / panorama.getWidth() / panorama.getSize();
+        final int line = panorama.getTop() + pixel / panorama.getWidth();
+        x = (panorama.getLeft() + column) / panorama.getSize();
+        y = line / panorama.getSize();
         v = panorama.getDepth(pixel);
         if (v >= 0)
         {
@@ -117,11 +126,21 @@ final class Spot
     {
         final double column = relief.heights().getColumn(u);
         final double row = relief.heights().getRow(v);
-        slopeX = relief.slopeX().sample(column, row);
-        slopeY = relief.slopeY().sample(column, row);
-        final double sharp = sunlight.getLight(slopeX, slopeY);
-        final double soft = sunlight.getLight(relief.softX().sample(column, row), relief.softY().sample(column, row));
-        slope = Maths.length(slopeX, slopeY);
+        if (detail > 0)
+        {
+            slopeX = relief.slopeX().sampleSmooth(column, row);
+            slopeY = relief.slopeY().sampleSmooth(column, row);
+            roughen();
+        }
+        else
+        {
+            slopeX = relief.slopeX().sample(column, row);
+            slopeY = relief.slopeY().sample(column, row);
+        }
+        final double sharp = sunlight.getLight(slopeX + roughX, slopeY + roughY);
+        final double soft = sunlight.getLight(relief.softX().sample(column, row) + 0.6 * roughX,
+                                              relief.softY().sample(column, row) + 0.6 * roughY);
+        slope = Maths.length(slopeX + 0.5 * roughX, slopeY + 0.5 * roughY);
         altitude = relief.heights().grid().sample(column, row);
         curve = relief.curves().sample(column, row);
         shadow = relief.shadows().sample(column, row);
@@ -129,6 +148,41 @@ final class Spot
         // Light or shade: a clean edge, feathered along the way down by the brush.
         final double edge = light + getStroke() * 0.035 + 0.02 * getNoise(41, 41);
         sunny = Maths.smooth(-0.085, 0.06, edge) * (1 - Maths.smooth(0.03, 0.22, shadow + 0.05 * getStroke()));
+    }
+
+    /**
+     * Find the small bumps of the ground, finer than what was measured: steep ground is rough, gentle snow is smooth.
+     */
+    private void roughen()
+    {
+        roughX = 0;
+        roughY = 0;
+        final double steep = Maths.smooth(0.25, 1.1, Maths.length(slopeX, slopeY));
+        // Nothing is finer than three pixels.
+        final double finest = 3000 / panorama.getScale(v);
+        final double strength = (0.035 + 0.26 * steep) * Math.min(1, detail);
+        double size = v > 1 ? 80 : 26;
+        int octave = 0;
+        while (size > finest)
+        {
+            final double share = strength * Math.min(1, size / finest - 1);
+            final double right = u * Terrain.SIZE / size + 17 * octave;
+            final double back = v * Terrain.SIZE / size + 31 * octave;
+            roughX += share * noise.get(right, back);
+            roughY += share * noise.get(right + 97, back + 53);
+            size *= 0.47;
+            octave++;
+        }
+    }
+
+    /**
+     * Get how many times the details are twice finer than those of the whole picture.
+     * 
+     * @return The count, 0 on the whole picture.
+     */
+    double getDetail()
+    {
+        return detail;
     }
 
     /**
@@ -313,6 +367,16 @@ final class Spot
      */
     double getNoise(double width, double height, int variety)
     {
-        return noise.get(x / width + variety, y / height);
+        double sum = noise.get(x / width + variety, y / height);
+        double share = 0.5;
+        double size = 0.5;
+        for (int i = 0; i < detail; i++)
+        {
+            final double seen = share * Math.min(1, detail - i);
+            sum += seen * noise.get(x / (width * size) + variety + 11, y / (height * size) + 5);
+            share *= 0.6;
+            size *= 0.5;
+        }
+        return sum;
     }
 }

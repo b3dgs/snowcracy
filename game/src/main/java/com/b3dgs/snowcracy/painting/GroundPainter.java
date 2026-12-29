@@ -61,7 +61,7 @@ final class GroundPainter
         final Noise noise = subject.terrain().getNoise();
         grooming = new Grooming(panorama, subject.resort());
         meadow = new MeadowPainter(noise);
-        rock = new RockPainter(noise, streaks);
+        rock = new RockPainter(noise, panorama, streaks);
     }
 
     /**
@@ -113,9 +113,9 @@ final class GroundPainter
         }
         else if (spot.isNear())
         {
-            tone.mix(Ink.SNOW, 0.34 * grooming.get(index));
+            tone.mix(Ink.SNOW, 0.34 * grooming.get(index)).mix(Ink.SHADE, grooming.getMark(index));
         }
-        rock.paint(spot, rock.getStreaks().get(index % panorama.getWidth(), index / panorama.getWidth()), tone);
+        rock.paint(spot, tone);
         if (spot.isNear() && lake.get(spot.getU(), spot.getV()) > 0.5)
         {
             paintWater(spot, bare);
@@ -147,6 +147,7 @@ final class GroundPainter
         tone.set(Ink.DEEP)
             .mix(Ink.SHADE, Maths.smooth(0.08, 0.6, ambient))
             .mix(Ink.SNOW_COOL, 0.45 * Maths.smooth(0.6, 1.0, ambient))
+            .mix(Ink.SHADE, 0.35 * Math.min(1, spot.getDetail()) * Maths.smooth(-0.6, 1, stroke))
             .mix(sunny, spot.getSunny());
     }
 
@@ -174,15 +175,15 @@ final class GroundPainter
      */
     private void paintCrest(int index, double v, boolean bare)
     {
-        final int width = panorama.getWidth();
-        if (index >= width && index < width * (panorama.getHeight() - 1))
+        final int row = Math.max(1, (int) Math.round(panorama.getZoom() / 2)) * panorama.getWidth();
+        if (index >= row && index < panorama.getWidth() * panorama.getHeight() - row)
         {
-            final double over = panorama.getDepth(index - width);
+            final double over = panorama.getDepth(index - row);
             if (over - v > 0.02 || over < 0)
             {
                 tone.mix(Ink.SNOW, bare ? 0.2 : 0.5);
             }
-            if (v - panorama.getDepth(index + width) > 0.03)
+            if (v - panorama.getDepth(index + row) > 0.03)
             {
                 tone.mix(Ink.DEEP, 0.3);
             }
