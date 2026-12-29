@@ -53,10 +53,10 @@ holidays and attendance, what is open or closed, available workers, the layout a
   summer.
 - **REQ-26 Slope level.** The game suggests a level from the steepness of the slope, and the player can change it. A
   level that does not fit costs satisfaction and safety.
-- **REQ-27 Types of lifts.** The player can place every type of lift since the beginning: rope tow, detachable platter
+- **REQ-28 Types of lifts.** The player can place every type of lift since the beginning: rope tow, detachable platter
   lift, T-bar for two, chairlifts with 2 seats in wood, 3 and 4 seats, detachable chairlifts with 4 and 6 seats, egg
   gondola with about 6 places, modern gondola with 12, and cable car with two cabins that go opposite ways.
-- **REQ-28 Lines of the lifts.** A ski lift can turn by 30° to 90°. A chairlift can have an old-style mid station.
+- **REQ-29 Lines of the lifts.** A ski lift can turn by 30° to 90°. A chairlift can have an old-style mid station.
 
 ### The town
 
@@ -127,7 +127,7 @@ holidays and attendance, what is open or closed, available workers, the layout a
 - **P-06 Automatic opening** for REQ-60: a run opens with 20 cm of snow, a drag lift with 10 cm, and each type of lift
   stops in its own wind, from 55 to 90 km/h.
 - **P-07 Forecast.** The player knows the weather of the three next days, and it is always right.
-- **P-08 Figures of the lifts** for REQ-27: the lengths, slopes, speeds and capacities of
+- **P-08 Figures of the lifts** for REQ-28: the lengths, slopes, speeds and capacities of
   [the game](game.md#types-of-lifts) are orders of magnitude of real lifts, and the game suggests a type as it suggests
   the level of a slope. All the types are available from the start.
 

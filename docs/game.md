@@ -91,7 +91,7 @@ small on a phone.
 
 ## Types of lifts
 
-The game suggests a type from the length and the rise of a lift, and the player can ask another one (REQ-27). A lift
+The game suggests a type from the length and the rise of a lift, and the player can ask another one (REQ-28). A lift
 its type does not allow is refused, and the panel tells why. The figures are in `LiftType` (P-08).
 
 | Type | Places | Speed | Skiers an hour | Longest | Steepest | Middle | Stops at gusts of |
@@ -110,7 +110,7 @@ its type does not allow is refused, and the panel tells why. The figures are in 
 
 A ski lift is 80 m long at least, the others 200 m, with an average slope of 5 % at least.
 
-What a lift can do in its middle comes from its family, `LiftFamily` (REQ-28):
+What a lift can do in its middle comes from its family, `LiftFamily` (REQ-29):
 
 - A ski lift, which pulls skiers on the snow, turns by 30° to 90° around a pulley. Nobody gets on or off there. Its
   track goes up all the way, but for small dips, and passes on no water and no cliff.
