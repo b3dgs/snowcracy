@@ -84,19 +84,36 @@ final class TreePainter
     }
 
     /**
+     * Get the color away from the sun.
+     * 
+     * @return The color.
+     */
+    int getDark()
+    {
+        return dark;
+    }
+
+    /**
+     * Get the color towards the sun.
+     * 
+     * @return The color.
+     */
+    int getBright()
+    {
+        return bright;
+    }
+
+    /**
      * Paint a tree.
      * 
-     * @param u The place from left to right.
-     * @param v The place from front to back.
-     * @param size Its height, in pixels where the view shows 270 pixels for a kilometer.
-     * @param look A random share for its shape, from 0 to 1.
-     * @param snowy <code>true</code> with snow on its branches.
+     * @param x The column of its foot.
+     * @param y The line of its foot.
+     * @param height Its height, in pixels.
+     * @param look The look of the tree, from 0 to 1.
+     * @param snowy <code>true</code> when snow covers the ground.
      */
-    void paint(double u, double v, double size, double look, boolean snowy)
+    void paint(int x, int y, double height, double look, boolean snowy)
     {
-        final int x = (int) panorama.getX(u, v);
-        final int y = (int) panorama.getY(u, v);
-        final double height = size * panorama.getScale(v) / 270;
         paintShadow(x, y, height);
         final int tiers = (int) Math.ceil(height);
         for (int i = 0; i < tiers; i++)

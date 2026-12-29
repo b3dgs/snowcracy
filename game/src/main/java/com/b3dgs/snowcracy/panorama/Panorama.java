@@ -24,6 +24,11 @@ import com.b3dgs.snowcracy.terrain.Terrain;
 /**
  * The view of a painted piste map: the front is seen almost from above, and the view tilts with the distance until the
  * far ranges stand up against the sky. It is the same at every size of the picture. Places are in sides of the area.
+ * 
+ * <p>
+ * A part of the picture can be cut at another size, to look at it closer: columns and lines are then counted from the
+ * corner of the part, and what is seen or hidden stays what it is on the whole picture.
+ * </p>
  */
 public final class Panorama
 {
@@ -45,12 +50,26 @@ public final class Panorama
     private static final int NEAR_LINES = 940;
     /** Lines of the ground read behind the area. */
     private static final int FAR_LINES = 760;
+    /** The most the ground rises over the lowest one, in meters: a line under the picture even so is not read. */
+    private static final double MAX_RISE = 6000;
 
     /** The ground. */
     private final Terrain terrain;
-    /** The width of the picture, in pixels. */
+    /** The whole picture at its first size, this one if it is not a part of another. */
+    private final Panorama whole;
+    /** The size of the picture against the first one. */
+    private final double zoom;
+    /** The width of the whole picture, in pixels. */
+    private final double fullWidth;
+    /** The height of the whole picture, in pixels. */
+    private final double fullHeight;
+    /** The first column of the part in the whole picture. */
+    private final int left;
+    /** The first line of the part in the whole picture. */
+    private final int top;
+    /** The width of the part, in pixels. */
     private final int width;
-    /** The height of the picture, in pixels. */
+    /** The height of the part, in pixels. */
     private final int height;
     /** Pixels of the picture for one of the drawn picture, across. */
     private final double scaleX;
@@ -60,7 +79,7 @@ public final class Panorama
     private final float[] depths;
 
     /**
-     * Create the view.
+     * Create the view of the whole picture.
      * 
      * @param terrain The ground.
      * @param width The width of the picture, in pixels.
@@ -72,10 +91,119 @@ public final class Panorama
         this.terrain = terrain;
         this.width = width;
         this.height = height;
-        scaleX = width / (double) MODEL_WIDTH;
-        scaleY = height / (double) MODEL_HEIGHT;
+        whole = this;
+        zoom = 1;
+        fullWidth = width;
+        fullHeight = height;
+        left = 0;
+        top = 0;
+        scaleX = fullWidth / MODEL_WIDTH;
+        scaleY = fullHeight / MODEL_HEIGHT;
         depths = new float[width * height];
         look();
+    }
+
+    /**
+     * Create the view of a part of a picture.
+     * 
+     * @param whole The whole picture at its first size.
+     * @param zoom The size of the picture the part is cut from, against the first one.
+     * @param left The first column of the part.
+     * @param top The first line of the part.
+     * @param width The width of the part, in pixels.
+     * @param height The height of the part, in pixels.
+     */
+    private Panorama(Panorama whole, double zoom, int left, int top, int width, int height)
+    {
+        super();
+        this.whole = whole;
+        this.zoom = zoom;
+        this.left = left;
+        this.top = top;
+        this.width = width;
+        this.height = height;
+        terrain = whole.terrain;
+        fullWidth = whole.fullWidth * zoom;
+        fullHeight = whole.fullHeight * zoom;
+        scaleX = fullWidth / MODEL_WIDTH;
+        scaleY = fullHeight / MODEL_HEIGHT;
+        depths = new float[width * height];
+        look();
+    }
+
+    /**
+     * Cut a part of the picture at another size.
+     * 
+     * @param zoom The size of the picture the part is cut from, against this one.
+     * @param left The first column of the part.
+     * @param top The first line of the part.
+     * @param width The width of the part, in pixels.
+     * @param height The height of the part, in pixels.
+     * @return The view of the part.
+     */
+    public Panorama cut(double zoom, int left, int top, int width, int height)
+    {
+        return new Panorama(whole, zoom, left, top, width, height);
+    }
+
+    /**
+     * Get the whole picture at its first size.
+     * 
+     * @return The whole picture, itself if it is not a part.
+     */
+    public Panorama getWhole()
+    {
+        return whole;
+    }
+
+    /**
+     * Get the size of the picture against the first one.
+     * 
+     * @return The size, 1 if it is not cut from a larger picture.
+     */
+    public double getZoom()
+    {
+        return zoom;
+    }
+
+    /**
+     * Get the first column of the part.
+     * 
+     * @return The column in the whole picture of this size.
+     */
+    public int getLeft()
+    {
+        return left;
+    }
+
+    /**
+     * Get the first line of the part.
+     * 
+     * @return The line in the whole picture of this size.
+     */
+    public int getTop()
+    {
+        return top;
+    }
+
+    /**
+     * Get the width of the whole picture of this size.
+     * 
+     * @return The width, in pixels.
+     */
+    public double getFullWidth()
+    {
+        return fullWidth;
+    }
+
+    /**
+     * Get the height of the whole picture of this size.
+     * 
+     * @return The height, in pixels.
+     */
+    public double getFullHeight()
+    {
+        return fullHeight;
     }
 
     /**
@@ -151,7 +279,7 @@ public final class Panorama
     {
         final double far = 0.15 * (1 - v / END);
         final double near = v < 1 ? 0.85 * Maths.pow(1 - v, 1.35) : 0;
-        return scaleY * (290 + (MODEL_HEIGHT - 304) * (near + far) * 1.075);
+        return scaleY * (290 + (MODEL_HEIGHT - 304) * (near + far) * 1.075) - top;
     }
 
     /**
@@ -163,7 +291,7 @@ public final class Panorama
      */
     public double getX(double u, double v)
     {
-        return width / 2.0 + (u - 0.5) * KILOMETERS * getScale(v);
+        return fullWidth / 2 + (u - 0.5) * KILOMETERS * getScale(v) - left;
     }
 
     /**
@@ -175,7 +303,7 @@ public final class Panorama
      */
     public double getY(double u, double v)
     {
-        return getGround(v) - (terrain.getAltitude(u, v) - terrain.getBase()) / 1000 * getLift(v);
+        return getGround(v) - (getAltitude(u, v) - terrain.getBase()) / 1000 * getLift(v);
     }
 
     /**
@@ -187,7 +315,7 @@ public final class Panorama
      */
     public double getU(double x, double v)
     {
-        return 0.5 + (x - width / 2.0) / (getScale(v) * KILOMETERS);
+        return 0.5 + (x + left - fullWidth / 2) / (getScale(v) * KILOMETERS);
     }
 
     /**
@@ -199,10 +327,22 @@ public final class Panorama
      */
     public boolean isVisible(double u, double v)
     {
-        final int x = (int) getX(u, v);
-        final int y = (int) getY(u, v) + 1;
-        final boolean inside = x >= 0 && x < width && y >= 0 && y < height;
-        return inside && Math.abs(depths[y * width + x] - v) < 0.012;
+        final int x = (int) whole.getX(u, v);
+        final int y = (int) whole.getY(u, v) + 1;
+        final boolean inside = x >= 0 && x < whole.width && y >= 0 && y < whole.height;
+        return inside && Math.abs(whole.depths[y * whole.width + x] - v) < 0.012;
+    }
+
+    /**
+     * Get the altitude of a place, along smooth curves where the ground is seen closer than it was measured.
+     * 
+     * @param u The place from left to right.
+     * @param v The place from front to back.
+     * @return The altitude, in meters.
+     */
+    private double getAltitude(double u, double v)
+    {
+        return zoom > 1 ? terrain.getSmoothAltitude(u, v) : terrain.getAltitude(u, v);
     }
 
     /**
@@ -211,45 +351,53 @@ public final class Panorama
     private void look()
     {
         Arrays.fill(depths, SKY);
-        final Line[] lines = new Line[NEAR_LINES + FAR_LINES];
+        final int near = zoom > 1 ? NEAR_LINES * 2 : NEAR_LINES;
+        final Line[] lines = new Line[near + FAR_LINES];
+        int first = 0;
         for (int i = 0; i < lines.length; i++)
         {
-            final double v = i < NEAR_LINES ? i / (double) NEAR_LINES
-                                            : 1 + (END - 1) * (i - NEAR_LINES) / FAR_LINES;
+            final double v = i < near ? i / (double) near : 1 + (END - 1) * (i - near) / FAR_LINES;
             lines[i] = new Line(v, getScale(v) * KILOMETERS, getGround(v), getLift(v) / 1000);
+            if (first == i - 1 && lines[i].ground - MAX_RISE * lines[i].lift > height)
+            {
+                first = i;
+            }
         }
         for (int x = 0; x < width; x++)
         {
             terrain.getPause().take();
-            lookColumn(lines, x);
+            lookColumn(lines, first, x);
         }
     }
 
     /**
      * Look at the ground of a column.
      * 
-     * @param lines The lines of the ground.
+     * @param lines The lines of the ground, from front to back.
+     * @param first The first line that can be on the picture, or the one before it.
      * @param x The column.
      */
-    private void lookColumn(Line[] lines, int x)
+    private void lookColumn(Line[] lines, int first, int x)
     {
-        int top = height;
-        double previousV = 0;
-        double previousY = height;
-        for (final Line line : lines)
+        final double bottom = fullHeight - top;
+        int free = height;
+        double previousV = lines[first].v;
+        double previousY = bottom;
+        for (int i = first; i < lines.length && free > 0; i++)
         {
-            final double u = 0.5 + (x + 0.5 - width / 2.0) / line.scale;
-            final double y = line.ground - (terrain.getAltitude(u, line.v) - terrain.getBase()) * line.lift;
-            if (y < top)
+            final Line line = lines[i];
+            final double u = 0.5 + (x + left + 0.5 - fullWidth / 2) / line.scale;
+            final double y = line.ground - (getAltitude(u, line.v) - terrain.getBase()) * line.lift;
+            if (y < free)
             {
                 final int end = Math.max(0, (int) Math.ceil(y));
-                final double start = Math.min(previousY, height);
-                for (int row = top - 1; row >= end; row--)
+                final double start = Math.min(previousY, bottom);
+                for (int row = free - 1; row >= end; row--)
                 {
                     final double share = start - y > 0.01 ? Maths.clamp((start - row) / (start - y), 0, 1) : 1;
                     depths[row * width + x] = (float) Maths.mix(previousV, line.v, share);
                 }
-                top = Math.min(top, end);
+                free = Math.min(free, end);
             }
             previousV = line.v;
             previousY = y;
@@ -261,8 +409,8 @@ public final class Panorama
      * 
      * @param v Its place from front to back.
      * @param scale The width of a side of the area, in pixels.
-     * @param ground The line of the lowest ground, in pixels from the top.
-     * @param lift The height of a meter of altitude, in pixels.
+     * @param ground The line of the lowest ground on the picture.
+     * @param lift The height of a meter, in pixels.
      */
     private record Line(double v, double scale, double ground, double lift)
     {

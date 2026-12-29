@@ -53,12 +53,43 @@ final class SnowCover
      */
     SnowCover(int count, Exposure exposure)
     {
+        this(count, exposure.getNorthX(), exposure.getNorthY());
+    }
+
+    /**
+     * Create the cover of a picture where nothing changes yet.
+     * 
+     * @param count The number of pixels.
+     * @param northX The part of the north to the right.
+     * @param northY The part of the north to the back.
+     */
+    private SnowCover(int count, int northX, int northY)
+    {
         super();
         altitudes = new float[count];
         Arrays.fill(altitudes, NEVER);
         sides = new byte[count];
-        northX = exposure.getNorthX();
-        northY = exposure.getNorthY();
+        this.northX = northX;
+        this.northY = northY;
+    }
+
+    /**
+     * Cut the middle of a square cover.
+     * 
+     * @param width The width of the square, in pixels.
+     * @param margin The pixels to leave on each side.
+     * @param side The width and the height to keep, in pixels.
+     * @return The part kept.
+     */
+    SnowCover crop(int width, int margin, int side)
+    {
+        final SnowCover kept = new SnowCover(side * side, northX, northY);
+        for (int y = 0; y < side; y++)
+        {
+            System.arraycopy(altitudes, (y + margin) * width + margin, kept.altitudes, y * side, side);
+            System.arraycopy(sides, (y + margin) * width + margin, kept.sides, y * side, side);
+        }
+        return kept;
     }
 
     /**

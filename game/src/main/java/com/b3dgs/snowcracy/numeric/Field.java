@@ -63,6 +63,18 @@ public record Field(Grid grid, double left, double right, double front, double b
     }
 
     /**
+     * Get the value at a place, without a fold on the lines of the grid.
+     * 
+     * @param u The place from left to right.
+     * @param v The place from front to back.
+     * @return The value.
+     */
+    public double getSmooth(double u, double v)
+    {
+        return grid.sampleSmooth(getColumn(u), getRow(v));
+    }
+
+    /**
      * Get the column at a place.
      * 
      * @param u The place from left to right.
