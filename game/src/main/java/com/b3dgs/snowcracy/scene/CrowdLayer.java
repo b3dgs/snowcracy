@@ -130,6 +130,18 @@ final class CrowdLayer
     }
 
     /**
+     * Ask for no figures any more, neither of a party nor of all the visitors.
+     * 
+     * @return <code>true</code> if there were some.
+     */
+    boolean hide()
+    {
+        final boolean before = leave() || asked;
+        asked = false;
+        return before;
+    }
+
+    /**
      * Tell whether the figures of all the visitors are asked.
      * 
      * @return <code>true</code> if they are.

@@ -20,6 +20,8 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
+import java.util.function.BiPredicate;
+import java.util.function.Consumer;
 
 /**
  * The resort the player plans: lifts and runs are drawn, checked against the ground, added, changed, removed, and each
@@ -35,6 +37,8 @@ public final class ResortEditor
     private final Names names;
     /** The resorts before each change, the last one first. */
     private final Deque<Resort> past = new ArrayDeque<>();
+    /** Tells what can be paid. */
+    private BiPredicate<Resort, Resort> purse = (plan, next) -> true;
     /** The resort. */
     private Resort resort;
     /** Whether the player changed something since the start. */
@@ -56,6 +60,16 @@ public final class ResortEditor
         runs = new RunSurveyor(survey);
         this.names = names;
         show(resort);
+    }
+
+    /**
+     * Set what pays for the changes. Without it, everything can be planned.
+     * 
+     * @param payer Tells whether a change of the plan can be paid, from the plan before and after it.
+     */
+    public void setPurse(BiPredicate<Resort, Resort> payer)
+    {
+        purse = payer;
     }
 
     /**
@@ -87,7 +101,10 @@ public final class ResortEditor
      */
     public LiftDraft draftLift(List<GroundPoint> points, LiftType wished)
     {
-        return lifts.measure(points, wished, resort.lifts(), resort);
+        final LiftDraft draft = lifts.measure(points, wished, resort.lifts(), resort);
+        final boolean paid = draft.problem() != Problem.NONE
+                             || isAffordable(builder -> builder.addLift(resort.name(), draft));
+        return paid ? draft : draft.refuseMoney();
     }
 
     /**
@@ -99,7 +116,10 @@ public final class ResortEditor
      */
     public LiftDraft redraftLift(int index, LiftType wished)
     {
-        return lifts.measure(resort.getLine(resort.lifts().get(index)), wished, List.of(), resort);
+        final LiftDraft draft = lifts.measure(resort.getLine(resort.lifts().get(index)), wished, List.of(), resort);
+        final boolean paid = draft.problem() != Problem.NONE
+                             || isAffordable(builder -> builder.setLift(index, draft));
+        return paid ? draft : draft.refuseMoney();
     }
 
     /**
@@ -126,7 +146,10 @@ public final class ResortEditor
      */
     public RunDraft draftRun(List<GroundPoint> points, Grade wished)
     {
-        return runs.find(points, wished, resort);
+        final RunDraft draft = runs.find(points, wished, resort);
+        final boolean paid = draft.problem() != Problem.NONE
+                             || isAffordable(builder -> builder.addRun(resort.name(), draft));
+        return paid ? draft : draft.refuseMoney();
     }
 
     /**
@@ -217,7 +240,8 @@ public final class ResortEditor
      */
     public CannonDraft draftCannons(Path path, int first, int second, CannonType type, CannonMode mode)
     {
-        return CannonDraft.of(CannonLine.create(type, mode, path, first, second), resort.cannons());
+        final CannonLine line = CannonLine.create(type, mode, path, first, second);
+        return pay(CannonDraft.of(line, resort.cannons()), resort.cannons());
     }
 
     /**
@@ -231,7 +255,8 @@ public final class ResortEditor
     {
         final List<CannonLine> others = new ArrayList<>(resort.cannons());
         final CannonLine line = others.remove(index);
-        return CannonDraft.of(CannonLine.create(type, line.mode(), line.path(), line.from(), line.to()), others);
+        return pay(CannonDraft.of(CannonLine.create(type, line.mode(), line.path(), line.from(), line.to()), others),
+                   others);
     }
 
     /**
@@ -338,6 +363,34 @@ public final class ResortEditor
         {
             show(past.pop());
         }
+    }
+
+    /**
+     * Refuse snow cannons that cannot be paid.
+     * 
+     * @param draft The cannons.
+     * @param others The other ones of the plan.
+     * @return The cannons, and why they cannot be planned.
+     */
+    private CannonDraft pay(CannonDraft draft, List<CannonLine> others)
+    {
+        final List<CannonLine> cannons = new ArrayList<>(others);
+        cannons.add(draft.line());
+        final boolean paid = draft.problem() != Problem.NONE || purse.test(resort, resort.with(cannons));
+        return paid ? draft : draft.refuseMoney();
+    }
+
+    /**
+     * Tell whether a change of the lifts or of the runs can be paid.
+     * 
+     * @param change Makes the change.
+     * @return <code>true</code> if it can.
+     */
+    private boolean isAffordable(Consumer<ResortBuilder> change)
+    {
+        final ResortBuilder builder = new ResortBuilder(resort);
+        change.accept(builder);
+        return purse.test(resort, builder.build());
     }
 
     /**

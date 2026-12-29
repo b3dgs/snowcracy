@@ -1,0 +1,187 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.snowcracy.economy;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+
+import com.b3dgs.snowcracy.Game;
+import com.b3dgs.snowcracy.map.PisteMap;
+import com.b3dgs.snowcracy.map.Start;
+import com.b3dgs.snowcracy.map.TestArea;
+import com.b3dgs.snowcracy.resort.GroundPoint;
+import com.b3dgs.snowcracy.resort.Lift;
+import com.b3dgs.snowcracy.resort.LiftDraft;
+import com.b3dgs.snowcracy.resort.LiftType;
+import com.b3dgs.snowcracy.resort.Problem;
+import com.b3dgs.snowcracy.resort.Resort;
+import com.b3dgs.snowcracy.resort.ResortEditor;
+import com.b3dgs.snowcracy.season.Season;
+
+/**
+ * Test {@link Budget}, with {@link Prices} and {@link Income}.
+ */
+final class BudgetTest
+{
+    /** The duration of a step, in seconds. */
+    private static final double STEP = 1.0 / 60;
+    /** More steps than a stop needs. */
+    private static final int LIMIT = 1_000_000;
+
+    /** The prices of the game. */
+    private final Prices prices = Prices.load(Game.createResources());
+
+    /**
+     * Create the test.
+     */
+    BudgetTest()
+    {
+        super();
+    }
+
+    /**
+     * Let the time run until it stops by itself.
+     * 
+     * @param season The days.
+     */
+    private static void run(Season season)
+    {
+        season.setSpeed(2);
+        for (int i = 0; i < LIMIT && !season.isPaused(); i++)
+        {
+            season.update(STEP, false);
+        }
+        assertTrue(season.isPaused(), "The time never stops");
+    }
+
+    /**
+     * Draw a lift from the town.
+     * 
+     * @param editor The resort.
+     * @param length Its length, in meters.
+     * @param type Its type.
+     * @return The lift.
+     */
+    private static LiftDraft draft(ResortEditor editor, double length, LiftType type)
+    {
+        final GroundPoint town = editor.getResort().stations().get(0).getPoint();
+        return editor.draftLift(List.of(town, new GroundPoint(town.x(), town.y() + length)), type);
+    }
+
+    /**
+     * Test that the price of the lifts follows what is open, and that small budgets pay less.
+     */
+    @Test
+    void testPass()
+    {
+        final Income income = new Income(10, 60, 20, 0.5, 0.1);
+        assertEquals(0, income.getPass(0));
+        assertEquals(35, income.getPass(20));
+        assertTrue(income.getPass(1000) <= 60);
+        assertEquals(35, income.getPaid(35, 100));
+        assertEquals(20, income.getPaid(35, 40));
+        assertEquals(5, income.getShops(50), 1e-9);
+    }
+
+    /**
+     * Test that what is planned is set aside, given back when it is removed or undone, and paid once built.
+     */
+    @Test
+    void testPlan()
+    {
+        final PisteMap map = TestArea.create(Start.EMPTY);
+        final ResortEditor editor = map.getEditor();
+        final Season season = TestArea.createSeason(map, false);
+        final Budget budget = season.getBudget();
+        final long start = budget.getCash();
+        assertEquals(Math.round(prices.budget().empty()), start);
+        assertEquals(0, budget.getPlanned(editor.getResort()));
+
+        editor.add(draft(editor, 1500, LiftType.CHAIR_2));
+        final Lift lift = editor.getResort().lifts().get(0);
+        final long cost = prices.getCost(lift);
+        assertTrue(cost > 0);
+        assertEquals(cost, budget.getPlanned(editor.getResort()));
+        assertEquals(start, budget.getCash());
+        editor.undo();
+        assertEquals(0, budget.getPlanned(editor.getResort()));
+
+        editor.add(draft(editor, 1500, LiftType.CHAIR_2));
+        season.refresh();
+        run(season);
+        assertEquals(cost, budget.getCurrent().get(Entry.WORKS));
+        assertEquals(0, budget.getPlanned(editor.getResort()));
+        assertEquals(start + budget.getCurrent().getResult(), budget.getCash());
+        assertEquals(0, budget.getCurrent().getIncome());
+    }
+
+    /**
+     * Test that what costs more than the money cannot be planned, but that a plan can always get cheaper.
+     */
+    @Test
+    void testRefused()
+    {
+        final ResortEditor editor = TestArea.create(Start.EMPTY).getEditor();
+        editor.add(draft(editor, 1500, LiftType.CHAIR_4));
+        editor.setPurse((plan, next) -> next.lifts().isEmpty());
+        assertEquals(Problem.MONEY, editor.redraftLift(0, LiftType.CHAIR_3).problem());
+        editor.undo();
+        assertEquals(Problem.MONEY, draft(editor, 1500, LiftType.CHAIR_4).problem());
+
+        final PisteMap map = TestArea.create(Start.DEVELOPED);
+        final Budget budget = TestArea.createSeason(map, false).getBudget();
+        final Resort all = map.getEditor().getResort();
+        assertTrue(budget.getPlanned(all) > budget.getCash());
+        map.getEditor().removeLift(0);
+        final Resort fewer = map.getEditor().getResort();
+        assertTrue(budget.isAffordable(all, fewer));
+        assertEquals(budget.getPlanned(all) <= budget.getCash(), budget.isAffordable(fewer, all));
+    }
+
+    /**
+     * Test a year of a resort already built: the visitors pay, the resort costs, and the accounts match the money.
+     */
+    @Test
+    void testYear()
+    {
+        final Season season = TestArea.createSeason(TestArea.create(Start.DEVELOPED), true);
+        final Budget budget = season.getBudget();
+        final long start = budget.getCash();
+        assertEquals(Math.round(prices.budget().developed()), start);
+        assertNull(budget.getLast());
+        run(season);
+        run(season);
+
+        final Ledger year = budget.getLast();
+        assertSame(year, season.getReport().getAccounts());
+        assertEquals(start + year.getResult(), budget.getCash());
+        assertEquals(0, budget.getCurrent().getCosts());
+        assertEquals(0, year.get(Entry.WORKS));
+        final List<Entry> daily = List.of(Entry.PASSES, Entry.SHOPS, Entry.LIFTS, Entry.RUNS, Entry.UPKEEP, Entry.OFFICES);
+        for (final Entry entry : daily)
+        {
+            assertTrue(year.get(entry) > 0, entry.name());
+        }
+        assertTrue(year.getResult() > 0, () -> "Result: " + year.getResult());
+    }
+}

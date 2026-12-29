@@ -16,6 +16,7 @@
  */
 package com.b3dgs.snowcracy.season;
 
+import com.b3dgs.snowcracy.economy.Ledger;
 import com.b3dgs.snowcracy.visitors.Attendance;
 
 /**
@@ -25,6 +26,8 @@ public final class WinterReport
 {
     /** The visitors. */
     private final Attendance attendance;
+    /** The money of the season, <code>null</code> before its end. */
+    private Ledger accounts;
     /** The days with an open run. */
     private int openDays;
     /** The days without one. */
@@ -78,6 +81,26 @@ public final class WinterReport
         }
         townDepth = Math.max(townDepth, town);
         topDepth = Math.max(topDepth, top);
+    }
+
+    /**
+     * Take the money of the season that ends.
+     * 
+     * @param season The accounts.
+     */
+    void setAccounts(Ledger season)
+    {
+        accounts = season;
+    }
+
+    /**
+     * Get the money of the season.
+     * 
+     * @return The accounts, <code>null</code> before the end of the winter.
+     */
+    public Ledger getAccounts()
+    {
+        return accounts;
     }
 
     /**

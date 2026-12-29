@@ -1,0 +1,23 @@
+{
+  "format": "game.budget",
+  "version": 1,
+  "empty": 15000000.0,
+  "developed": 5000000.0,
+  "runMeter": 150.0,
+  "income": {
+    "leastPass": 15.0,
+    "mostPass": 65.0,
+    "kilometers": 25.0,
+    "passShare": 0.5,
+    "shopShare": 0.15
+  },
+  "running": {
+    "lift": 900.0,
+    "power": 0.0002,
+    "run": 200.0,
+    "water": 1.0,
+    "energy": 0.15,
+    "upkeep": 0.03,
+    "office": 900.0
+  }
+}

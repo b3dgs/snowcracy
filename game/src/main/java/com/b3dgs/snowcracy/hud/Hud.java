@@ -28,6 +28,7 @@ import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.overlay.Fonts;
 import com.b3dgs.snowcracy.planning.Planning;
 import com.b3dgs.snowcracy.planning.Tool;
+import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.season.Season;
 import com.b3dgs.snowcracy.visitors.Party;
 
@@ -44,6 +45,8 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|T
     static final int OFF = 0xFF7288B0;
     /** The color of the text. */
     static final int TEXT = 0xFFFFFFFF;
+    /** The color of the money in debt. */
+    static final int DEBT = 0xFFFF9A8C;
     /** The color of the plate of a button to press again. */
     private static final int WARNING = 0xFFB4281E;
     /** The height of the frame for a letter. */
@@ -71,6 +74,8 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|T
     private final DataCard card;
     /** The card of the visitors. */
     private final VisitorCard visitors;
+    /** The card of the budget. */
+    private final BudgetCard budget;
     /** The buttons of the zoom. */
     private final ZoomBar zoomBar = new ZoomBar();
     /** The buttons of the tools. */
@@ -115,6 +120,7 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|T
         day = new SeasonPanel(textures, fonts, strings);
         card = new DataCard(resources, textures, fonts, strings);
         visitors = new VisitorCard(resources, textures, fonts, strings);
+        budget = new BudgetCard(textures, fonts, strings);
         tools = ButtonRow.createButtons(textures, fonts, Command.getTools(exit));
         choices = new ChoiceRows(textures, fonts, strings, icons);
     }
@@ -222,6 +228,48 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|T
     }
 
     /**
+     * Ask for the card of the budget, or no longer.
+     * 
+     * @param asked Whether it is asked.
+     */
+    public void askBudget(boolean asked)
+    {
+        budget.ask(asked);
+    }
+
+    /**
+     * Tell whether the card of the budget is asked.
+     * 
+     * @return <code>true</code> if it is.
+     */
+    public boolean isBudgetAsked()
+    {
+        return budget.isAsked();
+    }
+
+    /**
+     * Show the card of the budget if it is asked, unless there is another card, which comes first.
+     * 
+     * @param season The days.
+     * @param plan What is planned.
+     */
+    public void showBudget(Season season, Resort plan)
+    {
+        if (budget.isAsked() && !card.isShown() && !visitors.isShown())
+        {
+            budget.show(season, plan, size);
+            budget.setPlace(width - (1 + ZOOM) * size - 2 * getSpace(),
+                            toolsY + getSpace(),
+                            toolsX - getSpace(),
+                            height);
+        }
+        else
+        {
+            budget.hide();
+        }
+    }
+
+    /**
      * Find the button at a point.
      * 
      * @param x The column, in pixels.
@@ -264,7 +312,8 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|T
     {
         final boolean inPanel = x >= panelX && x < panelX + panel.getWidth()
                                 && y >= panelY && y < panelY + panel.getHeight();
-        return inPanel || day.contains(x, y) || visitors.contains(x, y) || find(x, y) != null;
+        final boolean inCard = visitors.contains(x, y) || budget.contains(x, y);
+        return inPanel || inCard || day.contains(x, y) || find(x, y) != null;
     }
 
     /**
@@ -282,6 +331,7 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|T
         choices.draw(commands, shapes);
         card.draw(commands, shapes);
         visitors.draw(commands, shapes);
+        budget.draw(commands, shapes);
     }
 
     /**
@@ -295,6 +345,7 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|T
         choices.close();
         card.close();
         visitors.close();
+        budget.close();
     }
 
     /**

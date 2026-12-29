@@ -16,9 +16,12 @@
  */
 package com.b3dgs.snowcracy.season;
 
+import java.util.List;
+
 import com.b3dgs.snowcracy.calendar.Calendar;
 import com.b3dgs.snowcracy.calendar.GameDate;
 import com.b3dgs.snowcracy.calendar.Pace;
+import com.b3dgs.snowcracy.economy.Budget;
 import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.operation.Operation;
 import com.b3dgs.snowcracy.operation.Works;
@@ -28,6 +31,7 @@ import com.b3dgs.snowcracy.resort.Station;
 import com.b3dgs.snowcracy.snowmaking.Snowmaking;
 import com.b3dgs.snowcracy.terrain.SnowDepths;
 import com.b3dgs.snowcracy.terrain.Terrain;
+import com.b3dgs.snowcracy.visitors.Party;
 import com.b3dgs.snowcracy.visitors.Visitors;
 import com.b3dgs.snowcracy.weather.Snowpack;
 import com.b3dgs.snowcracy.weather.Weather;
@@ -58,6 +62,8 @@ public final class Season
     private final Works works = new Works();
     /** What is open. */
     private final Operation operation;
+    /** The money. */
+    private final Budget budget;
     /** The visitors. */
     private final Visitors visitors;
     /** The current day. */
@@ -94,6 +100,8 @@ public final class Season
         snowmaking = rules.snowmaking().create(terrain);
         operation = new Operation(terrain, rules.operation(), works, snowmaking);
         visitors = rules.visitors().create(terrain);
+        budget = rules.prices().create(works, built);
+        editor.setPurse(budget::isAffordable);
         report = new WinterReport(visitors.getAttendance());
         snowpack = new Snowpack(terrain.getBase(), terrain.getSettings().maxHeight());
         // One year later, so that there are days before the first one.
@@ -272,6 +280,16 @@ public final class Season
     public Visitors getVisitors()
     {
         return visitors;
+    }
+
+    /**
+     * Get the money.
+     * 
+     * @return The budget.
+     */
+    public Budget getBudget()
+    {
+        return budget;
     }
 
     /**
@@ -457,16 +475,26 @@ public final class Season
      */
     private void pass()
     {
+        // Those who go home tonight pay this day too.
+        final List<Party> parties = List.copyOf(visitors.getParties());
         if (isWinter())
         {
             visitors.end();
         }
+        final double water = snowmaking.getWater();
+        final double energy = snowmaking.getEnergy();
         snowpack.update(weather.get(0));
         snowmaking.pass(editor.getResort().cannons(), works::isBuilt, getDay());
+        budget.pass(editor.getResort(),
+                    operation,
+                    parties,
+                    snowmaking.getWater() - water,
+                    snowmaking.getEnergy() - energy);
         weather.advance();
         date = date.plus(1);
         if (calendar.winter().isStart(date))
         {
+            budget.build(editor.getResort());
             works.build(editor.getResort());
             editor.settle();
             visitors.start();
@@ -475,10 +503,7 @@ public final class Season
         }
         else if (calendar.winter().isOver(date))
         {
-            report.setSnowmaking(snowmaking.getWater(), snowmaking.getEnergy());
-            snowmaking.report();
-            visitors.leave();
-            stop(Notice.WINTER_ENDS);
+            endWinter();
         }
         open();
         if (isWinter())
@@ -496,6 +521,19 @@ public final class Season
                        snowpack.getDepth(town.altitude(), town.exposure()),
                        snowpack.getDepth(top.altitude(), top.exposure()));
         }
+    }
+
+    /**
+     * Send the visitors home and count the winter.
+     */
+    private void endWinter()
+    {
+        report.setSnowmaking(snowmaking.getWater(), snowmaking.getEnergy());
+        snowmaking.report();
+        visitors.leave();
+        budget.close();
+        report.setAccounts(budget.getLast());
+        stop(Notice.WINTER_ENDS);
     }
 
     /**

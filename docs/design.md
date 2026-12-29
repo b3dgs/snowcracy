@@ -140,15 +140,15 @@ holidays and attendance, what is open or closed, available workers, the layout a
 - **P-08 Figures of the lifts** for REQ-28: the lengths, slopes, speeds and capacities of
   [the game](game.md#types-of-lifts) are orders of magnitude of real lifts, and the game suggests a type as it suggests
   the level of a slope. All the types are available from the start.
-- **P-09 First costs of the lifts** for REQ-28, to be tuned with the budget: one Flake is about one euro, and the prices
+- **P-09 First costs of the lifts** for REQ-28: one Flake is about one euro, and the prices
   are orders of magnitude of real lifts, from about 30 000 for a rope tow to about 24 million for a long cable car.
 - **P-10 Snow cannons** for REQ-64: five models, from an old air-water gun to a snow factory that works in any weather,
   placed in lines beside a run. By default they work by themselves from 1 November to 20 March, until the run has 50 cm
   of snow. The player can also run them at full power, up to 120 cm, or stop them.
   [The figures](game.md#snow-cannons) are orders of magnitude of real machines.
-- **P-11 First costs of the snow cannons**, to be tuned with the budget: orders of magnitude of real ones, from about
+- **P-11 First costs of the snow cannons**: orders of magnitude of real ones, from about
   6 000 Flakes for an old gun to 650 000 for a snow factory, with 250 to 300 for each meter of run with pipes.
-- **P-12 First market** for REQ-50, to be tuned with the budget: at most about 3 000 people think of coming for a day and
+- **P-12 First market** for REQ-50: at most about 3 000 people think of coming for a day and
   6 000 of staying, with 4 000 beds. A developed resort gets 20 000 to 170 000 people a winter. The reputation starts at
   50 % and follows the satisfaction of those who go home.
 - **P-13 Skiers on the map** for REQ-51: at most 160 parties are drawn, 30 times faster than real ones. They are hidden at
@@ -156,11 +156,20 @@ holidays and attendance, what is open or closed, available workers, the layout a
 - **P-14 Satisfaction** for REQ-26 and REQ-50: the level of the runs and the queues weigh a quarter each, the weather a
   fifth, the variety and the snow the rest. There are about 1.2 accidents for 1 000 skiers a day on runs of their level,
   more on harder ones and on ice.
-- **P-15 Budget of the visitors** for REQ-50: about 60 to 260 Flakes a day for each person. It is shown and not spent until the
-  resort has its own budget.
+- **P-15 Budget of the visitors** for REQ-50: about 60 to 260 Flakes a day for each person. Half of it at most goes in the lift
+  pass, and the resort gets 15 % of the rest from its shops.
 - **P-16 How the weather is shown** for REQ-46: it is only seen, and changes no rule beyond those of the weather itself.
   Fog has no rule of its own: it fills the valley on calm cold days, and clouds hide the summits on bad ones. The weather
   goes on while the time is stopped, and fades while the player places something.
+
+- **P-17 Budget** for REQ-02: 15 million Flakes at the start on an empty mountain, 5 million with a ready-made resort.
+  What is planned is set aside, then paid when it is built, and the plan never costs more than the money there is.
+  Something removed gives nothing back. In debt the resort goes on, but nothing more can be planned.
+- **P-18 Price of the lifts** for REQ-60: the game sets it, from 15 to 65 Flakes a day, higher with more open runs. The
+  player has no price to choose yet.
+- **P-19 First running costs**: the staff and the power of the open lifts, grooming, the water and the electricity of the
+  snow cannons, 3 % of the price of all that is built each year, and offices. A first resort of 15 million earns up to a
+  third of its price in a good winter, and loses money in one without snow.
 
 ## Open questions
 

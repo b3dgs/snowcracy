@@ -54,7 +54,7 @@ public final class Caption
      */
     public Caption(OutlineFont font, String text, double size, int ground)
     {
-        this(font, List.of(text), size, new Colors(ground, Sheet.WHITE), TALLNESS);
+        this(font, List.of(text), size, new Colors(ground, Sheet.WHITE), TALLNESS, false);
     }
 
     /**
@@ -68,7 +68,22 @@ public final class Caption
      */
     public Caption(OutlineFont font, List<String> lines, double size, int ground, int color)
     {
-        this(font, lines, size, new Colors(ground, color), PLAIN);
+        this(font, lines, size, new Colors(ground, color), PLAIN, false);
+    }
+
+    /**
+     * Create the picture of a text, in the middle of the height.
+     * 
+     * @param font The font.
+     * @param lines The lines of the text.
+     * @param size The size of the letters, in pixels.
+     * @param ground The opaque color behind the text.
+     * @param color The color of the letters.
+     * @param right Whether the lines end at the same column, for figures.
+     */
+    public Caption(OutlineFont font, List<String> lines, double size, int ground, int color, boolean right)
+    {
+        this(font, lines, size, new Colors(ground, color), PLAIN, right);
     }
 
     /**
@@ -79,8 +94,14 @@ public final class Caption
      * @param size The size of the letters, in pixels.
      * @param colors The colors.
      * @param tallness The height of one line, in shares of the size of the letters.
+     * @param right Whether the lines end at the same column.
      */
-    private Caption(OutlineFont font, List<String> lines, double size, Colors colors, double tallness)
+    private Caption(OutlineFont font,
+                    List<String> lines,
+                    double size,
+                    Colors colors,
+                    double tallness,
+                    boolean right)
     {
         super();
         width = measure(font, lines, size);
@@ -91,7 +112,7 @@ public final class Caption
         double y = (tallness < TALLNESS ? PLAIN_BASE : BASE) * size;
         for (final String line : lines)
         {
-            double x = MARGIN * size;
+            double x = right ? width - MARGIN * size - font.getWidth(line, size) : MARGIN * size;
             for (int i = 0; i < line.length(); i++)
             {
                 pen.fill(font.getOutline(line.charAt(i)), Placement.at(x, y, size), colors.letters);

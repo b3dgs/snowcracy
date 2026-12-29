@@ -491,6 +491,17 @@ final class MapSceneTest
         press(scene, Key.V);
         assertEquals(hidden, renderer.getLastFrame().size());
 
+        // The budget takes the place of the visitors, and the other way round.
+        press(scene, Key.B);
+        final int budget = renderer.getLastFrame().size();
+        assertTrue(budget > hidden);
+        press(scene, Key.V);
+        assertEquals(shown, renderer.getLastFrame().size());
+        press(scene, Key.B);
+        assertEquals(budget, renderer.getLastFrame().size());
+        press(scene, Key.B);
+        assertEquals(hidden, renderer.getLastFrame().size());
+
         press(scene, Key.DIGIT_7);
         for (int i = 0; i < 100 && scene.getSeason().getVisitors().getSummary().getPeople() == 0; i++)
         {
@@ -551,7 +562,8 @@ final class MapSceneTest
     {
         final int[] keys =
         {
-            Key.L, Key.R, Key.C, Key.V, Key.DELETE, Key.U, Key.N, Key.M, Key.Q, Key.DIGIT_0, Key.DIGIT_1, Key.DIGIT_2,
+            Key.L, Key.R, Key.C, Key.V, Key.B, Key.DELETE, Key.U, Key.N, Key.M, Key.Q, Key.DIGIT_0, Key.DIGIT_1,
+            Key.DIGIT_2,
             Key.DIGIT_3, Key.DIGIT_4, Key.SPACE, Key.DIGIT_5, Key.DIGIT_6, Key.DIGIT_7,
             Key.EQUAL, Key.MINUS
         };
