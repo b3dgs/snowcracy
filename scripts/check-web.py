@@ -5,8 +5,9 @@ Usage: python3 scripts/check-web.py [--page <folder>] [--browser <executable>] [
 The page is written by "./web/gradlew -p web webPage", in web/build/web. The script serves it on the loopback, opens it
 in Chrome or Chromium, once for each output (WebAssembly and JavaScript, both without --build), and adds to it a probe
 that waits for the end of the loading, then sends what it sees every few seconds, until the picture passes the first
-scene check or the time is over. A run passes when the game started, drew frames, raised no error, and when its picture
-passes this check (game/src/test/resources/first-scene-check.json), read as scripts/check-android.py does. No development file of the
+scene check or the time is over. A run passes when the game started, drew frames, raised no error, never stopped the page
+for more than a second (the page has one thread: a long computation freezes it), and when its picture passes this check
+(game/src/test/resources/first-scene-check.json), read as scripts/check-android.py does. No development file of the
 data (provenance.json, a playtest) may be in the page. --save keeps the pictures.
 Needs Pillow. Exit code: 0 when every run passed, 1 when one failed, 2 without page or browser.
 """
@@ -38,11 +39,12 @@ BROWSERS = ("google-chrome", "chromium", "chromium-browser", "/opt/pw-browsers/c
 OPTIONS = ("--headless=new", "--no-first-run", "--no-sandbox", "--window-size=1280,810", "--enable-unsafe-swiftshader",
            "--autoplay-policy=no-user-gesture-required")
 TIMEOUT = 180
+LONGEST_STOP = 1.0
 DEVELOPMENT_FILES = ("provenance.json",)
 DEVELOPMENT_FOLDERS = ("playtests",)
 PROBE = """<script>
 (function() {
-    var errors = [], start = performance.now(), played = 0, frames = 0;
+    var errors = [], start = performance.now(), played = 0, frames = 0, last = start, stop = 0;
     function message(value) { return String(value && (value.stack || value.message) || value).slice(0, 2000); }
     window.addEventListener('error', function(event) { errors.push(message(event.error || event.message)); });
     window.addEventListener('unhandledrejection', function(event) { errors.push(message(event.reason)); });
@@ -58,13 +60,19 @@ PROBE = """<script>
         }
         return context;
     };
+    requestAnimationFrame(function turn() {
+        var now = performance.now();
+        stop = Math.max(stop, now - last);
+        last = now;
+        requestAnimationFrame(turn);
+    });
     function send(started) {
         var picture = document.createElement('canvas'), canvas = document.getElementById('game');
         picture.width = canvas.width;
         picture.height = canvas.height;
         get.call(picture, '2d').drawImage(canvas, 0, 0);
         fetch('result', {method: 'POST', body: JSON.stringify({started: started, seconds: played / 1000,
-            frames: frames, errors: errors, picture: picture.toDataURL('image/png').split(',')[1]})});
+            frames: frames, stop: stop / 1000, errors: errors, picture: picture.toDataURL('image/png').split(',')[1]})});
     }
     window.addEventListener('DOMContentLoaded', function() {
         var timer = setInterval(function() {
@@ -135,6 +143,8 @@ def judge(result, check):
     problems = ["an error: " + error for error in result["errors"]]
     if not result["started"]:
         problems.append("the game did not start")
+    elif result["stop"] > LONGEST_STOP:
+        problems.append(f"the page stopped for {result['stop']:.1f} s, more than {LONGEST_STOP:.1f} s")
     elif not result["frames"]:
         problems.append("the game drew no frame")
     else:
@@ -202,6 +212,7 @@ def main(arguments):
         problems = judge(result, check)
         if result is not None:
             print(f"{build}: started in {result['seconds']:.1f} s, {result['frames']} frames, "
+                  f"longest stop {result['stop']:.2f} s, "
                   f"{len(result['errors'])} error(s)")
             if options.save:
                 Path(options.save).mkdir(parents=True, exist_ok=True)

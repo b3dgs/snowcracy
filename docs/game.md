@@ -7,7 +7,7 @@ rock, forest, town, runs, lifts, names, services, title and legend. The area is 
 default settings, so that the first map is the same everywhere.
 
 - The map takes a few seconds to draw: a loading worker does it, behind the text `map.drawing` on a plain blue ground.
-  A web page has a single thread: it stands still meanwhile.
+  A web page has a single thread: the drawing stops for a moment every 16 ms (`Pause`), so that the page goes on.
 - Space, Enter, a click, a tap or the button A of a gamepad asks for the area of the next seed. The map shown stays
   until the new one is ready, and a press meanwhile does nothing.
 - A map that cannot be drawn leaves the text `map.failed`, the error in the log, and the next press still works.
@@ -85,7 +85,7 @@ the class it tests. The shared logic of the `game` module:
 | `com.b3dgs.snowcracy.resort` | The lifts, runs, town, services and names of an area: `ResortPlanner`, `Resort` | `panorama`, `terrain`, `numeric` |
 | `com.b3dgs.snowcracy.panorama` | The view of the area from the front: `Panorama` | `terrain`, `numeric` |
 | `com.b3dgs.snowcracy.terrain` | The ground of an area: `MapSettings`, `Terrain` | `numeric` |
-| `com.b3dgs.snowcracy.numeric` | Grids, noise and functions with the same result on every system | The engine |
+| `com.b3dgs.snowcracy.numeric` | Grids, noise and functions with the same result on every system, and `Pause`, which cuts a long computation into slices | The engine |
 | `com.b3dgs.snowcracy.strings` | The texts the player sees: `Strings` | The engine |
 
 Add a package for each new subject (for example `world`, `view`, `input`,

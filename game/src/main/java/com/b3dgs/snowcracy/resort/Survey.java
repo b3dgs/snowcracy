@@ -19,6 +19,7 @@ package com.b3dgs.snowcracy.resort;
 import com.b3dgs.snowcracy.numeric.Grid;
 import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.numeric.Noise;
+import com.b3dgs.snowcracy.numeric.Pause;
 import com.b3dgs.snowcracy.panorama.Panorama;
 import com.b3dgs.snowcracy.terrain.Terrain;
 
@@ -181,8 +182,10 @@ final class Survey
         super();
         this.terrain = terrain;
         this.panorama = panorama;
+        final Pause pause = terrain.getPause();
         for (int i = 0; i < COUNT; i++)
         {
+            pause.take(i, SIDE);
             final double u = getU(i);
             final double v = getV(i);
             altitudes.getValues()[i] = (float) terrain.getAltitude(u, v);
@@ -192,6 +195,7 @@ final class Survey
         }
         for (int i = 0; i < COUNT; i++)
         {
+            pause.take(i, SIDE);
             measure(i);
             for (int j = 0; j < VARIETIES; j++)
             {

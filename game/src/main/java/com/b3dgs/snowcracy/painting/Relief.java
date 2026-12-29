@@ -19,6 +19,7 @@ package com.b3dgs.snowcracy.painting;
 import com.b3dgs.snowcracy.numeric.Field;
 import com.b3dgs.snowcracy.numeric.Grid;
 import com.b3dgs.snowcracy.numeric.Maths;
+import com.b3dgs.snowcracy.numeric.Pause;
 import com.b3dgs.snowcracy.terrain.Sun;
 import com.b3dgs.snowcracy.terrain.Terrain;
 
@@ -48,11 +49,15 @@ record Relief(Field heights, Grid slopeX, Grid slopeY, Grid softX, Grid softY, G
      */
     static Relief createNear(Terrain terrain)
     {
+        final Pause pause = terrain.getPause();
         final Field field = terrain.getNear();
         final Grid grid = field.grid();
         final Field soft = field.with(grid.blur(3));
+        pause.take();
         final Grid near = grid.blur(2);
+        pause.take();
         final Grid wide = grid.blur(9);
+        pause.take();
         final Grid curves = new Grid(grid.getWidth(), grid.getHeight());
         for (int i = 0; i < curves.getValues().length; i++)
         {
@@ -60,12 +65,12 @@ record Relief(Field heights, Grid slopeX, Grid slopeY, Grid softX, Grid softY, G
             curves.getValues()[i] = (float) Maths.clamp(curve, -1, 1);
         }
         return new Relief(field,
-                          getSlopes(field, 1, 0),
-                          getSlopes(field, 0, 1),
-                          getSlopes(soft, 1, 0),
-                          getSlopes(soft, 0, 1),
+                          getSlopes(field, pause, 1, 0),
+                          getSlopes(field, pause, 0, 1),
+                          getSlopes(soft, pause, 1, 0),
+                          getSlopes(soft, pause, 0, 1),
                           curves,
-                          getShadows(field.with(grid.blur(1)), terrain.getSun()));
+                          getShadows(field.with(grid.blur(1)), terrain.getSun(), pause));
     }
 
     /**
@@ -76,33 +81,36 @@ record Relief(Field heights, Grid slopeX, Grid slopeY, Grid softX, Grid softY, G
      */
     static Relief createFar(Terrain terrain)
     {
+        final Pause pause = terrain.getPause();
         final Field field = terrain.getFar();
-        final Grid slopeX = getSlopes(field, 1, 0);
-        final Grid slopeY = getSlopes(field, 0, 1);
+        final Grid slopeX = getSlopes(field, pause, 1, 0);
+        final Grid slopeY = getSlopes(field, pause, 0, 1);
         return new Relief(field,
                           slopeX,
                           slopeY,
                           slopeX,
                           slopeY,
                           new Grid(slopeX.getWidth(), slopeX.getHeight()),
-                          getShadows(field, terrain.getSun()));
+                          getShadows(field, terrain.getSun(), pause));
     }
 
     /**
      * Get the slopes in a direction.
      * 
      * @param field The altitudes, in meters.
+     * @param pause Cuts the computation into slices.
      * @param dx The columns to the next place, 0 or 1.
      * @param dy The rows to the next place, 0 or 1.
      * @return The slopes, in meters per meter.
      */
-    private static Grid getSlopes(Field field, int dx, int dy)
+    private static Grid getSlopes(Field field, Pause pause, int dx, int dy)
     {
         final Grid grid = field.grid();
         final Grid slopes = new Grid(grid.getWidth(), grid.getHeight());
         final double cell = Terrain.SIZE * (dx * field.getCellWidth() + dy * field.getCellDepth());
         for (int y = 0; y < grid.getHeight(); y++)
         {
+            pause.take();
             for (int x = 0; x < grid.getWidth(); x++)
             {
                 final int x0 = Math.max(0, x - dx);
@@ -122,14 +130,16 @@ record Relief(Field heights, Grid slopeX, Grid slopeY, Grid softX, Grid softY, G
      * 
      * @param field The altitudes, in meters.
      * @param light The light.
+     * @param pause Cuts the computation into slices.
      * @return How deep each place is in a shadow, from 0 in the light to 1.
      */
-    private static Grid getShadows(Field field, Sun light)
+    private static Grid getShadows(Field field, Sun light, Pause pause)
     {
         final Grid shadows = new Grid(field.grid().getWidth(), field.grid().getHeight());
         final double cell = field.getCellWidth() * Terrain.SIZE;
         for (int i = 0; i < shadows.getValues().length; i++)
         {
+            pause.take(i, shadows.getWidth());
             shadows.getValues()[i] = (float) Math.min(1, getDepth(field.grid(), i, cell, light) / 70);
         }
         return shadows;

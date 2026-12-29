@@ -21,6 +21,7 @@ import com.b3dgs.snowcracy.numeric.Field;
 import com.b3dgs.snowcracy.numeric.Grid;
 import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.numeric.Noise;
+import com.b3dgs.snowcracy.numeric.Pause;
 
 /**
  * The ranges behind the ski area, each higher than the one before it. They rise while the rivers cut them and their
@@ -73,6 +74,8 @@ final class FarRanges
 
     /** The noise of the area. */
     private final Noise noise;
+    /** Cuts the computation into slices. */
+    private final Pause pause;
     /** The depth of each range. */
     private final double[] depths = new double[COUNT];
     /** The height of each range, in meters. */
@@ -86,11 +89,13 @@ final class FarRanges
      * @param noise The noise of the area.
      * @param random The generator of the area.
      * @param rise The height of the massif over its valley, in meters.
+     * @param pause Cuts the computation into slices.
      */
-    FarRanges(Noise noise, RandomSource random, double rise)
+    FarRanges(Noise noise, RandomSource random, double rise, Pause pause)
     {
         super();
         this.noise = noise;
+        this.pause = pause;
         for (int i = 0; i < COUNT; i++)
         {
             depths[i] = RANGE_DEPTHS[i] + 0.08 * (random.nextDouble() - 0.5);
@@ -143,6 +148,7 @@ final class FarRanges
         {
             final int column = i % width;
             final int row = i / width;
+            pause.take(i, width);
             values[i] = (float) (40 * getUplift(field.getU(column), field.getV(row))
                                  + 12 * noise.get(column * 0.7, row * 0.7));
         }
@@ -159,6 +165,7 @@ final class FarRanges
         final float[] values = to.getValues();
         for (int i = 0; i < values.length; i++)
         {
+            pause.take(i, to.getWidth());
             final int column = i % to.getWidth();
             final int row = i / to.getWidth();
             values[i] = (float) (from.sample(column * (from.getWidth() - 1.0) / (to.getWidth() - 1),
@@ -206,6 +213,7 @@ final class FarRanges
         final float[] steepest = new float[values.length];
         for (int i = 0; i < values.length; i++)
         {
+            pause.take(i, width);
             final double u = field.getU(i % width);
             final double v = field.getV(i / width);
             outlets[i] = isEdge(field.grid(), i) || isRiver(field, u, v);
@@ -213,10 +221,11 @@ final class FarRanges
             steepest[i] = (float) (0.42 + 0.62 * Maths.smooth(-0.25, 0.4, noise.getFractal(u * 5 + 50, v * 5, 2)));
             values[i] = outlets[i] ? 0 : values[i];
         }
-        final Drainage drainage = new Drainage(width, outlets);
+        final Drainage drainage = new Drainage(width, outlets, pause);
         final double cell = field.getCellWidth() * Terrain.SIZE;
         for (int step = 0; step < steps; step++)
         {
+            pause.take();
             if (step % DRAINAGE_STEPS == 0)
             {
                 drainage.update(values);

@@ -20,6 +20,7 @@ import com.b3dgs.snowcracy.numeric.Field;
 import com.b3dgs.snowcracy.numeric.Grid;
 import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.numeric.Noise;
+import com.b3dgs.snowcracy.numeric.Pause;
 
 /**
  * The rivers of the massif: they carve joined valley lines in its shape, down to a bounded depth.
@@ -45,6 +46,8 @@ final class RiverErosion
     private final Field far;
     /** The noise of the area. */
     private final Noise noise;
+    /** Cuts the computation into slices. */
+    private final Pause pause;
     /** The ground before the erosion. */
     private final float[] before = new float[SIZE * SIZE];
     /** The ground. */
@@ -58,14 +61,16 @@ final class RiverErosion
      * @param massif The shape of the massif.
      * @param far The ranges behind it.
      * @param noise The noise of the area.
+     * @param pause Cuts the computation into slices.
      */
-    RiverErosion(Massif massif, Field far, Noise noise)
+    RiverErosion(Massif massif, Field far, Noise noise, Pause pause)
     {
         super();
         this.massif = massif;
         this.far = far;
         this.noise = noise;
-        drainage = new Drainage(SIZE, fill());
+        this.pause = pause;
+        drainage = new Drainage(SIZE, fill(), pause);
         for (int step = 0; step < STEPS; step++)
         {
             drainage.update(ground.getValues());
@@ -123,6 +128,7 @@ final class RiverErosion
         final boolean[] outlets = new boolean[values.length];
         for (int i = 0; i < values.length; i++)
         {
+            pause.take(i, SIZE);
             final int column = i % SIZE;
             final int row = i / SIZE;
             final double u = field.getU(column);

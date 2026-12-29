@@ -17,6 +17,7 @@
 package com.b3dgs.snowcracy.painting;
 
 import com.b3dgs.snowcracy.numeric.Maths;
+import com.b3dgs.snowcracy.numeric.Pause;
 import com.b3dgs.snowcracy.panorama.Panorama;
 import com.b3dgs.snowcracy.terrain.Terrain;
 
@@ -32,6 +33,8 @@ final class FallLines
 
     /** The view. */
     private final Panorama panorama;
+    /** Cuts the computation into slices. */
+    private final Pause pause;
     /** The columns to the next pixel of the way down. */
     private final float[] right;
     /** The lines to the next pixel of the way down. */
@@ -43,21 +46,34 @@ final class FallLines
      * @param panorama The view.
      * @param near The relief of the ski area.
      * @param far The relief of the far ranges.
+     * @param pause Cuts the computation into slices.
      */
-    FallLines(Panorama panorama, Relief near, Relief far)
+    FallLines(Panorama panorama, Relief near, Relief far, Pause pause)
     {
         super();
         this.panorama = panorama;
+        this.pause = pause;
         right = new float[panorama.getWidth() * panorama.getHeight()];
         down = new float[right.length];
         for (int i = 0; i < right.length; i++)
         {
+            pause.take(i, panorama.getWidth());
             final double v = panorama.getDepth(i);
             if (v >= 0)
             {
                 find(i, v, v <= 1 ? near : far);
             }
         }
+    }
+
+    /**
+     * Get the pauses of the computation.
+     * 
+     * @return The pauses.
+     */
+    Pause getPause()
+    {
+        return pause;
     }
 
     /**

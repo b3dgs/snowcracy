@@ -74,6 +74,7 @@ final class GroundPainter
     {
         for (int i = 0; i < pixels.length; i++)
         {
+            subject.terrain().getPause().take(i, panorama.getWidth());
             spot.move(i);
             if (spot.getV() < 0)
             {
