@@ -66,8 +66,8 @@ final class DesktopTest
 {
     /** The property that runs the tests which need a display. */
     private static final String SCREEN_TEST = "screenTest";
-    /** Most captures of the screen while the window opens. */
-    private static final int ATTEMPTS = 100;
+    /** Most captures of the screen while the window opens and the first map is painted. */
+    private static final int ATTEMPTS = 600;
     /** The first scene check, shared with the Android check: game/src/test/resources. */
     private static final String FIRST_SCENE_CHECK = "/first-scene-check.json";
     /** The optional aspect of the frame in a check. */
@@ -113,7 +113,7 @@ final class DesktopTest
     }
 
     /**
-     * Test that the first scene check covers the whole image, passes on a black one and fails on a single other pixel.
+     * Test that the first scene check passes on a sky over snow, and fails on a screen of one color.
      * 
      * @throws IOException If the check cannot be read.
      */
@@ -121,11 +121,18 @@ final class DesktopTest
     void testFirstSceneCheck() throws IOException
     {
         final Configuration check = readCheck();
-        final BufferedImage image = new BufferedImage(32, 20, BufferedImage.TYPE_INT_RGB);
-        assertEquals(List.of(), findFailures(check, image));
+        final BufferedImage image = new BufferedImage(200, 100, BufferedImage.TYPE_INT_RGB);
+        final Graphics2D graphics = image.createGraphics();
+        assertEquals(2, findFailures(check, image).size());
 
-        image.setRGB(31, 19, 0x000001);
+        graphics.setColor(new Color(0x0861A1));
+        graphics.fillRect(0, 0, 200, 100);
         assertEquals(1, findFailures(check, image).size());
+
+        graphics.setColor(new Color(0xF5FAFF));
+        graphics.fillRect(0, 50, 200, 50);
+        graphics.dispose();
+        assertEquals(List.of(), findFailures(check, image));
     }
 
     /**

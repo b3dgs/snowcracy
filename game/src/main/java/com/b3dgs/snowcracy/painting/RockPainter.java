@@ -1,0 +1,146 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.snowcracy.painting;
+
+import com.b3dgs.snowcracy.numeric.Maths;
+import com.b3dgs.snowcracy.numeric.Noise;
+
+/**
+ * Paints the rock of the steep ground: a wash of ochre and slate cut by gullies of snow along the way down, with ledges
+ * of snow along the layers of the rock and fine strokes, as painters draw cliffs.
+ */
+final class RockPainter
+{
+    // CHECKSTYLE OFF: MagicNumber (weights of the rock, each read once beside what it weighs)
+
+    /** The noise of the area. */
+    private final Noise noise;
+    /** The broad streaks. */
+    private final Streaks streaks;
+    /** The color of the rock. */
+    private final Tone wash = new Tone();
+    /** The color of the rock in the sun. */
+    private final Tone bright = new Tone();
+    /** The color of the snow on the ledges. */
+    private final Tone ledge = new Tone();
+
+    /**
+     * Create the painter.
+     * 
+     * @param noise The noise of the area.
+     * @param streaks The broad streaks.
+     */
+    RockPainter(Noise noise, Streaks streaks)
+    {
+        super();
+        this.noise = noise;
+        this.streaks = streaks;
+    }
+
+    /**
+     * Paint a pixel, when there is rock.
+     * 
+     * @param spot The pixel.
+     * @param streak The streak on the pixel.
+     * @param tone The tone to complete.
+     */
+    void paint(Spot spot, double streak, Tone tone)
+    {
+        final double rock = getRock(spot);
+        if (rock >= 0.02)
+        {
+            // Gullies stay white, and the edge is frayed by the brush.
+            final double bare = Maths.smooth(0, 0.16, rock * 1.35 - 0.66 - 0.72 * streak + 0.2 * spot.getStroke())
+                                * Maths.smooth(0.08, 0.32, rock);
+            if (bare > 0.01)
+            {
+                paintFace(spot, bare, tone);
+            }
+        }
+    }
+
+    /**
+     * Get the broad streaks.
+     * 
+     * @return The streaks.
+     */
+    Streaks getStreaks()
+    {
+        return streaks;
+    }
+
+    /**
+     * Get how much of the ground is rock.
+     * 
+     * @param spot The pixel.
+     * @return The share, from 0 to 1.
+     */
+    private static double getRock(Spot spot)
+    {
+        final double fray = 0.1 * spot.getNoise(9, 6, 70) + 0.05 * spot.getNoise(3.5, 3) + 0.09 * spot.getStroke();
+        if (spot.isNear())
+        {
+            return Maths.smooth(0.82,
+                                1.1,
+                                spot.getSlope() + 0.2 * spot.getNoise(47, 31) + 0.12 * spot.getCurve() + fray);
+        }
+        // Far faces are all steep: rock keeps to scattered walls under the crests.
+        final double wall = spot.getNoise(74, 46, 4) + 0.6 * spot.getNoise(27, 20, 90);
+        return Maths.smooth(0.12, 0.95, 0.95 * wall + 0.6 * (Math.min(spot.getSlope(), 1.3) - 0.95) + fray)
+               * Maths.smooth(0.5, 0.8, spot.getSlope());
+    }
+
+    /**
+     * Paint the rock of a pixel.
+     * 
+     * @param spot The pixel.
+     * @param bare How much of it is seen, from 0 to 1.
+     * @param tone The tone to complete.
+     */
+    private void paintFace(Spot spot, double bare, Tone tone)
+    {
+        final double stroke = spot.getStroke();
+        final double sunny = spot.getSunny();
+        final double far = spot.isNear() ? 0 : Maths.smooth(1, 2.6, spot.getV());
+        // The layers follow the altitude, tilted and folded.
+        final double layer = (spot.getAltitude() + 0.16 * spot.getX() + 26 * spot.getNoise(70, 70, 3))
+                             / (spot.isNear() ? 26 : 52)
+                             + 0.35 * spot.getNoise(11, 11);
+        final double number = Math.floor(layer);
+        final double height = layer - number;
+        final double broken = noise.get(spot.getX() / 9 + 8, number * 3.7)
+                              + 0.4 * noise.get(spot.getX() / 4, number * 5.1);
+        final double warm = Maths.smooth(-0.45, 0.5, spot.getNoise(38, 26, 30) + 0.35 * spot.getNoise(9, 9));
+        bright.set(Ink.ROCK_DARK).mix(Ink.SHADE, 0.42).mix(Ink.ROCK, warm);
+        wash.set(Ink.ROCK_DARK)
+            .mix(Ink.DEEP, 0.25)
+            .mix(bright, Maths.clamp(0.22 + 0.7 * sunny + 0.16 * stroke + 0.12 * broken, 0, 1));
+        tone.mix(wash, bare * (0.88 - 0.42 * far));
+        final double strokes = 0.42 + 0.3 * Maths.smooth(-0.2, 0.5, noise.get(spot.getX() / 23, spot.getY() / 19 + 50));
+        tone.mix(Ink.ROCK_STROKE, bare * Maths.smooth(0.3, 0.75, stroke) * strokes * (1 - 0.55 * far));
+        if (broken > 0.05)
+        {
+            final double under = Maths.smooth(0.62, 0.78, height) * (1 - Maths.smooth(0.84, 0.9, height));
+            tone.mix(Ink.ROCK_LEDGE, bare * 0.45 * under * (1 - 0.6 * far));
+        }
+        if (broken > 0.22)
+        {
+            ledge.set(Ink.SHADE).mix(Ink.SNOW, sunny);
+            tone.mix(ledge, bare * 0.7 * Maths.smooth(0.8, 0.92, height + 0.1 * stroke));
+        }
+    }
+}

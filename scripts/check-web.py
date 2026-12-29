@@ -4,9 +4,9 @@ Usage: python3 scripts/check-web.py [--page <folder>] [--browser <executable>] [
 
 The page is written by "./web/gradlew -p web webPage", in web/build/web. The script serves it on the loopback, opens it
 in Chrome or Chromium, once for each output (WebAssembly and JavaScript, both without --build), and adds to it a probe
-that waits for the end of the loading, then a few seconds, and sends what it saw. A run passes when the game started,
-drew frames, raised no error, and when its picture passes the first scene check
-(game/src/test/resources/first-scene-check.json), read as scripts/check-android.py does. No development file of the
+that waits for the end of the loading, then sends what it sees every few seconds, until the picture passes the first
+scene check or the time is over. A run passes when the game started, drew frames, raised no error, and when its picture
+passes this check (game/src/test/resources/first-scene-check.json), read as scripts/check-android.py does. No development file of the
 data (provenance.json, a playtest) may be in the page. --save keeps the pictures.
 Needs Pillow. Exit code: 0 when every run passed, 1 when one failed, 2 without page or browser.
 """
@@ -24,6 +24,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import zipfile
 
 from PIL import Image
@@ -36,7 +37,7 @@ PAGE = ROOT / "web" / "build" / "web"
 BROWSERS = ("google-chrome", "chromium", "chromium-browser", "/opt/pw-browsers/chromium")
 OPTIONS = ("--headless=new", "--no-first-run", "--no-sandbox", "--window-size=1280,810", "--enable-unsafe-swiftshader",
            "--autoplay-policy=no-user-gesture-required")
-TIMEOUT = 90
+TIMEOUT = 180
 DEVELOPMENT_FILES = ("provenance.json",)
 DEVELOPMENT_FOLDERS = ("playtests",)
 PROBE = """<script>
@@ -70,7 +71,7 @@ PROBE = """<script>
             var loading = document.getElementById('progress');
             if (!loading && !played) {
                 played = performance.now() - start;
-                setTimeout(function() { send(true); }, 5000);
+                setInterval(function() { send(true); }, 5000);
             }
             if (!loading || errors.length || performance.now() - start > 60000) {
                 clearInterval(timer);
@@ -145,7 +146,19 @@ def judge(result, check):
     return problems
 
 
-def run(browser, page, build):
+def wait(results, check, timeout):
+    """Return the first result that passes or tells an error, or the last one at the end of the time, None without one."""
+    deadline = time.monotonic() + timeout
+    result = None
+    while result is None or (judge(result, check) and result["started"] and not result["errors"]):
+        try:
+            result = results.get(timeout=max(0, deadline - time.monotonic()))
+        except queue.Empty:
+            break
+    return result
+
+
+def run(browser, page, build, check):
     """Open one output of the page in the browser and return its result, None when it sent nothing."""
     handler = functools.partial(Handler, directory=str(page))
     with http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, \
@@ -156,9 +169,7 @@ def run(browser, page, build):
         process = subprocess.Popen([browser, *OPTIONS, "--user-data-dir=" + profile, address],
                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         try:
-            return server.results.get(timeout=TIMEOUT)
-        except queue.Empty:
-            return None
+            return wait(server.results, check, TIMEOUT)
         finally:
             process.terminate()
             try:
@@ -187,7 +198,7 @@ def main(arguments):
         print(f"{name} is a development file")
         failed = True
     for build in [options.build] if options.build else ["wasm", "js"]:
-        result = run(browser, options.page, build)
+        result = run(browser, options.page, build, check)
         problems = judge(result, check)
         if result is not None:
             print(f"{build}: started in {result['seconds']:.1f} s, {result['frames']} frames, "

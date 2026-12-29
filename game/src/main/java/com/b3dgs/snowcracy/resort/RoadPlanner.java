@@ -1,0 +1,140 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.snowcracy.resort;
+
+import com.b3dgs.lionengine.RandomSource;
+
+/**
+ * Builds the roads: one on each side of the valley, and one in hairpins to a hamlet above the town.
+ */
+final class RoadPlanner
+{
+    // CHECKSTYLE OFF: MagicNumber (limits of the roads, each read once beside what it limits)
+
+    /** The ground. */
+    private final Survey survey;
+    /** The lifts and runs. */
+    private final Network network;
+    /** Finds the ways. */
+    private final RouteFinder finder;
+    /** The generator of the resort. */
+    private final RandomSource random;
+
+    /**
+     * Create the planner.
+     * 
+     * @param survey The ground.
+     * @param network The lifts and runs.
+     * @param finder Finds the ways.
+     * @param random The generator of the resort.
+     */
+    RoadPlanner(Survey survey, Network network, RouteFinder finder, RandomSource random)
+    {
+        super();
+        this.survey = survey;
+        this.network = network;
+        this.finder = finder;
+        this.random = random;
+    }
+
+    /**
+     * Build the roads.
+     * 
+     * @param settlement The settlement to complete.
+     */
+    void plan(Settlement settlement)
+    {
+        build(settlement, getValleyEnd(0.1), 3, 1);
+        build(settlement, getValleyEnd(0.9), 1, 1);
+        final int hamlet = findHamlet();
+        if (hamlet != RouteFinder.NONE && build(settlement, hamlet, 0, 0.8))
+        {
+            settlement.addHamlet(Survey.getPlace(hamlet), 10 + random.nextInt(8), 0.012);
+        }
+    }
+
+    /**
+     * Get the end of a road along the valley.
+     * 
+     * @param u The place from left to right.
+     * @return The cell.
+     */
+    private int getValleyEnd(double u)
+    {
+        return Survey.getCell(u, survey.getTerrain().getValley(u) + 0.014 + 0.01 * random.nextDouble());
+    }
+
+    /**
+     * Build a road from the town.
+     * 
+     * @param settlement The settlement to complete.
+     * @param to The cell it leads to.
+     * @param variety Makes it wander, not the same way as those of another number.
+     * @param tolerance The most distance from its cells, in cells.
+     * @return <code>true</code> if it is built, <code>false</code> without a gentle way.
+     */
+    private boolean build(Settlement settlement, int to, int variety, double tolerance)
+    {
+        final int[] cells = finder.find(network.getTown(), to, new RoadRule(survey, variety));
+        final boolean found = cells.length > 0;
+        if (found)
+        {
+            settlement.getRoads().add(RoadLine.create(cells, tolerance));
+        }
+        return found;
+    }
+
+    /**
+     * Find a place for a hamlet above the town.
+     * 
+     * @return The cell, {@link RouteFinder#NONE} without a fair place.
+     */
+    private int findHamlet()
+    {
+        int found = RouteFinder.NONE;
+        double best = -Double.MAX_VALUE;
+        for (int cell = 0; cell < Survey.COUNT; cell++)
+        {
+            if (isFair(cell))
+            {
+                final double score = random.nextDouble() - survey.getSlope(cell) * 3;
+                if (score > best)
+                {
+                    best = score;
+                    found = cell;
+                }
+            }
+        }
+        return found;
+    }
+
+    /**
+     * Tell whether a hamlet may be built on a cell.
+     * 
+     * @param cell The cell.
+     * @return <code>true</code> if it may.
+     */
+    private boolean isFair(int cell)
+    {
+        final double rise = survey.getAltitude(cell) - survey.getAltitude(network.getTown());
+        final boolean shown = survey.isVisible(cell) && survey.isFramed(cell);
+        final boolean free = survey.getSlope(cell) < 0.22 && network.getUse(cell) < 0.1;
+        return shown && free
+               && Math.abs(rise - 245) < 85
+               && Math.abs(Survey.getDistance(cell, network.getTown()) - 1750) < 850;
+    }
+}

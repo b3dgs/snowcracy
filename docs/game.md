@@ -2,15 +2,46 @@
 
 ## REQ-01 Initial scene
 
-The first playable frame is entirely opaque black. There is no HUD, audio,
-input binding or simulation yet. The operating system controls exit.
+The game opens on the piste map of a random ski area, seen from the front as on a printed plan: sky, far ranges, snow,
+rock, forest, town, runs, lifts, names, services, title and legend. The area is always the one of the seed 38 with the
+default settings, so that the first map is the same everywhere.
+
+- The map takes a few seconds to draw: a loading worker does it, behind the text `map.drawing` on a plain blue ground.
+  A web page has a single thread: it stands still meanwhile.
+- Space, Enter, a click, a tap or the button A of a gamepad asks for the area of the next seed. The map shown stays
+  until the new one is ready, and a press meanwhile does nothing.
+- A map that cannot be drawn leaves the text `map.failed`, the error in the log, and the next press still works.
+- The map keeps an aspect between 3:2 and 16:9 in the middle of the frame, the rest in plain blue. It is painted with
+  one pixel per pixel of the frame, from 960 to 2560 wide, and scaled beyond.
+- Another size of the display (a window, a fold, a split screen), once steady for 0.3 s, paints the same area again.
+
+There is no HUD, audio or simulation yet, and nothing can be built on the map. The operating system controls exit.
 Desktop covers the primary display at its current mode. Android fills the
-activity window, hides system bars and resumes after backgrounding. iOS fills its
+activity window, in landscape, hides system bars and resumes after backgrounding. iOS fills its
 window, in landscape, and resumes the same way. A web page is filled by the frame.
 The game never requests a video mode switch. The desktop window title is the
 localized game title. The state lives in
-[FirstScene](../game/src/main/java/com/b3dgs/snowcracy/scene/FirstScene.java): it counts
-the update steps and the simulated seconds, and draws an empty frame.
+[MapScene](../game/src/main/java/com/b3dgs/snowcracy/scene/MapScene.java), which also counts
+the update steps and the simulated seconds.
+
+## Piste map
+
+[PisteMap](../game/src/main/java/com/b3dgs/snowcracy/map/PisteMap.java) goes from the settings of an area to its
+picture, without the engine renderer: any thread can do it, and the same settings give the same area on every system.
+
+1. `terrain`: a height field of 10 by 10 km from the `MapSettings` (seed, highest summit, steepest slope, flat ground,
+   forest, difficulty of the lift access, exposure), cut by rivers, with a lake and the far ranges behind.
+2. `panorama`: the place of each point of the ground on the picture, and what hides what.
+3. `resort`: the lifts, then the runs, found on the real slopes: they go down, follow the shape of the mountain, may
+   leave or meet other runs, and have the grade of their steepest 150 meters. Every station and every run is reached
+   from the town and leads back to it. Then the town, its roads, the services and the names. A resort is planned with
+   a view of 1920 by 1200, so that it is the same at every size of picture.
+4. `painting`: the picture, without runs or text.
+5. `overlay`: runs, lifts, symbols, names and legend over the picture. A name follows its run or its lift letter by
+   letter. It looks for a free place, tries a smaller size, and is left out when there is none.
+
+Only the seed changes in the game; the other settings have no screen. Known limits: 4 of 64 areas with all their
+settings at an extreme have fewer than 5 lifts, 3 of them none, and a name may be left out on a crowded map.
 
 ## Launch
 
@@ -47,7 +78,14 @@ the class it tests. The shared logic of the `game` module:
 | Package | Role | May call |
 |---|---|---|
 | `com.b3dgs.snowcracy` | `Game`, what the launchers and the editor call: update rate, resources, launch options, first scene. It holds no rule of the game | All the packages below |
-| `com.b3dgs.snowcracy.scene` | The scenes: their state and the frame they draw. `FirstScene` | The engine |
+| `com.b3dgs.snowcracy.scene` | The scenes: their state and the frame they draw. `MapScene` | `map`, `overlay`, `strings`, `terrain`, the engine |
+| `com.b3dgs.snowcracy.map` | An area, from its settings to its picture: `PisteMap` | The packages below but `strings` |
+| `com.b3dgs.snowcracy.overlay` | Runs, lifts, names, symbols and legend over the picture: `MapOverlay`, and the outline fonts | `resort`, `panorama`, `terrain`, `numeric` |
+| `com.b3dgs.snowcracy.painting` | The picture of the mountain, the forest and the town: `MapPainter` | `resort`, `panorama`, `terrain`, `numeric` |
+| `com.b3dgs.snowcracy.resort` | The lifts, runs, town, services and names of an area: `ResortPlanner`, `Resort` | `panorama`, `terrain`, `numeric` |
+| `com.b3dgs.snowcracy.panorama` | The view of the area from the front: `Panorama` | `terrain`, `numeric` |
+| `com.b3dgs.snowcracy.terrain` | The ground of an area: `MapSettings`, `Terrain` | `numeric` |
+| `com.b3dgs.snowcracy.numeric` | Grids, noise and functions with the same result on every system | The engine |
 | `com.b3dgs.snowcracy.strings` | The texts the player sees: `Strings` | The engine |
 
 Add a package for each new subject (for example `world`, `view`, `input`,
@@ -75,16 +113,16 @@ Read it before adding a rule, a view or a setting. This page describes what the 
 ## First scene check
 
 [first-scene-check.json](../game/src/test/resources/first-scene-check.json) is
-the one acceptance check of the first frame, version 2, named `black-screen`:
+the one acceptance check of the first frame, version 2, named `piste-map`: the blue sky at the top and the snow in
+the middle, which neither the text shown before the map nor a screen of one color has.
 
 - `aspect` (optional): the `width` and `height` ratio of the logical frame. The
   readers look for the largest centered rectangle of that aspect in the capture.
-  The black screen gives none: its frame is the whole display.
+  The map gives none: its regions are inside the map on every display wider than high.
 - `regions`: one or several, each with a `name`; its place `x`, `y`, `width` and
   `height` in fractions of the frame, from the top left; and the share of its
   pixels within `tolerance` of `color` on each channel, which must be between
-  `coverage` and `most` (both 1.0 for the one region of the black screen; a
-  scene that must not stay black lowers `most`).
+  `coverage` and `most` (under 1.0 to refuse a plain color).
 
 The desktop screen test (`-DscreenTest=true`) and
 [check-android.py](../scripts/check-android.py) read it, and
@@ -106,8 +144,14 @@ checks identical keys and placeholders with `StringTable.findProblems`, both way
 and that every character is in `Strings.FONT_CHARACTERS`. The engine ships no font and no character set (the
 agent pack says so), so the character set is the game's own choice: the one the
 bitmap font must have, in cell order, printable ASCII then the letters of these
-languages. The game draws no text yet.
-The font itself is TO BE DEFINED.
+languages.
+
+The texts are drawn from the outlines of the font Inter, bold, bold italic and regular, in the files
+`fonts/*.glyphs` of the game resources: outlines turn and scale with the lines of the map. `scripts/export-font.py`
+writes them from the font files, with the characters of `Strings.FONT_CHARACTERS` only: run it again after a change of
+these characters. `FontsTest` checks that each font has them all. The names of the summits, runs, lifts and
+towns are texts too: a file may give any names in its language, not translations. The names in French, Spanish, German,
+Portuguese and Italian are not checked by native speakers.
 
 ## Assets
 
@@ -148,7 +192,7 @@ never shipped: `java -jar editor/target/snowcracy-editor.jar` opens its window, 
 runs a command (`validate`, `serve`, `playtest`, `render`; `help` lists them). The root `.mcp.json` declares the agent server
 `editor` on the game data; it needs `mvn -q -DskipTests package` first.
 The playtest hook runs the initial scene, named `first-scene` in a script, and
-reads the probes `steps` and `time`. Scripts live in `playtests/` beside the
+reads the probes `steps` and `time`. It runs no loading worker: its pictures show the text before the map. Scripts live in `playtests/` beside the
 game data, each with its provenance; `EditorTest` validates every data file
 and runs the script `first-scene.json`; a new script gets its own test.
 
@@ -161,6 +205,7 @@ with alternatives and test evidence in docs/decisions/, a folder the first one c
 
 ## TO BE DEFINED
 
-- The bitmap font, and where the player chooses the language.
+- Where the player chooses the language.
+- The screen of the settings of a random area.
 - The level format, and the playtest hook on a level instead of the initial
   scene.

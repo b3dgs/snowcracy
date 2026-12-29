@@ -27,7 +27,7 @@ import com.b3dgs.lionengine.editor.PlaytestValues;
 import com.b3dgs.lionengine.input.ActionFrame;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.snowcracy.Game;
-import com.b3dgs.snowcracy.scene.FirstScene;
+import com.b3dgs.snowcracy.scene.MapScene;
 
 /**
  * The playtest hook of the game: the initial scene run by the editor at the update rate of the game, one update of
@@ -86,7 +86,7 @@ final class FirstScenePlaytest implements PlaytestGame
     private static final class Run implements PlaytestRun
     {
         /** The scene. */
-        private final FirstScene scene;
+        private final MapScene scene;
         /** What the scene gets, with the renderer of the pictures. */
         private final GameContext context;
 
@@ -98,7 +98,7 @@ final class FirstScenePlaytest implements PlaytestGame
         Run(GameContext context)
         {
             this.context = context;
-            scene = new FirstScene(context);
+            scene = new MapScene(context);
             scene.enter();
         }
 

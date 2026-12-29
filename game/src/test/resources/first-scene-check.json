@@ -1,19 +1,30 @@
 {
   "format": "game.first-scene-check",
   "version": 2,
-  "name": "black-screen",
-  "description": "The first frame covers the display with opaque black.",
+  "name": "piste-map",
+  "description": "The piste map of the first ski area is painted: its blue sky at the top, its snow in the middle.",
   "regions": [
     {
-      "name": "display",
-      "x": 0.0,
+      "name": "sky",
+      "x": 0.26,
       "y": 0.0,
-      "width": 1.0,
-      "height": 1.0,
-      "color": "#000000",
-      "tolerance": 0,
-      "coverage": 1.0,
+      "width": 0.48,
+      "height": 0.045,
+      "color": "#0861A1",
+      "tolerance": 40,
+      "coverage": 0.9,
       "most": 1.0
+    },
+    {
+      "name": "snow",
+      "x": 0.25,
+      "y": 0.35,
+      "width": 0.5,
+      "height": 0.5,
+      "color": "#F5FAFF",
+      "tolerance": 30,
+      "coverage": 0.35,
+      "most": 0.9
     }
   ]
 }

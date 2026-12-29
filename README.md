@@ -15,8 +15,8 @@ A realistic 2D ski resort management game, played on a paper-style piste map. Wr
 [![Coverage](https://img.shields.io/sonar/coverage/b3dgs_snowcracy?server=https%3A%2F%2Fsonarcloud.io&logo=sonarqubecloud)](https://sonarcloud.io/component_measures?id=b3dgs_snowcracy&metric=coverage)
 [![Tests](https://img.shields.io/sonar/tests/b3dgs_snowcracy?server=https%3A%2F%2Fsonarcloud.io&logo=sonarqubecloud)](https://sonarcloud.io/component_measures?id=b3dgs_snowcracy&metric=tests)
 
-One Java 21 game, four launchers: desktop, Android, iOS and web browser. The initial scene is a **black screen**
-at the current display resolution. Desktop opens a borderless window on
+One Java 21 game, four launchers: desktop, Android, iOS and web browser. The initial scene is the
+**piste map** of a random ski area ([docs/game.md](docs/game.md#piste-map)); Space, a click or a tap draws another one. Desktop opens a borderless window on
 the primary monitor, drawn with OpenGL, or by AWT where OpenGL cannot start
 (the log says why) or with the argument `--awt`. Use the system close shortcut to quit. Android uses
 OpenGL ES 2 in the activity window, hides system bars and handles
@@ -173,7 +173,7 @@ second launcher, `<Name>.app/Contents/MacOS/<Name>-AWT`, starts without it. macO
 
 The first scene check is [first-scene-check.json](game/src/test/resources/first-scene-check.json).
 - Run `xvfb-run -a mvn -DscreenTest=true verify` on Linux.
-  This checks the size of the frame, every pixel of the screen and shutdown on an isolated screen,
+  This checks the size of the frame, the sky and the snow of the screen and shutdown on an isolated screen,
   with OpenGL (skipped where it cannot start) and with AWT.
 - With Python 3, Pillow, adb and a dedicated unlocked emulator, run
   `python3 scripts/check-android.py` after assembling. It installs the APK
@@ -220,7 +220,7 @@ The first scene check is [first-scene-check.json](game/src/test/resources/first-
    copyright of the license headers and the contact of `CODE_OF_CONDUCT.md`, `CONTRIBUTING.md`
    and `.github/ISSUE_TEMPLATE/`.
 2. Describe the first scene in [docs/game.md](docs/game.md). Edit
-   [FirstScene.java](game/src/main/java/com/b3dgs/snowcracy/scene/FirstScene.java) to update state
+   [MapScene.java](game/src/main/java/com/b3dgs/snowcracy/scene/MapScene.java) to update state
    and draw; [Game.java](game/src/main/java/com/b3dgs/snowcracy/Game.java) holds the update rate, the
    options of the launch and the first scene ([docs/game.md](docs/game.md#launch)). Keep what only
    one platform needs in

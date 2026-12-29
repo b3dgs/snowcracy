@@ -1,0 +1,423 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.snowcracy.terrain;
+
+import com.b3dgs.lionengine.RandomSource;
+import com.b3dgs.snowcracy.numeric.Field;
+import com.b3dgs.snowcracy.numeric.Grid;
+import com.b3dgs.snowcracy.numeric.Maths;
+import com.b3dgs.snowcracy.numeric.Noise;
+
+/**
+ * The ground of a ski area: a square of {@value #SIZE} meters seen from its front, and the ranges behind it.
+ *
+ * <p>
+ * A place is given in meters, <code>x</code> to the right and <code>y</code> away from the viewer, or in sides of the
+ * area, <code>u</code> and <code>v</code>, as in {@link Field}.
+ * </p>
+ */
+public final class Terrain
+{
+    // CHECKSTYLE OFF: MagicNumber (weights that shape the mountain, each read once beside what it shapes)
+
+    /** The side of the area, in meters. */
+    public static final double SIZE = 10_000;
+    /** Columns and rows of the ground. */
+    private static final int GRID = 512;
+    /** Distance between two cells, in meters. */
+    private static final double CELL = SIZE / (GRID - 1);
+    /** Passes of the slides that soften the steepest sides. */
+    private static final int SLIDES = 36;
+    /** Chance of a lake. */
+    private static final double LAKE_EDGE = 0.65;
+
+    /**
+     * Get how much a place belongs to the ranges behind the area.
+     * 
+     * @param v The place from front to back.
+     * @return The share, 0 in the area and 1 at its back.
+     */
+    static double getBack(double v)
+    {
+        return Maths.smooth(0.88, 0.99, v);
+    }
+
+    /** The settings of the area. */
+    private final MapSettings settings;
+    /** The noise of the area. */
+    private final Noise noise;
+    /** The shape of the massif. */
+    private final Massif massif;
+    /** The direction of the sun. */
+    private final Sun sun;
+    /** The altitude of the lowest ground, in meters. */
+    private final double base;
+    /** The height of the highest summit over it, in meters. */
+    private final double rise;
+    /** The altitude where the forest ends, in meters. */
+    private final double treeLine;
+    /** The altitudes of the area, in meters. */
+    private final Field near = Field.ofArea(new Grid(GRID, GRID));
+    /** The altitudes of the ranges behind it, in meters. */
+    private final Field far;
+    /** The lake: 1 in the water. */
+    private final Grid lake = new Grid(GRID, GRID);
+    /** The water of each cell, high along the valley lines. */
+    private final Grid flow;
+
+    /**
+     * Create the ground.
+     * 
+     * @param settings The settings of the area.
+     */
+    public Terrain(MapSettings settings)
+    {
+        super();
+        this.settings = settings;
+        final RandomSource random = new RandomSource(settings.seed() * 7919 + 13);
+        noise = new Noise(settings.seed() * 31 + 0x5bd1e995L);
+        rise = Math.min(1000 + 400 * random.nextDouble(), 0.58 * settings.maxHeight());
+        base = settings.maxHeight() - rise;
+        treeLine = Maths.mix(base + rise * 0.37, 2000, 0.3) + 120 * (random.nextDouble() - 0.5);
+        massif = new Massif(settings, noise, random, rise);
+        final FarRanges ranges = new FarRanges(noise, random, rise);
+        sun = Sun.of(settings.exposure(), random.nextDouble() < 0.5 ? 1 : -1);
+        far = ranges.build(rise * 0.16);
+        final RiverErosion rivers = new RiverErosion(massif, far, noise);
+        flow = rivers.getFlow().resize(GRID);
+        slide(fill(rivers.getGround().resize(GRID).blur(1).getValues()));
+        flattenVillage();
+        if (random.nextDouble() < LAKE_EDGE)
+        {
+            Lake.dig(massif, random, near, lake.getValues());
+        }
+        raise(near.grid().getValues());
+        raise(far.grid().getValues());
+    }
+
+    /**
+     * Get the settings of the area.
+     * 
+     * @return The settings.
+     */
+    public MapSettings getSettings()
+    {
+        return settings;
+    }
+
+    /**
+     * Get the noise of the area, to vary what is laid on it.
+     * 
+     * @return The noise.
+     */
+    public Noise getNoise()
+    {
+        return noise;
+    }
+
+    /**
+     * Get the direction of the sun.
+     * 
+     * @return The sun.
+     */
+    public Sun getSun()
+    {
+        return sun;
+    }
+
+    /**
+     * Get the altitude of the lowest ground.
+     * 
+     * @return The altitude, in meters.
+     */
+    public double getBase()
+    {
+        return base;
+    }
+
+    /**
+     * Get the height of the highest summit over the lowest ground.
+     * 
+     * @return The height, in meters.
+     */
+    public double getRise()
+    {
+        return rise;
+    }
+
+    /**
+     * Get the altitude where the forest ends.
+     * 
+     * @return The altitude, in meters.
+     */
+    public double getTreeLine()
+    {
+        return treeLine;
+    }
+
+    /**
+     * Get the altitudes of the area.
+     * 
+     * @return The altitudes, in meters.
+     */
+    public Field getNear()
+    {
+        return near;
+    }
+
+    /**
+     * Get the altitudes of the ranges behind the area.
+     * 
+     * @return The altitudes, in meters.
+     */
+    public Field getFar()
+    {
+        return far;
+    }
+
+    /**
+     * Get the cells of the lake, on the grid of the area.
+     * 
+     * @return The cells, 1 in the water and 0 elsewhere.
+     */
+    public Grid getLake()
+    {
+        return lake;
+    }
+
+    /**
+     * Get the water of each cell, on the grid of the area.
+     * 
+     * @return The logarithm in base 2 of the ground each cell drains.
+     */
+    public Grid getFlow()
+    {
+        return flow;
+    }
+
+    /**
+     * Get the place of the valley line, where the river runs.
+     * 
+     * @param u The place from left to right.
+     * @return The place from front to back.
+     */
+    public double getValley(double u)
+    {
+        return massif.getValley(u);
+    }
+
+    /**
+     * Get the place of the flat ground kept for the village, from left to right.
+     * 
+     * @return The place, in sides of the area.
+     */
+    public double getVillageU()
+    {
+        return massif.getVillageU();
+    }
+
+    /**
+     * Get the place of the flat ground kept for the village, from front to back.
+     * 
+     * @return The place, in sides of the area.
+     */
+    public double getVillageV()
+    {
+        return massif.getVillageV();
+    }
+
+    /**
+     * Get the altitude of a place of the area or of the ranges behind it.
+     * 
+     * @param u The place from left to right, in sides of the area.
+     * @param v The place from front to back, in sides of the area.
+     * @return The altitude, in meters.
+     */
+    public double getAltitude(double u, double v)
+    {
+        return v <= 1 ? near.get(u, v) : far.get(u, v);
+    }
+
+    /**
+     * Get the slope of a place of the area.
+     * 
+     * @param x The place from left to right, in meters.
+     * @param y The place from front to back, in meters.
+     * @return The slope, in percent.
+     */
+    public double getSlope(double x, double y)
+    {
+        return 100 * Maths.length(getRise(x, y, CELL, 0), getRise(x, y, 0, CELL));
+    }
+
+    /**
+     * Get the direction a place of the area looks at: the way down.
+     * 
+     * @param x The place from left to right, in meters.
+     * @param y The place from front to back, in meters.
+     * @return The direction.
+     */
+    public Exposure getExposure(double x, double y)
+    {
+        final double right = getRise(x, y, CELL, 0);
+        final double back = getRise(x, y, 0, CELL);
+        final int northX = settings.exposure().getNorthX();
+        final int northY = settings.exposure().getNorthY();
+        final double north = -right * northX - back * northY;
+        final double east = -right * northY + back * northX;
+        if (Math.abs(north) >= Math.abs(east))
+        {
+            return north >= 0 ? Exposure.NORTH : Exposure.SOUTH;
+        }
+        return east >= 0 ? Exposure.EAST : Exposure.WEST;
+    }
+
+    /**
+     * Tell whether a place is in the lake.
+     * 
+     * @param u The place from left to right, in sides of the area.
+     * @param v The place from front to back, in sides of the area.
+     * @return <code>true</code> in the water.
+     */
+    public boolean isLake(double u, double v)
+    {
+        return lake.getNearest(u * (GRID - 1), v * (GRID - 1)) > 0;
+    }
+
+    /**
+     * Get how the ground rises around a place.
+     * 
+     * @param x The place from left to right, in meters.
+     * @param y The place from front to back, in meters.
+     * @param dx The distance read on both sides to the right, in meters.
+     * @param dy The distance read on both sides to the back, in meters.
+     * @return The rise, in meters per meter.
+     */
+    private double getRise(double x, double y, double dx, double dy)
+    {
+        final double after = near.get((x + dx) / SIZE, (y + dy) / SIZE);
+        final double before = near.get((x - dx) / SIZE, (y - dy) / SIZE);
+        return (after - before) / (2 * (dx + dy));
+    }
+
+    /**
+     * Fill the ground with the eroded massif, scaled to the height asked for, with small bumps.
+     * 
+     * @param eroded The heights, in meters.
+     * @return The highest step from each cell to the next one, in meters.
+     */
+    private float[] fill(float[] eroded)
+    {
+        double highest = 0;
+        for (int i = 0; i < GRID * GRID * 0.87; i++)
+        {
+            highest = Math.max(highest, eroded[i]);
+        }
+        final float[] heights = near.grid().getValues();
+        final float[] steps = new float[heights.length];
+        for (int i = 0; i < heights.length; i++)
+        {
+            final double u = near.getU(i % GRID);
+            final double v = near.getV(i / GRID);
+            final double back = getBack(v);
+            final double height = eroded[i] * Maths.mix(rise / highest, 1, back);
+            final double bumped = height + 3.5 * noise.getFractal(u * 34, v * 34, 3) * Maths.smooth(20, 200, height);
+            final double steep = 1 + 1.1 * massif.getRoughness() * Maths.smooth(0.55, 0.9, bumped / rise) + 3 * back;
+            heights[i] = (float) bumped;
+            steps[i] = (float) (settings.maxSlope() / 100 * steep * CELL);
+        }
+        return steps;
+    }
+
+    /**
+     * Let the ground slide down until no side is too steep.
+     * 
+     * @param steps The highest step from each cell to the next one, in meters.
+     */
+    private void slide(float[] steps)
+    {
+        for (int pass = 0; pass < SLIDES; pass++)
+        {
+            for (int i = 0; i < steps.length; i++)
+            {
+                if (i % GRID < GRID - 1)
+                {
+                    slide(steps, i, i + 1);
+                }
+            }
+            for (int i = 0; i < steps.length - GRID; i++)
+            {
+                slide(steps, i, i + GRID);
+            }
+        }
+    }
+
+    /**
+     * Move the ground between two cells too far from each other.
+     * 
+     * @param steps The highest step from each cell to the next one, in meters.
+     * @param first The first cell.
+     * @param second The second cell.
+     */
+    private void slide(float[] steps, int first, int second)
+    {
+        final float[] heights = near.grid().getValues();
+        final double difference = (double) heights[first] - heights[second];
+        final double over = Math.abs(difference) - Math.min(steps[first], steps[second]);
+        if (over > 0)
+        {
+            final float moved = (float) Math.copySign(over * 0.25, difference);
+            heights[first] -= moved;
+            heights[second] += moved;
+        }
+    }
+
+    /**
+     * Make a gentle shelf for the village.
+     */
+    private void flattenVillage()
+    {
+        final double u = getVillageU();
+        final double v = getVillageV();
+        final double level = near.get(u, v);
+        final float[] heights = near.grid().getValues();
+        for (int i = 0; i < heights.length; i++)
+        {
+            final double depth = near.getV(i / GRID) - v;
+            final double distance = Maths.length((near.getU(i % GRID) - u) / 0.07, depth / 0.036);
+            if (distance < 1)
+            {
+                heights[i] = (float) Maths.mix(heights[i],
+                                               level + depth * SIZE * 0.05,
+                                               Maths.smooth(1, 0.45, distance));
+            }
+        }
+    }
+
+    /**
+     * Turn heights over the lowest ground into altitudes.
+     * 
+     * @param heights The heights, changed.
+     */
+    private void raise(float[] heights)
+    {
+        for (int i = 0; i < heights.length; i++)
+        {
+            heights[i] += (float) base;
+        }
+    }
+}
