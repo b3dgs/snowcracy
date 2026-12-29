@@ -146,6 +146,17 @@ holidays and attendance, what is open or closed, available workers, the layout a
 - **P-11 First costs of the snow cannons**, to be tuned with the budget: orders of magnitude of real ones, from about
   6 000 Flakes for an old gun to 650 000 for a snow factory, with 250 to 300 for each meter of run with pipes.
 
+- **P-12 First market** for REQ-50, to be tuned with the budget: at most about 3 000 people think of coming for a day and
+  6 000 of staying, with 4 000 beds. A developed resort gets 20 000 to 170 000 people a winter. The reputation starts at
+  50 % and follows the satisfaction of those who go home.
+- **P-13 Skiers on the map** for REQ-51: at most 160 parties are drawn, 30 times faster than real ones. They are hidden at
+  the highest speed, and the player follows one with a click, only from close enough.
+- **P-14 Satisfaction** for REQ-26 and REQ-50: the level of the runs and the queues weigh a quarter each, the weather a
+  fifth, the variety and the snow the rest. There are about 1.2 accidents for 1 000 skiers a day on runs of their level,
+  more on harder ones and on ice.
+- **P-15 Budget of the visitors** for REQ-50: about 60 to 260 Flakes a day for each person. It is shown and not spent until the
+  resort has its own budget.
+
 ## Open questions
 
 None of them blocks the first playable version (REQ-02).
@@ -172,6 +183,10 @@ None of them blocks the first playable version (REQ-02).
 - **Q-17 Sound and music.** Nothing is defined.
 - **Q-19 Where does the water of the snow cannons come from?** Options: it never lacks; the river and the lake give a
   limited amount; the player builds reservoirs. *Recommended:* it never lacks until the budget is there, then reservoirs.
+- **Q-20 Where do the visitors sleep and park?** Options: beds and car parks have no limit but a number in a data file;
+  the player builds them in the town. *Recommended:* the number until the town is there.
+- **Q-21 What do visitors pay for?** Options: the ski pass alone; also rentals, lessons, food and beds. Prices may be set
+  by the player or by the game. *Recommended:* the ski pass first, with a price the player can change.
 
 ## Not now
 

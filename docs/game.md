@@ -21,7 +21,7 @@ settings, so that the first map is the same everywhere. It has no lift and no ru
 - Another size of the display (a window, a fold, a split screen), once steady for 0.3 s, paints the same area again,
   with what the player planned.
 
-There is no audio, visitor, money or save yet: the plan and the days are lost when the game ends. The operating system controls exit.
+There is no audio, money or save yet: the plan and the days are lost when the game ends. The operating system controls exit.
 Desktop covers the primary display at its current mode. Android fills the
 activity window, in landscape, hides system bars and resumes after backgrounding. iOS fills its
 window, in landscape, and resumes the same way. A web page is filled by the frame.
@@ -70,7 +70,9 @@ What the player places is a plan (REQ-21, REQ-25). It is built when the winter s
 | Select a lift, a run or snow cannons | A click on it without a tool | |
 | Remove what is selected; what is built, only in the works season | Button `tool.remove` | Delete, Backspace |
 | Undo the last change, back to what is built | Button `tool.undo` | U |
-| One step back: the last point, the tool, the selection | Right button | Escape |
+| One step back: the last point, the tool, the selection, the party followed | Right button | Escape |
+| Show or hide the figures of the visitors | Button `tool.visitors` | V |
+| Follow a party of skiers, from close enough | A click on it without a tool | |
 | Stop the time, or let it run | First button of the time | Space, Start of a gamepad |
 | Let the time run at one of the three speeds | The other buttons of the time | 5, 6, 7 |
 
@@ -82,7 +84,7 @@ What the player places is a plan (REQ-21, REQ-25). It is built when the winter s
   through the bends. Without a level asked it takes the gentlest one the ground allows without a long detour. With one,
   it looks for a way of this level.
 - The level suggested is the one of the steepest 150 m. The player can give another one, and the panel then tells that
-  it does not fit (REQ-26). It costs nothing yet: there are no skiers.
+  it does not fit (REQ-26). The [visitors](#visitors) do not like it, and hurt themselves more.
 - A lift or a run that cannot be reached from the town, or that does not lead back to it, is allowed and has an orange
   mark while it is planned or out of the season. The ends are linked by their place: a run stays when the lift at its top is removed, and is linked again when a
   station comes back there.
@@ -137,7 +139,7 @@ prices are in `economy/lift-costs.json` (P-09). Nothing is paid yet: there is no
 `images/lifts/*.png` are drawn by `python3 -I scripts/generate-lift-pictures.py`: change the script, not the files.
 
 Each type has its own symbol on its cable and in the legend, which lists the types of the area only. The cable car, with
-its two cabins that go opposite ways, is a symbol too: nothing moves on the map.
+its two cabins that go opposite ways, is a symbol too: the lifts themselves do not move, only the [skiers](#visitors) on them.
 
 ## Snow cannons
 
@@ -184,6 +186,7 @@ values are data, in the folder `season/` of the resources, which the editor chec
 | `climate.json` | Temperatures, snow and rain, dry spells, storms |
 | `operation.json` | Snow a run and a drag lift need, wind each type of lift runs in |
 | `snowmaking.json` | Season and depths of the snow cannons, width and density of their snow, humidity of the air |
+| `visitors.json` | People who may come, beds, levels, budgets, what makes visitors happy, accidents |
 
 - **Time.** A year has 365 days. At the first speed a day lasts 8.5 s, so a week lasts about a minute; the two others
   are 3 and 10 times faster. When there is nothing to do, five days pass each second, whatever the speed: no run is
@@ -217,6 +220,41 @@ The map shows the snow of the day (REQ-27), from the depth at each altitude and 
 - The picture is drawn again when a change is seen: a few centimeters on a thin snow, a lot more on a deep one.
 
 Open or closed, the runs keep a white band. The far ranges keep their snow in summer.
+
+## Visitors
+
+Skiers come by themselves (REQ-50, REQ-60). They are parties: a family, a couple, friends or somebody alone. Each party
+has a ski level, a size, a budget a day, its own skis or rented ones, a stay and a satisfaction. The rules are in
+`Visitors`, in the update step and with the random numbers of the area. Their values are in `season/visitors.json`
+(P-12, P-14).
+
+- **Who comes.** Some come for the day, mostly on Saturday, on Sunday and in the holidays, and fewer when the sky is
+  bad. The others stay, most of them for a week from Saturday to Saturday, as long as there are beds. Nobody new comes
+  on a day when no run is open. More kilometers of open runs draw more people. Each level counts the runs it likes, so a
+  resort of black runs draws few beginners.
+- **Where they ski.** `Trails` is the network of what is open and `Traffic` sends each level on it. Skiers choose what
+  fits them and avoid the long queues. A lift never carries more than its skiers an hour: beyond, the queue grows, up
+  to 40 minutes.
+- **What they think.** `DayJudge` gives each party an opinion of its day, from five things: the level of the runs, their
+  variety, the queues, the snow and the weather. One bad thing is enough to spoil a day, and a day when all is closed
+  is a very bad one. The satisfaction of a party is the mean of its days.
+- **A wrong level** (REQ-26). Skiers choose a run by the level the player gave, then ski the real one. A run harder than
+  it says costs satisfaction and brings more accidents, as icy snow does.
+- **Reputation.** The satisfaction of those who go home changes the reputation of the resort, from 0 to 100 %, and the
+  reputation changes how many come next. It starts at 50 %.
+
+The panel of the day has the visitors and their satisfaction. The button `tool.visitors` opens a card with the figures of
+the day, the main complaint and the longest queue. The panel of a selected lift or run has its skiers an hour, and the
+queue of a lift. The report of the winter has the people, their satisfaction, their main complaint and the accidents.
+
+Skiers move on the map (REQ-51): they queue, go up and ski down the open runs, 30 times faster than real ones. At most
+160 parties are drawn, whatever the number of visitors, with one skier for each on the whole map and up to five from
+close. They stop with the time, and are hidden at the highest speed, where only the figures are left. From about twice
+closer than the whole map, a click on a skier follows the party: a yellow ring goes with it, and the card tells about it
+(P-13). The package `crowd` only shows: it changes nothing in the rules.
+
+The budget of a party is shown, and nothing is paid yet. The pictures `images/visitors/*.png` are drawn by
+`python3 -I scripts/generate-visitor-pictures.py`: change the script, not the files.
 
 ## Piste map
 
@@ -278,10 +316,12 @@ the class it tests. The shared logic of the `game` module:
 | Package | Role | May call |
 |---|---|---|
 | `com.b3dgs.snowcracy` | `Game`, what the launchers and the editor call: update rate, resources, launch options, first scene. It holds no rule of the game | All the packages below |
-| `com.b3dgs.snowcracy.scene` | The scenes: their state and the frame they draw. `MapScene` | `hud`, `planning`, `season`, `viewer`, `map`, `overlay`, `resort`, `strings`, `terrain`, the engine |
-| `com.b3dgs.snowcracy.hud` | The buttons, the panel, the card of a lift or of snow cannons and the day over the map: `Hud`, `SeasonPanel`, `DataCard` | `planning`, `season`, `economy`, `snowmaking`, `operation`, `weather`, `calendar`, `map`, `overlay`, `resort`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.scene` | The scenes: their state and the frame they draw. `MapScene` | `hud`, `planning`, `crowd`, `visitors`, `season`, `viewer`, `map`, `overlay`, `resort`, `strings`, `terrain`, the engine |
+| `com.b3dgs.snowcracy.hud` | The buttons, the panel, the cards of a lift, of snow cannons and of the visitors, and the day over the map: `Hud`, `SeasonPanel`, `DataCard`, `VisitorCard` | `planning`, `season`, `visitors`, `economy`, `snowmaking`, `operation`, `weather`, `calendar`, `map`, `overlay`, `resort`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.planning` | What the player does on the map, and its marks: `Planning`, `PlanningMarks` | `viewer`, `map`, `overlay`, `operation`, `resort`, `numeric`, the engine |
-| `com.b3dgs.snowcracy.season` | The days of an area, and what they change: `Season`, `SeasonRules` | `calendar`, `weather`, `operation`, `snowmaking`, `resort`, `terrain`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.crowd` | The skiers who move on the map: `Crowd`, `CrowdPainter` | `visitors`, `viewer`, `map`, `overlay`, `resort`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.season` | The days of an area, and what they change: `Season`, `SeasonRules` | `visitors`, `calendar`, `weather`, `operation`, `snowmaking`, `resort`, `terrain`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.visitors` | Who comes, where they ski and what they think: `Visitors`, `Traffic`, `DayJudge`, `VisitorRules` | `operation`, `weather`, `calendar`, `resort`, `terrain`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.operation` | What is built and what is open: `Works`, `Operation`, `OperationRules` | `snowmaking`, `weather`, `resort`, `terrain`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.snowmaking` | The snow cannons at work and their snow: `Snowmaking`, `SnowmakingRules` | `weather`, `calendar`, `resort`, `terrain`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.economy` | What things cost: `LiftCosts`, `CannonCosts` | `resort`, the engine |
@@ -357,8 +397,8 @@ languages.
 The texts are drawn from the outlines of the font Inter, bold, bold italic and regular, in the files
 `fonts/*.glyphs` of the game resources: outlines turn and scale with the lines of the map. `scripts/export-font.py`
 writes them from the font files, with the characters of `Strings.FONT_CHARACTERS` only: run it again after a change of
-these characters. `FontsTest` checks that each font has them all. The names of the summits, runs, lifts and
-towns are texts too: a file may give any names in its language, not translations. The names in French, Spanish, German,
+these characters. `FontsTest` checks that each font has them all. The names of the summits, runs, lifts,
+towns and visitors are texts too: a file may give any names in its language, not translations. The names in French, Spanish, German,
 Portuguese and Italian are not checked by native speakers.
 
 ## Assets
