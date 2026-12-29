@@ -28,6 +28,7 @@ import com.b3dgs.snowcracy.resort.Station;
 import com.b3dgs.snowcracy.snowmaking.Snowmaking;
 import com.b3dgs.snowcracy.terrain.SnowDepths;
 import com.b3dgs.snowcracy.terrain.Terrain;
+import com.b3dgs.snowcracy.visitors.Visitors;
 import com.b3dgs.snowcracy.weather.Snowpack;
 import com.b3dgs.snowcracy.weather.Weather;
 import com.b3dgs.snowcracy.weather.WeatherSource;
@@ -57,6 +58,8 @@ public final class Season
     private final Works works = new Works();
     /** What is open. */
     private final Operation operation;
+    /** The visitors. */
+    private final Visitors visitors;
     /** The current day. */
     private GameDate date;
     /** The part of the day that passed, from 0 to 1. */
@@ -70,7 +73,7 @@ public final class Season
     /** Why the time stopped by itself, <code>null</code> once it runs again. */
     private Notice notice = Notice.START;
     /** The report of the current winter or of the last one. */
-    private WinterReport report = new WinterReport();
+    private WinterReport report;
     /** Counts what the player sees change. */
     private int revision;
 
@@ -90,6 +93,8 @@ public final class Season
         calendar = rules.calendar();
         snowmaking = rules.snowmaking().create(terrain);
         operation = new Operation(terrain, rules.operation(), works, snowmaking);
+        visitors = rules.visitors().create(terrain);
+        report = new WinterReport(visitors.getAttendance());
         snowpack = new Snowpack(terrain.getBase(), terrain.getSettings().maxHeight());
         // One year later, so that there are days before the first one.
         final int before = calendar.start().number() + GameDate.YEAR - BEFORE;
@@ -134,8 +139,8 @@ public final class Season
      */
     public void refresh()
     {
-        operation.update(editor.getResort(), isWinter(), weather.get(0), snowpack);
-        snowmaking.plan(editor.getResort().cannons(), works::isBuilt, getDay());
+        open();
+        visitors.ski(editor.getResort(), operation, weather.get(0), snowpack);
         revision++;
     }
 
@@ -257,6 +262,16 @@ public final class Season
     public SnowDepths getSnow()
     {
         return snowpack.getDepths();
+    }
+
+    /**
+     * Get the visitors.
+     * 
+     * @return The visitors.
+     */
+    public Visitors getVisitors()
+    {
+        return visitors;
     }
 
     /**
@@ -429,10 +444,23 @@ public final class Season
     }
 
     /**
+     * Open and close the lifts and runs, and let the snow cannons work.
+     */
+    private void open()
+    {
+        operation.update(editor.getResort(), isWinter(), weather.get(0), snowpack);
+        snowmaking.plan(editor.getResort().cannons(), works::isBuilt, getDay());
+    }
+
+    /**
      * Go to the next day.
      */
     private void pass()
     {
+        if (isWinter())
+        {
+            visitors.end();
+        }
         snowpack.update(weather.get(0));
         snowmaking.pass(editor.getResort().cannons(), works::isBuilt, getDay());
         weather.advance();
@@ -441,16 +469,25 @@ public final class Season
         {
             works.build(editor.getResort());
             editor.settle();
-            report = new WinterReport();
+            visitors.start();
+            report = new WinterReport(visitors.getAttendance());
             stop(Notice.WINTER_STARTS);
         }
         else if (calendar.winter().isOver(date))
         {
             report.setSnowmaking(snowmaking.getWater(), snowmaking.getEnergy());
             snowmaking.report();
+            visitors.leave();
             stop(Notice.WINTER_ENDS);
         }
-        refresh();
+        open();
+        if (isWinter())
+        {
+            final boolean holidays = calendar.getHoliday(date) != null;
+            visitors.come(editor.getResort(), operation, date, holidays, weather.get(0));
+        }
+        visitors.ski(editor.getResort(), operation, weather.get(0), snowpack);
+        revision++;
         if (isWinter())
         {
             final Site town = getTown();

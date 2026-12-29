@@ -25,6 +25,7 @@ import com.b3dgs.snowcracy.economy.CannonCosts;
 import com.b3dgs.snowcracy.economy.LiftCosts;
 import com.b3dgs.snowcracy.operation.OperationRules;
 import com.b3dgs.snowcracy.snowmaking.SnowmakingRules;
+import com.b3dgs.snowcracy.visitors.VisitorRules;
 import com.b3dgs.snowcracy.weather.Climate;
 
 /**
@@ -63,6 +64,7 @@ public final class Editor implements EditorExtension
         registry.addFormat(Climate.FORMAT, Climate.SCHEMA, file -> Climate.read(file.root()));
         registry.addFormat(OperationRules.FORMAT, OperationRules.SCHEMA, file -> OperationRules.read(file.root()));
         registry.addFormat(SnowmakingRules.FORMAT, SnowmakingRules.SCHEMA, file -> SnowmakingRules.read(file.root()));
+        registry.addFormat(VisitorRules.FORMAT, VisitorRules.SCHEMA, file -> VisitorRules.read(file.root()));
         registry.addFormat(CannonCosts.FORMAT, CannonCosts.SCHEMA, file -> CannonCosts.read(file.root()));
         registry.addFormat(LiftCosts.FORMAT, LiftCosts.SCHEMA, file -> LiftCosts.read(file.root()));
         registry.setPlaytest(new FirstScenePlaytest());

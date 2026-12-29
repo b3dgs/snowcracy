@@ -92,6 +92,7 @@ final class Controls
                                     .bind(getAction(Command.CANNONS), Key.C)
                                     .bind(getAction(Command.REMOVE), Key.DELETE, Key.BACKSPACE)
                                     .bind(getAction(Command.UNDO), Key.U)
+                                    .bind(getAction(Command.VISITORS), Key.V)
                                     .bind(getAction(Command.NEXT), Key.N, GamepadButton.Y)
                                     .bind(getAction(Command.START), Key.M)
                                     .bind(getAction(Command.SUGGESTED), Key.DIGIT_0)

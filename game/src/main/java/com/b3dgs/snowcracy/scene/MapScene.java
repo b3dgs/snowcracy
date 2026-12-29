@@ -45,10 +45,12 @@ import com.b3dgs.snowcracy.viewer.MapViewer;
  * The initial scene: the piste map of a random ski area, on which the player places lifts and runs. The map is painted
  * on a loading worker behind a notice, and the one shown stays until the next one is ready.
  */
-public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|TrailingComment
+public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassData|ClassFanOut|TrailingComment
 {
     /** The first area shown. */
     static final long FIRST_SEED = 38;
+    /** The revision of something to show again. */
+    private static final int STALE = -1;
     /** How long a command that loses the plan waits to be asked again, in seconds. */
     static final double CONFIRMATION = 4;
     /** The color of the frame around the map and before it, near the top of its sky. */
@@ -88,6 +90,8 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     private Shapes shapes;
     /** The buttons and the panel. */
     private Hud hud;
+    /** The skiers, <code>null</code> before the scene is entered. */
+    private CrowdLayer crowd;
     /** Shown while a map is painted. */
     private Notice drawing;
     /** Shown when a map could not be painted. */
@@ -152,6 +156,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         surface = new SurfaceWatch(context.getPlatform());
         shapes = new Shapes(getTextures());
         hud = new Hud(context.getOptions().shaders(), getTextures(), fonts, strings);
+        crowd = new CrowdLayer(context.getOptions().shaders(), getTextures());
         fit();
         context.addInput(input);
     }
@@ -213,6 +218,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         {
             if (planning != null)
             {
+                crowd.draw(commands, shapes, viewer.getCamera());
                 marks.draw(commands, shapes, viewer.getCamera());
                 viewer.drawPlates(commands);
                 hud.draw(commands, shapes);
@@ -233,6 +239,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         context.getWiring().removeInput(input);
         close();
         hud.close();
+        crowd.close();
         shapes.close();
     }
 
@@ -406,6 +413,48 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     }
 
     /**
+     * Click on the map: with no tool, the skiers come before the lifts and runs.
+     */
+    private void click()
+    {
+        if (planning.getTool() == Tool.SELECT && crowd.click(hand.getX(), hand.getY(), viewer.getCamera()))
+        {
+            // Nothing else stays selected.
+            planning.choose(Tool.SELECT);
+        }
+        else
+        {
+            planning.click();
+        }
+        shown = STALE;
+    }
+
+    /**
+     * Show or hide the figures of the visitors.
+     */
+    private void showCrowd()
+    {
+        planning.choose(Tool.SELECT);
+        crowd.toggle();
+        shown = STALE;
+    }
+
+    /**
+     * Go one step back: follow nobody any more, or what is planned.
+     */
+    private void cancel()
+    {
+        if (crowd.leave())
+        {
+            shown = STALE;
+        }
+        else
+        {
+            planning.cancel();
+        }
+    }
+
+    /**
      * Do what the player asks, and let the time pass.
      * 
      * @param stepSeconds The duration of the step, in seconds.
@@ -424,7 +473,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
             final Command pointed = point(input.getPointerX(0), input.getPointerY(0), clicked);
             if (input.wasPressed(Controls.CANCEL))
             {
-                planning.cancel();
+                cancel();
             }
             if (pointed != null || pressed != null)
             {
@@ -433,6 +482,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
             if (!loader.isPending())
             {
                 getSeason().update(stepSeconds, planning.getTool() != Tool.SELECT);
+                crowd.update(stepSeconds);
                 refresh();
             }
         }
@@ -453,7 +503,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         if (hand.wasClicked())
         {
             aim(hand.getX(), hand.getY());
-            planning.click();
+            click();
         }
         else if (hud.contains(x, y))
         {
@@ -531,6 +581,8 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         seen = getSeason().getRevision();
         marks.show(planning, getSeason().getOperation());
         hud.show(planning, getSeason(), start, confirmed);
+        crowd.show(getSeason(), loader.getView());
+        hud.showVisitors(getSeason(), crowd.isAsked(), crowd.getFollowed());
     }
 
     /**
@@ -566,6 +618,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     {
         switch (command)
         {
+            case VISITORS -> showCrowd();
             case MIDDLE -> planning.toggleMiddle(getSeason()::isLiftRemovable);
             case GREEN, BLUE, RED, BLACK -> planning.setGrade(command.getGrade());
             case SUGGESTED ->

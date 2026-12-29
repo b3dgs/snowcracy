@@ -22,6 +22,7 @@ import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.snowcracy.calendar.Calendar;
 import com.b3dgs.snowcracy.operation.OperationRules;
 import com.b3dgs.snowcracy.snowmaking.SnowmakingRules;
+import com.b3dgs.snowcracy.visitors.VisitorRules;
 import com.b3dgs.snowcracy.weather.Climate;
 
 /**
@@ -31,8 +32,13 @@ import com.b3dgs.snowcracy.weather.Climate;
  * @param climate The climate.
  * @param operation When lifts and runs open.
  * @param snowmaking How snow is made.
+ * @param visitors What the visitors follow.
  */
-public record SeasonRules(Calendar calendar, Climate climate, OperationRules operation, SnowmakingRules snowmaking)
+public record SeasonRules(Calendar calendar,
+                          Climate climate,
+                          OperationRules operation,
+                          SnowmakingRules snowmaking,
+                          VisitorRules visitors)
 {
     /**
      * Load the rules.
@@ -50,6 +56,7 @@ public record SeasonRules(Calendar calendar, Climate climate, OperationRules ope
                                OperationRules.read(resources.readJson(new ResourceKey("season/operation.json"),
                                                                       reader)),
                                SnowmakingRules.read(resources.readJson(new ResourceKey("season/snowmaking.json"),
-                                                                       reader)));
+                                                                       reader)),
+                               VisitorRules.read(resources.readJson(new ResourceKey("season/visitors.json"), reader)));
     }
 }

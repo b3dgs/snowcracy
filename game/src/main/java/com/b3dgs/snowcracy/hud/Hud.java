@@ -29,13 +29,14 @@ import com.b3dgs.snowcracy.overlay.Fonts;
 import com.b3dgs.snowcracy.planning.Planning;
 import com.b3dgs.snowcracy.planning.Tool;
 import com.b3dgs.snowcracy.season.Season;
+import com.b3dgs.snowcracy.visitors.Party;
 
 /**
  * The buttons of the tools and of the zoom at the right of the frame, the panel under the title of the map, with the
  * choices for what is placed or selected, and the day at the bottom. The pictures are made when something changes, and
  * only drawn at each frame.
  */
-public final class Hud
+public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|TrailingComment
 {
     /** The color of the plates. */
     static final int PLATE = 0xFF122C5C;
@@ -66,6 +67,8 @@ public final class Hud
     private final SeasonPanel day;
     /** The lift or the snow cannons drawn or selected. */
     private final DataCard card;
+    /** The card of the visitors. */
+    private final VisitorCard visitors;
     /** The buttons of the zoom. */
     private final ZoomBar zoomBar = new ZoomBar();
     /** The buttons of the tools. */
@@ -107,6 +110,7 @@ public final class Hud
         panel = new Label(textures, fonts);
         day = new SeasonPanel(textures, fonts, strings);
         card = new DataCard(resources, textures, fonts, strings);
+        visitors = new VisitorCard(resources, textures, fonts, strings);
         tools = ButtonRow.createButtons(textures, fonts, Command.TOOLS);
         choices = new ChoiceRows(textures, fonts, strings);
     }
@@ -188,6 +192,29 @@ public final class Hud
     }
 
     /**
+     * Show the card of the visitors, under the one of what is placed, which comes first.
+     * 
+     * @param season The days.
+     * @param shown Whether it is asked.
+     * @param followed The party that is followed, <code>null</code> for all the visitors.
+     */
+    public void showVisitors(Season season, boolean shown, Party followed)
+    {
+        if (!card.isShown() && (shown || followed != null))
+        {
+            visitors.show(season, followed, size);
+            visitors.setPlace(width - (1 + ZOOM) * size - 2 * getSpace(),
+                              toolsY + getSpace(),
+                              toolsX - getSpace(),
+                              height);
+        }
+        else
+        {
+            visitors.hide();
+        }
+    }
+
+    /**
      * Find the button at a point.
      * 
      * @param x The column, in pixels.
@@ -230,7 +257,7 @@ public final class Hud
     {
         final boolean inPanel = x >= panelX && x < panelX + panel.getWidth()
                                 && y >= panelY && y < panelY + panel.getHeight();
-        return inPanel || day.contains(x, y) || find(x, y) != null;
+        return inPanel || day.contains(x, y) || visitors.contains(x, y) || find(x, y) != null;
     }
 
     /**
@@ -247,6 +274,7 @@ public final class Hud
         panel.draw(commands, (float) panelX, (float) panelY);
         choices.draw(commands, shapes);
         card.draw(commands, shapes);
+        visitors.draw(commands, shapes);
     }
 
     /**
@@ -259,6 +287,7 @@ public final class Hud
         tools.forEach(button -> button.getLabel().close());
         choices.close();
         card.close();
+        visitors.close();
     }
 
     /**

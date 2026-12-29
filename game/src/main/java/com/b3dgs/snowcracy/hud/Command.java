@@ -35,6 +35,8 @@ public enum Command
     RUN("tool.run"),
     /** Places snow cannons. */
     CANNONS("tool.cannons"),
+    /** Show the visitors. */
+    VISITORS("tool.visitors"),
     /** Removes what is selected. */
     REMOVE("tool.remove"),
     /** Undoes the last change. */
@@ -107,7 +109,7 @@ public enum Command
     FARTHER("");
 
     /** The buttons of the tools, from top to bottom. */
-    static final List<Command> TOOLS = List.of(LIFT, RUN, CANNONS, REMOVE, UNDO, NEXT, START);
+    static final List<Command> TOOLS = List.of(LIFT, RUN, CANNONS, REMOVE, UNDO, VISITORS, NEXT, START);
     /** The buttons of the levels, from left to right. */
     static final List<Command> LEVELS = List.of(SUGGESTED, GREEN, BLUE, RED, BLACK);
     /** The buttons of the types of lifts, from left to right. */

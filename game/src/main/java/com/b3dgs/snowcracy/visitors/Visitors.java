@@ -1,0 +1,418 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.snowcracy.visitors;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+import com.b3dgs.lionengine.RandomSource;
+import com.b3dgs.snowcracy.calendar.GameDate;
+import com.b3dgs.snowcracy.numeric.Maths;
+import com.b3dgs.snowcracy.operation.Operation;
+import com.b3dgs.snowcracy.resort.Resort;
+import com.b3dgs.snowcracy.terrain.Terrain;
+import com.b3dgs.snowcracy.weather.Snowpack;
+import com.b3dgs.snowcracy.weather.Weather;
+
+/**
+ * The visitors of the resort, day after day: who comes according to the snow, the weather, the holidays and what is
+ * told of the resort, and what they think when they go home. The same area always has the same visitors.
+ */
+public final class Visitors
+{
+    /** The names a party can have, for families and for the others. */
+    public static final int NAMES = 24;
+    /** The best reputation. */
+    public static final double BEST = 100;
+    /** The levels. */
+    private static final SkiLevel[] LEVELS = SkiLevel.values();
+    /** Makes the seed of the visitors other than the ones of the area and of its weather. */
+    private static final long SPREAD = 15_485_863;
+    /** Added to this seed. */
+    private static final long SHIFT = 97;
+    /** The share of the missing people who come to stay on a Saturday. */
+    private static final double CHANGE = 0.9;
+    /** The share of them on another day. */
+    private static final double SMALL_CHANGE = 0.06;
+    /** The parties that stay a week when they come on a Saturday. */
+    private static final double WEEKS = 0.75;
+    /** The shortest stay. */
+    private static final int SHORT = 2;
+    /** What draws people to the worst resort. */
+    private static final double UNKNOWN = 0.4;
+    /** What a perfect reputation adds. */
+    private static final double FAME = 1.2;
+    /** The most the people of a day change the reputation. */
+    private static final double QUICKEST = 0.2;
+    /** The skiers of the rate of accidents. */
+    private static final double THOUSAND = 1000;
+    /** What the people who come for a day spend against the others. */
+    private static final double DAY_WEALTH = 0.7;
+    /** What budgets are rounded to, in Flakes. */
+    private static final int ROUND = 5;
+
+    /** What they follow. */
+    private final VisitorRules rules;
+    /** The ground. */
+    private final Terrain terrain;
+    /** The random numbers. */
+    private final RandomSource random;
+    /** The parties in the resort. */
+    private final List<Party> parties = new ArrayList<>();
+    /** What the skiers follow, <code>null</code> before the first day. */
+    private Trails trails;
+    /** Where they go. */
+    private Traffic traffic;
+    /** What they think of the day. */
+    private DayJudge judge;
+    /** The visitors in a few numbers. */
+    private Summary summary = new Summary(parties);
+    /** The visitors of the winter. */
+    private Attendance attendance = new Attendance();
+    /** What is told of the resort, from 0 to 100. */
+    private double reputation;
+    /** The number of the next party. */
+    private int next;
+
+    /**
+     * Create the visitors: nobody is there.
+     * 
+     * @param rules What they follow.
+     * @param terrain The ground.
+     */
+    public Visitors(VisitorRules rules, Terrain terrain)
+    {
+        super();
+        this.rules = rules;
+        this.terrain = terrain;
+        random = new RandomSource(terrain.getSettings().seed() * SPREAD + SHIFT);
+        reputation = rules.opinion().start();
+    }
+
+    /**
+     * Send the visitors on what is open.
+     * 
+     * @param resort The resort.
+     * @param operation What is open.
+     * @param weather The weather.
+     * @param snowpack The snow.
+     */
+    public void ski(Resort resort, Operation operation, Weather weather, Snowpack snowpack)
+    {
+        final Trails today = new Trails(resort, operation);
+        if (trails == null || !trails.isSame(today))
+        {
+            trails = today;
+        }
+        final int[] people = new int[LEVELS.length];
+        for (final Party party : parties)
+        {
+            people[party.getLevel().ordinal()] += party.getSize();
+        }
+        traffic = new Traffic(trails, people);
+        judge = new DayJudge(rules.opinion(), traffic, terrain, snowpack, weather);
+        parties.forEach(judge::judge);
+        summary = new Summary(parties);
+    }
+
+    /**
+     * Start the count of a new winter.
+     */
+    public void start()
+    {
+        attendance = new Attendance();
+    }
+
+    /**
+     * End a day: accidents are counted, and those whose stay is over go home.
+     */
+    public void end()
+    {
+        for (final SkiLevel level : LEVELS)
+        {
+            drawAccidents(level);
+        }
+        attendance.addDay(summary.getPeople());
+        double opinions = 0;
+        int leaving = 0;
+        final List<Party> staying = new ArrayList<>();
+        for (final Party party : parties)
+        {
+            if (party.end())
+            {
+                attendance.add(party);
+                opinions += party.getSatisfaction() * party.getSize();
+                leaving += party.getSize();
+            }
+            else
+            {
+                staying.add(party);
+            }
+        }
+        parties.clear();
+        parties.addAll(staying);
+        tell(opinions, leaving);
+    }
+
+    /**
+     * Send everybody home, at the end of the winter.
+     */
+    public void leave()
+    {
+        double opinions = 0;
+        int leaving = 0;
+        for (final Party party : parties)
+        {
+            party.leave();
+            attendance.add(party);
+            opinions += party.getSatisfaction() * party.getSize();
+            leaving += party.getSize();
+        }
+        parties.clear();
+        tell(opinions, leaving);
+    }
+
+    /**
+     * Let people come for a day where they see something open.
+     * 
+     * @param resort The resort.
+     * @param operation What is open.
+     * @param date The day.
+     * @param holidays Whether it is in the school holidays.
+     * @param weather The weather.
+     */
+    public void come(Resort resort, Operation operation, GameDate date, boolean holidays, Weather weather)
+    {
+        if (operation.countRuns() > 0)
+        {
+            final double[] shares = new double[LEVELS.length];
+            final double draw = getDraw(new Trails(resort, operation), shares);
+            final Market market = rules.market();
+            int staying = 0;
+            for (final Party party : parties)
+            {
+                staying += party.getSize();
+            }
+            final boolean change = date.getWeekday() == GameDate.SATURDAY;
+            final double wanted = Math.min(market.beds(), market.getStayVisitors(holidays) * draw);
+            final double missing = (wanted - staying) * (change ? CHANGE : SMALL_CHANGE);
+            add(missing, shares, () -> drawDays(change));
+            add(market.getDayVisitors(date, holidays, weather.sky()) * draw, shares, () -> 1);
+        }
+    }
+
+    /**
+     * Get the parties in the resort, those who came first at the start.
+     * 
+     * @return The parties.
+     */
+    public List<Party> getParties()
+    {
+        return Collections.unmodifiableList(parties);
+    }
+
+    /**
+     * Get where the skiers go today.
+     * 
+     * @return The traffic, <code>null</code> before the first day.
+     */
+    public Traffic getTraffic()
+    {
+        return traffic;
+    }
+
+    /**
+     * Get the visitors in a few numbers.
+     * 
+     * @return The numbers.
+     */
+    public Summary getSummary()
+    {
+        return summary;
+    }
+
+    /**
+     * Get the visitors of the current winter, or of the last one.
+     * 
+     * @return Those who went home.
+     */
+    public Attendance getAttendance()
+    {
+        return attendance;
+    }
+
+    /**
+     * Get what is told of the resort.
+     * 
+     * @return The reputation, from 0 to {@link #BEST}.
+     */
+    public double getReputation()
+    {
+        return reputation;
+    }
+
+    /**
+     * Change the reputation.
+     * 
+     * @param opinions The opinions of the people who left, added.
+     * @param leaving The people who left.
+     */
+    private void tell(double opinions, int leaving)
+    {
+        if (leaving > 0)
+        {
+            final double share = Math.min(QUICKEST, leaving / rules.opinion().memory());
+            reputation = Maths.mix(reputation, BEST * opinions / leaving, share);
+        }
+    }
+
+    /**
+     * Get what draws people to the resort.
+     * 
+     * @param open What is open.
+     * @param shares The part of each level in it, filled.
+     * @return The share of the people who think of coming who do.
+     */
+    private double getDraw(Trails open, double[] shares)
+    {
+        double total = 0;
+        double all = 0;
+        for (final SkiLevel level : LEVELS)
+        {
+            final double kilometers = open.getKilometers(level);
+            final double share = rules.people().shares().get(level).doubleValue();
+            shares[level.ordinal()] = share * kilometers / (kilometers + rules.market().kilometers());
+            total += shares[level.ordinal()];
+            all += share;
+        }
+        for (int i = 0; i < shares.length; i++)
+        {
+            shares[i] /= Math.max(Double.MIN_NORMAL, total);
+        }
+        return total / all * (UNKNOWN + FAME * reputation / BEST);
+    }
+
+    /**
+     * Add the parties that come.
+     * 
+     * @param people The people, nobody under 1.
+     * @param shares The part of each level.
+     * @param stay Draws the days of a party.
+     */
+    private void add(double people, double[] shares, Stay stay)
+    {
+        double left = people;
+        while (left >= 1)
+        {
+            final Party party = create(shares, stay.draw());
+            parties.add(party);
+            left -= party.getSize();
+        }
+    }
+
+    /**
+     * Create a party.
+     * 
+     * @param shares The part of each level.
+     * @param days The days it stays.
+     * @return The party.
+     */
+    private Party create(double[] shares, int days)
+    {
+        final SkiLevel level = drawLevel(shares);
+        final PartyKind kind = PartyKind.draw(random);
+        final int size = kind.drawSize(random);
+        final boolean renting = random.nextDouble() < rules.people().rentals().get(level).doubleValue();
+        // Small budgets are more frequent than large ones.
+        final double wealth = random.nextDouble() * random.nextDouble();
+        final double budget = Maths.mix(rules.people().leastBudget(), rules.people().mostBudget(), wealth)
+                              * kind.getWealth() * (days == 1 ? DAY_WEALTH : 1);
+        final int name = random.nextInt(0, NAMES - 1);
+        next++;
+        return new Party(next, kind, name, level, size, renting, (int) Math.round(budget / ROUND) * ROUND, days);
+    }
+
+    /**
+     * Draw a level.
+     * 
+     * @param shares The part of each level.
+     * @return The level.
+     */
+    private SkiLevel drawLevel(double[] shares)
+    {
+        double left = random.nextDouble();
+        for (final SkiLevel level : LEVELS)
+        {
+            left -= shares[level.ordinal()];
+            if (left < 0)
+            {
+                return level;
+            }
+        }
+        return SkiLevel.INTERMEDIATE;
+    }
+
+    /**
+     * Draw how long a party stays.
+     * 
+     * @param change Whether it is the day when most of them come.
+     * @return The days.
+     */
+    private int drawDays(boolean change)
+    {
+        return change && random.nextDouble() < WEEKS ? GameDate.WEEK : random.nextInt(SHORT, GameDate.WEEK - 1);
+    }
+
+    /**
+     * Draw the accidents of a level in the day that ends.
+     * 
+     * @param level The level.
+     */
+    private void drawAccidents(SkiLevel level)
+    {
+        final double rate = rules.opinion().accidents() / THOUSAND;
+        final double expected = summary.getPeople(level) * rate * judge.getDanger(level);
+        final int count = (int) (expected + random.nextDouble());
+        final List<Party> skiers = new ArrayList<>();
+        for (final Party party : parties)
+        {
+            if (party.getLevel() == level)
+            {
+                skiers.add(party);
+            }
+        }
+        for (int i = 0; i < count && !skiers.isEmpty(); i++)
+        {
+            skiers.get(random.nextInt(0, skiers.size() - 1)).hurt();
+            attendance.addAccident();
+        }
+    }
+
+    /**
+     * Draws how long a party stays.
+     */
+    private interface Stay
+    {
+        /**
+         * Draw the days.
+         * 
+         * @return The days, 1 at least.
+         */
+        int draw();
+    }
+}
