@@ -151,7 +151,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     {
         surface = new SurfaceWatch(context.getPlatform());
         shapes = new Shapes(getTextures());
-        hud = new Hud(getTextures(), fonts, strings);
+        hud = new Hud(context.getOptions().shaders(), getTextures(), fonts, strings);
         fit();
         context.addInput(input);
     }
@@ -444,6 +444,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
      */
     private Command point(double x, double y, boolean clicked)
     {
+        hud.move(x, y);
         if (hud.contains(x, y))
         {
             planning.leave();

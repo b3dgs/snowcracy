@@ -1,0 +1,59 @@
+{
+  "format": "game.lift_costs",
+  "version": 1,
+  "rope_tow": {
+    "stations": 15000.0,
+    "meter": 60.0,
+    "middle": 5000.0
+  },
+  "platter": {
+    "stations": 150000.0,
+    "meter": 250.0,
+    "middle": 40000.0
+  },
+  "t_bar": {
+    "stations": 200000.0,
+    "meter": 350.0,
+    "middle": 50000.0
+  },
+  "chair_2": {
+    "stations": 500000.0,
+    "meter": 700.0,
+    "middle": 200000.0
+  },
+  "chair_3": {
+    "stations": 700000.0,
+    "meter": 900.0,
+    "middle": 250000.0
+  },
+  "chair_4": {
+    "stations": 900000.0,
+    "meter": 1200.0,
+    "middle": 300000.0
+  },
+  "express_4": {
+    "stations": 2200000.0,
+    "meter": 1700.0,
+    "middle": 1200000.0
+  },
+  "express_6": {
+    "stations": 3000000.0,
+    "meter": 2300.0,
+    "middle": 1500000.0
+  },
+  "egg": {
+    "stations": 3000000.0,
+    "meter": 2000.0,
+    "middle": 0.0
+  },
+  "gondola": {
+    "stations": 5000000.0,
+    "meter": 3500.0,
+    "middle": 0.0
+  },
+  "cable_car": {
+    "stations": 9000000.0,
+    "meter": 5000.0,
+    "middle": 0.0
+  }
+}

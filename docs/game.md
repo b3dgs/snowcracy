@@ -93,6 +93,14 @@ What a lift can do in its middle comes from its family, `LiftFamily` (REQ-28):
   most.
 - A gondola and a cable car are straight, between two stations.
 
+While a lift is drawn, and when one is selected, a card (`LiftCard`) shows the picture of its type with its length, height
+difference, time to the top, skiers an hour and cost (REQ-29). When a type is asked and nothing is drawn yet, it shows
+the longest line of this type. The card takes no click and goes to the other side of the map when the pointer comes.
+
+The cost is that of the two stations, of each meter of line, and of a turn or a mid station, rounded to 1000 Flakes. The
+prices are in `economy/lift-costs.json` (P-09). Nothing is paid yet: there is no budget. The pictures
+`images/lifts/*.png` are drawn by `python3 -I scripts/generate-lift-pictures.py`: change the script, not the files.
+
 Each type has its own symbol on its cable and in the legend, which lists the types of the area only. The cable car, with
 its two cabins that go opposite ways, is a symbol too: nothing moves on the map.
 
@@ -192,10 +200,11 @@ the class it tests. The shared logic of the `game` module:
 |---|---|---|
 | `com.b3dgs.snowcracy` | `Game`, what the launchers and the editor call: update rate, resources, launch options, first scene. It holds no rule of the game | All the packages below |
 | `com.b3dgs.snowcracy.scene` | The scenes: their state and the frame they draw. `MapScene` | `hud`, `planning`, `season`, `map`, `overlay`, `resort`, `strings`, `terrain`, the engine |
-| `com.b3dgs.snowcracy.hud` | The buttons, the panel and the day over the map: `Hud`, `SeasonPanel` | `planning`, `season`, `operation`, `weather`, `calendar`, `map`, `overlay`, `resort`, the engine |
+| `com.b3dgs.snowcracy.hud` | The buttons, the panel, the card of a lift and the day over the map: `Hud`, `SeasonPanel`, `LiftCard` | `planning`, `season`, `economy`, `operation`, `weather`, `calendar`, `map`, `overlay`, `resort`, the engine |
 | `com.b3dgs.snowcracy.planning` | What the player does on the map, and its marks: `Planning`, `PlanningMarks` | `map`, `operation`, `resort`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.season` | The days of an area, and what they change: `Season`, `SeasonRules` | `calendar`, `weather`, `operation`, `resort`, `terrain`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.operation` | What is built and what is open: `Works`, `Operation`, `OperationRules` | `weather`, `resort`, `terrain`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.economy` | What things cost: `LiftCosts` | `resort`, the engine |
 | `com.b3dgs.snowcracy.weather` | The weather and the snow: `WeatherSource`, `Snowpack`, `Climate` | `calendar`, `terrain`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.calendar` | The dates, the seasons, the holidays and the speeds: `GameDate`, `Calendar`, `Pace` | The engine |
 | `com.b3dgs.snowcracy.map` | An area, from its settings to its picture: `PisteMap`, `MapView` | The packages below but `strings` |
