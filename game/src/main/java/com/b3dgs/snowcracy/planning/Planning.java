@@ -657,7 +657,7 @@ public final class Planning
             switch (tool)
             {
                 case LIFT -> lift = line.size() == getLiftPoints() ? editor.draftLift(line, wishedType) : null;
-                case MIDDLE -> lift = editor.redraftLift(selection.index(), getSelectedLift().type(), target);
+                case MIDDLE -> bend(getSelectedLift());
                 case RUN -> run = points.isEmpty() ? null : editor.draftRun(line, wished);
                 default ->
                 {
@@ -666,5 +666,18 @@ public final class Planning
             }
         }
         revision++;
+    }
+
+    /**
+     * Draw the selected lift through the pointer.
+     * 
+     * @param selected The lift, <code>null</code> for none.
+     */
+    private void bend(Lift selected)
+    {
+        if (selected != null)
+        {
+            lift = editor.redraftLift(selection.index(), selected.type(), target);
+        }
     }
 }

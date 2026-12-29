@@ -16,7 +16,10 @@
  */
 package com.b3dgs.snowcracy.overlay;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import com.b3dgs.snowcracy.resort.Grade;
 import com.b3dgs.snowcracy.resort.LiftType;
@@ -42,7 +45,7 @@ final class Legend
     /** The lines under a title. */
     private static final int ROWS = 4;
     /** The kinds of lifts, the largest first. */
-    private static final List<LiftType> TYPES = List.of(LiftType.values()).reversed();
+    private static final List<LiftType> MODERN_FIRST = getModernFirst();
     /** The first column of the lifts, in units. */
     private static final double LIFTS = 135;
     /** The width of a column of lifts, in units. */
@@ -75,8 +78,9 @@ final class Legend
         super();
         this.sheet = sheet;
         final double unit = sheet.unit();
-        types = TYPES.stream().filter(this::isUsed).toList();
-        services = LIFTS + LIFTS_WIDTH * Math.max(1, Math.ceilDiv(types.size(), ROWS));
+        types = MODERN_FIRST.stream().filter(this::isUsed).collect(Collectors.toList());
+        final int columns = (types.size() + ROWS - 1) / ROWS;
+        services = LIFTS + LIFTS_WIDTH * Math.max(1, columns);
         final double width = (OTHERS_WIDTH - LIFTS + services) * unit;
         final double height = 92 * unit;
         final Station town = sheet.resort().stations().get(0);
@@ -188,6 +192,18 @@ final class Legend
     }
 
     /**
+     * Get the kinds of lifts.
+     * 
+     * @return The kinds, the largest first.
+     */
+    private static List<LiftType> getModernFirst()
+    {
+        final List<LiftType> kinds = new ArrayList<>(List.of(LiftType.values()));
+        Collections.reverse(kinds);
+        return kinds;
+    }
+
+    /**
      * Tell whether the resort has a kind of lift.
      * 
      * @param type The kind.
@@ -206,7 +222,8 @@ final class Legend
         final LiftSymbol symbol = new LiftSymbol(sheet.pen());
         for (int i = 0; i < types.size(); i++)
         {
-            final double x = LIFTS + i / ROWS * LIFTS_WIDTH;
+            final int column = i / ROWS;
+            final double x = LIFTS + column * LIFTS_WIDTH;
             final int row = i % ROWS + 1;
             symbol.draw(types.get(i), getSymbol(x + 7, row));
             drawText(types.get(i).getKey(), x + 20, row);

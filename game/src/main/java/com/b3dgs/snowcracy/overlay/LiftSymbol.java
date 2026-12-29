@@ -119,17 +119,13 @@ final class LiftSymbol
     {
         final double line = LINE * placement.scale();
         pen.draw(type == LiftType.ROPE_TOW ? ROPE : POLE, placement, line, Sheet.BLACK);
-        if (type == LiftType.ROPE_TOW)
+        if (type == LiftType.T_BAR)
         {
-            pen.fill(HAND, placement, Sheet.BLACK);
-        }
-        else if (type == LiftType.PLATTER)
-        {
-            pen.fill(PLATTER, placement, Sheet.BLACK);
+            pen.draw(BAR, placement, line, Sheet.BLACK);
         }
         else
         {
-            pen.draw(BAR, placement, line, Sheet.BLACK);
+            pen.fill(type == LiftType.ROPE_TOW ? HAND : PLATTER, placement, Sheet.BLACK);
         }
     }
 

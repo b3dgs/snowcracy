@@ -16,7 +16,10 @@
  */
 package com.b3dgs.snowcracy.resort;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import com.b3dgs.snowcracy.numeric.Maths;
 
@@ -56,8 +59,12 @@ final class LiftSurveyor
     LiftDraft measure(List<GroundPoint> points, LiftType wished, List<Lift> others, Resort resort)
     {
         final boolean up = ground.getAltitude(points.get(0)) <= ground.getAltitude(points.get(points.size() - 1));
-        final List<GroundPoint> line = up ? points : points.reversed();
-        final List<Station> stations = line.stream().map(ground::createStation).toList();
+        final List<GroundPoint> line = new ArrayList<>(points);
+        if (!up)
+        {
+            Collections.reverse(line);
+        }
+        final List<Station> stations = line.stream().map(ground::createStation).collect(Collectors.toList());
         double length = 0;
         double distance = 0;
         for (int i = 1; i < line.size(); i++)
