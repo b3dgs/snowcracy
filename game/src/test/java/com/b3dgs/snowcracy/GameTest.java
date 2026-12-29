@@ -29,6 +29,7 @@ import java.util.Locale;
 
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.lionengine.FakeWorkerPool;
 import com.b3dgs.lionengine.composition.GameLaunch;
 import com.b3dgs.lionengine.composition.LaunchOptions;
 import com.b3dgs.lionengine.platform.DisplayRequest;
@@ -36,6 +37,7 @@ import com.b3dgs.lionengine.platform.PlatformEvent;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.runtime.LoopConfig;
 import com.b3dgs.lionengine.runtime.LoopState;
+import com.b3dgs.lionengine.runtime.Scene;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 import com.b3dgs.snowcracy.scene.MapScene;
@@ -197,5 +199,23 @@ final class GameTest
     {
         assertEquals(Game.class.getPackageName(), Game.RESOURCES.replace('/', '.'));
         assertTrue(Game.createResources().exists(Strings.key(Strings.REFERENCE)));
+    }
+
+    /**
+     * Test that the workers leave a processor to the game, and that a scene can have its own ones.
+     */
+    @Test
+    void testPainters()
+    {
+        assertEquals(2, Game.getPainters(1));
+        assertEquals(3, Game.getPainters(4));
+        assertEquals(8, Game.getPainters(32));
+        final FakeWorkerPool painters = new FakeWorkerPool(2);
+        final Scene scene = Game.create(new GameLaunch(Game.createOptions(),
+                                                       new HeadlessPlatform(320, 180),
+                                                       new RecordingBackend(),
+                                                       () -> 0L).getContext(),
+                                        painters);
+        assertInstanceOf(MapScene.class, scene);
     }
 }

@@ -33,13 +33,13 @@ import com.b3dgs.snowcracy.hud.Hud;
 import com.b3dgs.snowcracy.map.Start;
 import com.b3dgs.snowcracy.overlay.Caption;
 import com.b3dgs.snowcracy.overlay.Fonts;
-import com.b3dgs.snowcracy.overlay.MapOverlay;
 import com.b3dgs.snowcracy.planning.Planning;
 import com.b3dgs.snowcracy.planning.PlanningMarks;
 import com.b3dgs.snowcracy.planning.Tool;
 import com.b3dgs.snowcracy.season.Season;
 import com.b3dgs.snowcracy.strings.Strings;
 import com.b3dgs.snowcracy.viewer.MapViewer;
+import com.b3dgs.snowcracy.viewer.Workers;
 
 /**
  * The initial scene: the piste map of a random ski area, on which the player places lifts and runs. The map is painted
@@ -126,23 +126,35 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
      */
     public MapScene(GameContext context)
     {
-        this(context, MapSource.GAME);
+        this(context, new Workers(context), MapSource.GAME);
+    }
+
+    /**
+     * Create the scene on an empty area, painted by some workers.
+     * 
+     * @param context What the launcher gives the game.
+     * @param workers The workers.
+     */
+    public MapScene(GameContext context, Workers workers)
+    {
+        this(context, workers, MapSource.GAME);
     }
 
     /**
      * Create the scene in its initial state with other maps.
      * 
      * @param context What the launcher gives the game.
+     * @param workers The workers.
      * @param source Gives the areas.
      */
-    MapScene(GameContext context, MapSource source)
+    MapScene(GameContext context, Workers workers, MapSource source)
     {
         super();
         this.context = context;
         final Resources resources = context.getOptions().shaders();
         strings = Strings.load(resources, Locale.getDefault().getLanguage());
         fonts = Fonts.load(resources);
-        loader = new MapLoader(context, source, new MapOverlay(fonts, strings), this::open);
+        loader = new MapLoader(context, workers, source, strings, fonts, this::open);
         viewer = loader.getViewer();
         hand = new MapHand(viewer.getCamera(), this::isFree);
     }
@@ -470,6 +482,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         else if (planning != null)
         {
             hand.update(input, stepSeconds, context.getPlatform().getLogicalHeight());
+            hand.look(input, context.getPlatform());
             final Command pointed = point(input.getPointerX(0), input.getPointerY(0), clicked);
             if (input.wasPressed(Controls.CANCEL))
             {
@@ -651,18 +664,13 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     }
 
     /**
-     * Look closer or from farther, around the pointer if it is on the map, else around the middle.
+     * Look closer or from farther, around what the player looks at.
      * 
      * @param command The command.
      */
     private void zoom(Command command)
     {
-        final Platform platform = context.getPlatform();
-        final boolean pointed = input.isPointerInside(0) && isFree(0);
-        viewer.getCamera()
-              .zoom(command == Command.CLOSER ? 1 : -1,
-                    pointed ? input.getPointerX(0) : platform.getLogicalWidth() / 2.0,
-                    pointed ? input.getPointerY(0) : platform.getLogicalHeight() / 2.0);
+        hand.zoom(command == Command.CLOSER ? 1 : -1);
     }
 
     /**

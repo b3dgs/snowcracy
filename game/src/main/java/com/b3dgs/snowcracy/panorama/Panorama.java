@@ -51,8 +51,41 @@ public final class Panorama
     private static final int NEAR_LINES = 940;
     /** Lines of the ground read behind the area. */
     private static final int FAR_LINES = 760;
-    /** The most the ground rises over the lowest one, in meters: a line under the picture even so is not read. */
-    private static final double MAX_RISE = 6000;
+    /** How much a smooth curve passes over the highest point, in meters. */
+    private static final double OVERSHOOT = 100;
+
+    /** The distance between two values of the rise of the ground, and what it is measured over. */
+    private static final double RISE_STEP = 0.001;
+    /** The rise of the lowest ground from front to back, in pixels of the drawn picture for a side of the area. */
+    private static final double[] RISES = createRises();
+
+    /**
+     * Measure the rise of the lowest ground.
+     * 
+     * @return The rise at each step.
+     */
+    private static double[] createRises()
+    {
+        final double[] rises = new double[(int) (END / RISE_STEP) + 2];
+        for (int i = 0; i < rises.length; i++)
+        {
+            rises[i] = (getLine(i * RISE_STEP) - getLine((i + 2) * RISE_STEP)) / (2 * RISE_STEP);
+        }
+        return rises;
+    }
+
+    /**
+     * Get the line of the lowest ground on the drawn picture.
+     * 
+     * @param v The place from front to back.
+     * @return The line, in pixels from the top.
+     */
+    private static double getLine(double v)
+    {
+        final double far = 0.15 * (1 - v / END);
+        final double near = v < 1 ? 0.85 * Maths.pow(1 - v, 1.35) : 0;
+        return 290 + (MODEL_HEIGHT - 304) * (near + far) * 1.075;
+    }
 
     /** The ground. */
     private final Terrain terrain;
@@ -288,9 +321,20 @@ public final class Panorama
      */
     public double getGround(double v)
     {
-        final double far = 0.15 * (1 - v / END);
-        final double near = v < 1 ? 0.85 * Maths.pow(1 - v, 1.35) : 0;
-        return scaleY * (290 + (MODEL_HEIGHT - 304) * (near + far) * 1.075) - top;
+        return scaleY * getLine(v) - top;
+    }
+
+    /**
+     * Get how fast the lowest ground rises on the picture towards the back.
+     * 
+     * @param v The place from front to back.
+     * @return The lines, in pixels for a side of the area.
+     */
+    public double getRise(double v)
+    {
+        final double place = Maths.clamp(v / RISE_STEP, 0, RISES.length - 2.0);
+        final int index = (int) place;
+        return scaleY * Maths.mix(RISES[index], RISES[index + 1], place - index);
     }
 
     /**
@@ -365,12 +409,13 @@ public final class Panorama
         Arrays.fill(depths, SKY);
         final int near = zoom > 1 ? NEAR_LINES * 2 : NEAR_LINES;
         final Line[] lines = new Line[near + FAR_LINES];
+        final double rise = terrain.getHighest() - terrain.getBase() + OVERSHOOT;
         int first = 0;
         for (int i = 0; i < lines.length; i++)
         {
             final double v = i < near ? i / (double) near : 1 + (END - 1) * (i - near) / FAR_LINES;
             lines[i] = new Line(v, getScale(v) * KILOMETERS, getGround(v), getLift(v) / 1000);
-            if (first == i - 1 && lines[i].ground - MAX_RISE * lines[i].lift > height)
+            if (first == i - 1 && lines[i].ground - rise * lines[i].lift > height)
             {
                 first = i;
             }

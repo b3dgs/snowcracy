@@ -35,10 +35,10 @@ final class TileArea
     private int firstRow;
     /** The last line on the display. */
     private int lastRow = -1;
-    /** The column of the map in the middle of the display, in pixels. */
-    private double middleX;
-    /** The line of the map in the middle of the display, in pixels. */
-    private double middleY;
+    /** The column of the map the player looks at, in pixels. */
+    private double focusX;
+    /** The line of the map the player looks at, in pixels. */
+    private double focusY;
 
     /**
      * Create an empty area.
@@ -61,8 +61,8 @@ final class TileArea
         lastColumn = other.lastColumn;
         firstRow = other.firstRow;
         lastRow = other.lastRow;
-        middleX = other.middleX;
-        middleY = other.middleY;
+        focusX = other.focusX;
+        focusY = other.focusY;
     }
 
     /**
@@ -74,29 +74,32 @@ final class TileArea
     {
         super();
         scale = frame.scale();
-        middleX = frame.width() * scale / 2;
-        middleY = frame.height() * scale / 2;
-        lastColumn = getLast(2 * middleX, 2 * middleX);
-        lastRow = getLast(2 * middleY, 2 * middleY);
+        focusX = frame.width() * scale / 2;
+        focusY = frame.height() * scale / 2;
+        lastColumn = getLast(2 * focusX, 2 * focusX);
+        lastRow = getLast(2 * focusY, 2 * focusY);
     }
 
     /**
-     * Take what a camera at rest shows.
+     * Take what a camera shows once it rests at a level.
      * 
      * @param camera The camera.
+     * @param level The level: the one where it rests or goes, or another one it could go to next.
      * @param around <code>true</code> to take the tiles around the display too.
      */
-    void set(MapCamera camera, boolean around)
+    void set(MapCamera camera, int level, boolean around)
     {
         final int margin = around ? MARGIN : 0;
         final PictureFrame frame = camera.getFrame();
-        scale = camera.getScale(camera.getLevel());
-        firstColumn = getFirst(-camera.getLeft() - margin);
-        firstRow = getFirst(-camera.getTop() - margin);
-        lastColumn = getLast(camera.getWidth() - camera.getLeft() + margin, frame.width() * scale);
-        lastRow = getLast(camera.getHeight() - camera.getTop() + margin, frame.height() * scale);
-        middleX = camera.getWidth() / 2 - camera.getLeft();
-        middleY = camera.getHeight() / 2 - camera.getTop();
+        final double left = camera.getLeft(level);
+        final double top = camera.getTop(level);
+        scale = camera.getScale(level);
+        firstColumn = getFirst(-left - margin);
+        firstRow = getFirst(-top - margin);
+        lastColumn = getLast(camera.getWidth() - left + margin, frame.width() * scale);
+        lastRow = getLast(camera.getHeight() - top + margin, frame.height() * scale);
+        focusX = camera.getFocusX() - left;
+        focusY = camera.getFocusY() - top;
     }
 
     /**
@@ -172,7 +175,7 @@ final class TileArea
     }
 
     /**
-     * Get how far a tile is from the middle of the display.
+     * Get how far a tile is from what the player looks at.
      * 
      * @param column The column, in tiles.
      * @param row The line, in tiles.
@@ -180,8 +183,8 @@ final class TileArea
      */
     double getDistance(int column, int row)
     {
-        final double x = (column + 0.5) * SIDE - middleX;
-        final double y = (row + 0.5) * SIDE - middleY;
+        final double x = (column + 0.5) * SIDE - focusX;
+        final double y = (row + 0.5) * SIDE - focusY;
         return x * x + y * y;
     }
 

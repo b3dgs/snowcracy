@@ -21,6 +21,7 @@ import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.PinchGesture;
 import com.b3dgs.lionengine.input.PointerFilter;
 import com.b3dgs.lionengine.input.TouchGesture;
+import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.snowcracy.viewer.MapCamera;
 
 /**
@@ -81,6 +82,34 @@ final class MapHand
         final double move = SPEED * stepSeconds * height;
         camera.drag((getHeld(input, Controls.LEFT) - getHeld(input, Controls.RIGHT)) * move,
                     (getHeld(input, Controls.UP) - getHeld(input, Controls.DOWN)) * move);
+    }
+
+    /**
+     * Tell the camera what the player looks at: the pointer if it is on the map, else the middle of the display.
+     * 
+     * @param input What the player asks.
+     * @param platform The display.
+     */
+    void look(InputState input, Platform platform)
+    {
+        if (input.isPointerInside(0) && free.accept(0))
+        {
+            camera.look(input.getPointerX(0), input.getPointerY(0));
+        }
+        else
+        {
+            camera.look(platform.getLogicalWidth() / 2.0, platform.getLogicalHeight() / 2.0);
+        }
+    }
+
+    /**
+     * Look closer or from farther, around what the player looks at.
+     * 
+     * @param steps The levels, negative to look from farther.
+     */
+    void zoom(int steps)
+    {
+        camera.zoom(steps, camera.getFocusX(), camera.getFocusY());
     }
 
     /**

@@ -69,6 +69,8 @@ public final class Terrain
     private final Sun sun;
     /** The altitude of the lowest ground, in meters. */
     private final double base;
+    /** The altitude of the highest point, the far ranges included, in meters. */
+    private final double highest;
     /** The height of the highest summit over it, in meters. */
     private final double rise;
     /** The altitude where the forest ends, in meters. */
@@ -115,6 +117,23 @@ public final class Terrain
         pause.take();
         raise(near.grid().getValues());
         raise(far.grid().getValues());
+        highest = Math.max(getHighest(near), getHighest(far));
+    }
+
+    /**
+     * Get the altitude of the highest point of some ground.
+     * 
+     * @param ground The ground.
+     * @return The altitude, in meters.
+     */
+    private static double getHighest(Field ground)
+    {
+        double top = 0;
+        for (final float altitude : ground.grid().getValues())
+        {
+            top = Math.max(top, altitude);
+        }
+        return top;
     }
 
     /**
@@ -165,6 +184,16 @@ public final class Terrain
     public double getBase()
     {
         return base;
+    }
+
+    /**
+     * Get the altitude of the highest point, the far ranges included.
+     * 
+     * @return The altitude, in meters.
+     */
+    public double getHighest()
+    {
+        return highest;
     }
 
     /**
@@ -352,10 +381,10 @@ public final class Terrain
      */
     private float[] fill(float[] eroded)
     {
-        double highest = 0;
+        double peak = 0;
         for (int i = 0; i < GRID * GRID * 0.87; i++)
         {
-            highest = Math.max(highest, eroded[i]);
+            peak = Math.max(peak, eroded[i]);
         }
         final float[] heights = near.grid().getValues();
         final float[] steps = new float[heights.length];
@@ -365,7 +394,7 @@ public final class Terrain
             final double u = near.getU(i % GRID);
             final double v = near.getV(i / GRID);
             final double back = getBack(v);
-            final double height = eroded[i] * Maths.mix(rise / highest, 1, back);
+            final double height = eroded[i] * Maths.mix(rise / peak, 1, back);
             final double bumped = height + 3.5 * noise.getFractal(u * 34, v * 34, 3) * Maths.smooth(20, 200, height);
             final double steep = 1 + 1.1 * massif.getRoughness() * Maths.smooth(0.55, 0.9, bumped / rise) + 3 * back;
             heights[i] = (float) bumped;

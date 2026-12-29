@@ -45,6 +45,8 @@ final class Spot
     private final double detail;
     /** The light under which snow is in the shade. */
     private final double threshold;
+    /** The noise of each grain. */
+    private final GrainRow[] grains = new GrainRow[Grain.values().length];
     /** The index of the pixel. */
     private int index;
     /** The column on a picture of the reference size. */
@@ -95,6 +97,10 @@ final class Spot
         this.brush = brush;
         threshold = sunlight.z() - 0.13;
         detail = Math.log(panorama.getZoom()) / Math.log(2);
+        for (final Grain grain : Grain.values())
+        {
+            grains[grain.ordinal()] = new GrainRow(noise, panorama, grain, detail);
+        }
     }
 
     /**
@@ -146,7 +152,7 @@ final class Spot
         shadow = relief.shadows().sample(column, row);
         light = 0.45 * sharp + 0.55 * soft - threshold;
         // Light or shade: a clean edge, feathered along the way down by the brush.
-        final double edge = light + getStroke() * 0.035 + 0.02 * getNoise(41, 41);
+        final double edge = light + getStroke() * 0.035 + 0.02 * getNoise(Grain.LIGHT);
         sunny = Maths.smooth(-0.085, 0.06, edge) * (1 - Maths.smooth(0.03, 0.22, shadow + 0.05 * getStroke()));
     }
 
@@ -168,8 +174,12 @@ final class Spot
             final double share = strength * Math.min(1, size / finest - 1);
             final double right = u * Terrain.SIZE / size + 17 * octave;
             final double back = v * Terrain.SIZE / size + 31 * octave;
-            roughX += share * noise.get(right, back);
-            roughY += share * noise.get(right + 97, back + 53);
+            final int squareX = (int) Math.floor(right);
+            final int squareY = (int) Math.floor(back);
+            final double shareX = Maths.ease(right - squareX);
+            final double shareY = Maths.ease(back - squareY);
+            roughX += share * noise.get(squareX, squareY, shareX, shareY);
+            roughY += share * noise.get(squareX + 97, squareY + 53, shareX, shareY);
             size *= 0.47;
             octave++;
         }
@@ -346,37 +356,14 @@ final class Spot
     }
 
     /**
-     * Get some noise.
+     * Get the noise of a grain.
      * 
-     * @param width The width of its grains, in pixels of a picture of the reference size.
-     * @param height The height of its grains, in pixels of a picture of the reference size.
+     * @param grain The grain.
      * @return The noise, about from -1 to 1.
      */
-    double getNoise(double width, double height)
+    double getNoise(Grain grain)
     {
-        return getNoise(width, height, 0);
-    }
-
-    /**
-     * Get some noise, not the same for another number.
-     * 
-     * @param width The width of its grains, in pixels of a picture of the reference size.
-     * @param height The height of its grains, in pixels of a picture of the reference size.
-     * @param variety The number.
-     * @return The noise, about from -1 to 1.
-     */
-    double getNoise(double width, double height, int variety)
-    {
-        double sum = noise.get(x / width + variety, y / height);
-        double share = 0.5;
-        double size = 0.5;
-        for (int i = 0; i < detail; i++)
-        {
-            final double seen = share * Math.min(1, detail - i);
-            sum += seen * noise.get(x / (width * size) + variety + 11, y / (height * size) + 5);
-            share *= 0.6;
-            size *= 0.5;
-        }
-        return sum;
+        final int width = panorama.getWidth();
+        return grains[grain.ordinal()].get(index % width, index / width);
     }
 }

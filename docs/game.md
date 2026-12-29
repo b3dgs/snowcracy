@@ -48,11 +48,20 @@ an enlarged picture: each closeness is painted again with its own details, one p
   the houses their windows. Runs bend smoothly, their names and arrows come back along them, and the marks grow by 2.3
   only when the ground grows by 8. The title and the legend are shown on the whole map only.
 - `MapViewer` keeps the picture of the whole map, and over it tiles of 512 pixels: those of the ground, and the
-  transparent ones of the runs, lifts and names. The loading workers paint them when the map rests, the nearest to the
-  middle of the display first. The whole map and the tiles of other closenesses are drawn smoothed meanwhile
-  (`shaders/smooth.frag`), so the map never stops. The renderer without a graphics card draws them without smoothing.
-- The last 24 tiles that left the display are kept. A change of the snow reaches all the tiles of the display in the
-  same frame, and a change of the plan draws the runs, lifts and names again, not the ground.
+  transparent ones of the runs, lifts and names. Workers paint those of the closeness where the map goes as soon as it
+  starts to glide, the nearest to what the player looks at first: the pointer, or the middle without it. The whole map
+  and the tiles of other closenesses are drawn smoothed meanwhile (`shaders/smooth.frag`), so the map never stops. The
+  renderer without a graphics card draws them without smoothing.
+- The workers then paint ahead what the next zooms would show around the same place: one closeness more, one less, two
+  and three more. A zoom to what is painted ahead is sharp as soon as the map rests. One worker is kept free from it,
+  for what the player asks next.
+- The launchers give the map workers of its own (`Game.create(context, painters)`), 2 to 8: all the processors but one on
+  a computer, one less than half of them on a phone. A web page has a single one, which shares its time with the game: it
+  starts when the map rests, and paints nothing ahead.
+- The tiles painted ahead and those that left the display are kept, 8 to 144 with the memory of the device, 24 in a web
+  page. A change of the snow reaches all the tiles of the display in the same frame, and those painted ahead once the
+  snow is the same for half a second, without painting them again. A change of the plan draws the runs, lifts and names
+  again, not the ground.
 
 ## Lifts and runs of the player
 

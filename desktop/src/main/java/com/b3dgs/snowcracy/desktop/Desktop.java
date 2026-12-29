@@ -16,10 +16,12 @@
  */
 package com.b3dgs.snowcracy.desktop;
 
+import com.b3dgs.lionengine.WorkerPool;
 import com.b3dgs.lionengine.composition.GameFactory;
 import com.b3dgs.lionengine.composition.LaunchOptions;
 import com.b3dgs.lionengine.composition.WindowIcons;
 import com.b3dgs.lionengine.launcher.desktop.DesktopLauncher;
+import com.b3dgs.lionengine.platform.ThreadWorkerPool;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.snowcracy.Game;
 
@@ -39,7 +41,8 @@ public final class Desktop
      */
     public static void main(String[] args) // CHECKSTYLE IGNORE LINE: TrailingComment|UncommentedMain
     {
-        launch(Game::create, args);
+        final WorkerPool painters = new ThreadWorkerPool(Game.getPainters(Runtime.getRuntime().availableProcessors()));
+        launch(context -> Game.create(context, painters), args);
     }
 
     /**

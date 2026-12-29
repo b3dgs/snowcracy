@@ -48,6 +48,7 @@ import com.b3dgs.snowcracy.resort.GroundPoint;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.resort.Station;
 import com.b3dgs.snowcracy.viewer.MapCamera;
+import com.b3dgs.snowcracy.viewer.Workers;
 
 /**
  * Test {@link MapScene}.
@@ -114,7 +115,7 @@ final class MapSceneTest
      */
     private MapScene start()
     {
-        final MapScene scene = new MapScene(launch.getContext(), source);
+        final MapScene scene = new MapScene(launch.getContext(), new Workers(launch.getContext()), source);
         launch.start(context -> scene);
         platform.resize(WIDTH, HEIGHT);
         iterate(1);
@@ -222,7 +223,7 @@ final class MapSceneTest
     @Test
     void testUpdate()
     {
-        final MapScene scene = new MapScene(launch.getContext(), source);
+        final MapScene scene = new MapScene(launch.getContext(), new Workers(launch.getContext()), source);
         scene.enter();
         assertEquals(0L, scene.getSteps());
         scene.update(STEP);

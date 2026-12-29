@@ -50,6 +50,8 @@ final class GroundPainter
     private final Tone tone = new Tone();
     /** How much of the last pixel is rock. */
     private double rocky;
+    /** The color of the snow on the pixel. */
+    private final Tone snow = new Tone();
     /** The color of the snow in the sun. */
     private final Tone sunny = new Tone();
 
@@ -93,6 +95,8 @@ final class GroundPainter
             }
             else
             {
+                paintSnow(spot);
+                rock.read(spot);
                 snowy[i] = paintGround(spot, false);
                 final double left = rocky;
                 bare[i] = spot.isNear() ? paintGround(spot, true) : snowy[i];
@@ -120,7 +124,7 @@ final class GroundPainter
     private int paintGround(Spot spot, boolean bare)
     {
         final int index = spot.getIndex();
-        paintSnow(spot);
+        tone.set(snow);
         if (bare)
         {
             meadow.paint(spot, tone);
@@ -158,7 +162,7 @@ final class GroundPainter
                                + 0.2 * spot.getCurve()
                                + 0.07 * stroke
                                - 0.25 * Maths.smooth(0.5, 1.2, spot.getSlope());
-        tone.set(Ink.DEEP)
+        snow.set(Ink.DEEP)
             .mix(Ink.SHADE, Maths.smooth(0.08, 0.6, ambient))
             .mix(Ink.SNOW_COOL, 0.45 * Maths.smooth(0.6, 1.0, ambient))
             .mix(Ink.SHADE, 0.35 * Math.min(1, spot.getDetail()) * Maths.smooth(-0.6, 1, stroke))
@@ -173,10 +177,10 @@ final class GroundPainter
      */
     private void paintWater(Spot spot, boolean bare)
     {
-        tone.set(Ink.WATER_DARK).mix(Ink.WATER, 0.5 + 0.5 * spot.getNoise(60, 9));
+        tone.set(Ink.WATER_DARK).mix(Ink.WATER, 0.5 + 0.5 * spot.getNoise(Grain.WATER));
         if (!bare)
         {
-            tone.mix(Ink.SNOW, 0.55 * Maths.smooth(0.45, 0.8, spot.getNoise(45, 5, 7)));
+            tone.mix(Ink.SNOW, 0.55 * Maths.smooth(0.45, 0.8, spot.getNoise(Grain.ICE)));
         }
     }
 
