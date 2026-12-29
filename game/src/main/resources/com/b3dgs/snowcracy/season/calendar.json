@@ -1,0 +1,18 @@
+{
+  "format": "game.calendar",
+  "version": 1,
+  "start": "11-15",
+  "winter": {"from": "12-01", "to": "04-25"},
+  "works": {"from": "04-26", "to": "11-30"},
+  "holidays": [
+    {"name": "holiday.christmas", "period": {"from": "12-20", "to": "01-03"}},
+    {"name": "holiday.winter", "period": {"from": "02-08", "to": "03-08"}},
+    {"name": "holiday.spring", "period": {"from": "04-05", "to": "04-20"}},
+    {"name": "holiday.summer", "period": {"from": "07-05", "to": "08-31"}}
+  ],
+  "pace": {
+    "daySeconds": 8.5,
+    "speeds": [1.0, 3.0, 10.0],
+    "quietDaysPerSecond": 5.0
+  }
+}

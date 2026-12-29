@@ -20,7 +20,7 @@ settings, so that the first map is the same everywhere. It has no lift and no ru
 - Another size of the display (a window, a fold, a split screen), once steady for 0.3 s, paints the same area again,
   with what the player planned.
 
-There is no audio, simulation or save yet: the plan is lost when the game ends. The operating system controls exit.
+There is no audio, visitor, money or save yet: the plan and the days are lost when the game ends. The operating system controls exit.
 Desktop covers the primary display at its current mode. Android fills the
 activity window, in landscape, hides system bars and resumes after backgrounding. iOS fills its
 window, in landscape, and resumes the same way. A web page is filled by the frame.
@@ -31,8 +31,8 @@ the update steps and the simulated seconds.
 
 ## Lifts and runs of the player
 
-What the player places is a plan (REQ-21, REQ-25): nothing is built, paid or dated yet, and the forest is not cut for
-it. The rules are in `ResortEditor`, without the engine renderer, and what the pointer does in `Planning`.
+What the player places is a plan (REQ-21, REQ-25). It is built when the winter season starts
+([Calendar, snow and opening](#calendar-snow-and-opening)), for free, and the forest is not cut for it. The rules are in `ResortEditor`, without the engine renderer, and what the pointer does in `Planning`.
 
 | Action | Mouse or finger | Key |
 |---|---|---|
@@ -40,9 +40,11 @@ it. The rules are in `ResortEditor`, without the engine renderer, and what the p
 | Place a run: its top, bends if wanted, then its end | Button `tool.run`, clicks | R |
 | Choose the level: suggested, or one of the four | Buttons of the levels | 0, 1 to 4 |
 | Select a lift or a run | A click on it without a tool | |
-| Remove what is selected | Button `tool.remove` | Delete, Backspace |
-| Undo the last change, as many times as there are | Button `tool.undo` | U |
+| Remove what is selected; what is built, only in the works season | Button `tool.remove` | Delete, Backspace |
+| Undo the last change, back to what is built | Button `tool.undo` | U |
 | One step back: the last point, the tool, the selection | Right button | Escape |
+| Stop the time, or let it run | First button of the time | Space, Start of a gamepad |
+| Let the time run at one of the three speeds | The other buttons of the time | 5, 6, 7 |
 
 - The pointer catches the stations, and the runs for the run tool. The town is caught from farther. The panel under the
   title tells the next step, the measures of what is drawn, and why it cannot be placed.
@@ -54,18 +56,56 @@ it. The rules are in `ResortEditor`, without the engine renderer, and what the p
 - The level suggested is the one of the steepest 150 m. The player can give another one, and the panel then tells that
   it does not fit (REQ-26). It costs nothing yet: there are no skiers.
 - A lift or a run that cannot be reached from the town, or that does not lead back to it, is allowed and has an orange
-  mark. The ends are linked by their place: a run stays when the lift at its top is removed, and is linked again when a
+  mark while it is planned or out of the season. The ends are linked by their place: a run stays when the lift at its top is removed, and is linked again when a
   station comes back there.
 
 A gamepad cannot place anything: it has no pointer. The size of the buttons follows the height of the frame, so they are
 small on a phone.
 
+## Calendar, snow and opening
+
+A new area starts on the 15 November of the year 1, with the time stopped and the snow of the weeks before. The rules
+are in `Season`, in the update step and without the engine renderer: the same area always has the same days. Their
+values are data, in the folder `season/` of the resources, which the editor checks:
+
+| File | What it sets |
+|---|---|
+| `calendar.json` | First day, winter season (1 December to 25 April), works season (the rest of the year), school holidays, speeds |
+| `climate.json` | Temperatures, snow and rain, dry spells, storms |
+| `operation.json` | Snow a run and a drag lift need, wind each type of lift runs in |
+
+- **Time.** A year has 365 days. At the first speed a day lasts 8.5 s, so a week lasts about a minute; the two others
+  are 3 and 10 times faster. When there is nothing to do, five days pass each second, whatever the speed: no run is
+  open and, in winter with something built, no snow or rain comes today or tomorrow. The time never does so while the
+  player places something. It stops by itself when the winter starts and when it ends, with a report.
+- **Weather.** Each day has a sky, a temperature, water and wind, the same over the area but for the altitude: it is
+  colder, wetter and windier up there. Water falls as snow, as rain, or both around the freezing altitude. Bad weather
+  comes in spells, some fine spells last two weeks, and a winter may be warm or have little snow. The three next
+  days are known, and the forecast is always right.
+- **Snow.** `Snowpack` keeps the depth by altitude, every 50 m, and by exposure. Fresh snow settles, thaws in the warm
+  and in the sun, more on the south than on the north, and is washed by the rain. It is powder, packed, icy or wet.
+- **Works.** What is planned is built all at once when the winter starts. What is planned in winter waits for the
+  next one. What is built can be removed in the works season only, and can no longer be undone.
+- **Opening.** Lifts and runs open and close by themselves each day (REQ-60), in winter only. A run needs 20 cm of snow
+  on nine tenths of its length. A drag lift needs 10 cm on its way. Each type of lift stops in its own strong wind. An
+  open run is reached from the town by open lifts and runs and leads back to it, or to a gondola, which brings skiers
+  down too. A lift that leads to no open run is closed.
+
+`SeasonPanel` shows the day at the bottom of the map, on the side away from the town: the date, the season and the
+holidays, the snow in the town and at the highest station, what is open, and the weather of four days with the
+temperature half way up. It goes under the map when there is room, and over the legend on a small display. A red
+no-entry sign marks what is built and closed in winter, and the panel under the title says why once it is selected.
+
+The map shows the snow of the day: the ground is bare under the snow, on each exposure at its own altitude. It is
+drawn again when this altitude moves by more than 15 m. Open or closed, the runs keep a white band. The far ranges keep
+their snow in summer.
+
 ## Piste map
 
 [PisteMap](../game/src/main/java/com/b3dgs/snowcracy/map/PisteMap.java) goes from the settings of an area to its
 picture, without the engine renderer: any thread can do it, and the same settings give the same area on every system.
-Its `MapView` keeps the painted mountain of one size of picture: after a change of the plan, only the last step below is
-done again.
+Its `MapView` keeps the painted mountain of one size of picture: after a change of the plan or of the snow, only the
+last step below is done again.
 
 1. `terrain`: a height field of 10 by 10 km from the `MapSettings` (seed, highest summit, steepest slope, flat ground,
    forest, difficulty of the lift access, exposure), cut by rivers, with a lake and the far ranges behind.
@@ -74,7 +114,8 @@ done again.
    leave or meet other runs, and have the grade of their steepest 150 meters. Every station and every run is reached
    from the town and leads back to it. Then the town, its roads, the services and the names. A resort is planned with
    a view of 1920 by 1200, so that it is the same at every size of picture. An empty start has the town alone.
-4. `painting`: the picture, without runs or text.
+4. `painting`: the picture, without runs or text, once under the snow and once bare. `Painting` mixes the two for the
+   snow of a day.
 5. `overlay`: runs, lifts, symbols, names and legend over the picture. A name follows its run or its lift letter by
    letter. It looks for a free place, tries a smaller size, and is left out when there is none.
 
@@ -116,9 +157,13 @@ the class it tests. The shared logic of the `game` module:
 | Package | Role | May call |
 |---|---|---|
 | `com.b3dgs.snowcracy` | `Game`, what the launchers and the editor call: update rate, resources, launch options, first scene. It holds no rule of the game | All the packages below |
-| `com.b3dgs.snowcracy.scene` | The scenes: their state and the frame they draw. `MapScene` | `hud`, `planning`, `map`, `overlay`, `resort`, `strings`, `terrain`, the engine |
-| `com.b3dgs.snowcracy.hud` | The buttons and the panel over the map: `Hud` | `planning`, `map`, `overlay`, `resort`, the engine |
-| `com.b3dgs.snowcracy.planning` | What the player does on the map, and its marks: `Planning`, `PlanningMarks` | `map`, `resort`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.scene` | The scenes: their state and the frame they draw. `MapScene` | `hud`, `planning`, `season`, `map`, `overlay`, `resort`, `strings`, `terrain`, the engine |
+| `com.b3dgs.snowcracy.hud` | The buttons, the panel and the day over the map: `Hud`, `SeasonPanel` | `planning`, `season`, `operation`, `weather`, `calendar`, `map`, `overlay`, `resort`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.planning` | What the player does on the map, and its marks: `Planning`, `PlanningMarks` | `map`, `operation`, `resort`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.season` | The days of an area, and what they change: `Season`, `SeasonRules` | `calendar`, `weather`, `operation`, `resort`, `terrain`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.operation` | What is built and what is open: `Works`, `Operation`, `OperationRules` | `weather`, `resort`, `terrain`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.weather` | The weather and the snow: `WeatherSource`, `Snowpack`, `Climate` | `calendar`, `terrain`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.calendar` | The dates, the seasons, the holidays and the speeds: `GameDate`, `Calendar`, `Pace` | The engine |
 | `com.b3dgs.snowcracy.map` | An area, from its settings to its picture: `PisteMap`, `MapView` | The packages below but `strings` |
 | `com.b3dgs.snowcracy.overlay` | Runs, lifts, names, symbols and legend over the picture: `MapOverlay`, and the outline fonts | `resort`, `panorama`, `terrain`, `numeric` |
 | `com.b3dgs.snowcracy.painting` | The picture of the mountain, the forest and the town: `MapPainter` | `resort`, `panorama`, `terrain`, `numeric` |
@@ -130,7 +175,7 @@ the class it tests. The shared logic of the `game` module:
 
 Add a package for each new subject (for example `world`, `audio`, `save`) with its row here; no package calls the root
 one. The resources are in the folder of the root package (`Game.RESOURCES`), the strings files in
-its folder `strings/`.
+its folder `strings/`, and what the days follow in `season/`.
 The other modules have one or two classes and one package each, `desktop`,
 `editor`, `android`, `ios` and `web`: split one by the same rule when it grows, for example
 the playtest hooks of `editor` from its actions and trait factories.

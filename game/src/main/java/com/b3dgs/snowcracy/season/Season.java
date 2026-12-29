@@ -1,0 +1,436 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.snowcracy.season;
+
+import com.b3dgs.snowcracy.calendar.Calendar;
+import com.b3dgs.snowcracy.calendar.GameDate;
+import com.b3dgs.snowcracy.calendar.Pace;
+import com.b3dgs.snowcracy.numeric.Maths;
+import com.b3dgs.snowcracy.operation.Operation;
+import com.b3dgs.snowcracy.operation.Works;
+import com.b3dgs.snowcracy.resort.Resort;
+import com.b3dgs.snowcracy.resort.ResortEditor;
+import com.b3dgs.snowcracy.resort.Station;
+import com.b3dgs.snowcracy.terrain.SnowLines;
+import com.b3dgs.snowcracy.terrain.Terrain;
+import com.b3dgs.snowcracy.weather.Snowpack;
+import com.b3dgs.snowcracy.weather.Weather;
+import com.b3dgs.snowcracy.weather.WeatherSource;
+
+/**
+ * Lets the days pass on an area. The time is stopped at the start, and stops by itself when a winter starts or ends. It
+ * runs fast when there is nothing to do.
+ */
+public final class Season
+{
+    /** The days of weather before the first one of the game: the first snow is already there. */
+    private static final int BEFORE = 75;
+
+    /** The ground. */
+    private final Terrain terrain;
+    /** What the player plans. */
+    private final ResortEditor editor;
+    /** The calendar. */
+    private final Calendar calendar;
+    /** The weather. */
+    private final WeatherSource weather;
+    /** The snow. */
+    private final Snowpack snowpack;
+    /** What is built. */
+    private final Works works = new Works();
+    /** What is open. */
+    private final Operation operation;
+    /** The current day. */
+    private GameDate date;
+    /** The part of the day that passed, from 0 to 1. */
+    private double passed;
+    /** Whether the time is stopped. */
+    private boolean paused = true;
+    /** The index of the speed. */
+    private int speed;
+    /** Whether the time runs fast, with nothing to do. */
+    private boolean quiet;
+    /** Why the time stopped by itself, <code>null</code> once it runs again. */
+    private Notice notice = Notice.START;
+    /** The report of the current winter or of the last one. */
+    private WinterReport report = new WinterReport();
+    /** Counts what the player sees change. */
+    private int revision;
+
+    /**
+     * Create the days of an area, from the first one of the calendar.
+     * 
+     * @param rules What the days follow.
+     * @param terrain The ground.
+     * @param editor What the player plans.
+     * @param built Whether what is planned at the start is already built.
+     */
+    public Season(SeasonRules rules, Terrain terrain, ResortEditor editor, boolean built)
+    {
+        super();
+        this.terrain = terrain;
+        this.editor = editor;
+        calendar = rules.calendar();
+        operation = new Operation(terrain, rules.operation(), works);
+        snowpack = new Snowpack(terrain.getBase(), terrain.getSettings().maxHeight());
+        // One year later, so that there are days before the first one.
+        final int before = calendar.start().number() + GameDate.YEAR - BEFORE;
+        weather = new WeatherSource(rules.climate(), terrain.getSettings().seed(), new GameDate(before));
+        for (int i = 0; i < BEFORE; i++)
+        {
+            snowpack.update(weather.get(0));
+            weather.advance();
+        }
+        date = calendar.start();
+        if (built)
+        {
+            works.build(editor.getResort());
+        }
+        refresh();
+    }
+
+    /**
+     * Let the time pass.
+     * 
+     * @param seconds The time of the player, in seconds.
+     * @param busy Whether the player is placing something: the time then never runs fast by itself.
+     */
+    public void update(double seconds, boolean busy)
+    {
+        if (paused)
+        {
+            return;
+        }
+        setQuiet(!busy && isCalm());
+        final Pace pace = calendar.pace();
+        passed += seconds * (quiet ? pace.getQuietDays(speed) : pace.getDays(speed));
+        while (passed >= 1 && !paused)
+        {
+            passed -= 1;
+            pass();
+        }
+    }
+
+    /**
+     * Take a change of the plan.
+     */
+    public void refresh()
+    {
+        operation.update(editor.getResort(), isWinter(), weather.get(0), snowpack);
+        revision++;
+    }
+
+    /**
+     * Stop the time, or let it run again.
+     */
+    public void togglePause()
+    {
+        setPaused(!paused);
+    }
+
+    /**
+     * Let the time run at a speed.
+     * 
+     * @param index The index of the speed, brought back in the ones of the calendar.
+     */
+    public void setSpeed(int index)
+    {
+        speed = Maths.clamp(index, 0, Pace.COUNT - 1);
+        setPaused(false);
+    }
+
+    /**
+     * Get the speed.
+     * 
+     * @return The index of the speed.
+     */
+    public int getSpeed()
+    {
+        return speed;
+    }
+
+    /**
+     * Tell whether the time is stopped.
+     * 
+     * @return <code>true</code> if it is.
+     */
+    public boolean isPaused()
+    {
+        return paused;
+    }
+
+    /**
+     * Tell whether the time runs fast by itself, with nothing to do.
+     * 
+     * @return <code>true</code> if it does.
+     */
+    public boolean isQuiet()
+    {
+        return quiet && !paused;
+    }
+
+    /**
+     * Get why the time stopped by itself.
+     * 
+     * @return The reason, <code>null</code> once it runs again.
+     */
+    public Notice getNotice()
+    {
+        return notice;
+    }
+
+    /**
+     * Get the report of the current winter, or of the last one.
+     * 
+     * @return The report.
+     */
+    public WinterReport getReport()
+    {
+        return report;
+    }
+
+    /**
+     * Get the current day.
+     * 
+     * @return The day.
+     */
+    public GameDate getDate()
+    {
+        return date;
+    }
+
+    /**
+     * Get the calendar.
+     * 
+     * @return The calendar.
+     */
+    public Calendar getCalendar()
+    {
+        return calendar;
+    }
+
+    /**
+     * Get the weather of the current day or of one of the next ones.
+     * 
+     * @param ahead The days after the current one, from 0 to {@link WeatherSource#FORECAST}.
+     * @return The weather.
+     */
+    public Weather getWeather(int ahead)
+    {
+        return weather.get(ahead);
+    }
+
+    /**
+     * Get the snow.
+     * 
+     * @return The snow.
+     */
+    public Snowpack getSnowpack()
+    {
+        return snowpack;
+    }
+
+    /**
+     * Get where the ground is white.
+     * 
+     * @return The altitudes over which the snow is seen.
+     */
+    public SnowLines getSnowLines()
+    {
+        return snowpack.getLines();
+    }
+
+    /**
+     * Get what is open.
+     * 
+     * @return The operation.
+     */
+    public Operation getOperation()
+    {
+        return operation;
+    }
+
+    /**
+     * Tell whether the lifts may run.
+     * 
+     * @return <code>true</code> in winter.
+     */
+    public boolean isWinter()
+    {
+        return calendar.winter().contains(date);
+    }
+
+    /**
+     * Tell whether a lift may be removed: one that is built waits for the works.
+     * 
+     * @param index The index of the lift.
+     * @return <code>true</code> if it may.
+     */
+    public boolean isLiftRemovable(int index)
+    {
+        final Resort resort = editor.getResort();
+        return calendar.works().contains(date) || !works.isBuilt(resort, resort.lifts().get(index));
+    }
+
+    /**
+     * Tell whether a run may be removed: one that is built waits for the works.
+     * 
+     * @param index The index of the run.
+     * @return <code>true</code> if it may.
+     */
+    public boolean isRunRemovable(int index)
+    {
+        return calendar.works().contains(date) || !works.isBuilt(editor.getResort().runs().get(index));
+    }
+
+    /**
+     * Get the place where the snow of the town is measured.
+     * 
+     * @return The place.
+     */
+    public Site getTown()
+    {
+        return getSite(editor.getResort().stations().get(0));
+    }
+
+    /**
+     * Get the place where the snow of the top is measured: the highest station, or the summit without any lift.
+     * 
+     * @return The place.
+     */
+    public Site getTop()
+    {
+        final Resort resort = editor.getResort();
+        if (resort.lifts().isEmpty())
+        {
+            return new Site(terrain.getBase() + terrain.getRise(), terrain.getSettings().exposure());
+        }
+        Station top = resort.stations().get(0);
+        for (final Station station : resort.stations())
+        {
+            if (station.altitude() > top.altitude())
+            {
+                top = station;
+            }
+        }
+        return getSite(top);
+    }
+
+    /**
+     * Get the count of what the player saw change, to show it again only then.
+     * 
+     * @return The count.
+     */
+    public int getRevision()
+    {
+        return revision;
+    }
+
+    /**
+     * Stop the time, or let it run.
+     * 
+     * @param stopped Whether it is stopped.
+     */
+    private void setPaused(boolean stopped)
+    {
+        paused = stopped;
+        if (!stopped)
+        {
+            notice = null;
+        }
+        revision++;
+    }
+
+    /**
+     * Let the time run fast or not.
+     * 
+     * @param fast Whether it runs fast.
+     */
+    private void setQuiet(boolean fast)
+    {
+        if (quiet != fast)
+        {
+            quiet = fast;
+            revision++;
+        }
+    }
+
+    /**
+     * Tell whether there is nothing to do: no run is open, and no snow comes in the winter.
+     * 
+     * @return <code>true</code> if there is nothing.
+     */
+    private boolean isCalm()
+    {
+        final boolean waiting = isWinter() && !works.isEmpty()
+                                && (weather.get(0).sky().isWet() || weather.get(1).sky().isWet());
+        return operation.countRuns() == 0 && !waiting;
+    }
+
+    /**
+     * Go to the next day.
+     */
+    private void pass()
+    {
+        snowpack.update(weather.get(0));
+        weather.advance();
+        date = date.plus(1);
+        if (calendar.winter().isStart(date))
+        {
+            works.build(editor.getResort());
+            editor.settle();
+            report = new WinterReport();
+            stop(Notice.WINTER_STARTS);
+        }
+        else if (calendar.winter().isOver(date))
+        {
+            stop(Notice.WINTER_ENDS);
+        }
+        refresh();
+        if (isWinter())
+        {
+            final Site town = getTown();
+            final Site top = getTop();
+            report.add(operation.countRuns() > 0,
+                       snowpack.getDepth(town.altitude(), town.exposure()),
+                       snowpack.getDepth(top.altitude(), top.exposure()));
+        }
+    }
+
+    /**
+     * Stop the time by itself.
+     * 
+     * @param reason Why.
+     */
+    private void stop(Notice reason)
+    {
+        notice = reason;
+        paused = true;
+        passed = 0;
+    }
+
+    /**
+     * Get the place of a station.
+     * 
+     * @param station The station.
+     * @return The place.
+     */
+    private Site getSite(Station station)
+    {
+        return new Site(station.altitude(), terrain.getExposure(station.x(), station.y()));
+    }
+}

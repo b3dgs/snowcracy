@@ -22,8 +22,8 @@ import com.b3dgs.snowcracy.numeric.Noise;
 import com.b3dgs.snowcracy.panorama.Panorama;
 
 /**
- * Paints the sky and the ground: snow in calm tones with clean shadows, bare ground, rock and water, hidden by the haze
- * in the distance.
+ * Paints the sky and the ground twice, under the snow and bare: snow in calm tones with clean shadows, grass and earth,
+ * rock and water, hidden by the haze in the distance.
  */
 final class GroundPainter
 {
@@ -37,7 +37,7 @@ final class GroundPainter
     private final Grooming grooming;
     /** The lake, from 0 to 1 in the water. */
     private final Field lake;
-    /** Paints the ground under the snow line. */
+    /** Paints the ground without snow. */
     private final MeadowPainter meadow;
     /** Paints the rock. */
     private final RockPainter rock;
@@ -60,7 +60,7 @@ final class GroundPainter
         lake = Field.ofArea(subject.terrain().getLake());
         final Noise noise = subject.terrain().getNoise();
         grooming = new Grooming(panorama, subject.resort());
-        meadow = new MeadowPainter(noise, subject.snowLine());
+        meadow = new MeadowPainter(noise);
         rock = new RockPainter(noise, streaks);
     }
 
@@ -68,23 +68,31 @@ final class GroundPainter
      * Paint every pixel.
      * 
      * @param spot Reads the relief.
-     * @param pixels The pixels to set.
+     * @param snowy The pixels to set with snow everywhere.
+     * @param bare The pixels to set with snow on the far ranges only.
+     * @param cover The altitude and the side of each pixel, to set.
      */
-    void paint(Spot spot, int[] pixels)
+    void paint(Spot spot, int[] snowy, int[] bare, SnowCover cover)
     {
-        for (int i = 0; i < pixels.length; i++)
+        for (int i = 0; i < snowy.length; i++)
         {
             subject.terrain().getPause().take(i, panorama.getWidth());
             spot.move(i);
             if (spot.getV() < 0)
             {
                 SkyPainter.paint(spot, tone);
+                snowy[i] = tone.getColor();
+                bare[i] = snowy[i];
             }
             else
             {
-                paintGround(spot);
+                snowy[i] = paintGround(spot, false);
+                bare[i] = spot.isNear() ? paintGround(spot, true) : snowy[i];
+                if (spot.isNear())
+                {
+                    cover.set(i, meadow.getSnowAltitude(spot, grooming.get(i)), spot);
+                }
             }
-            pixels[i] = tone.getColor();
         }
     }
 
@@ -92,30 +100,29 @@ final class GroundPainter
      * Paint the ground at a pixel.
      * 
      * @param spot The pixel.
+     * @param bare Whether there is no snow.
+     * @return Its color.
      */
-    private void paintGround(Spot spot)
+    private int paintGround(Spot spot, boolean bare)
     {
         final int index = spot.getIndex();
         paintSnow(spot);
-        if (spot.isNear())
+        if (bare)
         {
-            final double groomed = grooming.get(index);
-            if (subject.snowLine() > 0)
-            {
-                meadow.paint(spot, groomed, tone);
-            }
-            if (subject.isSnowy(spot.getAltitude() + 170))
-            {
-                tone.mix(Ink.SNOW, 0.34 * groomed);
-            }
+            meadow.paint(spot, tone);
+        }
+        else if (spot.isNear())
+        {
+            tone.mix(Ink.SNOW, 0.34 * grooming.get(index));
         }
         rock.paint(spot, rock.getStreaks().get(index % panorama.getWidth(), index / panorama.getWidth()), tone);
         if (spot.isNear() && lake.get(spot.getU(), spot.getV()) > 0.5)
         {
-            paintWater(spot);
+            paintWater(spot, bare);
         }
-        paintCrest(index, spot.getV());
+        paintCrest(index, spot.getV(), bare);
         tone.mix(Ink.HAZE, Maths.smooth(0.45, 3.1, spot.getV()) * 0.7);
+        return tone.getColor();
     }
 
     /**
@@ -147,12 +154,15 @@ final class GroundPainter
      * Paint the lake at a pixel.
      * 
      * @param spot The pixel.
+     * @param bare Whether there is no snow on its ice.
      */
-    private void paintWater(Spot spot)
+    private void paintWater(Spot spot, boolean bare)
     {
-        tone.set(Ink.WATER_DARK)
-            .mix(Ink.WATER, 0.5 + 0.5 * spot.getNoise(60, 9))
-            .mix(Ink.SNOW, 0.55 * Maths.smooth(0.45, 0.8, spot.getNoise(45, 5, 7)));
+        tone.set(Ink.WATER_DARK).mix(Ink.WATER, 0.5 + 0.5 * spot.getNoise(60, 9));
+        if (!bare)
+        {
+            tone.mix(Ink.SNOW, 0.55 * Maths.smooth(0.45, 0.8, spot.getNoise(45, 5, 7)));
+        }
     }
 
     /**
@@ -160,8 +170,9 @@ final class GroundPainter
      * 
      * @param index The index of the pixel.
      * @param v The place it shows from front to back.
+     * @param bare Whether there is no snow.
      */
-    private void paintCrest(int index, double v)
+    private void paintCrest(int index, double v, boolean bare)
     {
         final int width = panorama.getWidth();
         if (index >= width && index < width * (panorama.getHeight() - 1))
@@ -169,7 +180,7 @@ final class GroundPainter
             final double over = panorama.getDepth(index - width);
             if (over - v > 0.02 || over < 0)
             {
-                tone.mix(Ink.SNOW, 0.5);
+                tone.mix(Ink.SNOW, bare ? 0.2 : 0.5);
             }
             if (v - panorama.getDepth(index + width) > 0.03)
             {

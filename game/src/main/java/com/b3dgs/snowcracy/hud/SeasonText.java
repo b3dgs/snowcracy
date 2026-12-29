@@ -1,0 +1,289 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.snowcracy.hud;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import com.b3dgs.lionengine.StringTable;
+import com.b3dgs.snowcracy.calendar.Calendar;
+import com.b3dgs.snowcracy.calendar.GameDate;
+import com.b3dgs.snowcracy.calendar.Holiday;
+import com.b3dgs.snowcracy.operation.Operation;
+import com.b3dgs.snowcracy.operation.Status;
+import com.b3dgs.snowcracy.planning.Selection;
+import com.b3dgs.snowcracy.resort.Resort;
+import com.b3dgs.snowcracy.season.Season;
+import com.b3dgs.snowcracy.season.Site;
+import com.b3dgs.snowcracy.season.WinterReport;
+import com.b3dgs.snowcracy.weather.SnowQuality;
+import com.b3dgs.snowcracy.weather.Weather;
+
+/**
+ * Tells in words the day, the snow, what is open and why the time stopped.
+ */
+final class SeasonText
+{
+    /** The texts. */
+    private final StringTable strings;
+
+    /**
+     * Create the text.
+     * 
+     * @param strings The texts.
+     */
+    SeasonText(StringTable strings)
+    {
+        super();
+        this.strings = strings;
+    }
+
+    /**
+     * Get the lines of the day.
+     * 
+     * @param season The days.
+     * @param resort The resort.
+     * @return The lines, always as many.
+     */
+    List<String> getLines(Season season, Resort resort)
+    {
+        final GameDate date = season.getDate();
+        final List<String> lines = new ArrayList<>();
+        lines.add(format("time.date",
+                         strings.get("weekday." + date.getWeekday()),
+                         getDay(date.getDayOfYear()),
+                         Integer.toString(date.getYear())));
+        lines.add(getPeriod(season));
+        lines.add(getSite("season.town", season, season.getTown()));
+        lines.add(getSite("season.top", season, season.getTop()));
+        if (season.isQuiet())
+        {
+            lines.add(strings.get("time.quiet"));
+        }
+        else
+        {
+            final Operation operation = season.getOperation();
+            lines.add(format("season.open",
+                             Integer.toString(operation.countRuns()),
+                             Integer.toString(resort.runs().size()),
+                             Integer.toString(operation.countLifts()),
+                             Integer.toString(resort.lifts().size())));
+        }
+        return lines;
+    }
+
+    /**
+     * Get the lines under the sign of a day of the forecast.
+     * 
+     * @param season The days.
+     * @param ahead The days after the current one.
+     * @return The day, then the temperature between the town and the top.
+     */
+    List<String> getForecast(Season season, int ahead)
+    {
+        final Weather weather = season.getWeather(ahead);
+        final int weekday = season.getDate().plus(ahead).getWeekday();
+        return List.of(strings.get("weekday.short." + weekday),
+                       format("season.degrees", round(weather.getTemperature(getMiddle(season)))));
+    }
+
+    /**
+     * Get the altitude the weather is shown for.
+     * 
+     * @param season The days.
+     * @return The altitude half way from the town to the top, in meters.
+     */
+    static double getMiddle(Season season)
+    {
+        return (season.getTown().altitude() + season.getTop().altitude()) / 2;
+    }
+
+    /**
+     * Get the lines that tell why the time stopped.
+     * 
+     * @param season The days.
+     * @param resort The resort.
+     * @return The lines, none while the time was not stopped by itself.
+     */
+    List<String> getNotice(Season season, Resort resort)
+    {
+        final List<String> lines = new ArrayList<>();
+        if (season.getNotice() != null)
+        {
+            switch (season.getNotice())
+            {
+                case START -> lines.add(format("notice.start", getDay(season.getCalendar().works().last())));
+                case WINTER_STARTS -> addStart(lines, resort);
+                default -> addReport(lines, season.getReport());
+            }
+        }
+        return lines;
+    }
+
+    /**
+     * Get the lines that tell whether something is open.
+     * 
+     * @param season The days.
+     * @param selection The lift or the run.
+     * @return The lines, one at least.
+     */
+    List<String> getStatus(Season season, Selection selection)
+    {
+        final Operation operation = season.getOperation();
+        final int index = selection.index();
+        final Status status = selection.lift() ? operation.getLift(index) : operation.getRun(index);
+        final List<String> lines = new ArrayList<>();
+        if (status == Status.SNOW && !selection.lift())
+        {
+            lines.add(format("status.snow_run",
+                             round(Math.floor(operation.getDepth(index))),
+                             round(operation.getRules().runDepth())));
+        }
+        else if (status == Status.PLANNED && season.isWinter())
+        {
+            lines.add(strings.get("status.planned_late"));
+        }
+        else if (status == Status.SEASON)
+        {
+            lines.add(format(status.getKey(), getDay(season.getCalendar().winter().first())));
+        }
+        else
+        {
+            lines.add(strings.get(status.getKey()));
+        }
+        if (!isRemovable(season, selection))
+        {
+            lines.add(strings.get("status.kept"));
+        }
+        return lines;
+    }
+
+    /**
+     * Tell whether something may be removed now.
+     * 
+     * @param season The days.
+     * @param selection The lift or the run, <code>null</code> for nothing.
+     * @return <code>true</code> if it may.
+     */
+    static boolean isRemovable(Season season, Selection selection)
+    {
+        return selection != null
+               && (selection.lift() ? season.isLiftRemovable(selection.index())
+                                    : season.isRunRemovable(selection.index()));
+    }
+
+    /**
+     * Tell that a winter starts.
+     * 
+     * @param lines The lines.
+     * @param resort The resort.
+     */
+    private void addStart(List<String> lines, Resort resort)
+    {
+        lines.add(strings.get("notice.winter_starts"));
+        if (resort.lifts().isEmpty())
+        {
+            lines.add(strings.get("notice.nothing"));
+        }
+    }
+
+    /**
+     * Tell what happened in a winter.
+     * 
+     * @param lines The lines.
+     * @param report The report.
+     */
+    private void addReport(List<String> lines, WinterReport report)
+    {
+        lines.add(strings.get("notice.winter_ends"));
+        lines.add(format("notice.days", Integer.toString(report.getOpenDays()), Integer.toString(report.getDays())));
+        lines.add(format("notice.depth", round(report.getTownDepth()), round(report.getTopDepth())));
+        lines.add(strings.get("notice.next"));
+    }
+
+    /**
+     * Tell about the time of the year.
+     * 
+     * @param season The days.
+     * @return The text, with the school holidays.
+     */
+    private String getPeriod(Season season)
+    {
+        final Calendar calendar = season.getCalendar();
+        final String period = season.isWinter() ? format("time.winter", getDay(calendar.winter().last()))
+                                                : format("time.works", getDay(calendar.works().last()));
+        final Holiday holiday = calendar.getHoliday(season.getDate());
+        return holiday == null ? period : format("time.holiday", period, strings.get(holiday.key()));
+    }
+
+    /**
+     * Tell about the snow of a place.
+     * 
+     * @param key The key of the text.
+     * @param season The days.
+     * @param site The place.
+     * @return The text.
+     */
+    private String getSite(String key, Season season, Site site)
+    {
+        final double depth = season.getSnowpack().getDepth(site.altitude(), site.exposure());
+        final SnowQuality quality = season.getSnowpack().getQuality(site.altitude(), site.exposure());
+        final String snow = quality == SnowQuality.NONE || depth < 1 ? strings.get(SnowQuality.NONE.getKey())
+                                                                     : format("season.snow",
+                                                                              round(depth),
+                                                                              strings.get(quality.getKey()));
+        return format(key,
+                      round(site.altitude()),
+                      round(season.getWeather(0).getTemperature(site.altitude())),
+                      snow);
+    }
+
+    /**
+     * Write a day of the year.
+     * 
+     * @param dayOfYear The day, from 0.
+     * @return The day and the month.
+     */
+    private String getDay(int dayOfYear)
+    {
+        final GameDate date = new GameDate(dayOfYear);
+        return format("time.day", Integer.toString(date.getDay()), strings.get("month." + date.getMonth()));
+    }
+
+    /**
+     * Get a text with its values.
+     * 
+     * @param key The key of the text.
+     * @param values The values.
+     * @return The text.
+     */
+    private String format(String key, String... values)
+    {
+        return strings.append(new StringBuilder(), key, values).toString();
+    }
+
+    /**
+     * Write a number without decimals.
+     * 
+     * @param value The number.
+     * @return The text.
+     */
+    private static String round(double value)
+    {
+        return Long.toString(Math.round(value));
+    }
+}

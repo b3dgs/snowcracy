@@ -27,8 +27,10 @@ import com.b3dgs.snowcracy.terrain.Terrain;
  */
 public final class MapPainter // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|TrailingComment
 {
-    /** What is painted. */
+    /** What is painted under the snow. */
     private final Subject subject;
+    /** What is painted without snow. */
+    private final Subject bare;
 
     /**
      * Create the painter.
@@ -36,38 +38,55 @@ public final class MapPainter // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCou
      * @param terrain The ground.
      * @param panorama The view, of the size of the picture.
      * @param resort The resort.
-     * @param snowLine The altitude under which the ground is bare, in meters, 0 for snow everywhere.
      */
-    public MapPainter(Terrain terrain, Panorama panorama, Resort resort, double snowLine)
+    public MapPainter(Terrain terrain, Panorama panorama, Resort resort)
     {
         super();
-        subject = new Subject(terrain, panorama, resort, snowLine);
+        subject = new Subject(terrain, panorama, resort, true);
+        bare = new Subject(terrain, panorama, resort, false);
     }
 
     /**
      * Paint the picture. The same subject always gives the same picture.
      * 
-     * @return The pixels, row by row, opaque.
+     * @return The picture, for any snow.
      */
-    public int[] paint()
+    public Painting paint()
     {
         final Panorama panorama = subject.panorama();
-        final Canvas canvas = new Canvas(panorama.getWidth(), panorama.getHeight());
-        final Pause pause = subject.terrain().getPause();
-        final Relief near = Relief.createNear(subject.terrain());
-        final Relief far = Relief.createFar(subject.terrain());
-        final FallLines lines = new FallLines(panorama, near, far, pause);
-        final Streaks streaks = new Streaks(subject.terrain().getNoise(), lines);
+        final Terrain terrain = subject.terrain();
+        final Canvas white = new Canvas(panorama.getWidth(), panorama.getHeight());
+        final Canvas green = new Canvas(panorama.getWidth(), panorama.getHeight());
+        final SnowCover cover = new SnowCover(white.getPixels().length, terrain.getSettings().exposure());
+        final Relief near = Relief.createNear(terrain);
+        final Relief far = Relief.createFar(terrain);
+        final FallLines lines = new FallLines(panorama, near, far, terrain.getPause());
+        final Streaks streaks = new Streaks(terrain.getNoise(), lines);
         final Spot spot = new Spot(subject, near, far, new Brush(lines));
-        new GroundPainter(subject, streaks).paint(spot, canvas.getPixels());
-        final WayPainter ways = new WayPainter(subject, canvas);
+        new GroundPainter(subject, streaks).paint(spot, white.getPixels(), green.getPixels(), cover);
+        paint(subject, near, streaks, white);
+        paint(bare, near, streaks, green);
+        return new Painting(panorama.getWidth(), white.getPixels(), green.getPixels(), cover, terrain.getPause());
+    }
+
+    /**
+     * Paint what is on the ground.
+     * 
+     * @param shown What is painted.
+     * @param near The relief of the ski area.
+     * @param streaks The broad streaks.
+     * @param canvas The picture.
+     */
+    private static void paint(Subject shown, Relief near, Streaks streaks, Canvas canvas)
+    {
+        final Pause pause = shown.terrain().getPause();
+        final WayPainter ways = new WayPainter(shown, canvas);
         ways.paintRiver();
         pause.take();
         ways.paintRoads();
         pause.take();
-        new ForestPainter(subject, near, streaks, canvas).paint();
+        new ForestPainter(shown, near, streaks, canvas).paint();
         ways.paintStreets();
-        new TownPainter(subject, canvas).paint();
-        return canvas.getPixels();
+        new TownPainter(shown, canvas).paint();
     }
 }

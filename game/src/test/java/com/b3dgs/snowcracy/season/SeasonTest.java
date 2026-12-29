@@ -1,0 +1,194 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.snowcracy.season;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import org.junit.jupiter.api.Test;
+
+import com.b3dgs.snowcracy.calendar.GameDate;
+import com.b3dgs.snowcracy.map.PisteMap;
+import com.b3dgs.snowcracy.map.Start;
+import com.b3dgs.snowcracy.map.TestArea;
+import com.b3dgs.snowcracy.operation.Status;
+import com.b3dgs.snowcracy.resort.GroundPoint;
+
+/**
+ * Test {@link Season}.
+ */
+final class SeasonTest
+{
+    /** The duration of a step, in seconds. */
+    private static final double STEP = 1.0 / 60;
+    /** More steps than a stop needs. */
+    private static final int LIMIT = 1_000_000;
+
+    /** The area with a resort. */
+    private final PisteMap map = TestArea.create(Start.DEVELOPED);
+    /** Its days. */
+    private final Season season = TestArea.createSeason(map, true);
+
+    /**
+     * Create the test.
+     */
+    SeasonTest()
+    {
+        super();
+    }
+
+    /**
+     * Let the time run until it stops by itself.
+     * 
+     * @param days The days.
+     * @return The time of the player, in seconds.
+     */
+    private static double run(Season days)
+    {
+        days.setSpeed(2);
+        int steps = 0;
+        while (!days.isPaused() && steps < LIMIT)
+        {
+            days.update(STEP, false);
+            steps++;
+        }
+        assertTrue(steps < LIMIT, "The time never stops");
+        return steps * STEP;
+    }
+
+    /**
+     * Test that the time waits for the player, then goes at the speed asked.
+     */
+    @Test
+    void testPause()
+    {
+        final GameDate first = season.getDate();
+        assertEquals(season.getCalendar().start(), first);
+        assertEquals(Notice.START, season.getNotice());
+        season.update(1000, false);
+        assertEquals(first, season.getDate());
+
+        season.togglePause();
+        assertNull(season.getNotice());
+        final double day = season.getCalendar().pace().daySeconds();
+        season.update(day * 1.01, true);
+        assertEquals(first.plus(1), season.getDate());
+        season.setSpeed(1);
+        assertEquals(1, season.getSpeed());
+        season.update(day, true);
+        assertEquals(first.plus(4), season.getDate());
+        season.setSpeed(99);
+        assertEquals(2, season.getSpeed());
+        season.togglePause();
+        season.update(day, true);
+        assertEquals(first.plus(4), season.getDate());
+    }
+
+    /**
+     * Test that days with nothing to do run fast, unless the player places something.
+     */
+    @Test
+    void testQuiet()
+    {
+        season.togglePause();
+        season.update(STEP, true);
+        assertFalse(season.isQuiet());
+        season.update(1, false);
+        assertTrue(season.isQuiet());
+        assertEquals(5, season.getDate().number() - season.getCalendar().start().number());
+    }
+
+    /**
+     * Test a whole year: the start of the winter, its end with its report, then the next one.
+     */
+    @Test
+    void testYear()
+    {
+        run(season);
+        assertEquals(Notice.WINTER_STARTS, season.getNotice());
+        assertTrue(season.getCalendar().winter().isStart(season.getDate()));
+        assertTrue(season.isWinter());
+
+        final double winter = run(season);
+        assertEquals(Notice.WINTER_ENDS, season.getNotice());
+        assertFalse(season.isWinter());
+        final WinterReport report = season.getReport();
+        assertEquals(146, report.getDays());
+        assertTrue(report.getOpenDays() > 30, () -> report.getOpenDays() + " open days");
+        assertTrue(report.getTopDepth() > report.getTownDepth());
+        assertTrue(winter < 130, () -> winter + " s at the highest speed");
+        assertEquals(Status.SEASON, season.getOperation().getLift(0));
+
+        final int year = season.getDate().getYear();
+        run(season);
+        assertEquals(Notice.WINTER_STARTS, season.getNotice());
+        assertEquals(year, season.getDate().getYear());
+        assertNotEquals(report, season.getReport());
+    }
+
+    /**
+     * Test that the plan is built when the winter starts, that what is built stays until the works, and that what is
+     * planned in winter waits.
+     */
+    @Test
+    void testBuild()
+    {
+        final PisteMap area = TestArea.create(Start.EMPTY);
+        final Season days = TestArea.createSeason(area, false);
+        final GroundPoint town = area.getEditor().getResort().stations().get(0).getPoint();
+        assertEquals(TestArea.TERRAIN.getBase() + TestArea.TERRAIN.getRise(), days.getTop().altitude());
+        area.getEditor().add(area.getEditor().draftLift(town, new GroundPoint(town.x(), town.y() + 1500)));
+        final int revision = days.getRevision();
+        days.refresh();
+        assertNotEquals(revision, days.getRevision());
+        assertEquals(Status.PLANNED, days.getOperation().getLift(0));
+        assertTrue(days.isLiftRemovable(0));
+        assertTrue(days.getTop().altitude() > days.getTown().altitude());
+
+        run(days);
+        assertNotEquals(Status.PLANNED, days.getOperation().getLift(0));
+        assertFalse(days.isLiftRemovable(0));
+        assertFalse(area.getEditor().isUndoable());
+
+        area.getEditor().add(area.getEditor().draftLift(town, new GroundPoint(town.x() + 700, town.y() + 1300)));
+        days.refresh();
+        assertEquals(Status.PLANNED, days.getOperation().getLift(1));
+        assertTrue(days.isLiftRemovable(1));
+
+        run(days);
+        assertTrue(days.isLiftRemovable(0));
+    }
+
+    /**
+     * Test that the same area always has the same days.
+     */
+    @Test
+    void testSame()
+    {
+        final Season other = TestArea.createSeason(TestArea.create(Start.DEVELOPED), true);
+        run(season);
+        run(season);
+        run(other);
+        run(other);
+        assertEquals(season.getReport().getOpenDays(), other.getReport().getOpenDays());
+        assertEquals(season.getSnowLines(), other.getSnowLines());
+        assertEquals(season.getWeather(0), other.getWeather(0));
+    }
+}

@@ -20,7 +20,7 @@ import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.numeric.Noise;
 
 /**
- * Paints the ground under the snow line: grass, then earth on the steep and high ground.
+ * Paints the ground without snow: grass, then earth on the steep and high ground.
  */
 final class MeadowPainter
 {
@@ -37,8 +37,6 @@ final class MeadowPainter
 
     /** The noise of the area. */
     private final Noise noise;
-    /** The altitude under which the ground is bare, in meters. */
-    private final double snowLine;
     /** The color of the grass, then of the ground. */
     private final Tone ground = new Tone();
     /** The color of the earth. */
@@ -48,42 +46,48 @@ final class MeadowPainter
      * Create the painter.
      * 
      * @param noise The noise of the area.
-     * @param snowLine The altitude under which the ground is bare, in meters.
      */
-    MeadowPainter(Noise noise, double snowLine)
+    MeadowPainter(Noise noise)
     {
         super();
         this.noise = noise;
-        this.snowLine = snowLine;
     }
 
     /**
-     * Paint a pixel, when the ground is bare. Snow stays longer in the hollows, in the shade and on the runs.
+     * Get the altitude a pixel is worth for the snow. Snow stays longer in the hollows, in the shade and on the runs.
+     * It depends on the ground only, never on the size of the picture.
      * 
      * @param spot The pixel.
      * @param groomed How much the pixel is groomed, from 0 to 1.
+     * @return The altitude, in meters: the ground is bare when the snow ends over it.
+     */
+    double getSnowAltitude(Spot spot, double groomed)
+    {
+        return spot.getAltitude()
+               - 110 * noise.get(spot.getU() * 38 + 6, spot.getV() * 38 + 2)
+               - 60 * noise.getFractal(spot.getU() * 150 + 8, spot.getV() * 150 + 4, 2)
+               - 170 * (spot.getLight() - 0.04)
+               + 110 * spot.getHollow()
+               + 170 * groomed;
+    }
+
+    /**
+     * Paint a pixel of bare ground.
+     * 
+     * @param spot The pixel.
      * @param tone The tone to complete.
      */
-    void paint(Spot spot, double groomed, Tone tone)
+    void paint(Spot spot, Tone tone)
     {
-        final double line = snowLine + 110 * spot.getNoise(70, 45)
-                            + 60 * spot.getStroke()
-                            + 170 * (spot.getLight() - 0.04)
-                            - 110 * spot.getHollow()
-                            - 170 * groomed;
-        final double bare = Maths.smooth(-30, 30, line - spot.getAltitude());
-        if (bare > 0)
-        {
-            final double sunny = 0.2 + 0.8 * spot.getSunny();
-            final double high = Maths.smooth(1750, 2350, spot.getAltitude() + 150 * spot.getNoise(50, 30));
-            final double dry = noise.getFractal(spot.getX() / 90 + 3, spot.getY() / 55, 3)
-                               + 0.5 * Maths.smooth(0.3, 0.7, spot.getSlope());
-            earth.set(EARTH_DARK).mix(BARE_EARTH, sunny);
-            ground.set(GRASS_DARK)
-                  .mix(GRASS, sunny)
-                  .mix(earth, Maths.smooth(0.05, 0.5, dry) * 0.7 + 0.3 * high)
-                  .tint(1 + 0.05 * spot.getStroke() + 0.05 * spot.getNoise(9, 6));
-            tone.mix(ground, bare * 0.96);
-        }
+        final double sunny = 0.2 + 0.8 * spot.getSunny();
+        final double high = Maths.smooth(1750, 2350, spot.getAltitude() + 150 * spot.getNoise(50, 30));
+        final double dry = noise.getFractal(spot.getX() / 90 + 3, spot.getY() / 55, 3)
+                           + 0.5 * Maths.smooth(0.3, 0.7, spot.getSlope());
+        earth.set(EARTH_DARK).mix(BARE_EARTH, sunny);
+        ground.set(GRASS_DARK)
+              .mix(GRASS, sunny)
+              .mix(earth, Maths.smooth(0.05, 0.5, dry) * 0.7 + 0.3 * high)
+              .tint(1 + 0.05 * spot.getStroke() + 0.05 * spot.getNoise(9, 6));
+        tone.mix(ground, 0.96);
     }
 }

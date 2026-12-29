@@ -267,6 +267,22 @@ final class ResortEditorTest
     }
 
     /**
+     * Test that what is built is not undone, and is still a plan of the player.
+     */
+    @Test
+    void testSettle()
+    {
+        editor.add(editor.draftLift(town, top));
+        assertTrue(editor.isUndoable());
+        editor.settle();
+        assertFalse(editor.isUndoable());
+        assertTrue(editor.isChanged());
+
+        editor.undo();
+        assertEquals(1, editor.getResort().lifts().size());
+    }
+
+    /**
      * Test that a generated resort is the same after it was taken apart and linked again, all of it linked to the town.
      */
     @Test

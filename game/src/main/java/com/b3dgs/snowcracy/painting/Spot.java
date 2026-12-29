@@ -54,6 +54,10 @@ final class Spot
     private double v;
     /** The slope, in meters per meter. */
     private double slope;
+    /** How much it goes up to the right, in meters per meter. */
+    private double slopeX;
+    /** How much it goes up to the back, in meters per meter. */
+    private double slopeY;
     /** The altitude, in meters. */
     private double altitude;
     /** How much it is over the ground around it, from -1 to 1. */
@@ -113,8 +117,8 @@ final class Spot
     {
         final double column = relief.heights().getColumn(u);
         final double row = relief.heights().getRow(v);
-        final double slopeX = relief.slopeX().sample(column, row);
-        final double slopeY = relief.slopeY().sample(column, row);
+        slopeX = relief.slopeX().sample(column, row);
+        slopeY = relief.slopeY().sample(column, row);
         final double sharp = sunlight.getLight(slopeX, slopeY);
         final double soft = sunlight.getLight(relief.softX().sample(column, row), relief.softY().sample(column, row));
         slope = Maths.length(slopeX, slopeY);
@@ -195,6 +199,26 @@ final class Spot
     double getSlope()
     {
         return slope;
+    }
+
+    /**
+     * Get how much it goes up to the right.
+     * 
+     * @return The slope, in meters per meter.
+     */
+    double getSlopeX()
+    {
+        return slopeX;
+    }
+
+    /**
+     * Get how much it goes up to the back.
+     * 
+     * @return The slope, in meters per meter.
+     */
+    double getSlopeY()
+    {
+        return slopeY;
     }
 
     /**

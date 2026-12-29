@@ -88,6 +88,6 @@ public final class PisteMap
         final Panorama panorama = new Panorama(terrain, width, height);
         return new MapView(panorama,
                            terrain.getSettings().exposure(),
-                           new MapPainter(terrain, panorama, built, 0).paint());
+                           new MapPainter(terrain, panorama, built).paint());
     }
 }

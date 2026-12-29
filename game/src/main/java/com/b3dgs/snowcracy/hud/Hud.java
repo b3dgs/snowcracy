@@ -24,20 +24,23 @@ import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.snowcracy.map.Start;
+import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.overlay.Fonts;
 import com.b3dgs.snowcracy.planning.Planning;
 import com.b3dgs.snowcracy.planning.Tool;
 import com.b3dgs.snowcracy.resort.Grade;
 import com.b3dgs.snowcracy.resort.Run;
+import com.b3dgs.snowcracy.season.Season;
 
 /**
- * The buttons of the tools at the right of the frame, and the panel under the title of the map, with the levels when a
- * run is placed or selected. The pictures are made when something changes, and only drawn at each frame.
+ * The buttons of the tools at the right of the frame, the panel under the title of the map, with the levels when a run
+ * is placed or selected, and the day at the bottom. The pictures are made when something changes, and only drawn at
+ * each frame.
  */
 public final class Hud
 {
     /** The color of the plates. */
-    private static final int PLATE = 0xFF122C5C;
+    static final int PLATE = 0xFF122C5C;
     /** The color of the text of a button that does nothing now. */
     private static final int OFF = 0xFF7288B0;
     /** The color of the text. */
@@ -48,6 +51,8 @@ public final class Hud
     private static final int LETTERS = 64;
     /** The smallest size of the letters, in pixels. */
     private static final int MIN_LETTER = 13;
+    /** The height of a small frame for a letter: it is then under the smallest one, so that the buttons leave room. */
+    private static final int SMALL_LETTERS = 32;
     /** The space between two buttons, in letters. */
     private static final double SPACE = 0.35;
 
@@ -57,6 +62,8 @@ public final class Hud
     private final PlanningText lines;
     /** The panel. */
     private final Label panel;
+    /** The day. */
+    private final SeasonPanel day;
     /** The buttons of the tools. */
     private final List<Button> tools = new ArrayList<>();
     /** The buttons of the levels. */
@@ -85,12 +92,13 @@ public final class Hud
         this.strings = strings;
         lines = new PlanningText(strings);
         panel = new Label(textures, fonts);
+        day = new SeasonPanel(textures, fonts, strings);
         Command.TOOLS.forEach(command -> tools.add(new Button(command, new Label(textures, fonts))));
         Command.LEVELS.forEach(command -> levels.add(new Button(command, new Label(textures, fonts))));
     }
 
     /**
-     * Take the size of the frame, before {@link #show(Planning, Start, Command)}.
+     * Take the size of the frame, before {@link #show(Planning, Season, Start, Command)}.
      * 
      * @param frameWidth The width of the frame, in pixels.
      * @param frameHeight The height of the frame, in pixels.
@@ -100,19 +108,34 @@ public final class Hud
     public void setPlace(int frameWidth, int frameHeight, double x, double y)
     {
         width = frameWidth;
-        size = Math.max(MIN_LETTER, frameHeight / LETTERS);
+        size = Maths.clamp(MIN_LETTER, frameHeight / LETTERS, frameHeight / SMALL_LETTERS);
         panelX = x;
         panelY = y;
+        day.setDisplay(frameHeight);
     }
 
     /**
-     * Show what the player is doing.
+     * Give the place of the day, before {@link #show(Planning, Season, Start, Command)}.
+     * 
+     * @param edge The column of its edge, in pixels.
+     * @param right Whether this column is its right edge.
+     * @param legend The first line of the legend of the map, in pixels.
+     * @param map The line under the map, in pixels.
+     */
+    public void setDayPlace(double edge, boolean right, double legend, double map)
+    {
+        day.setPlace(new SeasonPanel.Place(edge, right, legend, map));
+    }
+
+    /**
+     * Show what the player is doing, and the day.
      * 
      * @param planning What the player is doing.
+     * @param season The days.
      * @param start How the area was started.
      * @param confirmed The command to ask again before it is done, <code>null</code> for none.
      */
-    public void show(Planning planning, Start start, Command confirmed)
+    public void show(Planning planning, Season season, Start start, Command confirmed)
     {
         for (final Button button : tools)
         {
@@ -123,12 +146,13 @@ public final class Hud
                   .show(List.of(strings.get(asked ? "tool.confirm" : getKey(command, start))),
                         size,
                         ground,
-                        isOn(command, planning) ? TEXT : OFF);
+                        isOn(command, planning, season) ? TEXT : OFF);
             button.setLook(ground, command == getUsed(planning.getTool()));
         }
         place(tools);
-        panel.show(lines.getLines(planning), size, PLATE, TEXT);
+        panel.show(lines.getLines(planning, season), size, PLATE, TEXT);
         showLevels(planning);
+        day.show(season, planning.getEditor().getResort(), size);
     }
 
     /**
@@ -140,8 +164,12 @@ public final class Hud
      */
     public Command find(double x, double y)
     {
-        final Command tool = find(tools, x, y);
-        return tool == null && levelsShown ? find(levels, x, y) : tool;
+        Command found = find(tools, x, y);
+        if (found == null)
+        {
+            found = day.find(x, y);
+        }
+        return found == null && levelsShown ? find(levels, x, y) : found;
     }
 
     /**
@@ -155,7 +183,7 @@ public final class Hud
     {
         final boolean inPanel = x >= panelX && x < panelX + panel.getWidth()
                                 && y >= panelY && y < panelY + panel.getHeight();
-        return inPanel || find(x, y) != null;
+        return inPanel || day.contains(x, y) || find(x, y) != null;
     }
 
     /**
@@ -167,6 +195,7 @@ public final class Hud
     public void draw(CommandBuffer commands, Shapes shapes)
     {
         draw(tools, commands, shapes);
+        day.draw(commands, shapes);
         panel.draw(commands, (float) panelX, (float) panelY);
         if (levelsShown)
         {
@@ -180,6 +209,7 @@ public final class Hud
     public void close()
     {
         panel.close();
+        day.close();
         tools.forEach(button -> button.getLabel().close());
         levels.forEach(button -> button.getLabel().close());
     }
@@ -269,14 +299,15 @@ public final class Hud
      * 
      * @param command What it asks.
      * @param planning What the player is doing.
+     * @param season The days.
      * @return <code>true</code> if it does.
      */
-    private static boolean isOn(Command command, Planning planning)
+    private static boolean isOn(Command command, Planning planning, Season season)
     {
         return switch (command)
         {
-            case REMOVE -> planning.getSelection() != null;
-            case UNDO -> planning.getEditor().isChanged();
+            case REMOVE -> SeasonText.isRemovable(season, planning.getSelection());
+            case UNDO -> planning.getEditor().isUndoable();
             default -> true;
         };
     }

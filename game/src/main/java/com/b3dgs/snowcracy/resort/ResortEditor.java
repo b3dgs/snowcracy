@@ -23,7 +23,7 @@ import java.util.List;
 
 /**
  * The resort the player plans: lifts and runs are drawn, checked against the ground, added, changed, removed, and each
- * change can be undone. What is planned is not built yet: the works come with the calendar.
+ * change can be undone until the works are over.
  */
 public final class ResortEditor
 {
@@ -37,6 +37,8 @@ public final class ResortEditor
     private final Deque<Resort> past = new ArrayDeque<>();
     /** The resort. */
     private Resort resort;
+    /** Whether the player changed something since the start. */
+    private boolean changed;
     /** Its links with the town. */
     private Access access;
 
@@ -163,12 +165,12 @@ public final class ResortEditor
         final Run run = resort.runs().get(index);
         if (run.grade() != grade)
         {
-            final List<Run> changed = new ArrayList<>(resort.runs());
-            changed.set(index, new Run(run.name(), grade, run.start(), run.end(), run.path(), run.profile()));
+            final List<Run> graded = new ArrayList<>(resort.runs());
+            graded.set(index, new Run(run.name(), grade, run.start(), run.end(), run.path(), run.profile()));
             change(new Resort(resort.name(),
                               resort.stations(),
                               resort.lifts(),
-                              changed,
+                              graded,
                               resort.services(),
                               resort.town(),
                               resort.peaks()));
@@ -180,9 +182,28 @@ public final class ResortEditor
      * 
      * @return <code>true</code> if there is one.
      */
-    public boolean isChanged()
+    public boolean isUndoable()
     {
         return !past.isEmpty();
+    }
+
+    /**
+     * Tell whether the resort is not the one of the start any more.
+     * 
+     * @return <code>true</code> if the player would lose something.
+     */
+    public boolean isChanged()
+    {
+        return changed || !past.isEmpty();
+    }
+
+    /**
+     * Keep the changes for good: the works are over, and nothing before them can be undone.
+     */
+    public void settle()
+    {
+        changed = isChanged();
+        past.clear();
     }
 
     /**

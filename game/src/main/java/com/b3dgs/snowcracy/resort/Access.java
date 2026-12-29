@@ -17,6 +17,7 @@
 package com.b3dgs.snowcracy.resort;
 
 import java.util.Arrays;
+import java.util.function.IntPredicate;
 
 /**
  * Tells which lifts and runs a skier can reach from the town, and which ones lead back to it, on lifts and on skis. A
@@ -31,6 +32,8 @@ public final class Access
 
     /** The resort. */
     private final Resort resort;
+    /** Tells which runs are followed. */
+    private final IntPredicate runs;
     /** The stations reached from the town. */
     private final boolean[] reached;
     /** The stations that lead back to the town. */
@@ -43,14 +46,40 @@ public final class Access
     private boolean changed;
 
     /**
-     * Follow the lifts and runs of a resort.
+     * Follow all the lifts and runs of a resort, for skiers who come back on skis.
      * 
      * @param resort The resort.
      */
     public Access(Resort resort)
     {
+        this(resort, lift -> true, run -> true, false);
+    }
+
+    /**
+     * Follow the lifts and runs that are open, for skiers who may also come down in the gondolas.
+     * 
+     * @param resort The resort.
+     * @param lifts Tells whether the lift of an index is open.
+     * @param runs Tells whether the run of an index is open.
+     */
+    public Access(Resort resort, IntPredicate lifts, IntPredicate runs)
+    {
+        this(resort, lifts, runs, true);
+    }
+
+    /**
+     * Follow lifts and runs.
+     * 
+     * @param resort The resort.
+     * @param lifts Tells whether the lift of an index is followed.
+     * @param runs Tells whether the run of an index is followed.
+     * @param down Whether the gondolas bring skiers down.
+     */
+    private Access(Resort resort, IntPredicate lifts, IntPredicate runs, boolean down)
+    {
         super();
         this.resort = resort;
+        this.runs = runs;
         reached = new boolean[resort.stations().size()];
         back = new boolean[reached.length];
         entries = new int[resort.runs().size()];
@@ -62,10 +91,19 @@ public final class Access
         do
         {
             changed = false;
-            resort.lifts().forEach(this::follow);
+            for (int i = 0; i < resort.lifts().size(); i++)
+            {
+                if (lifts.test(i))
+                {
+                    follow(resort.lifts().get(i), down);
+                }
+            }
             for (int i = 0; i < entries.length; i++)
             {
-                follow(i);
+                if (runs.test(i))
+                {
+                    follow(i);
+                }
             }
         }
         while (changed);
@@ -95,6 +133,17 @@ public final class Access
     }
 
     /**
+     * Tell whether skiers use a run and can go on from its bottom, even if they only enter it on the way.
+     * 
+     * @param index The index of the run.
+     * @return <code>true</code> if they do.
+     */
+    public boolean isSkied(int index)
+    {
+        return entries[index] != NEVER && exits[index] == getLast(index);
+    }
+
+    /**
      * Count the lifts and runs that are not linked with the town both ways.
      * 
      * @return The count.
@@ -117,11 +166,17 @@ public final class Access
      * Follow a lift both ways.
      * 
      * @param lift The lift.
+     * @param down Whether the gondolas bring skiers down.
      */
-    private void follow(Lift lift)
+    private void follow(Lift lift, boolean down)
     {
         mark(reached, lift.to(), reached[lift.from()]);
         mark(back, lift.from(), back[lift.to()]);
+        if (down && lift.type() == LiftType.GONDOLA)
+        {
+            mark(reached, lift.from(), reached[lift.to()]);
+            mark(back, lift.to(), back[lift.from()]);
+        }
     }
 
     /**
@@ -222,7 +277,7 @@ public final class Access
      */
     private void enter(int run, int point)
     {
-        if (point < entries[run])
+        if (runs.test(run) && point < entries[run])
         {
             entries[run] = point;
             changed = true;
@@ -237,7 +292,7 @@ public final class Access
      */
     private void leave(int run, int point)
     {
-        if (point > exits[run])
+        if (runs.test(run) && point > exits[run])
         {
             exits[run] = point;
             changed = true;

@@ -18,6 +18,7 @@ package com.b3dgs.snowcracy.planning;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.IntPredicate;
 
 import com.b3dgs.snowcracy.map.MapView;
 import com.b3dgs.snowcracy.resort.Grade;
@@ -180,11 +181,14 @@ public final class Planning
     }
 
     /**
-     * Remove what is selected.
+     * Remove what is selected, if it may be.
+     * 
+     * @param lifts Tells whether a lift may be removed, from its index.
+     * @param runs Tells whether a run may be removed, from its index.
      */
-    public void remove()
+    public void remove(IntPredicate lifts, IntPredicate runs)
     {
-        if (selection != null)
+        if (selection != null && (selection.lift() ? lifts : runs).test(selection.index()))
         {
             if (selection.lift())
             {
@@ -204,7 +208,7 @@ public final class Planning
      */
     public void undo()
     {
-        if (editor.isChanged())
+        if (editor.isUndoable())
         {
             editor.undo();
             selection = null;

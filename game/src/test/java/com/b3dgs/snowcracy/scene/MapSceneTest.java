@@ -35,11 +35,13 @@ import com.b3dgs.lionengine.input.PointerButton;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 import com.b3dgs.snowcracy.Game;
+import com.b3dgs.snowcracy.calendar.GameDate;
 import com.b3dgs.snowcracy.hud.Command;
 import com.b3dgs.snowcracy.map.MapView;
 import com.b3dgs.snowcracy.map.PisteMap;
 import com.b3dgs.snowcracy.map.Start;
 import com.b3dgs.snowcracy.map.TestArea;
+import com.b3dgs.snowcracy.planning.Selection;
 import com.b3dgs.snowcracy.planning.Tool;
 import com.b3dgs.snowcracy.resort.GroundPoint;
 import com.b3dgs.snowcracy.resort.Resort;
@@ -385,6 +387,56 @@ final class MapSceneTest
     }
 
     /**
+     * Test that the days pass only once the player lets them, that the snow is drawn again with them, and that what is
+     * built stays in winter.
+     */
+    @Test
+    void testDays()
+    {
+        final MapScene scene = start();
+        iterate(5);
+        placeLift(scene);
+        press(scene, Key.ESCAPE);
+        final GameDate first = scene.getSeason().getDate();
+        iterate(500);
+        assertEquals(first, scene.getSeason().getDate());
+
+        final int picture = getPicture();
+        press(scene, Key.DIGIT_7);
+        assertFalse(scene.getSeason().isPaused());
+        iterate(1500);
+        assertTrue(scene.getSeason().isPaused(), "The winter starts");
+        assertTrue(scene.getSeason().isWinter());
+        assertNotEquals(picture, getPicture());
+        assertFalse(renderer.isAlive(picture));
+
+        final GroundPoint town = getResort(scene).stations().get(0).getPoint();
+        click(scene, new GroundPoint(town.x(), town.y() + 750));
+        assertEquals(new Selection(true, 0), scene.getPlanning().getSelection());
+        press(scene, Key.DELETE);
+        assertEquals(1, getResort(scene).lifts().size(), "What is built waits for the works");
+        launch.close();
+    }
+
+    /**
+     * Test that another area starts again on the first day.
+     */
+    @Test
+    void testDaysOfNext()
+    {
+        final MapScene scene = start();
+        iterate(5);
+        final GameDate first = scene.getSeason().getDate();
+        press(scene, Key.SPACE);
+        iterate(200);
+        assertNotEquals(first, scene.getSeason().getDate());
+        press(scene, Key.N);
+        assertEquals(first, scene.getSeason().getDate());
+        assertTrue(scene.getSeason().isPaused());
+        launch.close();
+    }
+
+    /**
      * Test that all the textures are released when the scene ends.
      */
     @Test
@@ -410,7 +462,8 @@ final class MapSceneTest
     {
         final int[] keys =
         {
-            Key.L, Key.R, Key.DELETE, Key.U, Key.N, Key.M, Key.DIGIT_0, Key.DIGIT_1, Key.DIGIT_2, Key.DIGIT_3, Key.DIGIT_4
+            Key.L, Key.R, Key.DELETE, Key.U, Key.N, Key.M, Key.DIGIT_0, Key.DIGIT_1, Key.DIGIT_2, Key.DIGIT_3, Key.DIGIT_4,
+            Key.SPACE, Key.DIGIT_5, Key.DIGIT_6, Key.DIGIT_7
         };
         final InputState input = new InputState(Controls.createBindings());
         assertNull(Controls.getPressed(input));

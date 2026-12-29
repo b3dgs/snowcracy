@@ -18,7 +18,11 @@ package com.b3dgs.snowcracy.map;
 
 import java.util.Arrays;
 
+import com.b3dgs.snowcracy.Game;
+import com.b3dgs.snowcracy.painting.Painting;
 import com.b3dgs.snowcracy.panorama.Panorama;
+import com.b3dgs.snowcracy.season.Season;
+import com.b3dgs.snowcracy.season.SeasonRules;
 import com.b3dgs.snowcracy.terrain.MapSettings;
 import com.b3dgs.snowcracy.terrain.Terrain;
 
@@ -58,7 +62,19 @@ public final class TestArea
         final int[] ground = new int[width * height];
         Arrays.fill(ground, COLOR);
         final Terrain terrain = map.getTerrain();
-        return new MapView(new Panorama(terrain, width, height), terrain.getSettings().exposure(), ground);
+        return new MapView(new Panorama(terrain, width, height), terrain.getSettings().exposure(), Painting.of(width, ground));
+    }
+
+    /**
+     * Create the days of an area.
+     * 
+     * @param map The area.
+     * @param built Whether what is on it is already built.
+     * @return The days.
+     */
+    public static Season createSeason(PisteMap map, boolean built)
+    {
+        return new Season(SeasonRules.load(Game.createResources()), map.getTerrain(), map.getEditor(), built);
     }
 
     /**

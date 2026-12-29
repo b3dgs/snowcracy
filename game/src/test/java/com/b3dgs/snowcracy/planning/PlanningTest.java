@@ -212,7 +212,9 @@ final class PlanningTest
         planning.setGrade(null);
         assertEquals(run.grade(), planning.getSelectedRun().grade());
 
-        planning.remove();
+        planning.remove(i -> true, i -> false);
+        assertEquals(1, getResort().runs().size());
+        planning.remove(i -> false, i -> true);
         assertTrue(getResort().runs().isEmpty());
         assertNull(planning.getSelection());
 

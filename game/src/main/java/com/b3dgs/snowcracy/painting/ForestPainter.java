@@ -133,7 +133,7 @@ final class ForestPainter
                         v,
                         (3.6 + 4.6 * height * height + 1.2 * look) * (0.72 + 0.4 * band),
                         look,
-                        subject.isSnowy(altitude));
+                        subject.snowy());
         }
     }
 

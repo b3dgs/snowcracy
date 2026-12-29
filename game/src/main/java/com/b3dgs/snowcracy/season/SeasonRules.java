@@ -1,0 +1,51 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.snowcracy.season;
+
+import com.b3dgs.lionengine.JsonReader;
+import com.b3dgs.lionengine.resources.ResourceKey;
+import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.snowcracy.calendar.Calendar;
+import com.b3dgs.snowcracy.operation.OperationRules;
+import com.b3dgs.snowcracy.weather.Climate;
+
+/**
+ * What the days follow, read from the files of the folder <code>season</code> of the game resources.
+ * 
+ * @param calendar The calendar.
+ * @param climate The climate.
+ * @param operation When lifts and runs open.
+ */
+public record SeasonRules(Calendar calendar, Climate climate, OperationRules operation)
+{
+    /**
+     * Load the rules.
+     * 
+     * @param resources The game resources.
+     * @return The rules.
+     * @throws com.b3dgs.lionengine.DefinitionException If a file is invalid.
+     * @throws com.b3dgs.lionengine.resources.ResourceException If a file cannot be read.
+     */
+    public static SeasonRules load(Resources resources)
+    {
+        final JsonReader reader = new JsonReader();
+        return new SeasonRules(Calendar.read(resources.readJson(new ResourceKey("season/calendar.json"), reader)),
+                               Climate.read(resources.readJson(new ResourceKey("season/climate.json"), reader)),
+                               OperationRules.read(resources.readJson(new ResourceKey("season/operation.json"),
+                                                                      reader)));
+    }
+}

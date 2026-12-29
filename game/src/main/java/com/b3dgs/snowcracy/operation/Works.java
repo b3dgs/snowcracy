@@ -1,0 +1,115 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.snowcracy.operation;
+
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.IdentityHashMap;
+import java.util.Set;
+
+import com.b3dgs.snowcracy.resort.Lift;
+import com.b3dgs.snowcracy.resort.Path;
+import com.b3dgs.snowcracy.resort.Resort;
+import com.b3dgs.snowcracy.resort.Run;
+import com.b3dgs.snowcracy.resort.Station;
+
+/**
+ * Knows what is built among what the player planned. A lift is known by its two stations, a run by its line: another
+ * name or another level does not make another one.
+ */
+public final class Works
+{
+    /** The lifts built. */
+    private final Set<Cable> lifts = new HashSet<>();
+    /** The lines of the runs built. */
+    private final Set<Path> runs = Collections.newSetFromMap(new IdentityHashMap<>());
+
+    /**
+     * Create the works, with nothing built.
+     */
+    public Works()
+    {
+        super();
+    }
+
+    /**
+     * Build all that is planned, and take away what is not in the plan any more.
+     * 
+     * @param resort The plan.
+     */
+    public void build(Resort resort)
+    {
+        lifts.clear();
+        runs.clear();
+        resort.lifts().forEach(lift -> lifts.add(Cable.of(resort, lift)));
+        resort.runs().forEach(run -> runs.add(run.path()));
+    }
+
+    /**
+     * Tell whether a lift is built.
+     * 
+     * @param resort Its resort.
+     * @param lift The lift.
+     * @return <code>true</code> if it is.
+     */
+    public boolean isBuilt(Resort resort, Lift lift)
+    {
+        return lifts.contains(Cable.of(resort, lift));
+    }
+
+    /**
+     * Tell whether a run is built.
+     * 
+     * @param run The run.
+     * @return <code>true</code> if it is.
+     */
+    public boolean isBuilt(Run run)
+    {
+        return runs.contains(run.path());
+    }
+
+    /**
+     * Tell whether nothing is built.
+     * 
+     * @return <code>true</code> if there is no lift and no run.
+     */
+    public boolean isEmpty()
+    {
+        return lifts.isEmpty() && runs.isEmpty();
+    }
+
+    /**
+     * The place of a lift.
+     * 
+     * @param from Its bottom station.
+     * @param to Its top station.
+     */
+    private record Cable(Station from, Station to)
+    {
+        /**
+         * Get the place of a lift.
+         * 
+         * @param resort Its resort.
+         * @param lift The lift.
+         * @return The place.
+         */
+        private static Cable of(Resort resort, Lift lift)
+        {
+            return new Cable(resort.stations().get(lift.from()), resort.stations().get(lift.to()));
+        }
+    }
+}

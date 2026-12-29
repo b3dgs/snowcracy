@@ -1,0 +1,328 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.snowcracy.operation;
+
+import java.util.Arrays;
+import java.util.IdentityHashMap;
+import java.util.Map;
+
+import com.b3dgs.snowcracy.numeric.Maths;
+import com.b3dgs.snowcracy.resort.Access;
+import com.b3dgs.snowcracy.resort.Lift;
+import com.b3dgs.snowcracy.resort.Path;
+import com.b3dgs.snowcracy.resort.Resort;
+import com.b3dgs.snowcracy.resort.Run;
+import com.b3dgs.snowcracy.resort.Station;
+import com.b3dgs.snowcracy.terrain.Terrain;
+import com.b3dgs.snowcracy.weather.Snowpack;
+import com.b3dgs.snowcracy.weather.Weather;
+
+/**
+ * Opens and closes the lifts and runs of each day, without the player: they need the winter, snow, not too much wind,
+ * and a way from the town and back. A gondola brings skiers down too.
+ */
+public final class Operation
+{
+    /** The points read under a lift. */
+    private static final int LIFT_POINTS = 16;
+    /** The status of nothing. */
+    private static final Status[] NOTHING = {};
+
+    /** The ground. */
+    private final Terrain terrain;
+    /** When lifts and runs open. */
+    private final OperationRules rules;
+    /** What is built. */
+    private final Works works;
+    /** The ground under the runs, by their line. */
+    private final Map<Path, Slope> slopes = new IdentityHashMap<>();
+    /** The resort. */
+    private Resort resort;
+    /** The status of the lifts. */
+    private Status[] lifts = NOTHING;
+    /** The status of the runs. */
+    private Status[] runs = NOTHING;
+    /** The snow of the runs, in centimeters. */
+    private double[] depths = {};
+
+    /**
+     * Create the operation.
+     * 
+     * @param terrain The ground.
+     * @param rules When lifts and runs open.
+     * @param works What is built.
+     */
+    public Operation(Terrain terrain, OperationRules rules, Works works)
+    {
+        super();
+        this.terrain = terrain;
+        this.rules = rules;
+        this.works = works;
+    }
+
+    /**
+     * Open and close the lifts and runs for a day.
+     * 
+     * @param current The resort.
+     * @param winter Whether the lifts may run.
+     * @param weather The weather.
+     * @param snowpack The snow.
+     */
+    public void update(Resort current, boolean winter, Weather weather, Snowpack snowpack)
+    {
+        resort = current;
+        lifts = new Status[resort.lifts().size()];
+        runs = new Status[resort.runs().size()];
+        depths = new double[runs.length];
+        for (int i = 0; i < lifts.length; i++)
+        {
+            final Lift lift = resort.lifts().get(i);
+            lifts[i] = getStatus(works.isBuilt(resort, lift), winter);
+            if (lifts[i] == Status.OPEN)
+            {
+                lifts[i] = getStatus(lift, weather, snowpack);
+            }
+        }
+        for (int i = 0; i < runs.length; i++)
+        {
+            final Run run = resort.runs().get(i);
+            depths[i] = getSlope(run.path()).getDepth(snowpack, rules.cover());
+            runs[i] = getStatus(works.isBuilt(run), winter);
+            if (runs[i] == Status.OPEN && depths[i] < rules.runDepth())
+            {
+                runs[i] = Status.SNOW;
+            }
+        }
+        link();
+    }
+
+    /**
+     * Get the status of a lift.
+     * 
+     * @param index The index of the lift.
+     * @return The status.
+     */
+    public Status getLift(int index)
+    {
+        return lifts[index];
+    }
+
+    /**
+     * Get the status of a run.
+     * 
+     * @param index The index of the run.
+     * @return The status.
+     */
+    public Status getRun(int index)
+    {
+        return runs[index];
+    }
+
+    /**
+     * Get the snow of a run: nearly all of it has as much.
+     * 
+     * @param index The index of the run.
+     * @return The depth, in centimeters.
+     */
+    public double getDepth(int index)
+    {
+        return depths[index];
+    }
+
+    /**
+     * Get when lifts and runs open.
+     * 
+     * @return The rules.
+     */
+    public OperationRules getRules()
+    {
+        return rules;
+    }
+
+    /**
+     * Count the open lifts.
+     * 
+     * @return The count.
+     */
+    public int countLifts()
+    {
+        return count(lifts);
+    }
+
+    /**
+     * Count the open runs.
+     * 
+     * @return The count.
+     */
+    public int countRuns()
+    {
+        return count(runs);
+    }
+
+    /**
+     * Get the status of a lift or of a run before the weather.
+     * 
+     * @param built Whether it is built.
+     * @param winter Whether the lifts may run.
+     * @return The status.
+     */
+    private static Status getStatus(boolean built, boolean winter)
+    {
+        final Status open = winter ? Status.OPEN : Status.SEASON;
+        return built ? open : Status.PLANNED;
+    }
+
+    /**
+     * Get the status of a lift with the weather.
+     * 
+     * @param lift The lift.
+     * @param weather The weather.
+     * @param snowpack The snow.
+     * @return The status.
+     */
+    private Status getStatus(Lift lift, Weather weather, Snowpack snowpack)
+    {
+        final Station from = resort.stations().get(lift.from());
+        final Station to = resort.stations().get(lift.to());
+        final Status status;
+        if (weather.getGusts(to.altitude()) > rules.getGusts(lift.type()))
+        {
+            status = Status.WIND;
+        }
+        else if (rules.getDepth(lift.type()) > 0
+                 && readLift(from, to).getDepth(snowpack, 1) < rules.getDepth(lift.type()))
+        {
+            status = Status.SNOW;
+        }
+        else
+        {
+            status = Status.OPEN;
+        }
+        return status;
+    }
+
+    /**
+     * Close what skiers cannot reach from the town, or cannot come back from, and the lifts that lead to no open run.
+     */
+    private void link()
+    {
+        final Access access = new Access(resort, i -> lifts[i] == Status.OPEN, i -> runs[i] == Status.OPEN);
+        for (int i = 0; i < runs.length; i++)
+        {
+            if (runs[i] == Status.OPEN && !access.isSkied(i))
+            {
+                runs[i] = Status.LINK;
+            }
+        }
+        final boolean[] useful = findUseful();
+        for (int i = 0; i < lifts.length; i++)
+        {
+            if (lifts[i] == Status.OPEN
+                && (access.getLift(i) != Access.Link.LINKED || !useful[resort.lifts().get(i).to()]))
+            {
+                lifts[i] = Status.LINK;
+            }
+        }
+    }
+
+    /**
+     * Find the stations from where open lifts lead to an open run.
+     * 
+     * @return Whether each station does.
+     */
+    private boolean[] findUseful()
+    {
+        final boolean[] useful = new boolean[resort.stations().size()];
+        for (int i = 0; i < runs.length; i++)
+        {
+            if (runs[i] == Status.OPEN && resort.runs().get(i).start().isStation())
+            {
+                useful[resort.runs().get(i).start().station()] = true;
+            }
+        }
+        boolean changed = true;
+        while (changed)
+        {
+            changed = false;
+            for (int i = 0; i < lifts.length; i++)
+            {
+                final Lift lift = resort.lifts().get(i);
+                if (lifts[i] == Status.OPEN && useful[lift.to()] && !useful[lift.from()])
+                {
+                    useful[lift.from()] = true;
+                    changed = true;
+                }
+            }
+        }
+        return useful;
+    }
+
+    /**
+     * Get the ground under a run.
+     * 
+     * @param path Its line.
+     * @return The ground.
+     */
+    private Slope getSlope(Path path)
+    {
+        Slope slope = slopes.get(path);
+        if (slope == null)
+        {
+            final double[] xs = new double[path.size()];
+            final double[] ys = new double[xs.length];
+            for (int i = 0; i < xs.length; i++)
+            {
+                xs[i] = path.getX(i);
+                ys[i] = path.getY(i);
+            }
+            slope = new Slope(terrain, xs, ys);
+            slopes.put(path, slope);
+        }
+        return slope;
+    }
+
+    /**
+     * Read the ground under a lift.
+     * 
+     * @param from Its bottom station.
+     * @param to Its top station.
+     * @return The ground.
+     */
+    private Slope readLift(Station from, Station to)
+    {
+        final double[] xs = new double[LIFT_POINTS];
+        final double[] ys = new double[LIFT_POINTS];
+        for (int i = 0; i < LIFT_POINTS; i++)
+        {
+            final double share = i / (LIFT_POINTS - 1.0);
+            xs[i] = Maths.mix(from.x(), to.x(), share);
+            ys[i] = Maths.mix(from.y(), to.y(), share);
+        }
+        return new Slope(terrain, xs, ys);
+    }
+
+    /**
+     * Count what is open.
+     * 
+     * @param statuses The statuses.
+     * @return The count.
+     */
+    private static int count(Status[] statuses)
+    {
+        return (int) Arrays.stream(statuses).filter(status -> status == Status.OPEN).count();
+    }
+}

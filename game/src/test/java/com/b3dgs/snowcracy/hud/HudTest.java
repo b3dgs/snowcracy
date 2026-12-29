@@ -38,6 +38,7 @@ import com.b3dgs.snowcracy.overlay.Fonts;
 import com.b3dgs.snowcracy.planning.Planning;
 import com.b3dgs.snowcracy.planning.Tool;
 import com.b3dgs.snowcracy.resort.GroundPoint;
+import com.b3dgs.snowcracy.season.Season;
 import com.b3dgs.snowcracy.strings.Strings;
 
 /**
@@ -62,6 +63,8 @@ final class HudTest
     private final PisteMap map = TestArea.create(Start.EMPTY);
     /** Its view. */
     private final MapView view = TestArea.open(map, WIDTH, HEIGHT);
+    /** Its days. */
+    private final Season season = TestArea.createSeason(map, false);
     /** What the player does. */
     private final Planning planning = new Planning(map.getEditor(), view);
 
@@ -72,6 +75,7 @@ final class HudTest
     {
         super();
         hud.setPlace(WIDTH, HEIGHT, PANEL, PANEL);
+        hud.setDayPlace(0, false, HEIGHT, HEIGHT);
     }
 
     /**
@@ -103,15 +107,40 @@ final class HudTest
     @Test
     void testButtons()
     {
-        hud.show(planning, Start.EMPTY, null);
-        assertEquals(EnumSet.copyOf(Command.TOOLS), findAll());
+        hud.show(planning, season, Start.EMPTY, null);
+        final Set<Command> expected = EnumSet.copyOf(Command.TOOLS);
+        expected.addAll(Command.SPEEDS);
+        assertEquals(expected, findAll());
         assertTrue(hud.contains(PANEL + 1, PANEL + 1));
         assertNull(hud.find(PANEL + 1, PANEL + 1));
         assertFalse(hud.contains(WIDTH / 2.0, HEIGHT / 2.0));
 
         planning.choose(Tool.RUN);
-        hud.show(planning, Start.EMPTY, null);
+        hud.show(planning, season, Start.EMPTY, null);
         assertEquals(EnumSet.allOf(Command.class), findAll());
+        hud.close();
+    }
+
+    /**
+     * Test that the day goes under the map when there is room, else over the legend, or on it on a small display.
+     */
+    @Test
+    void testDayPlace()
+    {
+        hud.setDayPlace(0, false, 200, 300);
+        hud.show(planning, season, Start.EMPTY, null);
+        assertTrue(hud.contains(1, 400));
+        assertFalse(hud.contains(1, 280));
+
+        hud.setDayPlace(0, false, HEIGHT - 60, HEIGHT);
+        hud.show(planning, season, Start.EMPTY, null);
+        assertTrue(hud.contains(1, HEIGHT - 80));
+        assertFalse(hud.contains(1, HEIGHT - 50));
+
+        hud.setDayPlace(WIDTH, true, HEIGHT - 250, HEIGHT);
+        hud.show(planning, season, Start.EMPTY, null);
+        assertTrue(hud.contains(WIDTH - 1, HEIGHT - 50));
+        assertFalse(hud.contains(1, HEIGHT - 50));
         hud.close();
     }
 
@@ -122,22 +151,23 @@ final class HudTest
     void testText()
     {
         final PlanningText text = new PlanningText(strings);
-        assertEquals(List.of(strings.get("hint.start")), text.getLines(planning));
+        season.togglePause();
+        assertEquals(List.of(strings.get("hint.start")), text.getLines(planning, season));
 
         final GroundPoint town = map.getEditor().getResort().stations().get(0).getPoint();
         planning.choose(Tool.LIFT);
-        assertEquals(List.of(strings.get("hint.lift_first")), text.getLines(planning));
+        assertEquals(List.of(strings.get("hint.lift_first")), text.getLines(planning, season));
         planning.move(view.getX(town), view.getY(town));
         planning.click();
-        final List<String> lines = text.getLines(planning);
+        final List<String> lines = text.getLines(planning, season);
         assertEquals(strings.get("hint.lift_second"), lines.get(0));
         assertEquals(strings.get("problem.short"), lines.get(2));
 
         map.getEditor().add(map.getEditor().draftLift(town, new GroundPoint(town.x(), town.y() + 900)));
         planning.cancel();
         planning.cancel();
-        assertEquals(2, text.getLines(planning).size());
-        assertTrue(text.getLines(planning).get(1).contains("1"));
+        assertEquals(2, text.getLines(planning, season).size());
+        assertTrue(text.getLines(planning, season).get(1).contains("1"));
         hud.close();
     }
 }

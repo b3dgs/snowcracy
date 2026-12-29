@@ -107,7 +107,7 @@ final class TownPainter
                                    building.size() * panorama.getScale(v) / 265,
                                    building.shape(),
                                    building.look(),
-                                   subject.isSnowy(subject.terrain().getAltitude(u, v))));
+                                   subject.snowy()));
         }
     }
 

@@ -20,12 +20,15 @@ import com.b3dgs.lionengine.editor.EditorExtension;
 import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.editor.swing.SwingLauncher;
 import com.b3dgs.snowcracy.Game;
+import com.b3dgs.snowcracy.calendar.Calendar;
+import com.b3dgs.snowcracy.operation.OperationRules;
+import com.b3dgs.snowcracy.weather.Climate;
 
 /**
  * The editor launcher of the game: the desktop editor of the engine, its window or its command line, with the
- * extension of the engine and this one, which gives the resource root of the game ({@link Game#RESOURCES}) and its
- * playtest hook ({@link FirstScenePlaytest}). Register here what the game adds: its actions, trait factories and
- * formats.
+ * extension of the engine and this one, which gives the resource root of the game ({@link Game#RESOURCES}), its
+ * playtest hook ({@link FirstScenePlaytest}) and the formats of what the days follow. Register here what the game
+ * adds: its actions, trait factories and formats.
  */
 public final class Editor implements EditorExtension
 {
@@ -53,6 +56,9 @@ public final class Editor implements EditorExtension
     public void register(EditorRegistry registry)
     {
         registry.addRoot(Game.RESOURCES);
+        registry.addFormat(Calendar.FORMAT, Calendar.SCHEMA, file -> Calendar.read(file.root()));
+        registry.addFormat(Climate.FORMAT, Climate.SCHEMA, file -> Climate.read(file.root()));
+        registry.addFormat(OperationRules.FORMAT, OperationRules.SCHEMA, file -> OperationRules.read(file.root()));
         registry.setPlaytest(new FirstScenePlaytest());
     }
 }

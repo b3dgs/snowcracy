@@ -34,6 +34,7 @@ import com.b3dgs.snowcracy.resort.GroundPoint;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.resort.Station;
 import com.b3dgs.snowcracy.strings.Strings;
+import com.b3dgs.snowcracy.terrain.SnowLines;
 
 /**
  * Test {@link PisteMap} and {@link MapView}.
@@ -83,11 +84,11 @@ final class PisteMapTest
         final MapOverlay overlay = new MapOverlay(Fonts.load(Game.createResources()),
                                                   Strings.load(Game.createResources(), Strings.REFERENCE));
         final MapView view = map.createView(WIDTH, HEIGHT);
-        final int[] first = view.draw(map.getEditor().getResort(), overlay);
+        final int[] first = view.draw(map.getEditor().getResort(), SnowLines.WHITE, overlay);
 
         assertEquals(WIDTH * HEIGHT, first.length);
-        assertFalse(Arrays.equals(first, view.draw(developed, overlay)));
-        assertArrayEquals(first, view.draw(map.getEditor().getResort(), overlay));
+        assertFalse(Arrays.equals(first, view.draw(developed, SnowLines.WHITE, overlay)));
+        assertArrayEquals(first, view.draw(map.getEditor().getResort(), SnowLines.WHITE, overlay));
     }
 
     /**

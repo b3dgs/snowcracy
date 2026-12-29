@@ -1,0 +1,13 @@
+{
+  "format": "game.operation",
+  "version": 1,
+  "runDepth": 20.0,
+  "dragLiftDepth": 10.0,
+  "cover": 0.9,
+  "gusts": {
+    "drag": 90.0,
+    "chair": 65.0,
+    "express": 70.0,
+    "gondola": 80.0
+  }
+}
