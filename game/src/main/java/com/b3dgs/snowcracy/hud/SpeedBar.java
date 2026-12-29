@@ -24,28 +24,31 @@ import com.b3dgs.lionengine.render.Shapes;
  */
 final class SpeedBar
 {
-    /** The color of a sign. */
-    private static final int SIGN = 0xFFFFFFFF;
-    /** The first column of the first bar of the pause, in shares of the button. */
-    private static final float BAR_X = 0.32F;
-    /** The space between the starts of the two bars. */
-    private static final float BAR_STEP = 0.23F;
-    /** The first line of the bars. */
-    private static final float BAR_Y = 0.28F;
-    /** The width of a bar. */
-    private static final float BAR_WIDTH = 0.13F;
-    /** The height of a bar. */
-    private static final float BAR_HEIGHT = 0.44F;
-    /** The space between the starts of two arrows. */
-    private static final float ARROW = 0.2F;
-    /** The points of an arrow, from the middle of its back: it touches the next one. */
-    private static final float[] ARROW_SHAPE =
+    /** The place of the edges of a button. */
+    private static final double HALF = 0.5;
+    /** The first columns of the bars of the pause, from the middle of the button and in shares of it. */
+    private static final double[] BARS =
     {
-        0, -0.2F, 0.22F, 0, 0, 0.2F
+        -0.18, 0.05
+    };
+    /** The first line of the bars. */
+    private static final double BAR_Y = -0.22;
+    /** The width of a bar. */
+    private static final double BAR_WIDTH = 0.13;
+    /** The height of a bar. */
+    private static final double BAR_HEIGHT = 0.44;
+    /** The space between the starts of two arrows. */
+    private static final double STEP = 0.2;
+    /** The points of an arrow, from the middle of its back: it touches the next one. */
+    private static final double[] ARROW =
+    {
+        0, -0.2, 0.22, 0, 0, 0.2
     };
 
     /** The points of an arrow, in pixels, set at each drawing. */
-    private final float[] arrow = new float[ARROW_SHAPE.length];
+    private final float[] points = new float[ARROW.length];
+    /** Draws the shapes of the signs. */
+    private final Sign sign = new Sign();
     /** The button in use. */
     private int used;
     /** The first column, in pixels. */
@@ -129,63 +132,41 @@ final class SpeedBar
      */
     void draw(CommandBuffer commands, Shapes shapes)
     {
-        final float size = (float) side;
-        final float y = (float) top;
+        sign.open(commands, shapes);
         for (int i = 0; i < Command.SPEEDS.size(); i++)
         {
-            final float x = (float) (left + i * (side + space));
-            shapes.color(Hud.PLATE).fillRectangle(commands, x, y, size, size);
-            shapes.color(SIGN);
-            if (i == 0)
-            {
-                drawBar(commands, shapes, x + BAR_X * size, y, size);
-                drawBar(commands, shapes, x + (BAR_X + BAR_STEP) * size, y, size);
-            }
-            else
-            {
-                final float width = ARROW * size;
-                for (int j = 0; j < i; j++)
-                {
-                    drawArrow(commands, shapes, x + (size - i * width) / 2 + j * width, y + size / 2, size);
-                }
-            }
+            final double x = left + i * (side + space);
+            sign.start(x + side / 2, top + side / 2, side);
+            sign.color(Hud.PLATE);
+            sign.rectangle(-HALF, -HALF, 1, 1);
+            sign.color(Sign.WHITE);
+            drawSign(i);
             if (i == used)
             {
-                shapes.color(Button.FRAME).width(Button.FRAME_WIDTH).rectangle(commands, x, y, size, size);
+                shapes.color(Button.FRAME)
+                      .width(Button.FRAME_WIDTH)
+                      .rectangle(commands, (float) x, (float) top, (float) side, (float) side);
             }
         }
     }
 
     /**
-     * Draw a bar of the pause.
+     * Draw the sign of a button.
      * 
-     * @param commands The frame.
-     * @param shapes Draws the shapes.
-     * @param x Its first column, in pixels.
-     * @param y The first line of the button, in pixels.
-     * @param size The side of the button, in pixels.
+     * @param index The index of the button: the pause, then a speed with as many arrows.
      */
-    private static void drawBar(CommandBuffer commands, Shapes shapes, float x, float y, float size)
+    private void drawSign(int index)
     {
-        shapes.fillRectangle(commands, x, y + BAR_Y * size, BAR_WIDTH * size, BAR_HEIGHT * size);
-    }
-
-    /**
-     * Draw an arrow.
-     * 
-     * @param commands The frame.
-     * @param shapes Draws the shapes.
-     * @param x Its first column, in pixels.
-     * @param y The line of its middle, in pixels.
-     * @param size The side of the button, in pixels.
-     */
-    private void drawArrow(CommandBuffer commands, Shapes shapes, float x, float y, float size)
-    {
-        for (int i = 0; i < arrow.length; i += 2)
+        if (index == 0)
         {
-            arrow[i] = x + ARROW_SHAPE[i] * size;
-            arrow[i + 1] = y + ARROW_SHAPE[i + 1] * size;
+            for (final double x : BARS)
+            {
+                sign.rectangle(x, BAR_Y, BAR_WIDTH, BAR_HEIGHT);
+            }
         }
-        shapes.fillPolygon(commands, arrow);
+        for (int i = 0; i < index; i++)
+        {
+            sign.polygon(ARROW, (i - index * HALF) * STEP, points);
+        }
     }
 }

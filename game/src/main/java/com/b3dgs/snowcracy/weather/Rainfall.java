@@ -42,15 +42,15 @@ public record Rainfall(double water,
     /** The members of the rainfall in a file. */
     static final Schema SCHEMA = new Schema();
     /** The water of a mean wet day. */
-    private static final Parameter<Double> WATER = SCHEMA.real("water")
-                                                         .description("Water of a mean wet day at 1500 m, in mm.")
-                                                         .min(0.0)
-                                                         .required();
+    private static final Parameter<Double> WATER_KEY = SCHEMA.real("water")
+                                                             .description("Water of a mean wet day at 1500 m, in mm.")
+                                                             .min(0.0)
+                                                             .required();
     /** The share gained with the altitude. */
-    private static final Parameter<Double> GAIN = SCHEMA.real("gain")
-                                                        .description("Share gained for each kilometer up.")
-                                                        .min(0.0)
-                                                        .required();
+    private static final Parameter<Double> GAIN_KEY = SCHEMA.real("gain")
+                                                            .description("Share gained for each kilometer up.")
+                                                            .min(0.0)
+                                                            .required();
     /** The mean length of the bad weather. */
     private static final Parameter<Double> WET = SCHEMA.real("wetDays")
                                                        .description("Mean length of the bad weather, in days.")
@@ -62,22 +62,22 @@ public record Rainfall(double water,
                                                        .min(1.0)
                                                        .required();
     /** The chance that the fine weather lasts. */
-    private static final Parameter<Double> DROUGHTS = SCHEMA.real("droughts")
-                                                            .description("Chance that the fine weather lasts.")
-                                                            .min(0.0)
-                                                            .max(1.0)
-                                                            .required();
+    private static final Parameter<Double> DROUGHTS_KEY = SCHEMA.real("droughts")
+                                                                .description("Chance that the fine weather lasts.")
+                                                                .min(0.0)
+                                                                .max(1.0)
+                                                                .required();
     /** The mean length of the fine weather that lasts. */
     private static final Parameter<Double> DROUGHT_DAYS = SCHEMA.real("droughtDays")
                                                                 .description("Mean length when it lasts, in days.")
                                                                 .min(1.0)
                                                                 .required();
     /** The distance of a whole winter to normal. */
-    private static final Parameter<Double> WINTERS = SCHEMA.real("winters")
-                                                           .description("Distance of a whole winter to normal.")
-                                                           .min(0.0)
-                                                           .max(1.0)
-                                                           .required();
+    private static final Parameter<Double> WINTERS_KEY = SCHEMA.real("winters")
+                                                               .description("Distance of a whole winter to normal.")
+                                                               .min(0.0)
+                                                               .max(1.0)
+                                                               .required();
 
     /**
      * Read the rainfall.
@@ -88,12 +88,12 @@ public record Rainfall(double water,
      */
     static Rainfall read(Configuration file)
     {
-        return new Rainfall(WATER.readDouble(file),
-                            GAIN.readDouble(file),
+        return new Rainfall(WATER_KEY.readDouble(file),
+                            GAIN_KEY.readDouble(file),
                             WET.readDouble(file),
                             DRY.readDouble(file),
-                            DROUGHTS.readDouble(file),
+                            DROUGHTS_KEY.readDouble(file),
                             DROUGHT_DAYS.readDouble(file),
-                            WINTERS.readDouble(file));
+                            WINTERS_KEY.readDouble(file));
     }
 }

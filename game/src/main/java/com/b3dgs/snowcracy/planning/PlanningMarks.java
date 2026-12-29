@@ -56,9 +56,9 @@ public final class PlanningMarks
     /** The color of what is closed today. */
     private static final int CLOSED = 0xFFD01228;
     /** Half of the width of the bar of a closed sign, in shares of its radius. */
-    private static final float BAR_WIDTH = 0.62F;
+    private static final double BAR_WIDTH = 0.62;
     /** Half of the height of this bar. */
-    private static final float BAR_HEIGHT = 0.2F;
+    private static final double BAR_HEIGHT = 0.2;
     /** The width of the edge of a line, in units of the marks of the map. */
     private static final double EDGE_WIDTH = 6;
     /** The width of a line. */
@@ -78,6 +78,8 @@ public final class PlanningMarks
     private final List<Stroke> strokes = new ArrayList<>();
     /** The round marks, over the lines. */
     private final List<Dot> dots = new ArrayList<>();
+    /** The bars of the signs of what is closed. */
+    private final List<Bar> bars = new ArrayList<>();
     /** The view of the area. */
     private MapView view;
     /** The first column of the map, in pixels of the frame. */
@@ -149,6 +151,7 @@ public final class PlanningMarks
     {
         strokes.clear();
         dots.clear();
+        bars.clear();
     }
 
     /**
@@ -173,15 +176,12 @@ public final class PlanningMarks
             final Dot dot = dots.get(i);
             shapes.color(EDGE).fillCircle(commands, dot.x, dot.y, dot.edge);
             shapes.color(dot.color).fillCircle(commands, dot.x, dot.y, dot.radius);
-            if (dot.color == CLOSED)
-            {
-                shapes.color(EDGE)
-                      .fillRectangle(commands,
-                                     dot.x - BAR_WIDTH * dot.radius,
-                                     dot.y - BAR_HEIGHT * dot.radius,
-                                     2 * BAR_WIDTH * dot.radius,
-                                     2 * BAR_HEIGHT * dot.radius);
-            }
+        }
+        shapes.color(EDGE);
+        for (int i = 0; i < bars.size(); i++)
+        {
+            final Bar bar = bars.get(i);
+            shapes.fillRectangle(commands, bar.x, bar.y, bar.width, bar.height);
         }
     }
 
@@ -357,6 +357,12 @@ public final class PlanningMarks
     private void addDot(double x, double y, int color, double radius)
     {
         dots.add(new Dot(color, (float) x, (float) y, getSize(radius), getSize(radius + MARK_EDGE)));
+        if (color == CLOSED)
+        {
+            final double width = BAR_WIDTH * getSize(radius);
+            final double height = BAR_HEIGHT * getSize(radius);
+            bars.add(new Bar((float) (x - width), (float) (y - height), (float) (2 * width), (float) (2 * height)));
+        }
     }
 
     /**
@@ -422,6 +428,19 @@ public final class PlanningMarks
             this.xs = xs;
             this.ys = ys;
         }
+    }
+
+    /**
+     * The bar of a sign.
+     * 
+     * @param x Its first column, in pixels.
+     * @param y Its first line, in pixels.
+     * @param width Its width, in pixels.
+     * @param height Its height, in pixels.
+     */
+    private record Bar(float x, float y, float width, float height)
+    {
+        // Values only.
     }
 
     /**

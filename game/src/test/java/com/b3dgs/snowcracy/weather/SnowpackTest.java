@@ -86,7 +86,7 @@ final class SnowpackTest
         assertTrue(snowpack.getDepth(TOP, Exposure.NORTH) > snowpack.getDepth(MIDDLE, Exposure.NORTH));
         assertEquals(SnowQuality.POWDER, snowpack.getQuality(TOP, Exposure.NORTH));
         final SnowLines lines = snowpack.getLines();
-        assertTrue(lines.north() > BASE && lines.north() < MIDDLE, () -> lines.toString());
+        assertTrue(lines.north() > BASE && lines.north() < MIDDLE, lines::toString);
 
         final Weather weather = new Weather(Sky.WET, 12, 6, 20, 0.3, 20);
         assertTrue(weather.isSnow(TOP));

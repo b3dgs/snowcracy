@@ -108,7 +108,7 @@ final class SnowCover
      */
     double get(int index, float[] ends)
     {
-        final double over = altitudes[index] - ends[sides[index]];
+        final double over = (double) altitudes[index] - ends[sides[index]];
         final double share;
         if (over >= EDGE)
         {

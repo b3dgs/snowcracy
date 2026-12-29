@@ -31,7 +31,7 @@ public final class Snowpack
     /** The exposures. */
     private static final Exposure[] EXPOSURES = Exposure.values();
     /** The centimeters of fresh snow for a millimeter of water. */
-    private static final double FRESH = 1.1;
+    private static final double FLUFFY = 1.1;
     /** The centimeters of old snow for a millimeter of water. */
     private static final double OLD = 0.28;
     /** The share of the way from fresh to old snow made in a day. */
@@ -225,11 +225,11 @@ public final class Snowpack
         final double before = water[cell];
         final double settled = depths[cell] + SETTLING * (before * OLD - depths[cell]);
         water[cell] = before + snow - thaw;
-        final double deep = settled + snow * FRESH;
+        final double deep = settled + snow * FLUFFY;
         depths[cell] = before + snow > 0 ? deep * water[cell] / (before + snow) : 0;
-        fresh[cell] = Math.min(depths[cell], FRESHNESS * fresh[cell] + snow * FRESH);
+        fresh[cell] = Math.min(depths[cell], FRESHNESS * fresh[cell] + snow * FLUFFY);
         thawed[cell] = thaw;
-        if (snow * FRESH >= COVER)
+        if (snow * FLUFFY >= COVER)
         {
             hard[cell] = 0;
         }

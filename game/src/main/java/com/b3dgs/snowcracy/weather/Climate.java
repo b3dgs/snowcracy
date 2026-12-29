@@ -40,17 +40,17 @@ public record Climate(Temperatures temperatures, Rainfall rainfall, Storms storm
     /** The kind and the version of the file. */
     private static final FormatHeader HEADER = SCHEMA.header(FORMAT, 1);
     /** The temperatures. */
-    private static final Parameter<Configuration> TEMPERATURES = SCHEMA.object("temperatures", Temperatures.SCHEMA)
-                                                                       .description("The temperatures.")
-                                                                       .required();
+    private static final Parameter<Configuration> TEMPERATURES_KEY = SCHEMA.object("temperatures", Temperatures.SCHEMA)
+                                                                           .description("The temperatures.")
+                                                                           .required();
     /** The snow and the rain. */
-    private static final Parameter<Configuration> RAINFALL = SCHEMA.object("rainfall", Rainfall.SCHEMA)
-                                                                   .description("The snow and the rain.")
-                                                                   .required();
+    private static final Parameter<Configuration> RAINFALL_KEY = SCHEMA.object("rainfall", Rainfall.SCHEMA)
+                                                                       .description("The snow and the rain.")
+                                                                       .required();
     /** The wind. */
-    private static final Parameter<Configuration> STORMS = SCHEMA.object("storms", Storms.SCHEMA)
-                                                                 .description("The wind.")
-                                                                 .required();
+    private static final Parameter<Configuration> STORMS_KEY = SCHEMA.object("storms", Storms.SCHEMA)
+                                                                     .description("The wind.")
+                                                                     .required();
 
     /**
      * Read a climate.
@@ -63,9 +63,9 @@ public record Climate(Temperatures temperatures, Rainfall rainfall, Storms storm
     {
         final Configuration file = new Configuration(root.asObject());
         HEADER.read(file);
-        final Climate climate = new Climate(Temperatures.read(TEMPERATURES.read(file)),
-                                            Rainfall.read(RAINFALL.read(file)),
-                                            Storms.read(STORMS.read(file)));
+        final Climate climate = new Climate(Temperatures.read(TEMPERATURES_KEY.read(file)),
+                                            Rainfall.read(RAINFALL_KEY.read(file)),
+                                            Storms.read(STORMS_KEY.read(file)));
         file.checkAllRead();
         return climate;
     }

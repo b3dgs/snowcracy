@@ -111,12 +111,12 @@ final class CalendarTest
     void testPace()
     {
         final Pace pace = calendar.pace();
-        assertEquals(60, 7 / pace.getDays(0, false), 1, "A week of winter lasts about a minute");
-        assertTrue(pace.getDays(1, false) > pace.getDays(0, false));
-        assertTrue(pace.getDays(2, false) > pace.getDays(1, false));
-        for (int i = 0; i < Pace.SPEEDS; i++)
+        assertEquals(60, 7 / pace.getDays(0), 1, "A week of winter lasts about a minute");
+        assertTrue(pace.getDays(1) > pace.getDays(0));
+        assertTrue(pace.getDays(2) > pace.getDays(1));
+        for (int i = 0; i < Pace.COUNT; i++)
         {
-            assertTrue(pace.getDays(i, true) > pace.getDays(2, false));
+            assertTrue(pace.getQuietDays(i) > pace.getDays(2));
         }
     }
 }

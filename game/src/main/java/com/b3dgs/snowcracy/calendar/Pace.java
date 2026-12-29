@@ -32,7 +32,7 @@ import com.b3dgs.lionengine.Schema;
 public record Pace(double daySeconds, List<Double> speeds, double quietDays)
 {
     /** The number of speeds, one for each button. */
-    public static final int SPEEDS = 3;
+    public static final int COUNT = 3;
     /** The members of a pace in a file. */
     static final Schema SCHEMA = new Schema();
     /** The shortest day, in seconds: some days can still be computed in a step. */
@@ -50,8 +50,8 @@ public record Pace(double daySeconds, List<Double> speeds, double quietDays)
                                                                  .max(MOST)
                                                                  .list()
                                                                  .description("How many times faster each speed is.")
-                                                                 .minCount(SPEEDS)
-                                                                 .maxCount(SPEEDS)
+                                                                 .minCount(COUNT)
+                                                                 .maxCount(COUNT)
                                                                  .required();
     /** The days in a second when there is nothing to do. */
     private static final Parameter<Double> QUIET = SCHEMA.real("quietDaysPerSecond")
@@ -84,12 +84,21 @@ public record Pace(double daySeconds, List<Double> speeds, double quietDays)
      * Get the days in a second.
      * 
      * @param speed The index of the speed.
-     * @param quiet Whether there is nothing to do.
      * @return The days.
      */
-    public double getDays(int speed, boolean quiet)
+    public double getDays(int speed)
     {
-        final double days = speeds.get(speed).doubleValue() / daySeconds;
-        return quiet ? Math.max(quietDays, days) : days;
+        return speeds.get(speed).doubleValue() / daySeconds;
+    }
+
+    /**
+     * Get the days in a second when there is nothing to do.
+     * 
+     * @param speed The index of the speed.
+     * @return The days, at least as many as at this speed.
+     */
+    public double getQuietDays(int speed)
+    {
+        return Math.max(quietDays, getDays(speed));
     }
 }

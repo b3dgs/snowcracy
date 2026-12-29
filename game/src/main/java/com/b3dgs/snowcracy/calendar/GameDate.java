@@ -16,6 +16,8 @@
  */
 package com.b3dgs.snowcracy.calendar;
 
+import java.util.regex.Pattern;
+
 import com.b3dgs.lionengine.Checks;
 
 /**
@@ -29,6 +31,8 @@ public record GameDate(int number)
     public static final int YEAR = 365;
     /** The days of a week. */
     public static final int WEEK = 7;
+    /** How a date is written. */
+    private static final Pattern WRITTEN = Pattern.compile("\\d\\d-\\d\\d");
     // CHECKSTYLE OFF: MagicNumber (the table of the months)
     /** The first day of each month, then the end of the year. */
     private static final int[] MONTHS =
@@ -55,7 +59,7 @@ public record GameDate(int number)
      */
     static int parse(String text)
     {
-        if (!text.matches("\\d\\d-\\d\\d"))
+        if (!WRITTEN.matcher(text).matches())
         {
             return -1;
         }

@@ -16,8 +16,6 @@
  */
 package com.b3dgs.snowcracy.hud;
 
-import com.b3dgs.lionengine.render.CommandBuffer;
-import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.snowcracy.weather.Sky;
 
 /**
@@ -31,57 +29,53 @@ final class WeatherIcon
     private static final int CLOUD = 0xFFD5E0F0;
     /** The color of a cloud of bad weather. */
     private static final int DARK = 0xFFA3B4CF;
-    /** The color of the snow. */
-    private static final int SNOW = 0xFFFFFFFF;
     /** The color of the rain. */
     private static final int RAIN = 0xFF5AB4F5;
-    /** The rays of the sun, as the ends of each one. */
-    private static final float[] RAYS =
+    /** The rays of the sun, as the two ends of each one. */
+    private static final double[] RAYS =
     {
-        0, -0.36F, 0, -0.48F, 0.25F, -0.25F, 0.34F, -0.34F, 0.36F, 0, 0.48F, 0, 0.25F, 0.25F, 0.34F, 0.34F,
-        0, 0.36F, 0, 0.48F, -0.25F, 0.25F, -0.34F, 0.34F, -0.36F, 0, -0.48F, 0, -0.25F, -0.25F, -0.34F, -0.34F
+        0, -0.36, 0, -0.48, 0.25, -0.25, 0.34, -0.34, 0.36, 0, 0.48, 0, 0.25, 0.25, 0.34, 0.34,
+        0, 0.36, 0, 0.48, -0.25, 0.25, -0.34, 0.34, -0.36, 0, -0.48, 0, -0.25, -0.25, -0.34, -0.34
     };
     /** The lightning. */
-    private static final float[] LIGHTNING =
+    private static final double[] LIGHTNING =
     {
-        0.06F, 0.12F, -0.1F, 0.32F, 0.02F, 0.32F, -0.06F, 0.5F, 0.14F, 0.26F, 0.03F, 0.26F
+        0.06, 0.06, -0.1, 0.26, 0.02, 0.26, -0.06, 0.44, 0.14, 0.2, 0.03, 0.2
     };
     /** What falls, as a column and a line for each drop. */
-    private static final float[] DROPS =
+    private static final double[] DROPS =
     {
-        -0.24F, 0.3F, 0, 0.4F, 0.24F, 0.3F
+        -0.24, 0.3, 0, 0.4, 0.24, 0.3
     };
     /** The puffs of a cloud, as a column, a line and a radius for each one. */
-    private static final float[] PUFFS =
+    private static final double[] PUFFS =
     {
-        -0.24F, 0.04F, 0.17F, 0.02F, -0.08F, 0.25F, 0.28F, 0.05F, 0.16F
+        -0.24, 0.04, 0.17, 0.02, -0.08, 0.25, 0.28, 0.05, 0.16
     };
     /** The values of a puff. */
     private static final int PUFF = 3;
     /** The first column of the bottom of a cloud. */
-    private static final float BOTTOM_X = -0.24F;
+    private static final double BOTTOM_X = -0.24;
     /** The first line of the bottom of a cloud. */
-    private static final float BOTTOM_Y = 0.03F;
+    private static final double BOTTOM_Y = 0.03;
     /** The width of the bottom of a cloud. */
-    private static final float BOTTOM_WIDTH = 0.52F;
+    private static final double BOTTOM_WIDTH = 0.52;
     /** The height of the bottom of a cloud. */
-    private static final float BOTTOM_HEIGHT = 0.18F;
+    private static final double BOTTOM_HEIGHT = 0.18;
     /** How much higher a cloud is with something under it. */
-    private static final float RAISED = 0.12F;
+    private static final double RAISED = 0.12;
     /** The values of a ray. */
     private static final int RAY = 4;
     /** The radius of the sun. */
-    private static final float SUN_RADIUS = 0.27F;
+    private static final double SUN_RADIUS = 0.27;
     /** The width of a line. */
-    private static final float LINE = 0.07F;
-    /** The smallest width of a line, in pixels. */
-    private static final float MIN_LINE = 1.5F;
+    private static final double LINE = 0.07;
     /** The radius of a snowflake. */
-    private static final float FLAKE = 0.065F;
+    private static final double FLAKE = 0.065;
     /** Half of the width of a drop of rain. */
-    private static final float DROP_WIDTH = 0.04F;
+    private static final double DROP_WIDTH = 0.04;
     /** Half of the height of a drop of rain. */
-    private static final float DROP_HEIGHT = 0.09F;
+    private static final double DROP_HEIGHT = 0.09;
 
     /** The points of the lightning, in pixels, set at each drawing. */
     private final float[] points = new float[LIGHTNING.length];
@@ -97,31 +91,28 @@ final class WeatherIcon
     /**
      * Draw a sign.
      * 
-     * @param commands The frame.
-     * @param shapes Draws the shapes.
+     * @param sign Draws its shapes.
      * @param sky What the sky does.
      * @param snow Whether snow falls rather than rain.
-     * @param x The column of its middle, in pixels.
-     * @param y The line of its middle, in pixels.
-     * @param size Its size, in pixels.
      */
-    void draw(CommandBuffer commands, Shapes shapes, Sky sky, boolean snow, float x, float y, float size)
+    void draw(Sign sign, Sky sky, boolean snow)
     {
         if (sky == Sky.CLEAR)
         {
-            drawSun(commands, shapes, x, y, size);
+            drawSun(sign);
         }
         else
         {
-            final float top = sky == Sky.CLOUDY ? y : y - RAISED * size;
-            drawCloud(commands, shapes, sky == Sky.CLOUDY ? CLOUD : DARK, x, top, size);
+            sign.color(sky.isWet() ? DARK : CLOUD);
+            drawCloud(sign, sky.isWet() ? -RAISED : 0);
             if (sky.isWet())
             {
-                drawFall(commands, shapes, snow, x, y, size);
+                drawFall(sign, snow);
             }
             if (sky == Sky.STORM)
             {
-                drawLightning(commands, shapes, x, y - RAISED / 2 * size, size);
+                sign.color(SUN);
+                sign.polygon(LIGHTNING, 0, points);
             }
         }
     }
@@ -129,99 +120,57 @@ final class WeatherIcon
     /**
      * Draw the sun.
      * 
-     * @param commands The frame.
-     * @param shapes Draws the shapes.
-     * @param x The column of its middle, in pixels.
-     * @param y The line of its middle, in pixels.
-     * @param size Its size, in pixels.
+     * @param sign Draws its shapes.
      */
-    private static void drawSun(CommandBuffer commands, Shapes shapes, float x, float y, float size)
+    private static void drawSun(Sign sign)
     {
-        shapes.color(SUN).fillCircle(commands, x, y, SUN_RADIUS * size);
-        shapes.width(Math.max(MIN_LINE, LINE * size));
+        sign.color(SUN);
+        sign.circle(0, 0, SUN_RADIUS);
+        sign.width(LINE);
         for (int i = 0; i < RAYS.length; i += RAY)
         {
             final int end = i + RAY / 2;
-            shapes.line(commands,
-                        x + RAYS[i] * size,
-                        y + RAYS[i + 1] * size,
-                        x + RAYS[end] * size,
-                        y + RAYS[end + 1] * size);
+            sign.line(RAYS[i], RAYS[i + 1], RAYS[end], RAYS[end + 1]);
         }
     }
 
     /**
      * Draw a cloud.
      * 
-     * @param commands The frame.
-     * @param shapes Draws the shapes.
-     * @param color Its color.
-     * @param x The column of its middle, in pixels.
-     * @param y The line of its middle, in pixels.
-     * @param size Its size, in pixels.
+     * @param sign Draws its shapes.
+     * @param y The line of its middle.
      */
-    private static void drawCloud(CommandBuffer commands, Shapes shapes, int color, float x, float y, float size)
+    private static void drawCloud(Sign sign, double y)
     {
-        shapes.color(color);
         for (int i = 0; i < PUFFS.length; i += PUFF)
         {
-            shapes.fillCircle(commands, x + PUFFS[i] * size, y + PUFFS[i + 1] * size, PUFFS[i + 2] * size);
+            sign.circle(PUFFS[i], y + PUFFS[i + 1], PUFFS[i + 2]);
         }
-        shapes.fillRectangle(commands,
-                             x + BOTTOM_X * size,
-                             y + BOTTOM_Y * size,
-                             BOTTOM_WIDTH * size,
-                             BOTTOM_HEIGHT * size);
+        sign.rectangle(BOTTOM_X, y + BOTTOM_Y, BOTTOM_WIDTH, BOTTOM_HEIGHT);
     }
 
     /**
      * Draw what falls.
      * 
-     * @param commands The frame.
-     * @param shapes Draws the shapes.
+     * @param sign Draws its shapes.
      * @param snow Whether it is snow.
-     * @param x The column of its middle, in pixels.
-     * @param y The line of its middle, in pixels.
-     * @param size The size of the sign, in pixels.
      */
-    private static void drawFall(CommandBuffer commands, Shapes shapes, boolean snow, float x, float y, float size)
+    private static void drawFall(Sign sign, boolean snow)
     {
-        shapes.color(snow ? SNOW : RAIN).width(Math.max(MIN_LINE, LINE * size));
+        sign.color(snow ? Sign.WHITE : RAIN);
+        sign.width(LINE);
         for (int i = 0; i < DROPS.length; i += 2)
         {
-            final float column = x + DROPS[i] * size;
-            final float line = y + DROPS[i + 1] * size;
+            final double x = DROPS[i];
+            final double y = DROPS[i + 1];
             if (snow)
             {
-                shapes.fillCircle(commands, column, line, FLAKE * size);
+                sign.circle(x, y, FLAKE);
             }
             else
             {
-                shapes.line(commands,
-                            column + DROP_WIDTH * size,
-                            line - DROP_HEIGHT * size,
-                            column - DROP_WIDTH * size,
-                            line + DROP_HEIGHT * size);
+                sign.line(x + DROP_WIDTH, y - DROP_HEIGHT, x - DROP_WIDTH, y + DROP_HEIGHT);
             }
         }
-    }
-
-    /**
-     * Draw the lightning.
-     * 
-     * @param commands The frame.
-     * @param shapes Draws the shapes.
-     * @param x The column of its middle, in pixels.
-     * @param y The line of the middle of the cloud, in pixels.
-     * @param size The size of the sign, in pixels.
-     */
-    private void drawLightning(CommandBuffer commands, Shapes shapes, float x, float y, float size)
-    {
-        for (int i = 0; i < points.length; i += 2)
-        {
-            points[i] = x + LIGHTNING[i] * size;
-            points[i + 1] = y + LIGHTNING[i + 1] * size;
-        }
-        shapes.color(SUN).fillPolygon(commands, points);
     }
 }

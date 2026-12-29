@@ -43,26 +43,26 @@ public record Calendar(GameDate start, Period winter, Period works, List<Holiday
     /** The kind and the version of the file. */
     private static final FormatHeader HEADER = SCHEMA.header(FORMAT, 1);
     /** The first day of the game. */
-    private static final Parameter<String> START = SCHEMA.text("start")
-                                                         .description("First day of the game, as in 12-25.")
-                                                         .required();
+    private static final Parameter<String> START_KEY = SCHEMA.text("start")
+                                                             .description("First day of the game, as in 12-25.")
+                                                             .required();
     /** When the lifts may run. */
-    private static final Parameter<Configuration> WINTER = SCHEMA.object("winter", Period.SCHEMA)
-                                                                 .description("When the lifts may run.")
-                                                                 .required();
+    private static final Parameter<Configuration> WINTER_KEY = SCHEMA.object("winter", Period.SCHEMA)
+                                                                     .description("When the lifts may run.")
+                                                                     .required();
     /** When lifts and runs are built. */
-    private static final Parameter<Configuration> WORKS = SCHEMA.object("works", Period.SCHEMA)
-                                                                .description("When lifts and runs are built.")
-                                                                .required();
+    private static final Parameter<Configuration> WORKS_KEY = SCHEMA.object("works", Period.SCHEMA)
+                                                                    .description("When lifts and runs are built.")
+                                                                    .required();
     /** The school holidays. */
-    private static final Parameter<List<Configuration>> HOLIDAYS = SCHEMA.object("holidays", Holiday.SCHEMA)
-                                                                         .list()
-                                                                         .description("The school holidays.")
-                                                                         .required();
+    private static final Parameter<List<Configuration>> HOLIDAYS_KEY = SCHEMA.object("holidays", Holiday.SCHEMA)
+                                                                             .list()
+                                                                             .description("The school holidays.")
+                                                                             .required();
     /** How fast the time runs. */
-    private static final Parameter<Configuration> PACE = SCHEMA.object("pace", Pace.SCHEMA)
-                                                               .description("How fast the time runs.")
-                                                               .required();
+    private static final Parameter<Configuration> PACE_KEY = SCHEMA.object("pace", Pace.SCHEMA)
+                                                                   .description("How fast the time runs.")
+                                                                   .required();
 
     /**
      * Create a calendar.
@@ -83,11 +83,11 @@ public record Calendar(GameDate start, Period winter, Period works, List<Holiday
     {
         final Configuration file = new Configuration(root.asObject());
         HEADER.read(file);
-        final Calendar calendar = new Calendar(new GameDate(Period.readDay(file, START)),
-                                               Period.read(WINTER.read(file)),
-                                               Period.read(WORKS.read(file)),
+        final Calendar calendar = new Calendar(new GameDate(Period.readDay(file, START_KEY)),
+                                               Period.read(WINTER_KEY.read(file)),
+                                               Period.read(WORKS_KEY.read(file)),
                                                readHolidays(file),
-                                               Pace.read(PACE.read(file)));
+                                               Pace.read(PACE_KEY.read(file)));
         file.checkAllRead();
         return calendar;
     }
@@ -101,7 +101,7 @@ public record Calendar(GameDate start, Period winter, Period works, List<Holiday
     private static List<Holiday> readHolidays(Configuration file)
     {
         final List<Holiday> holidays = new ArrayList<>();
-        for (final Configuration holiday : HOLIDAYS.read(file))
+        for (final Configuration holiday : HOLIDAYS_KEY.read(file))
         {
             holidays.add(Holiday.read(holiday));
         }
