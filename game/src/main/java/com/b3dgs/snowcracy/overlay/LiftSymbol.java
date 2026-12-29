@@ -46,15 +46,15 @@ final class LiftSymbol
     /** The window of a cabin. */
     private static final Outline WINDOW = Outline.box(-2.4, -1, 2.4, 0.9);
 
-    /** Draws the shapes. */
-    private final Pen pen;
+    /** Keeps the shapes. */
+    private final Sketch pen;
 
     /**
      * Create the symbols.
      * 
-     * @param pen Draws the shapes.
+     * @param pen Keeps the shapes.
      */
-    LiftSymbol(Pen pen)
+    LiftSymbol(Sketch pen)
     {
         super();
         this.pen = pen;

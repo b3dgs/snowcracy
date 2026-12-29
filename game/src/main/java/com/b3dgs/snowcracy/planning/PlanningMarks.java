@@ -24,6 +24,7 @@ import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.snowcracy.map.MapView;
 import com.b3dgs.snowcracy.operation.Operation;
 import com.b3dgs.snowcracy.operation.Status;
+import com.b3dgs.snowcracy.overlay.MapOverlay;
 import com.b3dgs.snowcracy.resort.Access;
 import com.b3dgs.snowcracy.resort.GroundPoint;
 import com.b3dgs.snowcracy.resort.Lift;
@@ -33,11 +34,12 @@ import com.b3dgs.snowcracy.resort.Problem;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.resort.Run;
 import com.b3dgs.snowcracy.resort.RunDraft;
+import com.b3dgs.snowcracy.viewer.MapCamera;
 
 /**
  * Draws over the map what is being placed, what is selected, a sign on what is closed today, and a mark on what is not
- * linked with the town. The shapes
- * are made when something changes, and only drawn at each frame.
+ * linked with the town. The shapes are made when something changes, and only drawn where the camera looks at each
+ * frame.
  */
 public final class PlanningMarks
 {
@@ -59,6 +61,8 @@ public final class PlanningMarks
     private static final float BAR_WIDTH = 0.62F;
     /** Half of the height of this bar. */
     private static final float BAR_HEIGHT = 0.2F;
+    /** The points between two points of a run: it is drawn as on the map seen closer. */
+    private static final int BENDS = 4;
     /** The width of the edge of a line, in units of the marks of the map. */
     private static final double EDGE_WIDTH = 6;
     /** The width of a line. */
@@ -72,7 +76,7 @@ public final class PlanningMarks
     /** The radius of a mark. */
     private static final double MARK = 6;
     /** The width of the edge of a point or of a mark. */
-    private static final double MARK_EDGE = 2;
+    private static final float MARK_EDGE = 2;
 
     /** The lines, the first one under the others. */
     private final List<Stroke> strokes = new ArrayList<>();
@@ -80,12 +84,6 @@ public final class PlanningMarks
     private final List<Dot> dots = new ArrayList<>();
     /** The view of the area. */
     private MapView view;
-    /** The first column of the map, in pixels of the frame. */
-    private double left;
-    /** The first line of the map, in pixels of the frame. */
-    private double top;
-    /** The pixels of the frame for one of the picture. */
-    private double scale = 1;
 
     /**
      * Create the marks.
@@ -93,20 +91,6 @@ public final class PlanningMarks
     public PlanningMarks()
     {
         super();
-    }
-
-    /**
-     * Place the map in the frame, before {@link #show(Planning, Operation)}.
-     * 
-     * @param x The first column, in pixels of the frame.
-     * @param y The first line, in pixels of the frame.
-     * @param pixels The pixels of the frame for one of the picture.
-     */
-    public void setPlace(double x, double y, double pixels)
-    {
-        left = x;
-        top = y;
-        scale = pixels;
     }
 
     /**
@@ -136,7 +120,7 @@ public final class PlanningMarks
         {
             if (planning.isCaught())
             {
-                addDot(getX(target), getY(target), CHOSEN, CAUGHT);
+                addDot(view.getX(target), view.getY(target), CHOSEN, CAUGHT);
             }
             addPoint(target, LIFT, POINT);
         }
@@ -156,32 +140,61 @@ public final class PlanningMarks
      * 
      * @param commands The frame.
      * @param shapes Draws the shapes.
+     * @param camera Where the map is.
      */
-    public void draw(CommandBuffer commands, Shapes shapes)
+    public void draw(CommandBuffer commands, Shapes shapes, MapCamera camera)
     {
-        for (int i = 0; i < strokes.size(); i++)
+        if (view != null)
         {
-            final Stroke stroke = strokes.get(i);
-            shapes.color(stroke.color).width(stroke.width);
-            for (int j = 1; j < stroke.xs.length; j++)
+            final float left = (float) camera.getLeft();
+            final float top = (float) camera.getTop();
+            final float scale = (float) camera.getScale();
+            final double growth = MapOverlay.getGrowth(camera.getCloseness()) / camera.getCloseness();
+            final float unit = (float) (view.getUnit() * scale * growth);
+            for (int i = 0; i < strokes.size(); i++)
             {
-                shapes.line(commands, stroke.xs[j - 1], stroke.ys[j - 1], stroke.xs[j], stroke.ys[j]);
+                final Stroke stroke = strokes.get(i);
+                shapes.color(stroke.color).width(stroke.width * unit);
+                for (int j = 1; j < stroke.xs.length; j++)
+                {
+                    shapes.line(commands,
+                                left + stroke.xs[j - 1] * scale,
+                                top + stroke.ys[j - 1] * scale,
+                                left + stroke.xs[j] * scale,
+                                top + stroke.ys[j] * scale);
+                }
+            }
+            for (int i = 0; i < dots.size(); i++)
+            {
+                final Dot dot = dots.get(i);
+                drawDot(commands, shapes, dot, left + dot.x * scale, top + dot.y * scale, unit);
             }
         }
-        for (int i = 0; i < dots.size(); i++)
+    }
+
+    /**
+     * Draw a round mark.
+     * 
+     * @param commands The frame.
+     * @param shapes Draws the shapes.
+     * @param dot The mark.
+     * @param x The column of its middle on the display.
+     * @param y The line of its middle on the display.
+     * @param unit The pixels of the display for a unit.
+     */
+    private static void drawDot(CommandBuffer commands, Shapes shapes, Dot dot, float x, float y, float unit)
+    {
+        final float radius = dot.radius * unit;
+        shapes.color(EDGE).fillCircle(commands, x, y, radius + MARK_EDGE * unit);
+        shapes.color(dot.color).fillCircle(commands, x, y, radius);
+        if (dot.color == CLOSED)
         {
-            final Dot dot = dots.get(i);
-            shapes.color(EDGE).fillCircle(commands, dot.x, dot.y, dot.edge);
-            shapes.color(dot.color).fillCircle(commands, dot.x, dot.y, dot.radius);
-            if (dot.color == CLOSED)
-            {
-                shapes.color(EDGE)
-                      .fillRectangle(commands,
-                                     dot.x - BAR_WIDTH * dot.radius,
-                                     dot.y - BAR_HEIGHT * dot.radius,
-                                     2 * BAR_WIDTH * dot.radius,
-                                     2 * BAR_HEIGHT * dot.radius);
-            }
+            shapes.color(EDGE)
+                  .fillRectangle(commands,
+                                 x - BAR_WIDTH * radius,
+                                 y - BAR_HEIGHT * radius,
+                                 2 * BAR_WIDTH * radius,
+                                 2 * BAR_HEIGHT * radius);
         }
     }
 
@@ -252,8 +265,8 @@ public final class PlanningMarks
             if (color != 0)
             {
                 final List<GroundPoint> line = getLine(resort, resort.lifts().get(i));
-                addDot((getX(line.get(0)) + getX(line.get(1))) / 2,
-                       (getY(line.get(0)) + getY(line.get(1))) / 2,
+                addDot((view.getX(line.get(0)) + view.getX(line.get(1))) / 2,
+                       (view.getY(line.get(0)) + view.getY(line.get(1))) / 2,
                        color,
                        MARK);
             }
@@ -308,9 +321,10 @@ public final class PlanningMarks
     private void addPath(Path path, int color, double width)
     {
         final List<GroundPoint> line = new ArrayList<>();
-        for (int i = 0; i < path.size(); i++)
+        final Path bent = path.bend(BENDS);
+        for (int i = 0; i < bent.size(); i++)
         {
-            line.add(path.getPoint(i));
+            line.add(bent.getPoint(i));
         }
         addLine(line, color, width);
     }
@@ -328,10 +342,10 @@ public final class PlanningMarks
         final float[] ys = new float[points.size()];
         for (int i = 0; i < xs.length; i++)
         {
-            xs[i] = (float) getX(points.get(i));
-            ys[i] = (float) getY(points.get(i));
+            xs[i] = (float) view.getX(points.get(i));
+            ys[i] = (float) view.getY(points.get(i));
         }
-        strokes.add(new Stroke(color, getSize(width), xs, ys));
+        strokes.add(new Stroke(color, (float) width, xs, ys));
     }
 
     /**
@@ -343,7 +357,7 @@ public final class PlanningMarks
      */
     private void addPoint(GroundPoint point, int color, double radius)
     {
-        addDot(getX(point), getY(point), color, radius);
+        addDot(view.getX(point), view.getY(point), color, radius);
     }
 
     /**
@@ -356,40 +370,7 @@ public final class PlanningMarks
      */
     private void addDot(double x, double y, int color, double radius)
     {
-        dots.add(new Dot(color, (float) x, (float) y, getSize(radius), getSize(radius + MARK_EDGE)));
-    }
-
-    /**
-     * Get the column of a point.
-     * 
-     * @param point The point.
-     * @return The column, in pixels of the frame.
-     */
-    private double getX(GroundPoint point)
-    {
-        return left + view.getX(point) * scale;
-    }
-
-    /**
-     * Get the line of a point.
-     * 
-     * @param point The point.
-     * @return The line, in pixels of the frame.
-     */
-    private double getY(GroundPoint point)
-    {
-        return top + view.getY(point) * scale;
-    }
-
-    /**
-     * Get a size.
-     * 
-     * @param units The size, in units of the marks of the map.
-     * @return The size, in pixels of the frame.
-     */
-    private float getSize(double units)
-    {
-        return (float) (units * view.getUnit() * scale);
+        dots.add(new Dot(color, (float) x, (float) y, (float) radius));
     }
 
     /**
@@ -431,9 +412,8 @@ public final class PlanningMarks
      * @param x The column of its middle, in pixels.
      * @param y The line of its middle, in pixels.
      * @param radius The radius, in pixels.
-     * @param edge The radius with the edge, in pixels.
      */
-    private record Dot(int color, float x, float y, float radius, float edge)
+    private record Dot(int color, float x, float y, float radius)
     {
         // Values only.
     }

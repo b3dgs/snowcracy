@@ -43,6 +43,8 @@ public final class Planning
     private MapView view;
     /** Finds what is under the pointer. */
     private Picker picker;
+    /** How much closer than the whole map the player looks. */
+    private double closeness = 1;
     /** The tool. */
     private Tool tool = Tool.SELECT;
     /** The level asked for the runs, <code>null</code> for the suggested one. */
@@ -87,8 +89,22 @@ public final class Planning
     public void setView(MapView view)
     {
         this.view = view;
-        picker = new Picker(view, editor.getResort());
+        picker = new Picker(view, editor.getResort(), closeness);
         leave();
+    }
+
+    /**
+     * Take how close the player looks: the pointer catches what is as near on the display.
+     * 
+     * @param closer How much closer than the whole map, 1 for the whole map.
+     */
+    public void setCloseness(double closer)
+    {
+        if (Double.compare(closeness, closer) != 0)
+        {
+            closeness = closer;
+            picker.setCloseness(closer);
+        }
     }
 
     /**
@@ -419,7 +435,7 @@ public final class Planning
     private void change()
     {
         changes++;
-        picker = new Picker(view, editor.getResort());
+        picker = new Picker(view, editor.getResort(), closeness);
         aim();
     }
 

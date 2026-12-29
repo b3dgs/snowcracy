@@ -38,8 +38,8 @@ import com.b3dgs.snowcracy.planning.Planning;
 import com.b3dgs.snowcracy.planning.PlanningMarks;
 import com.b3dgs.snowcracy.planning.Tool;
 import com.b3dgs.snowcracy.season.Season;
-import com.b3dgs.snowcracy.season.SeasonRules;
 import com.b3dgs.snowcracy.strings.Strings;
+import com.b3dgs.snowcracy.viewer.MapViewer;
 
 /**
  * The initial scene: the piste map of a random ski area, on which the player places lifts and runs. The map is painted
@@ -76,6 +76,10 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     private final Fonts fonts;
     /** What the player asks. */
     private final InputState input = new InputState(Controls.createBindings());
+    /** Shows the map. */
+    private final MapViewer viewer;
+    /** Moves the map. */
+    private final MapHand hand;
     /** Prepares the maps. */
     private final MapLoader loader;
     /** The marks over the map. */
@@ -90,8 +94,6 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     private Notice failed;
     /** Tells when the display has another size. */
     private SurfaceWatch surface;
-    /** The place of the map. */
-    private PictureFrame frame;
     /** What the player does on the map, <code>null</code> before the first one. */
     private Planning planning;
     /** The state of the planning the marks and the buttons show. */
@@ -99,7 +101,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     /** The state of the days the marks and the panels show. */
     private int seen;
     /** The changes of the resort the map shows. */
-    private int drawn;
+    private int changes;
     /** The command to ask again before it is done, <code>null</code> for none. */
     private Command confirmed;
     /** When the confirmation is forgotten, in seconds since the start. */
@@ -136,11 +138,9 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         final Resources resources = context.getOptions().shaders();
         strings = Strings.load(resources, Locale.getDefault().getLanguage());
         fonts = Fonts.load(resources);
-        loader = new MapLoader(context,
-                               source,
-                               SeasonRules.load(resources),
-                               new MapOverlay(fonts, strings),
-                               this::open);
+        loader = new MapLoader(context, source, new MapOverlay(fonts, strings), this::open);
+        viewer = loader.getViewer();
+        hand = new MapHand(viewer.getCamera(), this::isFree);
     }
 
     /**
@@ -168,15 +168,19 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         time += stepSeconds;
         if (steps == START_STEP)
         {
-            loader.load(seed, start, frame);
+            loader.load(seed, start);
         }
         else if (surface.update(stepSeconds))
         {
             resize();
         }
-        else if (!loader.isPending())
+        else
         {
-            play(stepSeconds);
+            if (!loader.isPending())
+            {
+                play(stepSeconds);
+            }
+            viewer.update(stepSeconds);
         }
     }
 
@@ -193,21 +197,24 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         final CommandBuffer commands = context.getWiring().getCommands();
         shapes.color(GROUND)
               .fillRectangle(commands, 0F, 0F, (float) commands.getLogicalWidth(), (float) commands.getLogicalHeight());
-        if (loader.getTexture() != null)
+        if (viewer.isOpen())
         {
-            commands.add(loader.getTexture().intValue(), 0, 0, frame.width(), frame.height())
-                    .position(frame.x(), frame.y())
-                    .scale(frame.scale(), frame.scale());
+            viewer.draw(commands);
         }
         if (loader.isPending())
         {
+            if (viewer.isOpen())
+            {
+                viewer.drawPlates(commands);
+            }
             drawing.draw(commands, shapes, time);
         }
         else
         {
             if (planning != null)
             {
-                marks.draw(commands, shapes);
+                marks.draw(commands, shapes, viewer.getCamera());
+                viewer.drawPlates(commands);
                 hud.draw(commands, shapes);
             }
             if (loader.isFailed())
@@ -256,7 +263,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
      */
     public boolean isMapShown()
     {
-        return loader.getTexture() != null;
+        return viewer.isOpen();
     }
 
     /**
@@ -290,13 +297,24 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     }
 
     /**
-     * Get the place of the map.
+     * Get what shows the map.
      * 
-     * @return The place.
+     * @return The viewer.
      */
-    PictureFrame getFrame()
+    MapViewer getViewer()
     {
-        return frame;
+        return viewer;
+    }
+
+    /**
+     * Tell whether a pointer is on the map.
+     * 
+     * @param pointer The index of the pointer.
+     * @return <code>false</code> if it is on a button or on a panel.
+     */
+    private boolean isFree(int pointer)
+    {
+        return !hud.contains(input.getPointerX(pointer), input.getPointerY(pointer));
     }
 
     /**
@@ -316,7 +334,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     {
         final Platform platform = context.getPlatform();
         platform.setLogicalSize(new LogicalSize(platform.getSurfaceWidth(), platform.getSurfaceHeight()));
-        frame = PictureFrame.of(platform.getLogicalWidth(), platform.getLogicalHeight());
+        viewer.setFrame(platform.getLogicalWidth(), platform.getLogicalHeight());
         drawing = createNotice("map.drawing");
         failed = createNotice("map.failed");
     }
@@ -341,11 +359,11 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         fit();
         if (other)
         {
-            loader.load(seed, start, frame);
+            loader.load(seed, start);
         }
         else
         {
-            loader.resize(frame);
+            loader.resize();
         }
     }
 
@@ -369,35 +387,22 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         if (planning == null || planning.getEditor() != loader.getMap().getEditor())
         {
             planning = new Planning(loader.getMap().getEditor(), loader.getView());
-            drawn = planning.getChanges();
+            changes = planning.getChanges();
+            viewer.getCamera().reset();
         }
         else
         {
             planning.setView(loader.getView());
         }
-        final double unit = loader.getView().getUnit() * frame.scale();
-        marks.setPlace(frame.x(), frame.y(), frame.scale());
         hud.setPlace(context.getPlatform().getLogicalWidth(),
                      context.getPlatform().getLogicalHeight(),
-                     frame.x() + PANEL_X * unit,
-                     frame.y() + PANEL_Y * unit);
-        placeDay(unit);
+                     viewer.getX(PANEL_X),
+                     viewer.getY(PANEL_Y));
+        // The day is on the side of the town: the legend is on the other one.
+        final boolean right = loader.isTownRight();
+        hud.setDayPlace(viewer.getX(right ? -DAY_X : DAY_X), viewer.getY(-DAY_Y), right);
         confirmed = null;
         show();
-    }
-
-    /**
-     * Place the day at the bottom of the map, on the side of the town: the legend is on the other one.
-     * 
-     * @param unit The size of a unit of the marks of the map, in pixels of the frame.
-     */
-    private void placeDay(double unit)
-    {
-        final boolean right = loader.isTownRight();
-        final double width = (double) frame.width() * frame.scale();
-        hud.setDayPlace(right ? frame.x() + width - DAY_X * unit : frame.x() + DAY_X * unit,
-                        frame.y() + (double) frame.height() * frame.scale() - DAY_Y * unit,
-                        right);
     }
 
     /**
@@ -415,6 +420,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         }
         else if (planning != null)
         {
+            hand.update(input, stepSeconds, context.getPlatform().getLogicalHeight());
             final Command pointed = point(input.getPointerX(0), input.getPointerY(0), clicked);
             if (input.wasPressed(Controls.CANCEL))
             {
@@ -442,17 +448,33 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
      */
     private Command point(double x, double y, boolean clicked)
     {
-        if (hud.contains(x, y))
+        planning.setCloseness(viewer.getCamera().getCloseness());
+        if (hand.wasClicked())
+        {
+            aim(hand.getX(), hand.getY());
+            planning.click();
+        }
+        else if (hud.contains(x, y))
         {
             planning.leave();
             return clicked ? hud.find(x, y) : null;
         }
-        planning.move(frame.getPictureX(x), frame.getPictureY(y));
-        if (clicked)
+        else if (!hand.isMoving() && !viewer.getCamera().isMoving())
         {
-            planning.click();
+            aim(x, y);
         }
         return null;
+    }
+
+    /**
+     * Point at the map.
+     * 
+     * @param x The column of the pointer.
+     * @param y The line of the pointer.
+     */
+    private void aim(double x, double y)
+    {
+        planning.move(viewer.getCamera().getPictureX(x), viewer.getCamera().getPictureY(y));
     }
 
     /**
@@ -463,7 +485,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         if (planning == null)
         {
             seed++;
-            loader.load(seed, start, frame);
+            loader.load(seed, start);
         }
         else
         {
@@ -476,20 +498,21 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
      */
     private void refresh()
     {
+        hud.setZoom(!viewer.getCamera().isClosest(), !viewer.getCamera().isWhole());
         if (confirmed != null && time > confirmationEnd)
         {
             confirmed = null;
             show();
         }
-        if (planning.getChanges() != drawn)
+        if (planning.getChanges() != changes)
         {
-            drawn = planning.getChanges();
+            changes = planning.getChanges();
             getSeason().refresh();
-            loader.redraw();
+            viewer.setResort(planning.getEditor().getResort());
         }
         if (getSeason().getRevision() != seen)
         {
-            loader.followSnow();
+            viewer.setSnow(getSeason().getSnowLines());
             show();
         }
         if (planning.getRevision() != shown)
@@ -524,9 +547,26 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
             case UNDO -> planning.undo();
             case NEXT, START -> leave(command);
             case PAUSE -> getSeason().togglePause();
+            case CLOSER -> zoom(1);
+            case FARTHER -> zoom(-1);
             case SLOW, MEDIUM, FAST -> getSeason().setSpeed(command.getSpeed());
             default -> planning.setGrade(command.getGrade());
         }
+    }
+
+    /**
+     * Look closer or from farther, around the pointer if it is on the map, else around the middle.
+     * 
+     * @param steps The levels, negative to look from farther.
+     */
+    private void zoom(int steps)
+    {
+        final Platform platform = context.getPlatform();
+        final boolean pointed = input.isPointerInside(0) && isFree(0);
+        viewer.getCamera()
+              .zoom(steps,
+                    pointed ? input.getPointerX(0) : platform.getLogicalWidth() / 2.0,
+                    pointed ? input.getPointerY(0) : platform.getLogicalHeight() / 2.0);
     }
 
     /**
@@ -553,7 +593,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
             {
                 start = start == Start.EMPTY ? Start.DEVELOPED : Start.EMPTY;
             }
-            loader.load(seed, start, frame);
+            loader.load(seed, start);
         }
     }
 }

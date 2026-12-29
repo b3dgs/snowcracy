@@ -19,6 +19,7 @@ package com.b3dgs.snowcracy.panorama;
 import java.util.Arrays;
 
 import com.b3dgs.snowcracy.numeric.Maths;
+import com.b3dgs.snowcracy.numeric.Pause;
 import com.b3dgs.snowcracy.terrain.Terrain;
 
 /**
@@ -164,6 +165,16 @@ public final class Panorama
     public double getZoom()
     {
         return zoom;
+    }
+
+    /**
+     * Get the pauses of the computations on this view.
+     * 
+     * @return The pauses.
+     */
+    public Pause getPause()
+    {
+        return terrain.getPause();
     }
 
     /**

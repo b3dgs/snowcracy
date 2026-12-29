@@ -384,7 +384,7 @@ final class HousePainter
     }
 
     /**
-     * Paint a window seen from close: its frame, its glass with the light of the sky, its bars and the snow on its edge.
+     * Paint a window seen from close: its frame, its glass with the light of the sky, its bars and the snow on it.
      * 
      * @param x The column of its middle.
      * @param y The line of its middle.

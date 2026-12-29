@@ -123,22 +123,43 @@ final class LiftLayer
         {
             final Route route = sheet.getRoute(lift);
             final String name = sheet.words().getUpper(lift.name());
-            if (!label.write(route, name, 10.5, NAME_PLACES))
+            final int repeats = sheet.getRepeats(route.getLength(), 900);
+            for (int i = 0; i < repeats; i++)
             {
-                label.write(route, name, 9.5, NAME_PLACES);
+                final double[] places = RunLayer.getPlaces(NAME_PLACES, i, repeats);
+                if (!label.write(route, name, 10.5, places))
+                {
+                    label.write(route, name, 9.5, places);
+                }
             }
         }
     }
 
     /**
-     * Draw the symbol of a lift at the first free place of its cable.
+     * Draw the symbol of a lift at the first free place of its cable, or of each part of it where it is seen closer.
      * 
      * @param lift The lift.
      */
     private void drawSymbol(Lift lift)
     {
         final Route route = sheet.getRoute(lift);
-        for (final double place : SYMBOL_PLACES)
+        final int repeats = sheet.getRepeats(route.getLength(), 900);
+        for (int i = 0; i < repeats; i++)
+        {
+            drawSymbol(lift, route, RunLayer.getPlaces(SYMBOL_PLACES, i, repeats));
+        }
+    }
+
+    /**
+     * Draw the symbol of a lift at the first free place.
+     * 
+     * @param lift The lift.
+     * @param route Its cable.
+     * @param places The places tried, in shares of the cable.
+     */
+    private void drawSymbol(Lift lift, Route route, double... places)
+    {
+        for (final double place : places)
         {
             final Route.Mark mark = route.getMark(place * route.getLength());
             final Box box = Box.around(mark.x(), mark.y(), 9 * sheet.unit());

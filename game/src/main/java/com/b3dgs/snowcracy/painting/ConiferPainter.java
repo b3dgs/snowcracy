@@ -112,7 +112,8 @@ final class ConiferPainter
             if (canvas.isInside(middle + column, start + line))
             {
                 final double down = (start + line + 0.5 - top) / size;
-                canvas.blend(middle + column, start + line, tone, getCover(column, line, middle + column + 0.5 - x, down));
+                final double cover = getCover(column, line, middle + column + 0.5 - x, down);
+                canvas.blend(middle + column, start + line, tone, cover);
             }
         }
     }

@@ -1,0 +1,111 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.snowcracy.hud;
+
+import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.Shapes;
+
+/**
+ * The buttons that look closer and from farther, one over the other, each with a sign instead of a text.
+ */
+final class ZoomBar
+{
+    // CHECKSTYLE OFF: MagicNumber (the shapes of the signs, in shares of the size of a button)
+    /** The color of a sign. */
+    private static final int SIGN = 0xFFFFFFFF;
+    /** The color of the sign of a button that does nothing now. */
+    private static final int OFF = 0xFF7288B0;
+    /** The first column, in pixels. */
+    private double left;
+    /** The first line, in pixels. */
+    private double top;
+    /** The side of a button, in pixels. */
+    private double side = 1;
+    /** The space between the buttons, in pixels. */
+    private double space;
+
+    /**
+     * Create the buttons.
+     */
+    ZoomBar()
+    {
+        super();
+    }
+
+    /**
+     * Give the place.
+     * 
+     * @param right The column after the last one, in pixels.
+     * @param y The first line, in pixels.
+     * @param size The side of a button, in pixels.
+     * @param gap The space between the buttons, in pixels.
+     */
+    void setPlace(double right, double y, double size, double gap)
+    {
+        left = right - size;
+        top = y;
+        side = size;
+        space = gap;
+    }
+
+    /**
+     * Find the button at a point.
+     * 
+     * @param x The column, in pixels.
+     * @param y The line, in pixels.
+     * @return The command, <code>null</code> if there is none.
+     */
+    Command find(double x, double y)
+    {
+        Command found = null;
+        if (x >= left && x < left + side)
+        {
+            if (y >= top && y < top + side)
+            {
+                found = Command.CLOSER;
+            }
+            else if (y >= top + side + space && y < top + 2 * side + space)
+            {
+                found = Command.FARTHER;
+            }
+        }
+        return found;
+    }
+
+    /**
+     * Draw the buttons.
+     * 
+     * @param commands The frame.
+     * @param shapes Draws the shapes.
+     * @param closer Whether the map can be looked at closer.
+     * @param farther Whether the map can be looked at from farther.
+     */
+    void draw(CommandBuffer commands, Shapes shapes, boolean closer, boolean farther)
+    {
+        final float size = (float) side;
+        final float x = (float) left;
+        final float first = (float) top;
+        final float second = (float) (top + side + space);
+        shapes.color(Hud.PLATE).fillRectangle(commands, x, first, size, size);
+        shapes.fillRectangle(commands, x, second, size, size);
+        shapes.color(closer ? SIGN : OFF);
+        shapes.fillRectangle(commands, x + 0.25F * size, first + 0.44F * size, 0.5F * size, 0.12F * size);
+        shapes.fillRectangle(commands, x + 0.44F * size, first + 0.25F * size, 0.12F * size, 0.5F * size);
+        shapes.color(farther ? SIGN : OFF);
+        shapes.fillRectangle(commands, x + 0.25F * size, second + 0.44F * size, 0.5F * size, 0.12F * size);
+    }
+}

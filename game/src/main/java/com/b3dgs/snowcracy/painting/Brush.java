@@ -140,7 +140,8 @@ final class Brush
         {
             final int x = panorama.getLeft() + i % panorama.getWidth();
             final int y = panorama.getTop() + i / panorama.getWidth();
-            grains[i] = (float) (getGrain(x, y) + large * (getGrain(Math.floorDiv(x, 3) + 7919, Math.floorDiv(y, 3)) - 0.5));
+            final double coarse = getGrain(Math.floorDiv(x, 3) + 7919, Math.floorDiv(y, 3)) - 0.5;
+            grains[i] = (float) (getGrain(x, y) + large * coarse);
         }
         return grains;
     }

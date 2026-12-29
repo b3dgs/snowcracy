@@ -32,9 +32,9 @@ import com.b3dgs.snowcracy.resort.Run;
 import com.b3dgs.snowcracy.season.Season;
 
 /**
- * The buttons of the tools at the right of the frame, the panel under the title of the map, with the levels when a run
- * is placed or selected, and the day at the bottom. The pictures are made when something changes, and only drawn at
- * each frame.
+ * The buttons of the tools and of the zoom at the right of the frame, the panel under the title of the map, with the
+ * levels when a run is placed or selected, and the day at the bottom. The pictures are made when something changes, and
+ * only drawn at each frame.
  */
 public final class Hud
 {
@@ -50,6 +50,8 @@ public final class Hud
     private static final int LETTERS = 64;
     /** The smallest size of the letters, in pixels. */
     private static final int MIN_LETTER = 13;
+    /** The side of a button of the zoom, in letters. */
+    private static final double ZOOM = 2.2;
     /** The space between two buttons, in letters. */
     private static final double SPACE = 0.35;
 
@@ -61,6 +63,8 @@ public final class Hud
     private final Label panel;
     /** The day. */
     private final SeasonPanel day;
+    /** The buttons of the zoom. */
+    private final ZoomBar zoom = new ZoomBar();
     /** The buttons of the tools. */
     private final List<Button> tools = new ArrayList<>();
     /** The buttons of the levels. */
@@ -73,6 +77,10 @@ public final class Hud
     private double panelX;
     /** The first line of the panel, in pixels. */
     private double panelY;
+    /** Whether the map can be looked at closer. */
+    private boolean closer = true;
+    /** Whether the map can be looked at from farther. */
+    private boolean farther;
     /** Whether the buttons of the levels are there. */
     private boolean levelsShown;
 
@@ -123,6 +131,18 @@ public final class Hud
     }
 
     /**
+     * Tell how the map can be looked at.
+     * 
+     * @param nearer Whether it can be looked at closer.
+     * @param away Whether it can be looked at from farther.
+     */
+    public void setZoom(boolean nearer, boolean away)
+    {
+        closer = nearer;
+        farther = away;
+    }
+
+    /**
      * Show what the player is doing, and the day.
      * 
      * @param planning What the player is doing.
@@ -164,6 +184,10 @@ public final class Hud
         {
             found = day.find(x, y);
         }
+        if (found == null)
+        {
+            found = zoom.find(x, y);
+        }
         return found == null && levelsShown ? find(levels, x, y) : found;
     }
 
@@ -191,6 +215,7 @@ public final class Hud
     {
         draw(tools, commands, shapes);
         day.draw(commands, shapes);
+        zoom.draw(commands, shapes, closer, farther);
         panel.draw(commands, (float) panelX, (float) panelY);
         if (levelsShown)
         {
@@ -249,6 +274,7 @@ public final class Hud
             button.setPlace((double) width - widest - size, y, widest);
             y += button.getLabel().getHeight() + getSpace();
         }
+        zoom.setPlace((double) width - size, y + getSpace(), ZOOM * size, getSpace());
     }
 
     /**

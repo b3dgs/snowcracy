@@ -39,7 +39,11 @@ final class Pen
     private final int width;
     /** The height of the picture, in pixels. */
     private final int height;
-    /** The pixels, row by row, opaque. */
+    /** The column of the drawing at the left of the picture. */
+    private final double originX;
+    /** The line of the drawing at the top of the picture. */
+    private final double originY;
+    /** The pixels, row by row. */
     private final int[] pixels;
     /** How much of each pixel the current shape covers, or how this changes from the pixel before. */
     private final float[] covers;
@@ -61,10 +65,26 @@ final class Pen
      */
     Pen(int width, int height, int[] pixels)
     {
+        this(width, height, pixels, 0, 0);
+    }
+
+    /**
+     * Create a pen for a part of a drawing.
+     * 
+     * @param width The width of the picture, in pixels.
+     * @param height The height of the picture, in pixels.
+     * @param pixels The pixels to draw on, row by row, opaque or transparent.
+     * @param originX The column of the drawing at the left of the picture.
+     * @param originY The line of the drawing at the top of the picture.
+     */
+    Pen(int width, int height, int[] pixels, double originX, double originY)
+    {
         super();
         this.width = width;
         this.height = height;
         this.pixels = pixels;
+        this.originX = originX;
+        this.originY = originY;
         covers = new float[width * height];
     }
 
@@ -104,10 +124,10 @@ final class Pen
             int last = outline.getEnd(line) - 1;
             for (int i = start; i < outline.getEnd(line); i++)
             {
-                addEdge(placement.getX(outline, last),
-                        placement.getY(outline, last),
-                        placement.getX(outline, i),
-                        placement.getY(outline, i));
+                addEdge(placement.getX(outline, last) - originX,
+                        placement.getY(outline, last) - originY,
+                        placement.getX(outline, i) - originX,
+                        placement.getY(outline, i) - originY);
                 last = i;
             }
         }
@@ -166,8 +186,8 @@ final class Pen
         double maxY = 0;
         for (int i = 0; i < outline.size(); i++)
         {
-            final double x = placement.getX(outline, i);
-            final double y = placement.getY(outline, i);
+            final double x = placement.getX(outline, i) - originX;
+            final double y = placement.getY(outline, i) - originY;
             minX = Math.min(minX, x);
             maxX = Math.max(maxX, x);
             minY = Math.min(minY, y);
@@ -263,10 +283,10 @@ final class Pen
      */
     private void addLine(Outline outline, Placement placement, int from, int to, double radius)
     {
-        final double x0 = placement.getX(outline, from);
-        final double y0 = placement.getY(outline, from);
-        final double dx = placement.getX(outline, to) - x0;
-        final double dy = placement.getY(outline, to) - y0;
+        final double x0 = placement.getX(outline, from) - originX;
+        final double y0 = placement.getY(outline, from) - originY;
+        final double dx = placement.getX(outline, to) - originX - x0;
+        final double dy = placement.getY(outline, to) - originY - y0;
         final double square = Math.max(Double.MIN_NORMAL, dx * dx + dy * dy);
         final int endX = Math.min(right, (int) Math.ceil(Math.max(x0, x0 + dx) + radius));
         final int endY = Math.min(bottom, (int) Math.ceil(Math.max(y0, y0 + dy) + radius));
@@ -311,12 +331,17 @@ final class Pen
      * @param under The color under.
      * @param over The color over.
      * @param share The share of the color over, from 0 to 1.
-     * @return The color, opaque.
+     * @return The color, as opaque as both together.
      */
     private static int blend(int under, int over, double share)
     {
-        return MAX << ALPHA | blend(under, over, share, RED) | blend(under, over, share, BITS)
-               | blend(under, over, share, 0);
+        final double kept = (under >>> ALPHA) / (double) MAX * (1 - share);
+        final double alpha = share + kept;
+        final double part = share / alpha;
+        return (int) Math.round(alpha * MAX) << ALPHA
+               | blend(under, over, part, RED)
+               | blend(under, over, part, BITS)
+               | blend(under, over, part, 0);
     }
 
     /**
