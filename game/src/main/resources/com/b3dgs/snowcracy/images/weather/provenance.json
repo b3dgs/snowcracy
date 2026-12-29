@@ -1,0 +1,50 @@
+{
+  "format": "game.provenance",
+  "version": 1,
+  "files": {
+    "flakes.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Four snowflakes in cells of 64 by 64 pixels, moved by the game as falling snow, drawn by scripts/generate-weather-pictures.py"
+    },
+    "rain.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Four streaks of rain in cells of 32 by 128 pixels, moved by the game as falling rain, drawn by scripts/generate-weather-pictures.py"
+    },
+    "wind.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Four gusts of wind in cells of 1024 by 128 pixels, moved by the game across the map, drawn by scripts/generate-weather-pictures.py"
+    },
+    "fog.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Tiling noise of the fog and of the overcast sky, one layer in each channel, for a shader, drawn by scripts/generate-weather-pictures.py"
+    }
+  }
+}

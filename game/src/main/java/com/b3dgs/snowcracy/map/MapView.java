@@ -43,6 +43,8 @@ public final class MapView
 
     /** The view. */
     private final Panorama panorama;
+    /** The ground. */
+    private final Terrain terrain;
     /** The same view, closer: it gives the places between the pixels. */
     private final Panorama exact;
     /** The side of the mountain. */
@@ -64,6 +66,7 @@ public final class MapView
     {
         super();
         this.panorama = panorama;
+        terrain = panorama.getTerrain();
         this.exposure = exposure;
         this.painting = painting;
         this.parts = parts;
@@ -173,6 +176,16 @@ public final class MapView
     public Pause getPause()
     {
         return panorama.getPause();
+    }
+
+    /**
+     * Measure how high and how far the ground seen is, on a loading worker.
+     * 
+     * @return The ground.
+     */
+    public Elevations createElevations()
+    {
+        return new Elevations(panorama, terrain);
     }
 
     /**

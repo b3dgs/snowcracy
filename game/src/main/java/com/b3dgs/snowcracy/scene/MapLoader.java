@@ -21,6 +21,9 @@ import com.b3dgs.lionengine.AsyncLoading;
 import com.b3dgs.lionengine.AsyncState;
 import com.b3dgs.lionengine.StringTable;
 import com.b3dgs.lionengine.composition.GameContext;
+import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.snowcracy.atmosphere.WeatherImages;
+import com.b3dgs.snowcracy.map.Elevations;
 import com.b3dgs.snowcracy.map.MapView;
 import com.b3dgs.snowcracy.map.PisteMap;
 import com.b3dgs.snowcracy.map.Start;
@@ -43,6 +46,8 @@ final class MapLoader
     private final Workers workers;
     /** Gives the areas. */
     private final MapSource source;
+    /** The game resources. */
+    private final Resources resources;
     /** What the days of an area follow. */
     private final SeasonRules rules;
     /** Draws the lifts, runs and names. */
@@ -59,6 +64,10 @@ final class MapLoader
     private Season season;
     /** Its view, <code>null</code> before the first one. */
     private MapView view;
+    /** The pictures of the weather, <code>null</code> before the first area. */
+    private WeatherImages images;
+    /** How high the ground seen is, <code>null</code> before the first one. */
+    private Elevations elevations;
 
     /**
      * Create the loader.
@@ -82,7 +91,8 @@ final class MapLoader
         this.source = source;
         overlay = new MapOverlay(fonts, strings);
         this.listener = listener;
-        rules = SeasonRules.load(context.getOptions().shaders());
+        resources = context.getOptions().shaders();
+        rules = SeasonRules.load(resources);
         viewer = new MapViewer(context, workers, overlay);
     }
 
@@ -196,6 +206,26 @@ final class MapLoader
     }
 
     /**
+     * Get the pictures of the weather.
+     * 
+     * @return The pictures, <code>null</code> before the first area.
+     */
+    WeatherImages getImages()
+    {
+        return images;
+    }
+
+    /**
+     * Get how high the ground seen is.
+     * 
+     * @return The ground, <code>null</code> before the first area.
+     */
+    Elevations getElevations()
+    {
+        return elevations;
+    }
+
+    /**
      * Tell on which side of the view the town is.
      * 
      * @return <code>true</code> if it is in the right half.
@@ -218,6 +248,8 @@ final class MapLoader
         final MapView opened = source.open(area, place.width(), place.height());
         return new Picture(area,
                            days,
+                           images == null ? WeatherImages.read(resources, opened.getPause()) : images,
+                           opened.createElevations(),
                            new Opening(opened, area.getEditor().getResort(), days.getSnow(), place, overlay));
     }
 
@@ -230,6 +262,8 @@ final class MapLoader
     {
         map = picture.map;
         season = picture.season;
+        images = picture.images;
+        elevations = picture.elevations;
         view = picture.opening.getView();
         viewer.open(picture.opening);
         listener.run();
@@ -240,9 +274,11 @@ final class MapLoader
      * 
      * @param map The area.
      * @param season Its days.
+     * @param images The pictures of the weather.
+     * @param elevations How high the ground seen is.
      * @param opening Its view.
      */
-    private record Picture(PisteMap map, Season season, Opening opening)
+    private record Picture(PisteMap map, Season season, WeatherImages images, Elevations elevations, Opening opening)
     {
         // Values only.
     }

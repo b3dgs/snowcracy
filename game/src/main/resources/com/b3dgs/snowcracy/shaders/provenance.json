@@ -10,6 +10,15 @@
         "Claude"
       ],
       "comment": "Smooths the map while it changes size"
+    },
+    "fog.frag": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude"
+      ],
+      "comment": "Draws the fog and the clouds over the map"
     }
   }
 }

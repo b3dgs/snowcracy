@@ -75,7 +75,19 @@ public record Weather(Sky sky, double sea, double lapse, double water, double ga
      */
     public double getSnowShare(double altitude)
     {
-        return 1 - Maths.clamp((getTemperature(altitude) - SNOW) / (RAIN - SNOW), 0, 1);
+        return getSnowShare(altitude, sea);
+    }
+
+    /**
+     * Get the share of snow in what falls at an altitude, with another temperature at the level of the sea.
+     * 
+     * @param altitude The altitude, in meters.
+     * @param level The temperature at the level of the sea, in degrees Celsius.
+     * @return The share, from 0 for rain to 1 for snow.
+     */
+    public double getSnowShare(double altitude, double level)
+    {
+        return 1 - Maths.clamp((level - lapse * altitude / KILOMETER - SNOW) / (RAIN - SNOW), 0, 1);
     }
 
     /**
