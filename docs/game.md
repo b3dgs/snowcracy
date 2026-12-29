@@ -1,4 +1,4 @@
-# Sample game design
+# Snowcracy game design
 
 ## REQ-01 Initial scene
 
@@ -9,12 +9,12 @@ activity window, hides system bars and resumes after backgrounding. iOS fills it
 window, in landscape, and resumes the same way. A web page is filled by the frame.
 The game never requests a video mode switch. The desktop window title is the
 localized game title. The state lives in
-[FirstScene](../game/src/main/java/com/b3dgs/sample/scene/FirstScene.java): it counts
+[FirstScene](../game/src/main/java/com/b3dgs/snowcracy/scene/FirstScene.java): it counts
 the update steps and the simulated seconds, and draws an empty frame.
 
 ## Launch
 
-[Game.java](../game/src/main/java/com/b3dgs/sample/Game.java) gives the launchers
+[Game.java](../game/src/main/java/com/b3dgs/snowcracy/Game.java) gives the launchers
 of the engine all they need, the same on every platform:
 
 - `Game.createOptions()`, the `LaunchOptions`: the title of the strings in the
@@ -40,15 +40,15 @@ on the headless platform of `lionengine-test-support`.
 
 ## Packages
 
-Each module has its own package tree under `com.b3dgs.sample`, one package per
+Each module has its own package tree under `com.b3dgs.snowcracy`, one package per
 responsibility, each with its `package-info.java`; a test is in the package of
 the class it tests. The shared logic of the `game` module:
 
 | Package | Role | May call |
 |---|---|---|
-| `com.b3dgs.sample` | `Game`, what the launchers and the editor call: update rate, resources, launch options, first scene. It holds no rule of the game | All the packages below |
-| `com.b3dgs.sample.scene` | The scenes: their state and the frame they draw. `FirstScene` | The engine |
-| `com.b3dgs.sample.strings` | The texts the player sees: `Strings` | The engine |
+| `com.b3dgs.snowcracy` | `Game`, what the launchers and the editor call: update rate, resources, launch options, first scene. It holds no rule of the game | All the packages below |
+| `com.b3dgs.snowcracy.scene` | The scenes: their state and the frame they draw. `FirstScene` | The engine |
+| `com.b3dgs.snowcracy.strings` | The texts the player sees: `Strings` | The engine |
 
 Add a package for each new subject (for example `world`, `view`, `input`,
 `audio`, `save`) with its row here; no package calls the root one. The resources
@@ -60,7 +60,7 @@ the playtest hooks of `editor` from its actions and trait factories.
 
 ## Update rate
 
-`Game.RATE` in [Game.java](../game/src/main/java/com/b3dgs/sample/Game.java) is
+`Game.RATE` in [Game.java](../game/src/main/java/com/b3dgs/snowcracy/Game.java) is
 the one place that sets the fixed steps per second (60). The loop takes it
 from the launch options, the engine defaults otherwise (no frame rate cap:
 the display paces the frames). `GameTest` runs the logic on a simulated clock
@@ -119,18 +119,32 @@ folder-wide `lionengine.provenance`, entries are per file (format
 [check-assets.py](../scripts/check-assets.py) checks the entries, lowercase
 hyphenated names and size limits per type, then validates the data files with
 the editor; build it first with `mvn -q -DskipTests package`. The icons of the
-desktop application, once the game has its own, live in
-`desktop/src/main/package` under the same rules.
+desktop application live in `desktop/src/main/package` under the same rules.
 Provenance files and playtest scripts are development data: they are left out
 of the desktop jar (shade filters of desktop/pom.xml), of the APK (packaging
 block of android/build.gradle.kts), of the iOS application (resources of ios/build.gradle.kts) and of the web page
 (`webAssets` of web/build.gradle.kts), and [check-apk.py](../scripts/check-apk.py) and
 [check-web.py](../scripts/check-web.py) refuse a package or a page that holds one.
 
+## Logo and icons
+
+The logo is a map pin with a gold crown over the four piste colors, in front of a folded piste map. Its sources are in
+[docs/logo](logo): `logo.svg` (the whole logo), `badge-name.svg` (the pin with the title), `badge.svg` (the pin
+alone), `icon.svg` (the pin over the map, from 128 pixels) and `icon-small.svg` (the pin alone, below). A change of
+the logo changes every file made from them:
+
+| File | Use |
+|---|---|
+| `desktop/src/main/package/icon.png`, `icon.ico`, `icon.icns` | The desktop application on Linux, Windows and macOS |
+| `images/icon.png` of the game resources, 64 pixels | The desktop window (`Desktop.createOptions`) and the web page |
+| `android/src/main/res`: `mipmap-anydpi/icon.xml` and what it names | The adaptive icon of Android: the map behind, the pin in front, and one color for the themed icons |
+
+The iOS application has no icon.
+
 ## Editor
 
 The `editor` module is the engine editor with the extensions of this game,
-never shipped: `java -jar editor/target/sample-editor.jar` opens its window, or
+never shipped: `java -jar editor/target/snowcracy-editor.jar` opens its window, or
 runs a command (`validate`, `serve`, `playtest`, `render`; `help` lists them). The root `.mcp.json` declares the agent server
 `editor` on the game data; it needs `mvn -q -DskipTests package` first.
 The playtest hook runs the initial scene, named `first-scene` in a script, and

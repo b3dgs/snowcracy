@@ -1,4 +1,4 @@
-# Working on Sample
+# Working on Snowcracy
 
 Read [README.md](README.md) for the build and [the game design](docs/game.md) for scope.
 Keep code, identifiers, comments, commits and documentation in English. Follow the
@@ -55,7 +55,7 @@ header unchanged.
    page of web/ checked in a browser (`scripts/check-web.py`) and `iosCheck` of
    ios/; a change of ios/ is run in a simulator by the workflow ios.yml.
    Report commands, actual results, skipped checks and remaining risks.
-5. For a new game, replace the sample identity and design, then adapt the
+5. For a new game, replace the identity and the design, then adapt the
    tests with the initial scene. Keep a headless test for each game rule.
 6. A defect fix comes with the test that failed before it. A build that compiles is not a proof that it works.
 7. Never say that a check ran when it did not, never use a skip flag to make a change pass, and never choose silently a

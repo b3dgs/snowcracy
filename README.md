@@ -1,14 +1,19 @@
-# LionEngine game starter
+# Snowcracy
 
-[![Build](https://img.shields.io/github/actions/workflow/status/b3dgs/sample-project/build.yml?branch=main&label=build&logo=github)](https://github.com/b3dgs/sample-project/actions/workflows/build.yml?query=branch%3Amain)
-[![Version](https://img.shields.io/badge/dynamic/xml?url=https%3A%2F%2Fraw.githubusercontent.com%2Fb3dgs%2Fsample-project%2Fmain%2Fpom.xml&query=%2F*%5Blocal-name%28%29%3D%27project%27%5D%2F*%5Blocal-name%28%29%3D%27version%27%5D&label=version&color=yellow)](https://github.com/b3dgs/sample-project/releases)
+<p align="center"><img src="docs/logo/badge-name.svg" alt="Snowcracy" width="420"></p>
+
+A realistic 2D ski resort management game, played on a paper-style piste map. Written in Java with
+[LionEngine](https://github.com/b3dgs/lionengine).
+
+[![Build](https://img.shields.io/github/actions/workflow/status/b3dgs/snowcracy/build.yml?branch=main&label=build&logo=github)](https://github.com/b3dgs/snowcracy/actions/workflows/build.yml?query=branch%3Amain)
+[![Version](https://img.shields.io/badge/dynamic/xml?url=https%3A%2F%2Fraw.githubusercontent.com%2Fb3dgs%2Fsnowcracy%2Fmain%2Fpom.xml&query=%2F*%5Blocal-name%28%29%3D%27project%27%5D%2F*%5Blocal-name%28%29%3D%27version%27%5D&label=version&color=yellow)](https://github.com/b3dgs/snowcracy/releases)
 [![Java](https://img.shields.io/badge/Java-21%2B-orange?logo=openjdk&logoColor=white)](#quick-start)
 [![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20Linux%20%7C%20macOS%20%7C%20Android%20%7C%20iOS%20%7C%20Web-blue)](#layout)
-[![License](https://img.shields.io/github/license/b3dgs/sample-project)](LICENSE)
+[![License](https://img.shields.io/github/license/b3dgs/snowcracy)](LICENSE)
 
-[![Quality gate](https://img.shields.io/sonar/quality_gate/b3dgs_sample-project?server=https%3A%2F%2Fsonarcloud.io&logo=sonarqubecloud)](https://sonarcloud.io/summary/overall?id=b3dgs_sample-project)
-[![Coverage](https://img.shields.io/sonar/coverage/b3dgs_sample-project?server=https%3A%2F%2Fsonarcloud.io&logo=sonarqubecloud)](https://sonarcloud.io/component_measures?id=b3dgs_sample-project&metric=coverage)
-[![Tests](https://img.shields.io/sonar/tests/b3dgs_sample-project?server=https%3A%2F%2Fsonarcloud.io&logo=sonarqubecloud)](https://sonarcloud.io/component_measures?id=b3dgs_sample-project&metric=tests)
+[![Quality gate](https://img.shields.io/sonar/quality_gate/b3dgs_snowcracy?server=https%3A%2F%2Fsonarcloud.io&logo=sonarqubecloud)](https://sonarcloud.io/summary/overall?id=b3dgs_snowcracy)
+[![Coverage](https://img.shields.io/sonar/coverage/b3dgs_snowcracy?server=https%3A%2F%2Fsonarcloud.io&logo=sonarqubecloud)](https://sonarcloud.io/component_measures?id=b3dgs_snowcracy&metric=coverage)
+[![Tests](https://img.shields.io/sonar/tests/b3dgs_snowcracy?server=https%3A%2F%2Fsonarcloud.io&logo=sonarqubecloud)](https://sonarcloud.io/component_measures?id=b3dgs_snowcracy&metric=tests)
 
 One Java 21 game, four launchers: desktop, Android, iOS and web browser. The initial scene is a **black screen**
 at the current display resolution. Desktop opens a borderless window on
@@ -37,9 +42,9 @@ somebody works: give it another folder then (`bash scripts/install-engine.sh .en
 ```sh
 bash scripts/install-engine.sh
 mvn clean verify
-java -jar desktop/target/sample.jar
+java -jar desktop/target/snowcracy.jar
 mvn -q -DskipTests package           # builds the editor launcher as well
-java -jar editor/target/sample-editor.jar validate game/src/main/resources
+java -jar editor/target/snowcracy-editor.jar validate game/src/main/resources
 python3 -I scripts/check-assets.py   # checks the game assets
 python3 -I scripts/check-sonar.py    # SonarCloud check before the first push of a pull request (AGENTS.md)
 ```
@@ -59,12 +64,12 @@ Central's snapshot repository and the install step becomes optional.
 |---|---|
 | [pom.xml](pom.xml) | Maven aggregator, child of [b3dgs-parent](https://github.com/b3dgs/b3dgs-parent) |
 | [.mvn/maven.config](.mvn/maven.config) | Maven options of every run: 8 tries of a download instead of 3, Maven Central answering 429 to the CI at times (`aether.connector.http.retryHandler.count` is the name Maven 3.9 reads, `aether.transport.http.retryHandler.count` the one of Maven 4) |
-| [game](game) | `sample-game`: shared game logic and its headless tests, in several packages ([docs/game.md](docs/game.md#packages)) |
-| [desktop](desktop) | `sample-desktop`: OpenGL launcher with AWT as its fallback, its display test and the executable JAR |
+| [game](game) | `snowcracy-game`: shared game logic and its headless tests, in several packages ([docs/game.md](docs/game.md#packages)) |
+| [desktop](desktop) | `snowcracy-desktop`: OpenGL launcher with AWT as its fallback, its display test and the executable JAR |
 | [android](android) | Gradle application: Android launcher, compiled with the sources of `game` |
 | [ios](ios) | Gradle application: iOS launcher, compiled ahead of time with the sources of `game` by [RoboVM](https://github.com/MobiVM/robovm) |
 | [web](web) | Gradle application: the game in a web page, WebAssembly with a JavaScript build for older browsers, compiled with the sources of `game` by [TeaVM](https://teavm.org) |
-| [editor](editor) | `sample-editor`: editor launcher of the game data (window, `validate`, `serve`, `playtest`...), never shipped |
+| [editor](editor) | `snowcracy-editor`: editor launcher of the game data (window, `validate`, `serve`, `playtest`...), never shipped |
 | [.claude/skills/lionengine](.claude/skills/lionengine/SKILL.md) | LionEngine agent pack of the pinned revision: what a coding agent reads to use the engine API |
 
 Checkstyle runs in every build with the [b3dgs-buildtools](https://github.com/b3dgs/b3dgs-buildtools)
@@ -102,8 +107,8 @@ icon resources are imported. The game has no network or storage permissions.
 
 ```sh
 ./android/gradlew -p android assembleDebug lintDebug
-adb install -r android/build/outputs/apk/debug/sample-debug.apk
-adb shell am start -n com.b3dgs.sample/.android.GameActivity
+adb install -r android/build/outputs/apk/debug/snowcracy-debug.apk
+adb shell am start -n com.b3dgs.snowcracy/.android.GameActivity
 ```
 
 Use android/gradlew.bat on Windows. Set `-PengineDir=/absolute/path/to/lionengine`
@@ -150,7 +155,7 @@ JDK of the `PATH`, with only the modules the game uses. Use a JDK 25, as the bui
 for Java 21, and the launcher gives LWJGL the options such a runtime needs, so that the JDK prints no warning.
 
 ```sh
-python3 -I scripts/package-desktop.py --name "<Name>" --jar desktop/target/sample.jar --installer
+python3 -I scripts/package-desktop.py --name "<Name>" --jar desktop/target/snowcracy.jar --installer
 ```
 
 | System | Application | Installer | The installer needs on the build machine |
@@ -182,7 +187,7 @@ The first scene check is [first-scene-check.json](game/src/test/resources/first-
   checks every pull request. The **short** build, for every other pull request and for
   main after a merge, runs on Linux with JDK 21: compilation, checkstyle,
   headless tests, data checks, the Android and iOS compilations and the web page run in Chrome. Both builds send the
-  [SonarCloud analysis](https://sonarcloud.io/summary/overall?id=b3dgs_sample-project)
+  [SonarCloud analysis](https://sonarcloud.io/summary/overall?id=b3dgs_snowcracy)
   from Linux with JDK 21 when the secret `SONAR_TOKEN` is available (not for
   pull requests from forks): a failed quality gate fails the build. The **long** build
   adds JDK 25 on Linux, Windows with JDK 21, the screen test, Android lint and the
@@ -209,23 +214,20 @@ The first scene check is [first-scene-check.json](game/src/test/resources/first-
    coordinates, modules and JARs, Java packages and source paths, Gradle namespace, application
    ID and root projects, manifest label, iOS bundle identifier and names, title of the web page, strings title, workflows, badges and the SonarCloud
    organization and project key (`OWNER` and `OWNER_REPO`, as SonarCloud names an imported
-   repository). Add the icons by hand, the template has none: `desktop/src/main/package/icon.png`
-   (Linux), `icon.ico` (Windows) and `icon.icns` (macOS) for the desktop application, each with its provenance entry,
-   and Android resources named by `android:icon` of the manifest, which names the icon of the
-   engine until then. The iOS application and the web page have none until the game gives its own.
+   repository). Replace the icons by hand ([docs/game.md](docs/game.md#logo-and-icons) lists them).
    Change by hand too the vendor of the desktop packages, `--vendor` in
    [build.yml](.github/workflows/build.yml), and, when the game is not of the same author, the
    copyright of the license headers and the contact of `CODE_OF_CONDUCT.md`, `CONTRIBUTING.md`
    and `.github/ISSUE_TEMPLATE/`.
 2. Describe the first scene in [docs/game.md](docs/game.md). Edit
-   [FirstScene.java](game/src/main/java/com/b3dgs/sample/scene/FirstScene.java) to update state
-   and draw; [Game.java](game/src/main/java/com/b3dgs/sample/Game.java) holds the update rate, the
+   [FirstScene.java](game/src/main/java/com/b3dgs/snowcracy/scene/FirstScene.java) to update state
+   and draw; [Game.java](game/src/main/java/com/b3dgs/snowcracy/Game.java) holds the update rate, the
    options of the launch and the first scene ([docs/game.md](docs/game.md#launch)). Keep what only
    one platform needs in
-   [Desktop](desktop/src/main/java/com/b3dgs/sample/desktop/Desktop.java),
-   [GameActivity](android/src/main/java/com/b3dgs/sample/android/GameActivity.java),
-   [GameApplication](ios/src/main/java/com/b3dgs/sample/ios/GameApplication.java) and
-   [Web](web/src/main/java/com/b3dgs/sample/web/Web.java).
+   [Desktop](desktop/src/main/java/com/b3dgs/snowcracy/desktop/Desktop.java),
+   [GameActivity](android/src/main/java/com/b3dgs/snowcracy/android/GameActivity.java),
+   [GameApplication](ios/src/main/java/com/b3dgs/snowcracy/ios/GameApplication.java) and
+   [Web](web/src/main/java/com/b3dgs/snowcracy/web/Web.java).
 3. Adapt [AGENTS.md](AGENTS.md), module guidance and the six shared skills.
    Keep the lionengine skill as copied: it is the engine's own description.
    Replace the first scene check game/src/test/resources/first-scene-check.json (see docs/game.md).

@@ -11,10 +11,10 @@ val frontends = listOf("launcher", "platform", "input", "audio").map { engine.re
 require(frontends.all { it.resolve("java").isDirectory }) { "Set -PengineDir to a LionEngine main checkout" }
 
 android {
-    namespace = "com.b3dgs.sample"
+    namespace = "com.b3dgs.snowcracy"
     compileSdk { version = release(37) { minorApiLevel = 2 } }
     defaultConfig {
-        applicationId = "com.b3dgs.sample"
+        applicationId = "com.b3dgs.snowcracy"
         minSdk = 26
         targetSdk = 37
         versionCode = 1

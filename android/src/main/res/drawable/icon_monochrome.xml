@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The pin and the crown of docs/logo/badge.svg in one color, for the themed icons of Android 13. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group android:scaleX="0.0884" android:scaleY="0.0884" android:translateX="0.96" android:translateY="21.73">
+        <path
+            android:pathData="M600 45C765 45 880 160 880 310C880 450 740 545 600 685C460 545 320 450 320 310C320 160 435 45 600 45Z"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="40"
+            android:strokeLineJoin="round" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M544.9 191.0L537.4 130.6L571.0 156.2L600.0 107.4L629.0 156.2L662.6 130.6L655.1 191.0Z" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M580 235L620 235L790 500L600 640L410 500Z" />
+    </group>
+</vector>
