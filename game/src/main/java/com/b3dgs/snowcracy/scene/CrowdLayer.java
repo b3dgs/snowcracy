@@ -1,0 +1,169 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.snowcracy.scene;
+
+import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.Shapes;
+import com.b3dgs.lionengine.render.TextureStore;
+import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.snowcracy.crowd.Crowd;
+import com.b3dgs.snowcracy.crowd.CrowdPainter;
+import com.b3dgs.snowcracy.map.MapView;
+import com.b3dgs.snowcracy.season.Season;
+import com.b3dgs.snowcracy.viewer.MapCamera;
+import com.b3dgs.snowcracy.visitors.Party;
+
+/**
+ * The skiers over the map, the one the player follows, and whether the player asks for the figures of all of them.
+ */
+final class CrowdLayer
+{
+    /** The skiers. */
+    private final Crowd crowd = new Crowd();
+    /** Draws them. */
+    private final CrowdPainter painter;
+    /** The days, <code>null</code> before the first area. */
+    private Season season;
+    /** The view of the area. */
+    private MapView view;
+    /** Whether the figures of all the visitors are asked. */
+    private boolean asked;
+
+    /**
+     * Create the layer.
+     * 
+     * @param resources The game resources.
+     * @param textures The textures of the renderer.
+     */
+    CrowdLayer(Resources resources, TextureStore textures)
+    {
+        super();
+        painter = new CrowdPainter(crowd, resources, textures);
+    }
+
+    /**
+     * Take the visitors of a day.
+     * 
+     * @param days The days.
+     * @param shown The view of the area.
+     */
+    void show(Season days, MapView shown)
+    {
+        if (days != season)
+        {
+            crowd.clear();
+        }
+        season = days;
+        view = shown;
+        crowd.show(shown, days.getVisitors());
+    }
+
+    /**
+     * Let the skiers move.
+     * 
+     * @param stepSeconds The time of the player, in seconds.
+     */
+    void update(double stepSeconds)
+    {
+        crowd.update(stepSeconds, season.getSpeed(), season.isPaused());
+    }
+
+    /**
+     * Draw the skiers.
+     * 
+     * @param commands The frame.
+     * @param shapes Draws shapes.
+     * @param camera How the map is seen.
+     */
+    void draw(CommandBuffer commands, Shapes shapes, MapCamera camera)
+    {
+        painter.draw(commands, shapes, camera, view);
+    }
+
+    /**
+     * Follow the party under the pointer, or none.
+     * 
+     * @param x The column, in pixels.
+     * @param y The line, in pixels.
+     * @param camera How the map is seen.
+     * @return <code>true</code> if there is one.
+     */
+    boolean click(double x, double y, MapCamera camera)
+    {
+        crowd.follow(painter.find(x, y, camera, view));
+        return isFollowing();
+    }
+
+    /**
+     * Follow nobody any more.
+     * 
+     * @return <code>true</code> if somebody was followed.
+     */
+    boolean leave()
+    {
+        final boolean following = isFollowing();
+        crowd.follow(null);
+        return following;
+    }
+
+    /**
+     * Ask for the figures of all the visitors, or no longer.
+     */
+    void toggle()
+    {
+        // From a party, the figures of all come back.
+        asked = leave() || !asked;
+    }
+
+    /**
+     * Tell whether the figures of all the visitors are asked.
+     * 
+     * @return <code>true</code> if they are.
+     */
+    boolean isAsked()
+    {
+        return asked;
+    }
+
+    /**
+     * Get the party that is followed.
+     * 
+     * @return The party, <code>null</code> for none.
+     */
+    Party getFollowed()
+    {
+        return crowd.getFollowed();
+    }
+
+    /**
+     * Release the pictures.
+     */
+    void close()
+    {
+        painter.close();
+    }
+
+    /**
+     * Tell whether somebody is followed.
+     * 
+     * @return <code>true</code> if so.
+     */
+    private boolean isFollowing()
+    {
+        return crowd.getFollowed() != null;
+    }
+}

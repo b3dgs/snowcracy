@@ -1,0 +1,64 @@
+{
+  "format": "game.visitors",
+  "version": 1,
+  "market": {
+    "dayVisitors": 3000.0,
+    "stayVisitors": 6000.0,
+    "beds": 4000.0,
+    "kilometers": 12.0,
+    "weekday": 0.15,
+    "saturday": 0.6,
+    "sunday": 1.0,
+    "holiday": 0.5,
+    "lowSeason": 0.35,
+    "skies": {
+      "clear": 1.0,
+      "cloudy": 0.7,
+      "wet": 0.35,
+      "storm": 0.1
+    }
+  },
+  "people": {
+    "leastBudget": 60.0,
+    "mostBudget": 260.0,
+    "shares": {
+      "beginner": 0.25,
+      "intermediate": 0.4,
+      "advanced": 0.25,
+      "expert": 0.1
+    },
+    "rentals": {
+      "beginner": 0.85,
+      "intermediate": 0.5,
+      "advanced": 0.25,
+      "expert": 0.12
+    }
+  },
+  "opinion": {
+    "patience": 10.0,
+    "closed": 0.15,
+    "start": 50.0,
+    "memory": 5000.0,
+    "accidents": 1.2,
+    "weights": {
+      "level": 0.25,
+      "variety": 0.15,
+      "queue": 0.25,
+      "snow": 0.15,
+      "weather": 0.2
+    },
+    "snows": {
+      "none": 0.2,
+      "powder": 1.0,
+      "packed": 0.9,
+      "icy": 0.45,
+      "wet": 0.55
+    },
+    "skies": {
+      "clear": 1.0,
+      "cloudy": 0.85,
+      "wet": 0.6,
+      "storm": 0.3
+    }
+  }
+}

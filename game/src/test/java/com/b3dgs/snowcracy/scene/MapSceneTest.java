@@ -439,6 +439,39 @@ final class MapSceneTest
     }
 
     /**
+     * Test that the figures of the visitors are shown and hidden, and that a click close to a skier follows the party.
+     */
+    @Test
+    void testVisitors()
+    {
+        final MapScene scene = start();
+        iterate(5);
+        press(scene, Key.M);
+        iterate(2);
+        final int hidden = renderer.getLastFrame().size();
+        press(scene, Key.V);
+        final int shown = renderer.getLastFrame().size();
+        assertTrue(shown > hidden);
+        press(scene, Key.V);
+        assertEquals(hidden, renderer.getLastFrame().size());
+
+        press(scene, Key.DIGIT_7);
+        for (int i = 0; i < 100 && scene.getSeason().getVisitors().getSummary().getPeople() == 0; i++)
+        {
+            iterate(20);
+            if (scene.getSeason().isPaused())
+            {
+                press(scene, Key.SPACE);
+            }
+        }
+        press(scene, Key.DIGIT_5);
+        iterate(100);
+        assertTrue(renderer.getLastFrame().size() > hidden + 50, "Skiers are drawn");
+        press(scene, Key.ESCAPE);
+        launch.close();
+    }
+
+    /**
      * Test that another area starts again on the first day.
      */
     @Test
@@ -482,7 +515,7 @@ final class MapSceneTest
     {
         final int[] keys =
         {
-            Key.L, Key.R, Key.C, Key.DELETE, Key.U, Key.N, Key.M, Key.DIGIT_0, Key.DIGIT_1, Key.DIGIT_2, Key.DIGIT_3,
+            Key.L, Key.R, Key.C, Key.V, Key.DELETE, Key.U, Key.N, Key.M, Key.DIGIT_0, Key.DIGIT_1, Key.DIGIT_2, Key.DIGIT_3,
             Key.DIGIT_4, Key.SPACE, Key.DIGIT_5, Key.DIGIT_6, Key.DIGIT_7,
             Key.EQUAL, Key.MINUS
         };

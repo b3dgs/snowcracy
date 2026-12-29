@@ -1,0 +1,66 @@
+{
+  "format": "game.provenance",
+  "version": 1,
+  "files": {
+    "family.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0"
+      ],
+      "comment": "Picture of the visitors of the kind family shown above their data, drawn by scripts/generate-visitor-pictures.py"
+    },
+    "couple.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0"
+      ],
+      "comment": "Picture of the visitors of the kind couple shown above their data, drawn by scripts/generate-visitor-pictures.py"
+    },
+    "friends.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0"
+      ],
+      "comment": "Picture of the visitors of the kind friends shown above their data, drawn by scripts/generate-visitor-pictures.py"
+    },
+    "alone.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0"
+      ],
+      "comment": "Picture of the visitors of the kind alone shown above their data, drawn by scripts/generate-visitor-pictures.py"
+    },
+    "everyone.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0"
+      ],
+      "comment": "Picture of the visitors of the kind everyone shown above their data, drawn by scripts/generate-visitor-pictures.py"
+    },
+    "skiers.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0"
+      ],
+      "comment": "Sprite sheet of the skiers who move on the piste map, cells of 64 by 64 pixels, drawn by scripts/generate-visitor-pictures.py"
+    }
+  }
+}

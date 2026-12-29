@@ -1,0 +1,326 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.snowcracy.visitors;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import org.junit.jupiter.api.Test;
+
+import com.b3dgs.snowcracy.Game;
+import com.b3dgs.snowcracy.calendar.GameDate;
+import com.b3dgs.snowcracy.map.Start;
+import com.b3dgs.snowcracy.map.TestArea;
+import com.b3dgs.snowcracy.operation.Operation;
+import com.b3dgs.snowcracy.operation.Works;
+import com.b3dgs.snowcracy.resort.Grade;
+import com.b3dgs.snowcracy.resort.Resort;
+import com.b3dgs.snowcracy.resort.ResortEditor;
+import com.b3dgs.snowcracy.season.SeasonRules;
+import com.b3dgs.snowcracy.terrain.Terrain;
+import com.b3dgs.snowcracy.weather.Sky;
+import com.b3dgs.snowcracy.weather.Snowpack;
+import com.b3dgs.snowcracy.weather.Weather;
+
+/**
+ * Test {@link Visitors}, {@link Traffic} and {@link DayJudge}.
+ */
+final class VisitorsTest
+{
+    /** The rules of the game. */
+    private static final SeasonRules RULES = SeasonRules.load(Game.createResources());
+    /** A cold day without wind. */
+    private static final Weather FINE = new Weather(Sky.CLEAR, 0, 6, 0, 0.35, 10);
+    /** The same day with a storm. */
+    private static final Weather STORM = new Weather(Sky.STORM, 0, 6, 0, 0.35, 10);
+    /** The tolerance on shares. */
+    private static final double NEAR = 1.0E-6;
+
+    /** The ground. */
+    private final Terrain terrain = TestArea.TERRAIN;
+    /** Changes the resort. */
+    private final ResortEditor editor = TestArea.create(Start.DEVELOPED).getEditor();
+    /** What is built. */
+    private final Works works = new Works();
+    /** What is open. */
+    private final Operation operation = new Operation(terrain,
+                                                      RULES.operation(),
+                                                      works,
+                                                      RULES.snowmaking().create(terrain));
+    /** The snow. */
+    private final Snowpack snowpack = new Snowpack(terrain.getBase(), terrain.getSettings().maxHeight());
+    /** The visitors. */
+    private final Visitors visitors = RULES.visitors().create(terrain);
+
+    /**
+     * Create the test: all is open, with much snow.
+     */
+    VisitorsTest()
+    {
+        super();
+        for (int i = 0; i < 5; i++)
+        {
+            snowpack.update(new Weather(Sky.WET, 0, 6, 40, 0.35, 10));
+        }
+        works.build(editor.getResort());
+        open(true);
+    }
+
+    /**
+     * Get the next Saturday or another day of the same week.
+     * 
+     * @param weekday The day of the week.
+     * @return The date.
+     */
+    private static GameDate getDay(int weekday)
+    {
+        GameDate date = new GameDate(400);
+        while (date.getWeekday() != weekday)
+        {
+            date = date.plus(1);
+        }
+        return date;
+    }
+
+    /**
+     * Open what can be.
+     * 
+     * @param winter Whether it is winter.
+     */
+    private void open(boolean winter)
+    {
+        operation.update(editor.getResort(), winter, FINE, snowpack);
+    }
+
+    /**
+     * Count the people who come in an empty resort.
+     * 
+     * @param weekday The day of the week.
+     * @param holidays Whether it is in the holidays.
+     * @param weather The weather.
+     * @return The visitors.
+     */
+    private Summary come(int weekday, boolean holidays, Weather weather)
+    {
+        final Visitors crowd = RULES.visitors().create(terrain);
+        crowd.come(editor.getResort(), operation, getDay(weekday), holidays, weather);
+        crowd.ski(editor.getResort(), operation, weather, snowpack);
+        return crowd.getSummary();
+    }
+
+    /**
+     * Send skiers on the resort.
+     * 
+     * @param people The people of each level.
+     * @return The traffic.
+     */
+    private Traffic send(int people)
+    {
+        return new Traffic(new Trails(editor.getResort(), operation), new int[]
+        {
+            people, people, people, people
+        });
+    }
+
+    /**
+     * Test that nobody comes when nothing is open.
+     */
+    @Test
+    void testClosed()
+    {
+        open(false);
+        assertEquals(0, come(GameDate.SATURDAY, true, FINE).getPeople());
+        final Traffic traffic = send(100);
+        assertTrue(traffic.getTrails().getLegs().isEmpty());
+        assertEquals(-1, traffic.getSlowest());
+    }
+
+    /**
+     * Test that people come according to the day, the holidays and the weather.
+     */
+    @Test
+    void testDemand()
+    {
+        final Summary quiet = come(1, false, FINE);
+        final Summary sunday = come(GameDate.SUNDAY, false, FINE);
+        final Summary holidays = come(1, true, FINE);
+        assertTrue(quiet.getPeople() > 0);
+        assertTrue(sunday.getDayVisitors() > 2 * quiet.getDayVisitors());
+        assertTrue(holidays.getPeople() > quiet.getPeople());
+        assertTrue(come(GameDate.SUNDAY, false, STORM).getDayVisitors() < sunday.getDayVisitors() / 2);
+
+        final Summary saturday = come(GameDate.SATURDAY, true, FINE);
+        assertTrue(saturday.getPeople() - saturday.getDayVisitors() > 1000, "They come for a week on a Saturday");
+        assertEquals(saturday.getPeople(),
+                     saturday.getPeople(SkiLevel.BEGINNER) + saturday.getPeople(SkiLevel.INTERMEDIATE)
+                                           + saturday.getPeople(SkiLevel.ADVANCED)
+                                           + saturday.getPeople(SkiLevel.EXPERT));
+        assertTrue(saturday.getRenting() > 0 && saturday.getRenting() < 1);
+        assertTrue(saturday.getSize() > 1);
+        assertTrue(saturday.getBudget() > 0);
+    }
+
+    /**
+     * Test that a lift never carries more than it can, and that more skiers wait longer.
+     */
+    @Test
+    void testQueues()
+    {
+        final Traffic few = send(20);
+        final Traffic many = send(3000);
+        final Resort resort = editor.getResort();
+        double total = 0;
+        for (int i = 0; i < resort.lifts().size(); i++)
+        {
+            assertTrue(many.getLoad(i) <= resort.lifts().get(i).type().getFigures().capacity());
+            total += many.getLoad(i);
+        }
+        assertTrue(total > 0);
+        assertTrue(few.getWait(few.getSlowest()) < Traffic.MINUTE);
+        assertTrue(many.getWait(many.getSlowest()) > 5 * Traffic.MINUTE);
+        assertTrue(many.getFlow(0) >= 0);
+    }
+
+    /**
+     * Test that a skier always goes on, on what fits the level.
+     */
+    @Test
+    void testChoices()
+    {
+        final Traffic traffic = send(100);
+        final Trails trails = traffic.getTrails();
+        for (final SkiLevel level : SkiLevel.values())
+        {
+            for (int node = 0; node < trails.countNodes(); node++)
+            {
+                double chances = 0;
+                for (final Integer exit : trails.getExits(node))
+                {
+                    chances += traffic.getChance(level, exit.intValue());
+                }
+                assertEquals(trails.getExits(node).isEmpty() ? 0 : 1, chances, NEAR);
+            }
+        }
+        double beginners = 0;
+        double experts = 0;
+        for (int i = 0; i < trails.getLegs().size(); i++)
+        {
+            if (trails.getLegs().get(i).real() == Grade.BLACK)
+            {
+                beginners += traffic.getShare(SkiLevel.BEGINNER, i);
+                experts += traffic.getShare(SkiLevel.EXPERT, i);
+            }
+        }
+        assertTrue(beginners < experts);
+    }
+
+    /**
+     * Get the opinion of a beginner on a day.
+     * 
+     * @return The party.
+     */
+    private Party judge()
+    {
+        final Party party = new Party(1, PartyKind.FAMILY, 0, SkiLevel.BEGINNER, 4, true, 100, 1);
+        new DayJudge(RULES.visitors().opinion(), send(100), terrain, snowpack, FINE).judge(party);
+        return party;
+    }
+
+    /**
+     * Test that runs shown easier than they are cost satisfaction and safety.
+     */
+    @Test
+    void testWrongLevel()
+    {
+        final double before = judge().getSatisfaction();
+        final Opinion opinion = RULES.visitors().opinion();
+        final double safe = new DayJudge(opinion, send(100), terrain, snowpack, FINE).getDanger(SkiLevel.BEGINNER);
+        for (int i = 0; i < editor.getResort().runs().size(); i++)
+        {
+            editor.setGrade(i, Grade.GREEN);
+        }
+        works.build(editor.getResort());
+        open(true);
+
+        assertTrue(judge().getSatisfaction() < before);
+        final DayJudge judge = new DayJudge(opinion, send(100), terrain, snowpack, FINE);
+        assertTrue(judge.getDanger(SkiLevel.BEGINNER) > safe);
+    }
+
+    /**
+     * Test that people who see all closed say so, and that the reputation falls with them.
+     */
+    @Test
+    void testDisappointed()
+    {
+        final Resort resort = editor.getResort();
+        visitors.come(resort, operation, getDay(GameDate.SATURDAY), true, FINE);
+        open(false);
+        visitors.ski(resort, operation, FINE, snowpack);
+        assertEquals(Reason.CLOSED, visitors.getSummary().getReason());
+        final double reputation = visitors.getReputation();
+        visitors.end();
+        assertTrue(visitors.getReputation() < reputation);
+    }
+
+    /**
+     * Test that the visitors of a day go home, that the others stay, then that all of them leave.
+     */
+    @Test
+    void testStay()
+    {
+        final Resort resort = editor.getResort();
+        visitors.start();
+        visitors.come(resort, operation, getDay(GameDate.SATURDAY), true, FINE);
+        visitors.ski(resort, operation, FINE, snowpack);
+        final Summary first = visitors.getSummary();
+        assertTrue(first.getSatisfaction() > 0.5);
+        final Party guest = visitors.getParties().get(0);
+        assertEquals(1, guest.getDay());
+        assertTrue(guest.getDays() > 1);
+
+        visitors.end();
+        assertEquals(first.getDayVisitors(), visitors.getAttendance().getPeople());
+        assertEquals(first.getPeople(), visitors.getAttendance().getDays());
+        assertEquals(2, guest.getDay());
+        assertFalse(guest.isGone());
+        assertFalse(visitors.getParties().isEmpty());
+
+        visitors.leave();
+        assertTrue(guest.isGone());
+        assertTrue(visitors.getParties().isEmpty());
+        assertEquals(first.getPeople(), visitors.getAttendance().getPeople());
+        assertTrue(visitors.getAttendance().getSatisfaction() > 0.5);
+
+        visitors.start();
+        assertEquals(0, visitors.getAttendance().getPeople());
+    }
+
+    /**
+     * Test that the same area always has the same visitors.
+     */
+    @Test
+    void testSame()
+    {
+        final Summary first = come(GameDate.SATURDAY, true, FINE);
+        final Summary second = come(GameDate.SATURDAY, true, FINE);
+        assertEquals(first.getPeople(), second.getPeople());
+        assertEquals(first.getBudget(), second.getBudget());
+        assertEquals(first.getSatisfaction(), second.getSatisfaction());
+    }
+}

@@ -16,11 +16,15 @@
  */
 package com.b3dgs.snowcracy.season;
 
+import com.b3dgs.snowcracy.visitors.Attendance;
+
 /**
  * What happened in a winter.
  */
 public final class WinterReport
 {
+    /** The visitors. */
+    private final Attendance attendance;
     /** The days with an open run. */
     private int openDays;
     /** The days without one. */
@@ -36,10 +40,23 @@ public final class WinterReport
 
     /**
      * Create the report of a winter that starts.
+     * 
+     * @param attendance The visitors of this winter, counted elsewhere.
      */
-    WinterReport()
+    WinterReport(Attendance attendance)
     {
         super();
+        this.attendance = attendance;
+    }
+
+    /**
+     * Get the visitors of the winter.
+     * 
+     * @return Those who went home.
+     */
+    public Attendance getAttendance()
+    {
+        return attendance;
     }
 
     /**

@@ -33,6 +33,10 @@ import com.b3dgs.snowcracy.season.Site;
 import com.b3dgs.snowcracy.season.WinterReport;
 import com.b3dgs.snowcracy.snowmaking.CannonStatus;
 import com.b3dgs.snowcracy.snowmaking.CannonWork;
+import com.b3dgs.snowcracy.visitors.Attendance;
+import com.b3dgs.snowcracy.visitors.Reason;
+import com.b3dgs.snowcracy.visitors.Summary;
+import com.b3dgs.snowcracy.visitors.Traffic;
 import com.b3dgs.snowcracy.weather.SnowQuality;
 import com.b3dgs.snowcracy.weather.Weather;
 
@@ -45,6 +49,10 @@ final class SeasonText
     private static final String LATE = "status.planned_late";
     /** The kilowatt hours of a megawatt hour. */
     private static final double MEGA = 1000;
+    /** The percents of a whole. */
+    private static final double PERCENT = 100;
+    /** The seconds of a minute. */
+    private static final double MINUTE = 60;
 
     /** The texts. */
     private final StringTable strings;
@@ -91,6 +99,11 @@ final class SeasonText
                              Integer.toString(operation.countLifts()),
                              Integer.toString(resort.lifts().size())));
         }
+        final Summary visitors = season.getVisitors().getSummary();
+        lines.add(visitors.getPeople() == 0 ? strings.get("season.no_visitors")
+                                            : format("season.visitors",
+                                                     CardText.group(visitors.getPeople()),
+                                                     round(visitors.getSatisfaction() * PERCENT)));
         return lines;
     }
 
@@ -230,6 +243,10 @@ final class SeasonText
         {
             lines.add(strings.get(status.getKey()));
         }
+        if (status == Status.OPEN)
+        {
+            addSkiers(lines, season, selection);
+        }
     }
 
     /**
@@ -281,7 +298,49 @@ final class SeasonText
                              CardText.group(Math.round(report.getWater())),
                              CardText.group(Math.round(report.getEnergy() / MEGA))));
         }
+        addVisitors(lines, report.getAttendance());
         lines.add(strings.get("notice.next"));
+    }
+
+    /**
+     * Tell about the visitors of a winter.
+     * 
+     * @param lines The lines, completed.
+     * @param attendance The visitors.
+     */
+    private void addVisitors(List<String> lines, Attendance attendance)
+    {
+        lines.add(format("notice.visitors",
+                         CardText.group(attendance.getPeople()),
+                         round(attendance.getSatisfaction() * PERCENT),
+                         Integer.toString(attendance.getAccidents())));
+        if (attendance.getReason() != Reason.NONE)
+        {
+            lines.add(format("notice.complaint", strings.get(attendance.getReason().getKey())));
+        }
+    }
+
+    /**
+     * Tell about the skiers of a lift or of a run that is open.
+     * 
+     * @param lines The lines, completed.
+     * @param season The days.
+     * @param selection What is selected.
+     */
+    private void addSkiers(List<String> lines, Season season, Selection selection)
+    {
+        final Traffic traffic = season.getVisitors().getTraffic();
+        final int index = selection.index();
+        if (selection.lift())
+        {
+            lines.add(format("status.queue",
+                             round(traffic.getWait(index) / MINUTE),
+                             CardText.group(Math.round(traffic.getLoad(index)))));
+        }
+        else
+        {
+            lines.add(format("status.skiers", CardText.group(Math.round(traffic.getFlow(index)))));
+        }
     }
 
     /**

@@ -31,6 +31,10 @@ public record GameDate(int number)
     public static final int YEAR = 365;
     /** The days of a week. */
     public static final int WEEK = 7;
+    /** The weekday of a Saturday. */
+    public static final int SATURDAY = 5;
+    /** The weekday of a Sunday. */
+    public static final int SUNDAY = 6;
     /** How a date is written. */
     private static final Pattern WRITTEN = Pattern.compile("\\d\\d-\\d\\d");
     // CHECKSTYLE OFF: MagicNumber (the table of the months)

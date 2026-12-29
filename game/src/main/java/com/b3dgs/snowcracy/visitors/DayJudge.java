@@ -1,0 +1,230 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.snowcracy.visitors;
+
+import com.b3dgs.snowcracy.numeric.Maths;
+import com.b3dgs.snowcracy.resort.GroundPoint;
+import com.b3dgs.snowcracy.terrain.Terrain;
+import com.b3dgs.snowcracy.weather.SnowQuality;
+import com.b3dgs.snowcracy.weather.Snowpack;
+import com.b3dgs.snowcracy.weather.Weather;
+
+/**
+ * What the skiers of each level think of a day: the product of five concerns, so that one that is very bad is not
+ * hidden by the others.
+ */
+final class DayJudge
+{
+    /** The concerns. */
+    private static final Concern[] CONCERNS = Concern.values();
+    /** The levels. */
+    private static final SkiLevel[] LEVELS = SkiLevel.values();
+    /** The worst a concern can be. */
+    private static final double WORST = 0.05;
+    /** A concern that is worse is a reason to complain. */
+    private static final double FINE = 0.7;
+    /** What is left of a run that is harder than the player tells. */
+    private static final double SURPRISE = 0.6;
+    /** The runs that make most of the pleasure of a first day, in kilometers. */
+    private static final double RUNS = 5;
+    /** A temperature that is too cold under it, in degrees. */
+    private static final double COLD = -12;
+    /** What each degree under it takes. */
+    private static final double COLD_LOSS = 0.04;
+    /** How much more dangerous each grade above the level is. */
+    private static final double RISK = 4;
+    /** How much more dangerous an icy run is. */
+    private static final double ICE = 1.7;
+
+    /** What the visitors think of things. */
+    private final Opinion rules;
+    /** The concerns of each level, from 0 to 1. */
+    private final double[][] opinions = new double[LEVELS.length][CONCERNS.length];
+    /** Whether the runs of each level are too hard, not too easy. */
+    private final boolean[] hard = new boolean[LEVELS.length];
+    /** How dangerous the day is for each level, 1 on good runs of its level. */
+    private final double[] dangers = new double[LEVELS.length];
+    /** Whether nothing is open. */
+    private final boolean closed;
+
+    /**
+     * Judge a day.
+     * 
+     * @param rules What the visitors think of things.
+     * @param traffic The skiers of the day.
+     * @param terrain The ground.
+     * @param snowpack The snow.
+     * @param weather The weather.
+     */
+    DayJudge(Opinion rules, Traffic traffic, Terrain terrain, Snowpack snowpack, Weather weather)
+    {
+        super();
+        this.rules = rules;
+        closed = traffic.getTrails().getLegs().isEmpty();
+        final double height = terrain.getBase() + terrain.getRise() / 2;
+        final double cold = Math.max(0, COLD - weather.getTemperature(height)) * COLD_LOSS;
+        for (final SkiLevel level : LEVELS)
+        {
+            final double[] marks = opinions[level.ordinal()];
+            judge(level, traffic, terrain, snowpack);
+            marks[Concern.VARIETY.ordinal()] = traffic.getTrails().getKilometers(level);
+            marks[Concern.WEATHER.ordinal()] = rules.skies().get(weather.sky()).doubleValue() - cold;
+        }
+    }
+
+    /**
+     * Judge the runs and the lifts.
+     * 
+     * @param level The level.
+     * @param traffic The skiers of the day.
+     * @param terrain The ground.
+     * @param snowpack The snow.
+     */
+    private void judge(SkiLevel level, Traffic traffic, Terrain terrain, Snowpack snowpack)
+    {
+        double length = 0;
+        double fit = 0;
+        double snow = 0;
+        double danger = 0;
+        double excess = 0;
+        double rides = 0;
+        double waits = 0;
+        int index = 0;
+        for (final Leg leg : traffic.getTrails().getLegs())
+        {
+            final double share = traffic.getShare(level, index);
+            if (leg.isRun())
+            {
+                final double skied = share * leg.length();
+                final SnowQuality quality = getQuality(leg, terrain, snowpack);
+                final double shock = leg.real().compareTo(leg.grade()) > 0 ? SURPRISE : 1;
+                length += skied;
+                fit += skied * level.getTaste(leg.real()) * shock;
+                snow += skied * rules.snows().get(quality).doubleValue();
+                excess += skied * level.getExcess(leg.real());
+                danger += skied * (1 + RISK * level.getExcess(leg.real()) / shock)
+                          * (quality == SnowQuality.ICY ? ICE : 1);
+            }
+            else if (Traffic.isQueued(leg))
+            {
+                rides += share;
+                waits += share * traffic.getWait(leg.index()) / Traffic.MINUTE;
+            }
+            index++;
+        }
+        final double[] marks = opinions[level.ordinal()];
+        final double all = Math.max(Double.MIN_NORMAL, length);
+        final double queue = waits / Math.max(Double.MIN_NORMAL, rides) / rules.patience();
+        marks[Concern.LEVEL.ordinal()] = fit / all;
+        marks[Concern.SNOW.ordinal()] = snow / all;
+        marks[Concern.QUEUE.ordinal()] = 1 / (1 + queue * queue);
+        dangers[level.ordinal()] = danger / all;
+        // Skiers who meet no harder run than theirs are only bored.
+        hard[level.ordinal()] = excess > 0 && excess >= all - fit;
+    }
+
+    /**
+     * Get the snow of a run, in its middle.
+     * 
+     * @param leg A part of the run.
+     * @param terrain The ground.
+     * @param snowpack The snow.
+     * @return The snow.
+     */
+    private static SnowQuality getQuality(Leg leg, Terrain terrain, Snowpack snowpack)
+    {
+        final GroundPoint point = leg.path().getPoint((leg.first() + leg.last()) / 2);
+        final double altitude = terrain.getAltitude(point.x() / Terrain.SIZE, point.y() / Terrain.SIZE);
+        final SnowQuality quality = snowpack.getQuality(altitude, terrain.getExposure(point.x(), point.y()));
+        // An open run without natural snow has the one of the cannons.
+        return quality == SnowQuality.NONE ? SnowQuality.PACKED : quality;
+    }
+
+    /**
+     * Get how good a concern is.
+     * 
+     * @param party The party.
+     * @param concern The concern.
+     * @return From nearly 0 to 1.
+     */
+    private double getMark(Party party, Concern concern)
+    {
+        final double mark = opinions[party.getLevel().ordinal()][concern.ordinal()];
+        // Those who stay long want more runs.
+        final double good = concern == Concern.VARIETY ? 1 - Maths.exp(-mark / (RUNS + party.getDay())) : mark;
+        return Maths.clamp(good, WORST, 1);
+    }
+
+    /**
+     * Give a party its opinion of the day.
+     * 
+     * @param party The party, changed.
+     */
+    void judge(Party party)
+    {
+        if (closed)
+        {
+            party.setToday(rules.closed(), Reason.CLOSED);
+            return;
+        }
+        double sum = 0;
+        double worst = 0;
+        Reason reason = Reason.NONE;
+        for (final Concern concern : CONCERNS)
+        {
+            final double mark = getMark(party, concern);
+            final double loss = -rules.weights().get(concern).doubleValue() * Maths.log2(mark);
+            sum += loss;
+            if (mark < FINE && loss > worst)
+            {
+                worst = loss;
+                reason = getReason(concern, party.getLevel());
+            }
+        }
+        party.setToday(Maths.pow(2, -sum), reason);
+    }
+
+    /**
+     * Get how dangerous the day is.
+     * 
+     * @param level The level of the skiers.
+     * @return The accidents against those of good runs of their level.
+     */
+    double getDanger(SkiLevel level)
+    {
+        return closed ? 0 : dangers[level.ordinal()];
+    }
+
+    /**
+     * Get the reason to complain that a concern gives.
+     * 
+     * @param concern The concern.
+     * @param level The level.
+     * @return The reason.
+     */
+    private Reason getReason(Concern concern, SkiLevel level)
+    {
+        return switch (concern)
+        {
+            case LEVEL -> hard[level.ordinal()] ? Reason.HARD : Reason.EASY;
+            case VARIETY -> Reason.VARIETY;
+            case QUEUE -> Reason.QUEUE;
+            case SNOW -> Reason.SNOW;
+            case WEATHER -> Reason.WEATHER;
+        };
+    }
+}
