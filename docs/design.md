@@ -100,7 +100,8 @@ holidays and attendance, what is open or closed, available workers, the layout a
 ## Proposed
 
 - **P-01 First speed to test.** One winter week lasts about one minute. Ten to fifteen minutes then cover 10 to 15
-  weeks. This is a starting point for REQ-43, not a target.
+  weeks. Two other speeds are 3 and 10 times faster, and quiet days pass at five a second. This is a starting point for
+  REQ-43, not a target.
 - **P-02 First list of sliders** for REQ-14:
 
   | Group | Sliders |
@@ -114,6 +115,15 @@ holidays and attendance, what is open or closed, available workers, the layout a
 - **P-03 Presets.** Three presets, Relaxed, Balanced and Realistic, set all the sliders at once. Each slider can still
   be changed afterwards.
 
+- **P-04 First calendar** for REQ-40: an invented northern one, in a data file. The game starts on 15 November, the
+  winter season goes from 1 December to 25 April, and the works take the rest of the year. School holidays: Christmas,
+  winter, spring and summer.
+- **P-05 Works.** Everything planned is built at once when the winter starts, and what is built is removed only in the
+  works season. The time stops at the start and at the end of the winter.
+- **P-06 Automatic opening** for REQ-60: a run opens with 20 cm of snow, a drag lift with 10 cm, and each type of lift
+  stops in its own wind, from 65 to 90 km/h.
+- **P-07 Forecast.** The player knows the weather of the three next days, and it is always right.
+
 ## Open questions
 
 None of them blocks the first playable version (REQ-02).
@@ -126,11 +136,11 @@ None of them blocks the first playable version (REQ-02).
   the town and the equipment. *Recommended:* lifts, slopes and town together, with matching running costs and debt.
 - **Q-09 How many ready-made ski areas, and are they invented?** *Recommended:* invented areas, since the name or plan
   of a real resort may need permission.
-- **Q-10 Which automations exist besides slope maintenance?** Candidates: opening and closing slopes and lifts, snow
-  making, hiring, repairs, prices.
+- **Q-10 Which automations exist besides slope maintenance and opening (P-06)?** Candidates: snow making, hiring,
+  repairs, prices.
 - **Q-11 Is snow making in the game?** It has not been discussed, and it changes the weight of periods without snow.
-- **Q-12 Which calendar applies?** School holidays and the season depend on the country and the hemisphere.
-  *Recommended:* one invented northern calendar first, kept in a data file.
+- **Q-12 Does the player choose the calendar?** School holidays and the season depend on the country and the hemisphere.
+  *Recommended:* one invented northern calendar first (P-04).
 - **Q-13 Which platform comes first?** The repository builds for desktop, Android, iOS and web. Drawing slopes with a
   finger or with a mouse asks for a different interface. *Recommended:* design for desktop, keep touch possible.
 - **Q-14 How does the game save?** Options: automatic, by hand, or both; one or several games. Short sessions

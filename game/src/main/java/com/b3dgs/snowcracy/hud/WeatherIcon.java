@@ -25,8 +25,6 @@ import com.b3dgs.snowcracy.weather.Sky;
  */
 final class WeatherIcon
 {
-    // CHECKSTYLE OFF: MagicNumber (the shapes of the signs, in shares of their size)
-
     /** The color of the sun and of the lightning. */
     private static final int SUN = 0xFFFFC61E;
     /** The color of a cloud. */
@@ -48,11 +46,42 @@ final class WeatherIcon
     {
         0.06F, 0.12F, -0.1F, 0.32F, 0.02F, 0.32F, -0.06F, 0.5F, 0.14F, 0.26F, 0.03F, 0.26F
     };
-    /** The columns of what falls. */
+    /** What falls, as a column and a line for each drop. */
     private static final float[] DROPS =
     {
-        -0.24F, 0, 0.24F
+        -0.24F, 0.3F, 0, 0.4F, 0.24F, 0.3F
     };
+    /** The puffs of a cloud, as a column, a line and a radius for each one. */
+    private static final float[] PUFFS =
+    {
+        -0.24F, 0.04F, 0.17F, 0.02F, -0.08F, 0.25F, 0.28F, 0.05F, 0.16F
+    };
+    /** The values of a puff. */
+    private static final int PUFF = 3;
+    /** The first column of the bottom of a cloud. */
+    private static final float BOTTOM_X = -0.24F;
+    /** The first line of the bottom of a cloud. */
+    private static final float BOTTOM_Y = 0.03F;
+    /** The width of the bottom of a cloud. */
+    private static final float BOTTOM_WIDTH = 0.52F;
+    /** The height of the bottom of a cloud. */
+    private static final float BOTTOM_HEIGHT = 0.18F;
+    /** How much higher a cloud is with something under it. */
+    private static final float RAISED = 0.12F;
+    /** The values of a ray. */
+    private static final int RAY = 4;
+    /** The radius of the sun. */
+    private static final float SUN_RADIUS = 0.27F;
+    /** The width of a line. */
+    private static final float LINE = 0.07F;
+    /** The smallest width of a line, in pixels. */
+    private static final float MIN_LINE = 1.5F;
+    /** The radius of a snowflake. */
+    private static final float FLAKE = 0.065F;
+    /** Half of the width of a drop of rain. */
+    private static final float DROP_WIDTH = 0.04F;
+    /** Half of the height of a drop of rain. */
+    private static final float DROP_HEIGHT = 0.09F;
 
     /** The points of the lightning, in pixels, set at each drawing. */
     private final float[] points = new float[LIGHTNING.length];
@@ -84,15 +113,15 @@ final class WeatherIcon
         }
         else
         {
-            final float top = sky == Sky.CLOUDY ? y : y - 0.12F * size;
+            final float top = sky == Sky.CLOUDY ? y : y - RAISED * size;
             drawCloud(commands, shapes, sky == Sky.CLOUDY ? CLOUD : DARK, x, top, size);
             if (sky.isWet())
             {
-                drawFall(commands, shapes, snow, x, y + 0.3F * size, size);
+                drawFall(commands, shapes, snow, x, y, size);
             }
             if (sky == Sky.STORM)
             {
-                drawLightning(commands, shapes, x, y - 0.06F * size, size);
+                drawLightning(commands, shapes, x, y - RAISED / 2 * size, size);
             }
         }
     }
@@ -108,15 +137,16 @@ final class WeatherIcon
      */
     private static void drawSun(CommandBuffer commands, Shapes shapes, float x, float y, float size)
     {
-        shapes.color(SUN).fillCircle(commands, x, y, 0.27F * size);
-        shapes.width(Math.max(1.5F, 0.06F * size));
-        for (int i = 0; i < RAYS.length; i += 4)
+        shapes.color(SUN).fillCircle(commands, x, y, SUN_RADIUS * size);
+        shapes.width(Math.max(MIN_LINE, LINE * size));
+        for (int i = 0; i < RAYS.length; i += RAY)
         {
+            final int end = i + RAY / 2;
             shapes.line(commands,
                         x + RAYS[i] * size,
                         y + RAYS[i + 1] * size,
-                        x + RAYS[i + 2] * size,
-                        y + RAYS[i + 3] * size);
+                        x + RAYS[end] * size,
+                        y + RAYS[end + 1] * size);
         }
     }
 
@@ -133,10 +163,15 @@ final class WeatherIcon
     private static void drawCloud(CommandBuffer commands, Shapes shapes, int color, float x, float y, float size)
     {
         shapes.color(color);
-        shapes.fillCircle(commands, x - 0.24F * size, y + 0.04F * size, 0.17F * size);
-        shapes.fillCircle(commands, x + 0.02F * size, y - 0.08F * size, 0.25F * size);
-        shapes.fillCircle(commands, x + 0.28F * size, y + 0.05F * size, 0.16F * size);
-        shapes.fillRectangle(commands, x - 0.24F * size, y + 0.03F * size, 0.52F * size, 0.18F * size);
+        for (int i = 0; i < PUFFS.length; i += PUFF)
+        {
+            shapes.fillCircle(commands, x + PUFFS[i] * size, y + PUFFS[i + 1] * size, PUFFS[i + 2] * size);
+        }
+        shapes.fillRectangle(commands,
+                             x + BOTTOM_X * size,
+                             y + BOTTOM_Y * size,
+                             BOTTOM_WIDTH * size,
+                             BOTTOM_HEIGHT * size);
     }
 
     /**
@@ -151,22 +186,22 @@ final class WeatherIcon
      */
     private static void drawFall(CommandBuffer commands, Shapes shapes, boolean snow, float x, float y, float size)
     {
-        shapes.color(snow ? SNOW : RAIN).width(Math.max(1.5F, 0.07F * size));
-        for (int i = 0; i < DROPS.length; i++)
+        shapes.color(snow ? SNOW : RAIN).width(Math.max(MIN_LINE, LINE * size));
+        for (int i = 0; i < DROPS.length; i += 2)
         {
             final float column = x + DROPS[i] * size;
-            final float line = i == 1 ? y + 0.1F * size : y;
+            final float line = y + DROPS[i + 1] * size;
             if (snow)
             {
-                shapes.fillCircle(commands, column, line, 0.065F * size);
+                shapes.fillCircle(commands, column, line, FLAKE * size);
             }
             else
             {
                 shapes.line(commands,
-                            column + 0.04F * size,
-                            line - 0.09F * size,
-                            column - 0.04F * size,
-                            line + 0.09F * size);
+                            column + DROP_WIDTH * size,
+                            line - DROP_HEIGHT * size,
+                            column - DROP_WIDTH * size,
+                            line + DROP_HEIGHT * size);
             }
         }
     }

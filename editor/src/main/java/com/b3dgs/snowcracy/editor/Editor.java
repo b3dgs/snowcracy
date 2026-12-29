@@ -27,8 +27,8 @@ import com.b3dgs.snowcracy.weather.Climate;
 /**
  * The editor launcher of the game: the desktop editor of the engine, its window or its command line, with the
  * extension of the engine and this one, which gives the resource root of the game ({@link Game#RESOURCES}), its
- * playtest hook ({@link FirstScenePlaytest}) and the formats of what the days follow. Register here what the game adds: its actions, trait factories and
- * formats.
+ * playtest hook ({@link FirstScenePlaytest}) and the formats of what the days follow. Register here what the game
+ * adds: its actions, trait factories and formats.
  */
 public final class Editor implements EditorExtension
 {

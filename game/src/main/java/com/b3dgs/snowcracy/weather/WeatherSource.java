@@ -29,14 +29,32 @@ import com.b3dgs.snowcracy.numeric.Maths;
  */
 public final class WeatherSource
 {
-    // CHECKSTYLE OFF: MagicNumber (weights of the weather, each read once beside what it weighs)
-
     /** The days known after the current one. */
     public static final int FORECAST = 3;
     /** The day of the year when a winter is drawn, the first of July. */
     private static final int WINTER = 181;
     /** The warmest day of a normal year, the 25 of July. */
     private static final int WARMEST = 205;
+    /** What spreads the seeds, so that near ones have other days. */
+    private static final long SPREAD = 6_700_417;
+    /** What parts the days from the other uses of a seed. */
+    private static final long SHIFT = 641;
+    /** The least water of a winter, against a normal one. */
+    private static final double DRIEST = 0.6;
+    /** The shortest spell and the least rain, against the mean one. */
+    private static final double SHORTEST = 0.3;
+    /** The longest spell and the most rain, against the mean one. */
+    private static final double LONGEST = 2 - SHORTEST;
+    /** The share of the dry days without clouds. */
+    private static final double SUNNY = 0.65;
+    /** How far from its mean the wind of a dry day goes. */
+    private static final double DRY_WIND = 0.6;
+    /** How much stronger than on a dry day the wind of a wet one is. */
+    private static final double WET_WIND = 1.5;
+    /** How far from its mean the wind of a wet day goes. */
+    private static final double WET_SPREAD = 0.25;
+    /** The mean of three draws. */
+    private static final double MEAN = 1.5;
 
     /** The climate. */
     private final Climate climate;
@@ -68,7 +86,7 @@ public final class WeatherSource
     {
         super();
         this.climate = climate;
-        random = new RandomSource(seed * 6_700_417 + 641);
+        random = new RandomSource(seed * SPREAD + SHIFT);
         next = first;
         drawWinter();
         while (days.size() <= FORECAST)
@@ -103,7 +121,7 @@ public final class WeatherSource
     private void drawWinter()
     {
         warmth = climate.temperatures().winters() * drawDistance();
-        abundance = Math.max(0.3, 1 + climate.rainfall().winters() * drawDistance());
+        abundance = Math.max(DRIEST, 1 + climate.rainfall().winters() * drawDistance());
     }
 
     /**
@@ -147,7 +165,7 @@ public final class WeatherSource
         {
             mean = random.nextDouble() < rainfall.droughts() ? rainfall.droughtDays() : rainfall.dryDays();
         }
-        return Math.max(1, (int) Math.round(mean * random.nextDouble(0.3, 1.7)));
+        return Math.max(1, (int) Math.round(mean * random.nextDouble(SHORTEST, LONGEST)));
     }
 
     /**
@@ -158,8 +176,8 @@ public final class WeatherSource
      */
     private Weather drawDry(double sea)
     {
-        final Sky sky = random.nextDouble() < 0.65 ? Sky.CLEAR : Sky.CLOUDY;
-        return create(sky, sea, 0, climate.storms().breeze() * random.nextDouble(0.4, 1.6));
+        final Sky sky = random.nextDouble() < SUNNY ? Sky.CLEAR : Sky.CLOUDY;
+        return create(sky, sea, 0, climate.storms().breeze() * random.nextDouble(1 - DRY_WIND, 1 + DRY_WIND));
     }
 
     /**
@@ -172,8 +190,9 @@ public final class WeatherSource
     {
         final Storms storms = climate.storms();
         final boolean storm = random.nextDouble() < storms.chance();
-        final double water = climate.rainfall().water() * abundance * random.nextDouble(0.3, 1.7);
-        final double gusts = (storm ? storms.gusts() : storms.breeze() * 1.5) * random.nextDouble(0.75, 1.25);
+        final double water = climate.rainfall().water() * abundance * random.nextDouble(SHORTEST, LONGEST);
+        final double wind = storm ? storms.gusts() : storms.breeze() * WET_WIND;
+        final double gusts = wind * random.nextDouble(1 - WET_SPREAD, 1 + WET_SPREAD);
         return create(storm ? Sky.STORM : Sky.WET, sea, storm ? water * storms.water() : water, gusts);
     }
 
@@ -198,6 +217,6 @@ public final class WeatherSource
      */
     private double drawDistance()
     {
-        return 2 * (random.nextDouble() + random.nextDouble() + random.nextDouble() - 1.5);
+        return 2 * (random.nextDouble() + random.nextDouble() + random.nextDouble() - MEAN);
     }
 }

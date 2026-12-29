@@ -48,6 +48,8 @@ final class SeasonPanel
     private static final double MIDDLE = 0.6;
     /** The side of a button, in letters. */
     private static final double SIDE = 2.6;
+    /** The highest line of the buttons over the legend, in shares of the height of the display. */
+    private static final double HIGHEST = 0.6;
     /** The space around the buttons, in letters. */
     private static final double SPACE = 0.35;
 
@@ -65,12 +67,10 @@ final class SeasonPanel
     private final Sky[] skies = new Sky[DAYS];
     /** Whether snow falls on each day, rather than rain. */
     private final boolean[] snows = new boolean[DAYS];
-    /** The column of the edge of the map, in pixels. */
-    private double edge;
-    /** The line under the panel, in pixels. */
-    private double bottom;
-    /** Whether the panel is at the right. */
-    private boolean right;
+    /** The place left by the map. */
+    private Place place = new Place(0, false, 0, 0);
+    /** The height of the display, in pixels. */
+    private double display;
     /** The first column, in pixels. */
     private double x;
     /** The first line, in pixels. */
@@ -102,17 +102,23 @@ final class SeasonPanel
     }
 
     /**
+     * Give the height of the display.
+     * 
+     * @param size The height, in pixels.
+     */
+    void setDisplay(double size)
+    {
+        display = size;
+    }
+
+    /**
      * Give the place, before {@link #show(Season, Resort, int)}.
      * 
-     * @param column The column of the edge of the panel, in pixels.
-     * @param line The line under the panel, in pixels.
-     * @param onRight Whether this column is the right edge of the panel.
+     * @param left The place left by the map.
      */
-    void setPlace(double column, double line, boolean onRight)
+    void setPlace(Place left)
     {
-        edge = column;
-        bottom = line;
-        right = onRight;
+        place = left;
     }
 
     /**
@@ -136,13 +142,33 @@ final class SeasonPanel
         }
         width = text.getWidth() + (DAYS * DAY_WIDTH + 1) * size;
         height = text.getHeight();
-        x = Math.floor(right ? edge - width : edge);
-        y = Math.floor(bottom - height);
         final double side = Math.floor(SIDE * size);
         final double gap = Math.ceil(SPACE * size);
-        final double start = right ? x + width - SpeedBar.getWidth(side, gap) : x;
+        x = Math.floor(place.right() ? place.edge() - width : place.edge());
+        y = Math.floor(getBottom(height + side + 2 * gap) - height);
+        final double start = place.right() ? x + width - SpeedBar.getWidth(side, gap) : x;
         speeds.setPlace(Math.floor(start), y - gap - side, side, gap);
         speeds.setUsed(season.isPaused(), season.getSpeed());
+    }
+
+    /**
+     * Get the line under the panel: under the map if there is room, else over its legend, or on it on a small display.
+     * 
+     * @param needed The height of the panel, of its buttons and of the space around them, in pixels.
+     * @return The line, in pixels.
+     */
+    private double getBottom(double needed)
+    {
+        final double line;
+        if (display - place.map() >= needed)
+        {
+            line = place.map() + needed;
+        }
+        else
+        {
+            line = place.legend() - needed < HIGHEST * display ? place.map() : place.legend();
+        }
+        return line;
     }
 
     /**
@@ -203,5 +229,18 @@ final class SeasonPanel
     {
         text.close();
         labels.forEach(Label::close);
+    }
+
+    /**
+     * The place left by the map.
+     * 
+     * @param edge The column of the edge of the panel, in pixels.
+     * @param right Whether this column is its right edge.
+     * @param legend The first line of the legend, in pixels.
+     * @param map The line under the map, in pixels.
+     */
+    record Place(double edge, boolean right, double legend, double map)
+    {
+        // Values only.
     }
 }

@@ -30,14 +30,20 @@ import com.b3dgs.snowcracy.numeric.Maths;
  */
 public record Weather(Sky sky, double sea, double lapse, double water, double gain, double gusts)
 {
-    // CHECKSTYLE OFF: MagicNumber (weights of the weather, each read once beside what it weighs)
-
     /** The meters of a kilometer. */
     private static final double KILOMETER = 1000;
     /** The temperature under which only snow falls. */
     private static final double SNOW = 0;
     /** The temperature over which only rain falls. */
     private static final double RAIN = 2;
+    /** The share of what falls that is left at the lowest altitudes, at least. */
+    private static final double LEAST_WATER = 0.3;
+    /** The share of the wind that is left at the lowest altitudes, at least. */
+    private static final double LEAST_WIND = 0.5;
+    /** The share of wind gained for each kilometer up. */
+    private static final double WIND_GAIN = 0.3;
+    /** The share of snow from which it snows rather than rains. */
+    private static final double HALF = 0.5;
 
     /**
      * Get the mean temperature at an altitude.
@@ -58,7 +64,7 @@ public record Weather(Sky sky, double sea, double lapse, double water, double ga
      */
     public double getWater(double altitude)
     {
-        return water * Math.max(0.3, 1 + gain * (altitude - Climate.REFERENCE) / KILOMETER);
+        return water * Math.max(LEAST_WATER, 1 + gain * (altitude - Climate.REFERENCE) / KILOMETER);
     }
 
     /**
@@ -80,7 +86,7 @@ public record Weather(Sky sky, double sea, double lapse, double water, double ga
      */
     public boolean isSnow(double altitude)
     {
-        return sky.isWet() && getSnowShare(altitude) >= 0.5;
+        return sky.isWet() && getSnowShare(altitude) >= HALF;
     }
 
     /**
@@ -91,6 +97,6 @@ public record Weather(Sky sky, double sea, double lapse, double water, double ga
      */
     public double getGusts(double altitude)
     {
-        return gusts * Math.max(0.5, 1 + 0.3 * (altitude - Climate.REFERENCE) / KILOMETER);
+        return gusts * Math.max(LEAST_WIND, 1 + WIND_GAIN * (altitude - Climate.REFERENCE) / KILOMETER);
     }
 }

@@ -63,8 +63,8 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     private static final double PANEL_X = 14;
     /** The space beside the day, in units of the marks of the map. */
     private static final double DAY_X = 14;
-    /** The space under the day, in units of the marks of the map. */
-    private static final double DAY_Y = 12;
+    /** The height of the legend with the space around it, in units of the marks of the map. */
+    private static final double LEGEND = 112;
     /** The first line of the panel, under the title of the map, in units of the marks of the map. */
     private static final double PANEL_Y = 100;
 
@@ -387,17 +387,19 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     }
 
     /**
-     * Place the day at the bottom of the map, on the side of the town: the legend is on the other one.
+     * Place the day over the legend of the map, on the side away from the town: lifts start there.
      * 
      * @param unit The size of a unit of the marks of the map, in pixels of the frame.
      */
     private void placeDay(double unit)
     {
-        final boolean right = loader.isTownRight();
+        final boolean right = !loader.isTownRight();
         final double width = (double) frame.width() * frame.scale();
+        final double bottom = frame.y() + (double) frame.height() * frame.scale();
         hud.setDayPlace(right ? frame.x() + width - DAY_X * unit : frame.x() + DAY_X * unit,
-                        frame.y() + (double) frame.height() * frame.scale() - DAY_Y * unit,
-                        right);
+                        right,
+                        bottom - LEGEND * unit,
+                        bottom);
     }
 
     /**
