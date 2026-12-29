@@ -18,6 +18,7 @@ package com.b3dgs.snowcracy.hud;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -61,7 +62,8 @@ final class HudTest
     private final Hud hud = new Hud(Game.createResources(),
                                     renderer.getTextureStore(),
                                     Fonts.load(Game.createResources()),
-                                    strings);
+                                    strings,
+                                    true);
     /** The area. */
     private final PisteMap map = TestArea.create(Start.EMPTY);
     /** Its view. */
@@ -136,6 +138,55 @@ final class HudTest
         final Set<Command> cannons = EnumSet.copyOf(expected);
         cannons.addAll(Command.SNOW);
         assertEquals(cannons, findAll());
+        hud.close();
+    }
+
+    /**
+     * Test that the button that ends the game can be left out.
+     */
+    @Test
+    void testNoExit()
+    {
+        final Hud other = new Hud(Game.createResources(),
+                                  renderer.getTextureStore(),
+                                  Fonts.load(Game.createResources()),
+                                  strings,
+                                  false);
+        other.setPlace(WIDTH, HEIGHT, PANEL, PANEL);
+        other.setDayPlace(0, false, HEIGHT, HEIGHT);
+        hud.show(planning, season, Start.EMPTY, null);
+        other.show(planning, season, Start.EMPTY, null);
+        int count = 0;
+        for (int y = 0; y < HEIGHT; y++)
+        {
+            assertNotEquals(Command.EXIT, other.find(WIDTH - 40.0, y));
+            count += hud.find(WIDTH - 40.0, y) == Command.EXIT ? 1 : 0;
+        }
+        assertTrue(count > 0);
+        other.close();
+        hud.close();
+    }
+
+    /**
+     * Test that the buttons of the tools and of the zoom are all in a small frame.
+     */
+    @Test
+    void testSmallFrame()
+    {
+        hud.setPlace(640, 360, 0, 0);
+        hud.show(planning, season, Start.EMPTY, null);
+        final Set<Command> found = EnumSet.noneOf(Command.class);
+        for (int y = 0; y < 360; y++)
+        {
+            final Command command = hud.find(640 - 15.0, y);
+            if (command != null)
+            {
+                found.add(command);
+            }
+        }
+        final Set<Command> expected = EnumSet.copyOf(Command.TOOLS);
+        expected.addAll(EnumSet.of(Command.CLOSER, Command.FARTHER));
+        assertEquals(expected, found);
         hud.close();
     }
 

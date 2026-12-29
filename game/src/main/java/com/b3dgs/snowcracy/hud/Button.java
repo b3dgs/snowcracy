@@ -22,7 +22,7 @@ import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
 
 /**
- * A button: a text on a plate, with a frame around it when it is the one in use.
+ * A button: an icon and a text on a plate, with a frame around it when it is the one in use.
  */
 final class Button
 {

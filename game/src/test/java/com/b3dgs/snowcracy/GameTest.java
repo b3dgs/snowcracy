@@ -215,7 +215,8 @@ final class GameTest
                                                        new HeadlessPlatform(320, 180),
                                                        new RecordingBackend(),
                                                        () -> 0L).getContext(),
-                                        painters);
+                                        painters,
+                                        true);
         assertInstanceOf(MapScene.class, scene);
     }
 }

@@ -198,6 +198,8 @@
     "tool.developed": "Estación ya hecha",
     "tool.empty": "Montaña vacía",
     "tool.confirm": "¿Perder el plan?",
+    "tool.exit": "Salir",
+    "tool.exit_confirm": "¿Salir de verdad?",
     "level.suggested": "Sugerido",
     "hint.start": "Coloca un remonte y luego una pista que baje desde su cima.",
     "hint.select": "Haz clic en un remonte, una pista o cañones de nieve para verlos, cambiarlos o eliminarlos.",

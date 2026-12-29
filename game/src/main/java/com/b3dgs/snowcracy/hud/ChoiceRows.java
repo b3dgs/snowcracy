@@ -42,6 +42,8 @@ final class ChoiceRows
 {
     /** The texts. */
     private final StringTable strings;
+    /** The icons of the buttons. */
+    private final Icons icons;
     /** The buttons of the levels. */
     private final ButtonRow levels;
     /** The buttons of the types of lifts. */
@@ -63,11 +65,13 @@ final class ChoiceRows
      * @param textures The textures of the renderer.
      * @param fonts The fonts.
      * @param strings The texts.
+     * @param icons The icons of the buttons.
      */
-    ChoiceRows(TextureStore textures, Fonts fonts, StringTable strings)
+    ChoiceRows(TextureStore textures, Fonts fonts, StringTable strings, Icons icons)
     {
         super();
         this.strings = strings;
+        this.icons = icons;
         levels = new ButtonRow(textures, fonts, Command.LEVELS);
         types = new ButtonRow(textures, fonts, Command.TYPES);
         cannons = new ButtonRow(textures, fonts, Command.SNOW);
@@ -190,8 +194,7 @@ final class ChoiceRows
         {
             final Command command = button.getCommand();
             final boolean model = command.getCannonType() != null;
-            final int color = model && !replaceable ? Hud.OFF : Hud.TEXT;
-            button.getLabel().show(List.of(strings.get(command.getKey())), size, Hud.PLATE, color);
+            show(button, Hud.PLATE, !model || replaceable);
             button.setLook(Hud.PLATE, model ? command.getCannonType() == type : command.getCannonMode() == mode);
         }
     }
@@ -213,7 +216,7 @@ final class ChoiceRows
             {
                 final Command command = button.getCommand();
                 final int ground = command.getGrade() == null ? Hud.PLATE : command.getGrade().getColor();
-                button.getLabel().show(List.of(strings.get(command.getKey())), size, ground, Hud.TEXT);
+                show(button, ground, true);
                 button.setLook(ground, command.getGrade() == grade);
             }
             placeRow(levels);
@@ -234,14 +237,28 @@ final class ChoiceRows
         if (drawn || selected != null)
         {
             final LiftType type = drawn ? planning.getWishedType() : selected.type();
-            final int color = drawn || SeasonText.isRemovable(season, planning.getSelection()) ? Hud.TEXT : Hud.OFF;
+            final boolean replaceable = drawn || SeasonText.isRemovable(season, planning.getSelection());
             for (final Button button : types.getButtons())
             {
-                button.getLabel().show(List.of(strings.get(button.getCommand().getKey())), size, Hud.PLATE, color);
+                show(button, Hud.PLATE, replaceable);
                 button.setLook(Hud.PLATE, button.getCommand().getLiftType() == type);
             }
             placeRow(types);
         }
+    }
+
+    /**
+     * Show the icon and the text of a button.
+     * 
+     * @param button The button.
+     * @param ground The color of its plate.
+     * @param on Whether it does something now.
+     */
+    private void show(Button button, int ground, boolean on)
+    {
+        final String key = button.getCommand().getKey();
+        button.getLabel()
+              .show(icons.get(key, on), List.of(strings.get(key)), size, ground, on ? Hud.TEXT : Hud.OFF);
     }
 
     /**

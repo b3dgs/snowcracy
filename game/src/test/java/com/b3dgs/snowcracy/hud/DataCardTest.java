@@ -269,6 +269,14 @@ final class DataCardTest
         card.fit(HEIGHT, 900);
         assertEquals(250, card.getY());
         final double right = card.getX();
+        final double whole = card.getHeight();
+
+        card.show(planning, SIZE);
+        card.setPlace(10, 100, WIDTH, 250);
+        card.fit(whole + 200, 900);
+        assertEquals(whole, card.getHeight(), "It keeps its picture beside the tools");
+        assertEquals(200, card.getY());
+        assertEquals(WIDTH - 900, right - card.getX());
 
         card.show(planning, SIZE);
         card.setPlace(10, 100, WIDTH, 250);

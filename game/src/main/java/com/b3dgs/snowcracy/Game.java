@@ -111,13 +111,14 @@ public final class Game
      * 
      * @param context What the launcher gives the game.
      * @param painters The workers, as many as {@link #getPainters(int)} tells.
+     * @param exit Whether a button ends the game: not where an application never ends by itself.
      * @return The first scene.
      */
-    public static Scene create(GameContext context, WorkerPool painters)
+    public static Scene create(GameContext context, WorkerPool painters, boolean exit)
     {
         // A web page does not tell its memory, and has no workers of its own.
         final int spare = Workers.getSpare(Runtime.getRuntime().maxMemory());
-        return new MapScene(context, new Workers(context, painters, spare));
+        return new MapScene(context, new Workers(context, painters, spare), exit);
     }
 
     /**

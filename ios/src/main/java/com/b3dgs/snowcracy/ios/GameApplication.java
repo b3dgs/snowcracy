@@ -67,6 +67,7 @@ public final class GameApplication extends com.b3dgs.lionengine.launcher.ios.Gam
     @Override
     public Scene create(GameContext context)
     {
-        return Game.create(context, PAINTERS);
+        // An application of iOS never ends by itself: no button for it.
+        return Game.create(context, PAINTERS, false);
     }
 }

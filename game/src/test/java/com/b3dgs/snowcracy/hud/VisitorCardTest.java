@@ -171,6 +171,11 @@ final class VisitorCardTest
         assertFalse(card.contains(WIDTH - 1.0, 99));
 
         card.show(season, null, SIZE);
+        card.setPlace(WIDTH, 300, 900, 800);
+        assertFalse(card.contains(WIDTH - 1.0, 310), "It keeps its picture beside the tools");
+        assertTrue(card.contains(899, 290));
+
+        card.show(season, null, SIZE);
         card.setPlace(WIDTH, 300, 900, 320);
         assertFalse(card.contains(WIDTH - 1.0, 310));
         assertTrue(card.contains(899, 310));

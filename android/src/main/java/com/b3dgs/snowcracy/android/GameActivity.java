@@ -57,6 +57,6 @@ public final class GameActivity extends com.b3dgs.lionengine.launcher.android.Ga
     @Override
     public Scene create(GameContext context)
     {
-        return Game.create(context, PAINTERS);
+        return Game.create(context, PAINTERS, true);
     }
 }

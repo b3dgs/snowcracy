@@ -27,7 +27,8 @@ import com.b3dgs.snowcracy.Game;
 
 /**
  * Borderless desktop launcher: the {@link DesktopLauncher} of the engine draws the window with OpenGL, or with AWT
- * where OpenGL cannot start, the reason logged. Close with the system window shortcut.
+ * where OpenGL cannot start, the reason logged. Close with the button of the game or with the
+ * system window shortcut.
  */
 public final class Desktop
 {
@@ -42,7 +43,7 @@ public final class Desktop
     public static void main(String[] args) // CHECKSTYLE IGNORE LINE: TrailingComment|UncommentedMain
     {
         final WorkerPool painters = new ThreadWorkerPool(Game.getPainters(Runtime.getRuntime().availableProcessors()));
-        launch(context -> Game.create(context, painters), args);
+        launch(context -> Game.create(context, painters, true), args);
     }
 
     /**

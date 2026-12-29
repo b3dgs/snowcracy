@@ -45,6 +45,8 @@ public enum Command
     NEXT("tool.next"),
     /** Starts again on the same area, with the other start. */
     START("tool.developed"),
+    /** Ends the game. */
+    EXIT("tool.exit"),
     /** Takes the level the ground suggests. */
     SUGGESTED("level.suggested"),
     /** Takes the first level. */
@@ -106,8 +108,8 @@ public enum Command
     /** Looks from farther. */
     FARTHER("");
 
-    /** The buttons of the tools, from top to bottom. */
-    static final List<Command> TOOLS = List.of(LIFT, RUN, CANNONS, REMOVE, UNDO, VISITORS, NEXT, START);
+    /** The buttons of the tools, from top to bottom: the one that ends the game stays the last one. */
+    static final List<Command> TOOLS = List.of(LIFT, RUN, CANNONS, REMOVE, UNDO, VISITORS, NEXT, START, EXIT);
     /** The buttons of the levels, from left to right. */
     static final List<Command> LEVELS = List.of(SUGGESTED, GREEN, BLUE, RED, BLACK);
     /** The buttons of the types of lifts, from left to right. */
@@ -212,6 +214,17 @@ public enum Command
         this.type = type;
         this.cannon = cannon;
         this.mode = mode;
+    }
+
+    /**
+     * Get the buttons of the tools.
+     * 
+     * @param exit Whether there is one that ends the game.
+     * @return The commands, from top to bottom.
+     */
+    static List<Command> getTools(boolean exit)
+    {
+        return exit ? TOOLS : TOOLS.subList(0, TOOLS.indexOf(EXIT));
     }
 
     /**

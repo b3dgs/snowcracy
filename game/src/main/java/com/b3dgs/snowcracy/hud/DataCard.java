@@ -182,19 +182,21 @@ final class DataCard
     }
 
     /**
-     * Fit the card in a frame, once it has its places: on a small one it goes up beside the tools, without its picture.
+     * Fit the card in a frame, once it has its places: on a small one it goes up beside the tools, and without
+     * its picture when there is not room enough under the buttons of the choices.
      * 
      * @param bottom The line under the frame, in pixels.
      * @param tools The first column of the tools, in pixels.
      */
     void fit(double bottom, double tools)
     {
-        pictured = rightTop + pictures.getHeight() + height <= bottom;
+        final double whole = pictures.getHeight() + height;
+        pictured = Math.min(leftTop, rightTop) + whole <= bottom;
         if (pictured)
         {
-            height += pictures.getHeight();
+            height = whole;
         }
-        else if (rightTop + height > bottom)
+        if (rightTop + height > bottom)
         {
             right = tools;
             rightTop = Math.max(0, bottom - height);

@@ -16,6 +16,7 @@
  */
 package com.b3dgs.snowcracy.hud;
 
+import java.util.Arrays;
 import java.util.List;
 
 import com.b3dgs.lionengine.render.CommandBuffer;
@@ -24,10 +25,17 @@ import com.b3dgs.snowcracy.overlay.Caption;
 import com.b3dgs.snowcracy.overlay.Fonts;
 
 /**
- * A text on a plain ground, whose picture is made again only when it changes.
+ * A text on a plain ground, after an icon or alone, whose picture is made again only when it changes.
  */
 final class Label
 {
+    /** The side of an icon, in letters. */
+    private static final double ICON = 1.9;
+    /** The space before an icon, in letters. */
+    private static final double BEFORE = 0.6;
+    /** The width an icon adds, with the spaces around it, in letters. */
+    private static final double ADDED = 2;
+
     /** The textures of the renderer. */
     private final TextureStore textures;
     /** The fonts. */
@@ -64,16 +72,56 @@ final class Label
      */
     void show(List<String> lines, int size, int ground, int color)
     {
-        final Look next = new Look(List.copyOf(lines), size, ground, color);
+        show(null, lines, size, ground, color);
+    }
+
+    /**
+     * Show a text after an icon.
+     * 
+     * @param icon The icon, <code>null</code> for none.
+     * @param lines The lines of the text.
+     * @param size The size of the letters, in pixels.
+     * @param ground The color behind them.
+     * @param color The color of the letters.
+     */
+    void show(Icon icon, List<String> lines, int size, int ground, int color)
+    {
+        final Look next = new Look(icon, List.copyOf(lines), size, ground, color);
         if (!next.equals(look))
         {
             close();
             final Caption caption = new Caption(fonts.bold(), lines, size, ground, color);
-            width = caption.getWidth();
+            final int added = icon == null ? 0 : (int) Math.round(ADDED * size);
+            width = caption.getWidth() + added;
             height = caption.getHeight();
-            texture = Integer.valueOf(textures.create(width, height, caption.getPixels()));
+            final int[] pixels = icon == null ? caption.getPixels() : draw(icon, caption, added, next);
+            texture = Integer.valueOf(textures.create(width, height, pixels));
             look = next;
         }
+    }
+
+    /**
+     * Draw an icon before a text.
+     * 
+     * @param icon The icon.
+     * @param caption The text.
+     * @param added The width the icon adds, in pixels.
+     * @param shown What is shown.
+     * @return The pixels, row by row.
+     */
+    private static int[] draw(Icon icon, Caption caption, int added, Look shown)
+    {
+        final int row = caption.getWidth() + added;
+        final int[] pixels = new int[row * caption.getHeight()];
+        Arrays.fill(pixels, shown.ground);
+        final int[] text = caption.getPixels();
+        for (int y = 0; y < caption.getHeight(); y++)
+        {
+            System.arraycopy(text, y * caption.getWidth(), pixels, y * row + added, caption.getWidth());
+        }
+        final int side = (int) Math.round(ICON * shown.size);
+        icon.draw(pixels, row, (int) Math.round(BEFORE * shown.size), (caption.getHeight() - side) / 2, side);
+        return pixels;
     }
 
     /**
@@ -127,12 +175,13 @@ final class Label
     /**
      * What a label shows.
      * 
+     * @param icon The icon before the text, <code>null</code> for none.
      * @param lines The lines of the text.
      * @param size The size of the letters, in pixels.
      * @param ground The color behind it.
      * @param color The color of the letters.
      */
-    private record Look(List<String> lines, int size, int ground, int color)
+    private record Look(Icon icon, List<String> lines, int size, int ground, int color)
     {
         // Values only.
     }
