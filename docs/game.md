@@ -67,6 +67,11 @@ the display paces the frames). `GameTest` runs the logic on a simulated clock
 at `Game.RATE` and at 50. The playtest hook gives the editor the same rate
 (`getUpdateRate`), so a playtest script counts the steps of the game.
 
+## Requirements of the game
+
+[design.md](design.md) says what the game must be: what is decided, what is only proposed and what is still open.
+Read it before adding a rule, a view or a setting. This page describes what the build does.
+
 ## First scene check
 
 [first-scene-check.json](../game/src/test/resources/first-scene-check.json) is
