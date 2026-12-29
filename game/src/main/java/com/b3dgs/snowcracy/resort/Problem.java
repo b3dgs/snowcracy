@@ -46,7 +46,9 @@ public enum Problem
     /** The ground has no way down for the run, or none of the level asked. */
     NO_WAY("problem.no_way"),
     /** Other snow cannons are already here. */
-    TAKEN("problem.taken");
+    TAKEN("problem.taken"),
+    /** The resort has not enough money. */
+    MONEY("problem.money");
 
     /** The key of its text. */
     private final String key;

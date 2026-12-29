@@ -57,4 +57,14 @@ public record LiftDraft(Station from,
     {
         return LiftLine.getTurn(getLine());
     }
+
+    /**
+     * Get the same draft, refused for lack of money.
+     * 
+     * @return The draft.
+     */
+    LiftDraft refuseMoney()
+    {
+        return new LiftDraft(from, middle, to, type, length, rise, Problem.MONEY);
+    }
 }

@@ -37,6 +37,8 @@ public enum Command
     CANNONS("tool.cannons"),
     /** Show the visitors. */
     VISITORS("tool.visitors"),
+    /** Shows the budget. */
+    BUDGET("tool.budget"),
     /** Removes what is selected. */
     REMOVE("tool.remove"),
     /** Undoes the last change. */
@@ -109,7 +111,7 @@ public enum Command
     FARTHER("");
 
     /** The buttons of the tools, from top to bottom: the one that ends the game stays the last one. */
-    static final List<Command> TOOLS = List.of(LIFT, RUN, CANNONS, REMOVE, UNDO, VISITORS, NEXT, START, EXIT);
+    static final List<Command> TOOLS = List.of(LIFT, RUN, CANNONS, REMOVE, UNDO, VISITORS, BUDGET, NEXT, START, EXIT);
     /** The buttons of the levels, from left to right. */
     static final List<Command> LEVELS = List.of(SUGGESTED, GREEN, BLUE, RED, BLACK);
     /** The buttons of the types of lifts, from left to right. */

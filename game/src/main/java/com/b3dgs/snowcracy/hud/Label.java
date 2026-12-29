@@ -72,7 +72,7 @@ final class Label
      */
     void show(List<String> lines, int size, int ground, int color)
     {
-        show(null, lines, size, ground, color);
+        show(new Look(null, List.copyOf(lines), size, ground, color, false));
     }
 
     /**
@@ -86,15 +86,37 @@ final class Label
      */
     void show(Icon icon, List<String> lines, int size, int ground, int color)
     {
-        final Look next = new Look(icon, List.copyOf(lines), size, ground, color);
+        show(new Look(icon, List.copyOf(lines), size, ground, color, false));
+    }
+
+    /**
+     * Show figures, which end at the same column.
+     * 
+     * @param lines Its lines.
+     * @param size The size of the letters, in pixels.
+     * @param ground The color behind it.
+     * @param color The color of the letters.
+     */
+    void showFigures(List<String> lines, int size, int ground, int color)
+    {
+        show(new Look(null, List.copyOf(lines), size, ground, color, true));
+    }
+
+    /**
+     * Show a text, unless it is there already.
+     * 
+     * @param next The text.
+     */
+    private void show(Look next)
+    {
         if (!next.equals(look))
         {
             close();
-            final Caption caption = new Caption(fonts.bold(), lines, size, ground, color);
-            final int added = icon == null ? 0 : (int) Math.round(ADDED * size);
+            final Caption caption = next.draw(fonts);
+            final int added = next.icon == null ? 0 : (int) Math.round(ADDED * next.size);
             width = caption.getWidth() + added;
             height = caption.getHeight();
-            final int[] pixels = icon == null ? caption.getPixels() : draw(icon, caption, added, next);
+            final int[] pixels = next.icon == null ? caption.getPixels() : draw(next.icon, caption, added, next);
             texture = Integer.valueOf(textures.create(width, height, pixels));
             look = next;
         }
@@ -180,9 +202,19 @@ final class Label
      * @param size The size of the letters, in pixels.
      * @param ground The color behind it.
      * @param color The color of the letters.
+     * @param right Whether the lines end at the same column.
      */
-    private record Look(Icon icon, List<String> lines, int size, int ground, int color)
+    private record Look(Icon icon, List<String> lines, int size, int ground, int color, boolean right)
     {
-        // Values only.
+        /**
+         * Draw the text.
+         * 
+         * @param fonts The fonts.
+         * @return The picture.
+         */
+        private Caption draw(Fonts fonts)
+        {
+            return new Caption(fonts.bold(), lines, size, ground, color, right);
+        }
     }
 }

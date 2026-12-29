@@ -41,24 +41,14 @@ final class DataCard
     private static final int WHITE = 0xFFFFFFFF;
     /** The color of the names of the figures. */
     private static final int NAMES_COLOR = 0xFFB9C8E6;
-    /** The color of the currency. */
-    private static final int GOLD = 0xFFF5BF2A;
     /** The width of the picture, in letters. */
     private static final int PICTURE_WIDTH = 19;
     /** The width of the edge, in letters. */
     private static final double EDGE = 0.12;
     /** The middle of the last line of a text above its end, in letters. */
     private static final double LAST = 1.3;
-    /** The radius of the sign of the currency, in letters. */
-    private static final double FLAKE = 0.6;
     /** The place of the sign before the figure, in letters. */
     private static final double SIGN = 0.25;
-    /** The width of the lines of the sign, in letters. */
-    private static final double STROKE = 0.1;
-    /** The branches of the sign. */
-    private static final int BRANCHES = 6;
-    /** The place of the twigs on a branch, and their length, in shares of it. */
-    private static final double TWIG = 0.55;
 
     /** The fonts. */
     private final Fonts fonts;
@@ -293,51 +283,9 @@ final class DataCard
             values.draw(commands, (float) column, (float) figures);
             if (text.isPriced())
             {
-                drawFlake(commands, shapes, column + SIGN * letter, y + height - LAST * letter);
+                Flake.draw(commands, shapes, column + SIGN * letter, y + height - LAST * letter, letter);
             }
         }
-    }
-
-    /**
-     * Draw the sign of the currency, a snowflake.
-     * 
-     * @param commands The frame.
-     * @param shapes Draws the shapes.
-     * @param x The column of its middle, in pixels.
-     * @param y The line of its middle, in pixels.
-     */
-    private void drawFlake(CommandBuffer commands, Shapes shapes, double x, double y)
-    {
-        final double size = FLAKE * letter;
-        shapes.color(GOLD).width((float) Math.max(1, STROKE * letter));
-        for (int i = 0; i < BRANCHES; i++)
-        {
-            final double angle = 2 * Math.PI * i / BRANCHES + Math.PI / 2;
-            drawTwig(commands, shapes, x, y, angle, size);
-            final double column = x + Math.cos(angle) * size * TWIG;
-            final double line = y + Math.sin(angle) * size * TWIG;
-            drawTwig(commands, shapes, column, line, angle - Math.PI / BRANCHES, size * TWIG);
-            drawTwig(commands, shapes, column, line, angle + Math.PI / BRANCHES, size * TWIG);
-        }
-    }
-
-    /**
-     * Draw a line in a direction.
-     * 
-     * @param commands The frame.
-     * @param shapes Draws the shapes.
-     * @param x The column of its start, in pixels.
-     * @param y The line of its start, in pixels.
-     * @param angle The direction, in radians.
-     * @param length The length, in pixels.
-     */
-    private static void drawTwig(CommandBuffer commands, Shapes shapes, double x, double y, double angle, double length)
-    {
-        shapes.line(commands,
-                    (float) x,
-                    (float) y,
-                    (float) (x + Math.cos(angle) * length),
-                    (float) (y + Math.sin(angle) * length));
     }
 
     /**

@@ -15,6 +15,6 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 /**
- * What things cost, in the currency of the game.
+ * What things cost and the budget of the resort, in the currency of the game.
  */
 package com.b3dgs.snowcracy.economy;

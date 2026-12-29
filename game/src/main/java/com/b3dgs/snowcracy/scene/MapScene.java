@@ -474,6 +474,17 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     {
         planning.choose(Tool.SELECT);
         crowd.toggle();
+        hud.askBudget(false);
+        shown = STALE;
+    }
+
+    /**
+     * Show or hide the budget, in the place of the visitors.
+     */
+    private void showBudget()
+    {
+        planning.choose(Tool.SELECT);
+        hud.askBudget(crowd.hide() || !hud.isBudgetAsked());
         shown = STALE;
     }
 
@@ -622,6 +633,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         hud.show(planning, getSeason(), start, confirmation.getCommand());
         crowd.show(getSeason(), loader.getView());
         hud.showVisitors(getSeason(), crowd.isAsked(), crowd.getFollowed());
+        hud.showBudget(getSeason(), planning.getEditor().getResort());
     }
 
     /**
@@ -658,6 +670,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         switch (command)
         {
             case VISITORS -> showCrowd();
+            case BUDGET -> showBudget();
             case EXIT -> end();
             case GREEN, BLUE, RED, BLACK -> planning.setGrade(command.getGrade());
             case SUGGESTED ->

@@ -1,0 +1,85 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.snowcracy.economy;
+
+import com.b3dgs.lionengine.Configuration;
+import com.b3dgs.lionengine.FormatHeader;
+import com.b3dgs.lionengine.JsonValue;
+import com.b3dgs.lionengine.Parameter;
+import com.b3dgs.lionengine.Schema;
+
+/**
+ * What the money of the resort follows, in Flakes.
+ * 
+ * @param empty The money at the start on an empty mountain.
+ * @param developed The money at the start with a resort already built.
+ * @param runMeter The price of a meter of run.
+ * @param income What the visitors pay.
+ * @param running What it costs to run the resort.
+ */
+public record BudgetRules(double empty, double developed, double runMeter, Income income, Running running)
+{
+    /** The format of the file. */
+    public static final String FORMAT = "game.budget";
+    /** The members of the file. */
+    public static final Schema SCHEMA = new Schema();
+    /** The kind and the version of the file. */
+    private static final FormatHeader HEADER = SCHEMA.header(FORMAT, 1);
+    /** Money at the start on an empty mountain. */
+    private static final Parameter<Double> EMPTY_KEY = SCHEMA.real("empty")
+                                                             .description("Money at the start on an empty mountain.")
+                                                             .min(0.0)
+                                                             .required();
+    /** Money at the start with a resort built. */
+    private static final Parameter<Double> DEVELOPED_KEY = SCHEMA.real("developed")
+                                                                 .description("Money at the start with a resort built.")
+                                                                 .min(0.0)
+                                                                 .required();
+    /** Price of a meter of run. */
+    private static final Parameter<Double> RUN_KEY = SCHEMA.real("runMeter")
+                                                           .description("Price of a meter of run.")
+                                                           .min(0.0)
+                                                           .required();
+    /** What the visitors pay. */
+    private static final Parameter<Configuration> INCOME_KEY = SCHEMA.object("income", Income.SCHEMA)
+                                                                     .description("What the visitors pay.")
+                                                                     .required();
+    /** What it costs to run the resort. */
+    private static final Parameter<Configuration> RUNNING_KEY = SCHEMA.object("running", Running.SCHEMA)
+                                                                      .description("What the resort costs to run.")
+                                                                      .required();
+
+    /**
+     * Read the rules.
+     * 
+     * @param root The content of the file.
+     * @return The rules.
+     * @throws com.b3dgs.lionengine.DefinitionException If they are invalid.
+     */
+    public static BudgetRules read(JsonValue root)
+    {
+        final Configuration file = new Configuration(root.asObject());
+        HEADER.read(file);
+        final BudgetRules rules = new BudgetRules(EMPTY_KEY.readDouble(file),
+                                                  DEVELOPED_KEY.readDouble(file),
+                                                  RUN_KEY.readDouble(file),
+                                                  Income.read(INCOME_KEY.read(file)),
+                                                  Running.read(RUNNING_KEY.read(file)));
+        file.checkAllRead();
+        return rules;
+    }
+}

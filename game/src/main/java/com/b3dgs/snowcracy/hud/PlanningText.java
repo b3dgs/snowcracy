@@ -20,6 +20,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.b3dgs.lionengine.StringTable;
+import com.b3dgs.snowcracy.economy.Prices;
 import com.b3dgs.snowcracy.planning.Planning;
 import com.b3dgs.snowcracy.planning.Selection;
 import com.b3dgs.snowcracy.planning.Tool;
@@ -73,7 +74,7 @@ final class PlanningText
         }
         else if (planning.getTool() == Tool.RUN)
         {
-            addRun(lines, planning);
+            addRun(lines, planning, season.getBudget().getPrices());
         }
         else if (planning.getTool() == Tool.CANNONS)
         {
@@ -81,7 +82,7 @@ final class PlanningText
         }
         else if (planning.getSelection() != null)
         {
-            addSelection(lines, planning);
+            addSelection(lines, planning, season.getBudget().getPrices());
             addProblem(lines, planning.getRefusal());
             lines.addAll(days.getStatus(season, planning.getSelection()));
         }
@@ -114,17 +115,18 @@ final class PlanningText
      * 
      * @param lines The lines.
      * @param planning What the player is doing.
+     * @param prices What things cost.
      */
-    private void addRun(List<String> lines, Planning planning)
+    private void addRun(List<String> lines, Planning planning, Prices prices)
     {
         final RunDraft run = planning.getRun();
         lines.add(strings.get(planning.getPoints().isEmpty() ? "hint.run_first" : "hint.run_next"));
         if (run != null)
         {
             addProblem(lines, run.problem());
-            if (run.problem() == Problem.NONE)
+            if (run.profile() != null)
             {
-                addProfile(lines, run.profile(), run.grade());
+                addProfile(lines, run.profile(), run.grade(), prices);
             }
         }
     }
@@ -162,8 +164,9 @@ final class PlanningText
      * 
      * @param lines The lines.
      * @param planning What the player is doing.
+     * @param prices What things cost.
      */
-    private void addSelection(List<String> lines, Planning planning)
+    private void addSelection(List<String> lines, Planning planning, Prices prices)
     {
         final Selection selection = planning.getSelection();
         final Resort resort = planning.getEditor().getResort();
@@ -178,7 +181,7 @@ final class PlanningText
             }
             case RUN ->
             {
-                addRun(lines, resort.runs().get(selection.index()));
+                addRun(lines, resort.runs().get(selection.index()), prices);
                 link = access.getRun(selection.index());
             }
             default ->
@@ -198,11 +201,12 @@ final class PlanningText
      * 
      * @param lines The lines.
      * @param run The run.
+     * @param prices What things cost.
      */
-    private void addRun(List<String> lines, Run run)
+    private void addRun(List<String> lines, Run run, Prices prices)
     {
         lines.add(strings.get(run.name().key()));
-        addProfile(lines, run.profile(), run.grade());
+        addProfile(lines, run.profile(), run.grade(), prices);
     }
 
     /**
@@ -256,13 +260,15 @@ final class PlanningText
      * @param lines The lines.
      * @param profile Its measures.
      * @param grade Its level.
+     * @param prices What things cost.
      */
-    private void addProfile(List<String> lines, RunProfile profile, Grade grade)
+    private void addProfile(List<String> lines, RunProfile profile, Grade grade, Prices prices)
     {
         lines.add(format("info.run",
                          round(profile.length()),
                          round(profile.drop()),
                          round(profile.steepestSlope())));
+        lines.add(format("info.cost", CardText.group(prices.getRunCost(profile.length()))));
         final Grade suggested = profile.getSuggestedGrade();
         lines.add(format("info.suggested", strings.get(suggested.getKey())));
         if (grade != suggested)

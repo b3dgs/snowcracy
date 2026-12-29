@@ -53,10 +53,21 @@ final class SeasonPanel
     /** The space around the buttons, in letters. */
     private static final double SPACE = 0.35;
 
+    /** The height of the line of the money, in letters. */
+    private static final double LINE = 1.6;
+    /** The place of the sign of the currency, in letters. */
+    private static final double FLAKE = 1.6;
+    /** The place of the money after this sign, in letters. */
+    private static final double INDENT = 1.5;
+    /** The middle of the line of the money, in letters. */
+    private static final double FIRST = 1.25;
+
     /** The texts. */
     private final SeasonText lines;
     /** The text of the day. */
     private final Label summary;
+    /** The money. */
+    private final Label money;
     /** The texts of the forecast. */
     private final List<Label> labels = new ArrayList<>();
     /** The buttons of the time. */
@@ -79,6 +90,8 @@ final class SeasonPanel
     private double y;
     /** The width, in pixels. */
     private double width;
+    /** The width of the summary and of the money, in pixels. */
+    private double texts;
     /** The height, in pixels. */
     private double height;
     /** The size of the letters, in pixels. */
@@ -96,6 +109,7 @@ final class SeasonPanel
         super();
         lines = new SeasonText(strings);
         summary = new Label(textures, fonts);
+        money = new Label(textures, fonts);
         for (int i = 0; i < DAYS; i++)
         {
             labels.add(new Label(textures, fonts));
@@ -134,6 +148,10 @@ final class SeasonPanel
     {
         letter = size;
         summary.show(lines.getLines(season, resort), size, Hud.PLATE, TEXT);
+        money.show(List.of(lines.getMoney(season, resort)),
+                   size,
+                   Hud.PLATE,
+                   season.getBudget().getCash() < 0 ? Hud.DEBT : TEXT);
         final double middle = SeasonText.getMiddle(season);
         for (int i = 0; i < DAYS; i++)
         {
@@ -142,8 +160,9 @@ final class SeasonPanel
             snows[i] = weather.isSnow(middle);
             labels.get(i).show(lines.getForecast(season, i), size, Hud.PLATE, TEXT);
         }
-        width = summary.getWidth() + (DAYS * DAY_WIDTH + 1) * size;
-        height = summary.getHeight();
+        texts = Math.max(summary.getWidth(), money.getWidth() + INDENT * size);
+        width = texts + (DAYS * DAY_WIDTH + 1) * size;
+        height = summary.getHeight() + LINE * size;
         final double side = Math.floor(SIDE * size);
         final double gap = Math.ceil(SPACE * size);
         x = Math.floor(place.right() ? place.edge() - width : place.edge());
@@ -208,11 +227,15 @@ final class SeasonPanel
         speeds.draw(commands, shapes);
         sign.open(commands, shapes);
         shapes.color(Hud.PLATE).fillRectangle(commands, (float) x, (float) y, (float) width, (float) height);
+        // The money is the last line of the summary, after its sign.
+        final double line = Math.floor(y + height - money.getHeight());
+        money.draw(commands, (float) Math.floor(x + INDENT * letter), (float) line);
         summary.draw(commands, (float) x, (float) y);
+        Flake.draw(commands, shapes, x + FLAKE * letter, line + FIRST * letter, letter);
         for (int i = 0; i < DAYS; i++)
         {
             final Label label = labels.get(i);
-            final double middle = x + summary.getWidth() + (i + 1.0 / 2) * DAY_WIDTH * letter;
+            final double middle = x + texts + (i + 1.0 / 2) * DAY_WIDTH * letter;
             final double top = y + height - label.getHeight();
             label.draw(commands, (float) Math.floor(middle - label.getWidth() / 2.0), (float) top);
             sign.start(middle, y + (top - y) * MIDDLE, ICON_SIZE * letter);
@@ -226,6 +249,7 @@ final class SeasonPanel
     void close()
     {
         summary.close();
+        money.close();
         labels.forEach(Label::close);
     }
 

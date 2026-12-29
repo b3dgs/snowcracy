@@ -36,4 +36,14 @@ public record RunDraft(Grade grade, Path path, RunProfile profile, Problem probl
     {
         return new RunDraft(null, null, null, problem);
     }
+
+    /**
+     * Get the same draft, refused for lack of money.
+     * 
+     * @return The draft.
+     */
+    RunDraft refuseMoney()
+    {
+        return new RunDraft(grade, path, profile, Problem.MONEY);
+    }
 }

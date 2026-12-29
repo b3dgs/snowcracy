@@ -85,6 +85,7 @@ What the player places is a plan (REQ-21, REQ-25). It is built when the winter s
 | Undo the last change, back to what is built | Button `tool.undo` | U |
 | One step back: the last point, the tool, the selection, the party followed | Right button | Escape |
 | Show or hide the figures of the visitors | Button `tool.visitors` | V |
+| Show or hide the budget | Button `tool.budget` | B |
 | Follow a party of skiers, from close enough | A click on it without a tool | |
 | Stop the time, or let it run | First button of the time | Space, Start of a gamepad |
 | Let the time run at one of the three speeds | The other buttons of the time | 5, 6, 7 |
@@ -153,7 +154,7 @@ when the pointer comes. It stands under the buttons of the tools, or beside them
 picture on a small display.
 
 The cost is that of the two stations, of each meter of line, and of a turn or a mid station, rounded to 1000 Flakes. The
-prices are in `economy/lift-costs.json` (P-09). Nothing is paid yet: there is no budget. The pictures
+prices are in `economy/lift-costs.json` (P-09). [The budget](#budget) pays them. The pictures
 `images/lifts/*.png` are drawn by `python3 -I scripts/generate-lift-pictures.py`: change the script, not the files.
 
 Each type has its own symbol on its cable and in the legend, which lists the types of the area only. The cable car, with
@@ -293,8 +294,28 @@ close. They stop with the time, and are hidden at the highest speed, where only 
 closer than the whole map, a click on a skier follows the party: a yellow ring goes with it, and the card tells about it
 (P-13). The package `crowd` only shows: it changes nothing in the rules.
 
-The budget of a party is shown, and nothing is paid yet. The pictures `images/visitors/*.png` are drawn by
+The parties pay for the lifts and in the shops ([Budget](#budget)). The pictures `images/visitors/*.png` are drawn by
 `python3 -I scripts/generate-visitor-pictures.py`: change the script, not the files.
+
+## Budget
+
+`Budget` keeps the money of the resort, in Flakes (REQ-63), in the update step. The values are data, in the folder
+`economy/` of the resources, which the editor checks: `lift-costs.json`, `cannon-costs.json`, and `budget.json` for the
+rest (P-17 to P-19).
+
+- **Plan.** Each lift, run and line of snow cannons has a price. What is planned is not paid yet, but its cost is set
+  aside: what costs more than the money left cannot be planned, and the panel says so. Removing it or undoing it gives the
+  cost back. A change that makes the plan cheaper is always allowed.
+- **Works.** The plan is paid when it is built, at the start of the winter. What is built and then removed gives nothing.
+- **Income.** Each day, each visitor pays the lifts, with a discount for small budgets, and leaves a part of the rest of
+  the budget in the shops. The price of the lifts follows the kilometers of open runs, and nobody pays with all closed.
+- **Costs.** Each day has the staff and the power of the open lifts, the grooming of the open runs, the water and the
+  electricity of the snow cannons, the upkeep of all that is built, and the offices, in summer too.
+- **Debt.** The money can go under 0. The resort goes on, but nothing more can be planned until it is over 0 again.
+
+The panel of the day ends with the money, and with the cost of the works planned. The button `tool.budget` opens a card
+with the price of the lifts, and the accounts of this season beside those of the season before: a season goes from the
+end of a winter to the end of the next one. The report of the winter has what came, what went and the result.
 
 ## Piste map
 
@@ -357,14 +378,14 @@ the class it tests. The shared logic of the `game` module:
 |---|---|---|
 | `com.b3dgs.snowcracy` | `Game`, what the launchers and the editor call: update rate, resources, launch options, first scene. It holds no rule of the game | All the packages below |
 | `com.b3dgs.snowcracy.scene` | The scenes: their state and the frame they draw. `MapScene` | `atmosphere`, `hud`, `planning`, `crowd`, `visitors`, `season`, `viewer`, `map`, `overlay`, `resort`, `strings`, `terrain`, the engine |
-| `com.b3dgs.snowcracy.hud` | The buttons, the panel, the cards of a lift, of snow cannons and of the visitors, and the day over the map: `Hud`, `SeasonPanel`, `DataCard`, `VisitorCard` | `planning`, `season`, `visitors`, `economy`, `snowmaking`, `operation`, `weather`, `calendar`, `map`, `overlay`, `resort`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.hud` | The buttons, the panel, the cards of a lift, of snow cannons, of the visitors and of the budget, and the day over the map: `Hud`, `SeasonPanel`, `DataCard`, `VisitorCard`, `BudgetCard` | `planning`, `season`, `visitors`, `economy`, `snowmaking`, `operation`, `weather`, `calendar`, `map`, `overlay`, `resort`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.planning` | What the player does on the map, and its marks: `Planning`, `PlanningMarks` | `viewer`, `map`, `overlay`, `operation`, `resort`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.crowd` | The skiers who move on the map: `Crowd`, `CrowdPainter` | `visitors`, `viewer`, `map`, `overlay`, `resort`, `numeric`, the engine |
-| `com.b3dgs.snowcracy.season` | The days of an area, and what they change: `Season`, `SeasonRules` | `visitors`, `calendar`, `weather`, `operation`, `snowmaking`, `resort`, `terrain`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.season` | The days of an area, and what they change: `Season`, `SeasonRules` | `economy`, `visitors`, `calendar`, `weather`, `operation`, `snowmaking`, `resort`, `terrain`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.visitors` | Who comes, where they ski and what they think: `Visitors`, `Traffic`, `DayJudge`, `VisitorRules` | `operation`, `weather`, `calendar`, `resort`, `terrain`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.operation` | What is built and what is open: `Works`, `Operation`, `OperationRules` | `snowmaking`, `weather`, `resort`, `terrain`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.snowmaking` | The snow cannons at work and their snow: `Snowmaking`, `SnowmakingRules` | `weather`, `calendar`, `resort`, `terrain`, `numeric`, the engine |
-| `com.b3dgs.snowcracy.economy` | What things cost: `LiftCosts`, `CannonCosts` | `resort`, the engine |
+| `com.b3dgs.snowcracy.economy` | What things cost, and the money of the resort: `Prices`, `Budget`, `BudgetRules` | `visitors`, `operation`, `calendar`, `resort`, the engine |
 | `com.b3dgs.snowcracy.weather` | The weather and the snow: `WeatherSource`, `Snowpack`, `Climate` | `calendar`, `terrain`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.calendar` | The dates, the seasons, the holidays and the speeds: `GameDate`, `Calendar`, `Pace` | The engine |
 | `com.b3dgs.snowcracy.atmosphere` | The weather over the map: `WeatherEffects`, `Air` | `viewer`, `map`, `weather`, `numeric`, the engine |

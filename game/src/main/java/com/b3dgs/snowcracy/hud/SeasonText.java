@@ -108,6 +108,20 @@ final class SeasonText
     }
 
     /**
+     * Tell about the money.
+     * 
+     * @param season The days.
+     * @param plan What is planned.
+     * @return The money, with the cost of what is planned if there is one.
+     */
+    String getMoney(Season season, Resort plan)
+    {
+        final String cash = CardText.group(season.getBudget().getCash());
+        final long planned = season.getBudget().getPlanned(plan);
+        return planned == 0 ? format("unit.flakes", cash) : format("season.works", cash, CardText.group(planned));
+    }
+
+    /**
      * Get the lines under the sign of a day of the forecast.
      * 
      * @param season The days.
@@ -299,6 +313,10 @@ final class SeasonText
                              CardText.group(Math.round(report.getEnergy() / MEGA))));
         }
         addVisitors(lines, report.getAttendance());
+        lines.add(format("notice.money",
+                         CardText.group(report.getAccounts().getIncome()),
+                         CardText.group(report.getAccounts().getCosts()),
+                         CardText.group(report.getAccounts().getResult())));
         lines.add(strings.get("notice.next"));
     }
 

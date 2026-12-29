@@ -1,0 +1,77 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.snowcracy.economy;
+
+/**
+ * Why money comes or goes.
+ */
+public enum Entry
+{
+    /** The lift passes the visitors buy. */
+    PASSES("budget.passes", true),
+    /** What the visitors spend in the shops. */
+    SHOPS("budget.shops", true),
+    /** The staff and the power of the open lifts. */
+    LIFTS("budget.lifts", false),
+    /** The grooming of the open runs. */
+    RUNS("budget.runs", false),
+    /** The water and the electricity of the snow cannons. */
+    SNOW("budget.snow", false),
+    /** The upkeep of all that is built. */
+    UPKEEP("budget.upkeep", false),
+    /** The offices of the resort. */
+    OFFICES("budget.offices", false),
+    /** The new lifts, runs and snow cannons. */
+    WORKS("budget.works", false);
+
+    /** The key of its text. */
+    private final String key;
+    /** Whether money comes. */
+    private final boolean income;
+
+    /**
+     * Create an entry.
+     * 
+     * @param key The key of its text.
+     * @param income Whether money comes.
+     */
+    Entry(String key, boolean income)
+    {
+        this.key = key;
+        this.income = income;
+    }
+
+    /**
+     * Get the key of its text.
+     * 
+     * @return The key.
+     */
+    public String getKey()
+    {
+        return key;
+    }
+
+    /**
+     * Tell whether money comes.
+     * 
+     * @return <code>true</code> if it does, <code>false</code> if it goes.
+     */
+    public boolean isIncome()
+    {
+        return income;
+    }
+}

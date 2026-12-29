@@ -37,4 +37,14 @@ public record CannonDraft(CannonLine line, Problem problem)
     {
         return new CannonDraft(line, others.stream().anyMatch(line::isOver) ? Problem.TAKEN : Problem.NONE);
     }
+
+    /**
+     * Get the same draft, refused for lack of money.
+     * 
+     * @return The draft.
+     */
+    CannonDraft refuseMoney()
+    {
+        return new CannonDraft(line, Problem.MONEY);
+    }
 }

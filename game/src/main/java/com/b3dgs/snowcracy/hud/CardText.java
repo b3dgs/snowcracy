@@ -222,13 +222,14 @@ abstract class CardText
     /**
      * Write a number with a space between the thousands, as all the languages of the game can read it.
      * 
-     * @param number The number, more than -1000.
+     * @param number The number.
      * @return The text.
      */
     static String group(long number)
     {
         final StringBuilder text = new StringBuilder(Long.toString(number));
-        for (int i = text.length() - GROUP; i > 0; i -= GROUP)
+        final int first = number < 0 ? 1 : 0;
+        for (int i = text.length() - GROUP; i > first; i -= GROUP)
         {
             text.insert(i, ' ');
         }
