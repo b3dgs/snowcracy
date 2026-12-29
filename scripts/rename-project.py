@@ -14,7 +14,7 @@ and URLs (default: the origin remote when it is on GitHub and not the template's
 organization (OWNER) and project key (OWNER_REPO), as SonarCloud names a repository it imports from GitHub.
 
 The current identity is read from the Android build, so running it again with the same arguments changes nothing.
-Files left as they are: LICENSE, the engine agent pack, build outputs and other worktrees. The icon is the engine's.
+Files left as they are: LICENSE, the engine agent pack, build outputs and other worktrees. The logo and the icons are changed by hand.
 """
 import argparse
 from pathlib import Path

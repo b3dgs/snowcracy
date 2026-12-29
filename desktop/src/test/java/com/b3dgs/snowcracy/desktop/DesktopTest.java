@@ -40,6 +40,7 @@ import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
@@ -53,6 +54,7 @@ import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.composition.GameContext;
 import com.b3dgs.lionengine.launcher.desktop.DesktopLauncher;
 import com.b3dgs.lionengine.platform.Platform;
+import com.b3dgs.lionengine.platform.WindowIcon;
 import com.b3dgs.lionengine.platform.awt.AwtPlatform;
 import com.b3dgs.lionengine.platform.lwjgl.LwjglPlatform;
 import com.b3dgs.snowcracy.Game;
@@ -95,6 +97,19 @@ final class DesktopTest
         final InvocationTargetException exception = assertThrows(InvocationTargetException.class,
                                                                  constructor::newInstance);
         assertInstanceOf(UnsupportedOperationException.class, exception.getCause());
+    }
+
+    /**
+     * Test that the window has the icon of the game, with its transparent corners, and not the one of the engine.
+     */
+    @Test
+    void testWindowIcon()
+    {
+        final WindowIcon icon = Desktop.createOptions().icon();
+
+        assertEquals(new Dimension(64, 64), new Dimension(icon.getWidth(), icon.getHeight()));
+        assertFalse(Arrays.equals(WindowIcon.getEngineIcon().getPixels(), icon.getPixels()));
+        assertEquals(0, icon.getPixels()[0] >>> Integer.SIZE - BITS);
     }
 
     /**
@@ -151,7 +166,7 @@ final class DesktopTest
     @EnabledIfSystemProperty(named = SCREEN_TEST, matches = "true")
     void testCoversScreenWithOpenGl() throws Exception
     {
-        assumeTrue(DesktopLauncher.isOpenGl(Game.createOptions()), "No OpenGL here");
+        assumeTrue(DesktopLauncher.isOpenGl(Desktop.createOptions()), "No OpenGL here");
 
         assertInstanceOf(LwjglPlatform.class, assertCoversScreen("OpenGL"));
     }

@@ -1,0 +1,16 @@
+{
+  "format": "game.provenance",
+  "version": 1,
+  "files": {
+    "icon.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Chromium"
+      ],
+      "comment": "The window and page icon, 64 pixels, from docs/logo/icon-small.svg"
+    }
+  }
+}

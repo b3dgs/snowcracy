@@ -86,6 +86,8 @@ tasks.register<Sync>("webPage") {
     from(engineWeb.resolve("gradle/page")) {
         filesMatching("index.html") {
             filter { it.replace("@title@", "Snowcracy") }
+            // The page of the engine names no icon: it takes the one of the game, among its resources.
+            filter { it.replace("href=\"data:,\"", "href=\"assets/images/icon.png\"") }
         }
     }
     from(tasks.named("generateJavaScript"))

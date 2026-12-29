@@ -1,4 +1,9 @@
-# LionEngine game starter
+# Snowcracy
+
+<p align="center"><img src="docs/logo/badge-name.svg" alt="Snowcracy" width="420"></p>
+
+A realistic 2D ski resort management game, played on a paper-style piste map. Written in Java with
+[LionEngine](https://github.com/b3dgs/lionengine).
 
 [![Build](https://img.shields.io/github/actions/workflow/status/b3dgs/snowcracy/build.yml?branch=main&label=build&logo=github)](https://github.com/b3dgs/snowcracy/actions/workflows/build.yml?query=branch%3Amain)
 [![Version](https://img.shields.io/badge/dynamic/xml?url=https%3A%2F%2Fraw.githubusercontent.com%2Fb3dgs%2Fsnowcracy%2Fmain%2Fpom.xml&query=%2F*%5Blocal-name%28%29%3D%27project%27%5D%2F*%5Blocal-name%28%29%3D%27version%27%5D&label=version&color=yellow)](https://github.com/b3dgs/snowcracy/releases)
@@ -209,10 +214,7 @@ The first scene check is [first-scene-check.json](game/src/test/resources/first-
    coordinates, modules and JARs, Java packages and source paths, Gradle namespace, application
    ID and root projects, manifest label, iOS bundle identifier and names, title of the web page, strings title, workflows, badges and the SonarCloud
    organization and project key (`OWNER` and `OWNER_REPO`, as SonarCloud names an imported
-   repository). Add the icons by hand, the template has none: `desktop/src/main/package/icon.png`
-   (Linux), `icon.ico` (Windows) and `icon.icns` (macOS) for the desktop application, each with its provenance entry,
-   and Android resources named by `android:icon` of the manifest, which names the icon of the
-   engine until then. The iOS application and the web page have none until the game gives its own.
+   repository). Replace the icons by hand ([docs/game.md](docs/game.md#logo-and-icons) lists them).
    Change by hand too the vendor of the desktop packages, `--vendor` in
    [build.yml](.github/workflows/build.yml), and, when the game is not of the same author, the
    copyright of the license headers and the contact of `CODE_OF_CONDUCT.md`, `CONTRIBUTING.md`

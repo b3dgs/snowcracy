@@ -17,7 +17,10 @@
 package com.b3dgs.snowcracy.desktop;
 
 import com.b3dgs.lionengine.composition.GameFactory;
+import com.b3dgs.lionengine.composition.LaunchOptions;
+import com.b3dgs.lionengine.composition.WindowIcons;
 import com.b3dgs.lionengine.launcher.desktop.DesktopLauncher;
+import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.snowcracy.Game;
 
 /**
@@ -26,6 +29,9 @@ import com.b3dgs.snowcracy.Game;
  */
 public final class Desktop
 {
+    /** The icon of the window, in the resources of the game. */
+    private static final ResourceKey ICON = new ResourceKey("images/icon.png");
+
     /**
      * Main function.
      * 
@@ -44,7 +50,18 @@ public final class Desktop
      */
     static void launch(GameFactory factory, String... arguments)
     {
-        DesktopLauncher.launch(Game.createOptions(), factory, arguments);
+        DesktopLauncher.launch(createOptions(), factory, arguments);
+    }
+
+    /**
+     * Create the options of the launch: those of the game, with the icon of its window.
+     * 
+     * @return The options.
+     */
+    static LaunchOptions createOptions()
+    {
+        final LaunchOptions options = Game.createOptions();
+        return options.withIcon(WindowIcons.load(options.shaders(), ICON));
     }
 
     /**

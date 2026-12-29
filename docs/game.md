@@ -114,13 +114,27 @@ folder-wide `lionengine.provenance`, entries are per file (format
 [check-assets.py](../scripts/check-assets.py) checks the entries, lowercase
 hyphenated names and size limits per type, then validates the data files with
 the editor; build it first with `mvn -q -DskipTests package`. The icons of the
-desktop application, once the game has its own, live in
-`desktop/src/main/package` under the same rules.
+desktop application live in `desktop/src/main/package` under the same rules.
 Provenance files and playtest scripts are development data: they are left out
 of the desktop jar (shade filters of desktop/pom.xml), of the APK (packaging
 block of android/build.gradle.kts), of the iOS application (resources of ios/build.gradle.kts) and of the web page
 (`webAssets` of web/build.gradle.kts), and [check-apk.py](../scripts/check-apk.py) and
 [check-web.py](../scripts/check-web.py) refuse a package or a page that holds one.
+
+## Logo and icons
+
+The logo is a map pin with a gold crown over the four piste colors, in front of a folded piste map. Its sources are in
+[docs/logo](logo): `logo.svg` (the whole logo), `badge-name.svg` (the pin with the title), `badge.svg` (the pin
+alone), `icon.svg` (the pin over the map, from 128 pixels) and `icon-small.svg` (the pin alone, below). A change of
+the logo changes every file made from them:
+
+| File | Use |
+|---|---|
+| `desktop/src/main/package/icon.png`, `icon.ico`, `icon.icns` | The desktop application on Linux, Windows and macOS |
+| `images/icon.png` of the game resources, 64 pixels | The desktop window (`Desktop.createOptions`) and the web page |
+| `android/src/main/res`: `mipmap-anydpi/icon.xml` and what it names | The adaptive icon of Android: the map behind, the pin in front, and one color for the themed icons |
+
+The iOS application has no icon.
 
 ## Editor
 
