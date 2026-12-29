@@ -21,7 +21,7 @@ import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.snowcracy.overlay.MapOverlay;
 import com.b3dgs.snowcracy.resort.Resort;
-import com.b3dgs.snowcracy.terrain.SnowLines;
+import com.b3dgs.snowcracy.terrain.SnowDepths;
 
 /**
  * Shows the map where its camera looks. The map is painted for each closeness, in tiles, on loading workers: what is
@@ -125,9 +125,9 @@ public final class MapViewer
     /**
      * Take the snow of today, shown if it changed enough to be seen.
      * 
-     * @param snow Where the ground is white.
+     * @param snow The snow of the day.
      */
-    public void setSnow(SnowLines snow)
+    public void setSnow(SnowDepths snow)
     {
         if (ground.getSnow().isFar(snow))
         {

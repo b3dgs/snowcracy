@@ -18,7 +18,7 @@ package com.b3dgs.snowcracy.weather;
 
 import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.terrain.Exposure;
-import com.b3dgs.snowcracy.terrain.SnowLines;
+import com.b3dgs.snowcracy.terrain.SnowDepths;
 
 /**
  * The snow on the ground, by bands of altitude and by exposure. It falls, settles under its weight, thaws faster in the
@@ -40,12 +40,16 @@ public final class Snowpack
     private static final double THAW = 3.2;
     /** How much warmer than the mean of the day the afternoon is, in degrees. */
     private static final double AFTERNOON = 3;
-    /** The depth from which the ground is white, in centimeters. */
-    private static final double WHITE = 4;
-    /** The altitude the depth of the snow at the lowest band is worth on the map, in meters for a centimeter. */
-    private static final double REACH = 20;
-    /** The farthest the end of the snow is out of the area, in meters. */
-    private static final double FARTHEST = 800;
+    /** The fresh snow that makes the trees all white, in centimeters. */
+    private static final double LOAD = 18;
+    /** The share of the snow on the trees still there a day later. */
+    private static final double HOLDING = 0.6;
+    /** The snow that stays on the trees as long as it is cold and calm. */
+    private static final double REST = 0.25;
+    /** The share of the snow on the trees that a warm day takes away for each degree. */
+    private static final double DRIPPING = 0.2;
+    /** The gusts that take all the snow off the trees, in kilometers per hour. */
+    private static final double GALE = 70;
     /** The thaw that makes the snow heavy, then hard, in millimeters of water. */
     private static final double HEAVY = 4;
     /** The fresh snow that covers a hard one, in centimeters. */
@@ -77,6 +81,8 @@ public final class Snowpack
     private final double[] fresh;
     /** What thawed in the day, in millimeters of water. */
     private final double[] thawed;
+    /** The snow on the trees, from 0 to 1, by band. */
+    private final double[] boughs;
     /** The days the snow stays hard. */
     private final int[] hard;
 
@@ -96,6 +102,7 @@ public final class Snowpack
         depths = new double[count];
         fresh = new double[count];
         thawed = new double[count];
+        boughs = new double[bands];
         hard = new int[count];
     }
 
@@ -106,6 +113,10 @@ public final class Snowpack
      */
     public void update(Weather weather)
     {
+        for (int band = 0; band < bands; band++)
+        {
+            updateTrees(weather, band, base + band * BAND);
+        }
         for (final Exposure exposure : EXPOSURES)
         {
             for (int band = 0; band < bands; band++)
@@ -162,47 +173,29 @@ public final class Snowpack
     }
 
     /**
-     * Get where the ground is white.
+     * Get the snow as the map shows it.
      * 
-     * @return The altitudes over which the snow is seen.
+     * @return The depths and the snow on the trees.
      */
-    public SnowLines getLines()
+    public SnowDepths getDepths()
     {
-        return new SnowLines(getLine(Exposure.NORTH),
-                             getLine(Exposure.EAST),
-                             getLine(Exposure.SOUTH),
-                             getLine(Exposure.WEST));
+        return new SnowDepths(base, BAND, depths, boughs);
     }
 
     /**
-     * Get where the ground is white on an exposure.
+     * Let a day pass on the trees: the wind and the first warm hours take away what fell on them.
      * 
-     * @param exposure The exposure.
-     * @return The altitude, in meters, out of the area when it is white or bare everywhere.
+     * @param weather The weather of the day.
+     * @param band The index of the band.
+     * @param altitude Its altitude, in meters.
      */
-    private double getLine(Exposure exposure)
+    private void updateTrees(Weather weather, int band, double altitude)
     {
-        final int first = exposure.ordinal() * bands;
-        int band = bands - 1;
-        while (band >= 0 && depths[first + band] >= WHITE)
-        {
-            band--;
-        }
-        final double line;
-        if (band < 0)
-        {
-            line = base - Math.min(FARTHEST, (depths[first] - WHITE) * REACH);
-        }
-        else if (band == bands - 1)
-        {
-            line = base + band * BAND + FARTHEST * (1 - depths[first + band] / WHITE);
-        }
-        else
-        {
-            final double under = depths[first + band];
-            line = base + (band + (WHITE - under) / (depths[first + band + 1] - under)) * BAND;
-        }
-        return line;
+        final double warm = Math.max(0, weather.getTemperature(altitude) + AFTERNOON);
+        final double before = boughs[band];
+        final double kept = weather.getGusts(altitude) > GALE ? 0 : Maths.clamp(REST, before * HOLDING, before);
+        final double fallen = weather.getWater(altitude) * weather.getSnowShare(altitude) * FLUFFY;
+        boughs[band] = Math.min(1, (kept + fallen / LOAD) * Math.max(0, 1 - warm * DRIPPING));
     }
 
     /**

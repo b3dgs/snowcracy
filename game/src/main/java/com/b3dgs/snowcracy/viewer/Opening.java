@@ -19,7 +19,7 @@ package com.b3dgs.snowcracy.viewer;
 import com.b3dgs.snowcracy.map.MapView;
 import com.b3dgs.snowcracy.overlay.MapOverlay;
 import com.b3dgs.snowcracy.resort.Resort;
-import com.b3dgs.snowcracy.terrain.SnowLines;
+import com.b3dgs.snowcracy.terrain.SnowDepths;
 
 /**
  * All that shows a view at once, prepared on a loading worker.
@@ -29,7 +29,7 @@ public final class Opening
     /** The view. */
     private final MapView view;
     /** The snow. */
-    private final SnowLines snow;
+    private final SnowDepths snow;
     /** The mountain. */
     private final int[] ground;
     /** What is over it. */
@@ -40,11 +40,11 @@ public final class Opening
      * 
      * @param view The view.
      * @param resort The resort.
-     * @param snow Where the ground is white.
+     * @param snow The snow of the day.
      * @param frame The place of the whole map.
      * @param overlay Draws the runs, the lifts and the names.
      */
-    public Opening(MapView view, Resort resort, SnowLines snow, PictureFrame frame, MapOverlay overlay)
+    public Opening(MapView view, Resort resort, SnowDepths snow, PictureFrame frame, MapOverlay overlay)
     {
         super();
         this.view = view;
@@ -66,9 +66,9 @@ public final class Opening
     /**
      * Get the snow.
      * 
-     * @return Where the ground is white.
+     * @return The snow of the day.
      */
-    SnowLines getSnow()
+    SnowDepths getSnow()
     {
         return snow;
     }

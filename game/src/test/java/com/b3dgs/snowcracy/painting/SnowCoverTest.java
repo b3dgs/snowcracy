@@ -17,19 +17,23 @@
 package com.b3dgs.snowcracy.painting;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.snowcracy.terrain.Exposure;
-import com.b3dgs.snowcracy.terrain.SnowLines;
+import com.b3dgs.snowcracy.terrain.SnowSamples;
 
 /**
  * Test {@link SnowCover}.
  */
 final class SnowCoverTest
 {
-    /** The accuracy of the shares. */
+    /** The accuracy. */
     private static final double ACCURACY = 0.001;
+
+    /** A cover of 4 by 4 pixels. */
+    private final SnowCover cover = new SnowCover(16, Exposure.values()[0]);
 
     /**
      * Create the test.
@@ -40,19 +44,43 @@ final class SnowCoverTest
     }
 
     /**
-     * Test that what stands on the ground has the snow of its own altitude on every side, and keeps it once cropped.
+     * Test what stands on the ground, under the end of the snow and over it, and a part of the picture.
      */
     @Test
     void testFlat()
     {
-        final SnowCover cover = new SnowCover(16, Exposure.values()[0]);
         cover.setFlat(5, 1200);
         cover.setFlat(6, 1800);
-        final float[] ends = SnowCover.getEnds(new SnowLines(1500, 1500, 1500, 1500));
-        assertEquals(0, cover.get(5, ends), ACCURACY);
-        assertEquals(1, cover.get(6, ends), ACCURACY);
+        final SnowDay day = new SnowDay(SnowSamples.over(1500, 1500, 1500, 1500));
+        assertEquals(0, cover.get(5, day), ACCURACY);
+        assertEquals(1, cover.get(6, day), ACCURACY);
+        assertEquals(1, cover.get(0, day), ACCURACY, "The far ranges never change");
         final SnowCover part = cover.crop(4, 1, 2);
-        assertEquals(0, part.get(0, ends), ACCURACY);
-        assertEquals(1, part.get(1, ends), ACCURACY);
+        assertEquals(0, part.get(0, day), ACCURACY);
+        assertEquals(1, part.get(1, day), ACCURACY);
+    }
+
+    /**
+     * Test that the trees follow their own snow, some sooner than others, and that a house hides them.
+     */
+    @Test
+    void testTrees()
+    {
+        cover.setFlat(5, 1200);
+        cover.addTree(5, 1, 0.2);
+        cover.setFlat(6, 1200);
+        cover.addTree(6, 1, 0.8);
+        final SnowDay some = new SnowDay(SnowSamples.even(100, 0.4));
+        assertEquals(1, cover.get(5, some), ACCURACY);
+        assertEquals(0, cover.get(6, some), ACCURACY);
+        assertEquals(1, cover.get(6, new SnowDay(SnowSamples.even(0, 1))), ACCURACY);
+        assertEquals(0, cover.crop(4, 1, 2).get(1, some), ACCURACY);
+        cover.setFlat(6, 1200);
+        assertEquals(1, cover.get(6, some), ACCURACY);
+
+        cover.setFlat(7, 1200);
+        cover.addTree(7, 0.5, 0.8);
+        final double half = cover.get(7, some);
+        assertTrue(half > 0.4 && half < 0.6, () -> "Half a tree " + half);
     }
 }

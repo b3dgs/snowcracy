@@ -40,7 +40,8 @@ import com.b3dgs.snowcracy.map.TestArea;
 import com.b3dgs.snowcracy.overlay.Fonts;
 import com.b3dgs.snowcracy.overlay.MapOverlay;
 import com.b3dgs.snowcracy.strings.Strings;
-import com.b3dgs.snowcracy.terrain.SnowLines;
+import com.b3dgs.snowcracy.terrain.SnowDepths;
+import com.b3dgs.snowcracy.terrain.SnowSamples;
 
 /**
  * Test {@link MapViewer}.
@@ -80,7 +81,7 @@ final class MapViewerTest
         super();
         final PictureFrame frame = PictureFrame.of(WIDTH, HEIGHT);
         camera.setFrame(frame, WIDTH, HEIGHT);
-        viewer.open(new Opening(view, map.getEditor().getResort(), SnowLines.WHITE, frame, overlay));
+        viewer.open(new Opening(view, map.getEditor().getResort(), SnowDepths.DEEP, frame, overlay));
     }
 
     /**
@@ -196,19 +197,19 @@ final class MapViewerTest
         camera.zoom(4, 600, 400);
         update(100);
         final int first = draw().get(0).getTexture();
-        viewer.setSnow(new SnowLines(2000, 2000, 2000, 2000));
+        viewer.setSnow(SnowSamples.even(20, 0));
         update(3);
         assertFalse(renderer.isAlive(first));
         assertTrue(viewer.isSharp());
         final int second = draw().get(0).getTexture();
         assertNotEquals(first, second);
-        viewer.setSnow(new SnowLines(2001, 2001, 2001, 2001));
+        viewer.setSnow(SnowSamples.even(20.5, 0.01));
         update(3);
         assertEquals(second, draw().get(0).getTexture(), "This is the same snow for the eye");
 
         camera.zoom(-4, 0, 0);
         update(60);
-        viewer.setSnow(SnowLines.WHITE);
+        viewer.setSnow(SnowDepths.DEEP);
         update(3);
         assertEquals(0, viewer.getTiles(), "What shows an old snow is not kept");
         viewer.close();

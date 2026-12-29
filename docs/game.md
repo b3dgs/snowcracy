@@ -121,9 +121,16 @@ holidays, the snow in the town and at the highest station, what is open, and the
 temperature half way up. It goes under the map when there is room, and over the legend on a small display. A red
 no-entry sign marks what is built and closed in winter, and the panel under the title says why once it is selected.
 
-The map shows the snow of the day: the ground is bare under the snow, on each exposure at its own altitude. It is
-drawn again when this altitude moves by more than 15 m. Open or closed, the runs keep a white band. The far ranges keep
-their snow in summer.
+The map shows the snow of the day (REQ-27), from the depth at each altitude and on each exposure:
+
+- Each pixel has a depth that hides it: about 5 cm on a groomed run, 10 cm on grass, more on steep and broken ground,
+  and 85 cm on the low rock between the cliffs. A thin snow lets the ground show, and a melting one ends in patches.
+  The cliffs never go white.
+- The trees have their own snow: 18 cm of fresh snow turn them all white. In the next days most of it falls, some stays
+  as long as it is cold, and a thaw or gusts over 70 km/h take it all.
+- The picture is drawn again when a change is seen: a few centimeters on a thin snow, a lot more on a deep one.
+
+Open or closed, the runs keep a white band. The far ranges keep their snow in summer.
 
 ## Piste map
 

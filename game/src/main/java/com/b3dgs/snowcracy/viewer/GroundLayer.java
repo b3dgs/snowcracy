@@ -24,7 +24,7 @@ import com.b3dgs.lionengine.AsyncState;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.snowcracy.map.MapView;
 import com.b3dgs.snowcracy.painting.Painting;
-import com.b3dgs.snowcracy.terrain.SnowLines;
+import com.b3dgs.snowcracy.terrain.SnowDepths;
 
 /**
  * The mountain: the whole picture, and over it the tiles painted for the closeness of the camera, the nearest to the
@@ -50,9 +50,9 @@ final class GroundLayer
     /** The texture of the whole picture, <code>null</code> before the first one. */
     private Integer whole;
     /** The snow this picture shows. */
-    private SnowLines wholeSnow;
+    private SnowDepths wholeSnow;
     /** The snow of today. */
-    private SnowLines snow;
+    private SnowDepths snow;
     /** The change of the snow under way, <code>null</code> if there is none. */
     private AsyncHandle<int[][]> snowing;
     /** The steps since the start. */
@@ -78,7 +78,7 @@ final class GroundLayer
      * @param pixels The whole picture.
      * @param shown The snow it shows.
      */
-    void open(MapView opened, int[] pixels, SnowLines shown)
+    void open(MapView opened, int[] pixels, SnowDepths shown)
     {
         close();
         view = opened;
@@ -110,7 +110,7 @@ final class GroundLayer
      * 
      * @param today The snow.
      */
-    void setSnow(SnowLines today)
+    void setSnow(SnowDepths today)
     {
         snow = today;
     }
@@ -120,7 +120,7 @@ final class GroundLayer
      * 
      * @return The snow.
      */
-    SnowLines getSnow()
+    SnowDepths getSnow()
     {
         return snow;
     }
@@ -254,7 +254,7 @@ final class GroundLayer
      * @param pixels The pixels, row by row.
      * @param shown The snow it shows.
      */
-    private void setWhole(int[] pixels, SnowLines shown)
+    private void setWhole(int[] pixels, SnowDepths shown)
     {
         final Integer old = whole;
         whole = Integer.valueOf(textures.create(view.getWidth(), view.getHeight(), pixels));
@@ -340,7 +340,7 @@ final class GroundLayer
         if (!snow.equals(wholeSnow) || !old.isEmpty())
         {
             final MapView shown = view;
-            final SnowLines today = snow;
+            final SnowDepths today = snow;
             final Painting[] paintings = old.stream().map(GroundTile::getPainting).toArray(Painting[]::new);
             snowing = workers.submit(() -> drawSnow(shown, paintings, today), pictures ->
             {
@@ -364,7 +364,7 @@ final class GroundLayer
      * @param today The snow.
      * @return The pictures of the tiles, then the whole one.
      */
-    private static int[][] drawSnow(MapView view, Painting[] paintings, SnowLines today)
+    private static int[][] drawSnow(MapView view, Painting[] paintings, SnowDepths today)
     {
         final int[][] pictures = new int[paintings.length + 1][];
         for (int i = 0; i < paintings.length; i++)
@@ -478,7 +478,7 @@ final class GroundLayer
     private void paint(GroundTile tile)
     {
         final MapView shown = view;
-        final SnowLines today = snow;
+        final SnowDepths today = snow;
         final double scale = area.getScale();
         tile.setWork(workers.submit(() ->
         {

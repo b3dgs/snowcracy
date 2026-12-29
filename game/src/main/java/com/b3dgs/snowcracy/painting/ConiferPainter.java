@@ -51,6 +51,8 @@ final class ConiferPainter
     private int tiers;
     /** What makes a tree different from the next one. */
     private int variety;
+    /** The snow from which the last pixel is white, from 0 to 1. */
+    private double hold;
     /** Tells whether snow covers the tree. */
     private boolean snowy;
 
@@ -114,6 +116,10 @@ final class ConiferPainter
                 final double down = (start + line + 0.5 - top) / size;
                 final double cover = getCover(column, line, middle + column + 0.5 - x, down);
                 canvas.blend(middle + column, start + line, tone, cover);
+                if (snowy)
+                {
+                    canvas.addTree(middle + column, start + line, cover, hold);
+                }
             }
         }
     }
@@ -148,6 +154,7 @@ final class ConiferPainter
         if (along >= 1 || along < 0)
         {
             tone.set(TRUNK);
+            hold = 1;
             return along >= 1 && side < 0.022 ? 0.8 : 0;
         }
         final int tier = Math.min(tiers - 1, (int) (along * tiers));
@@ -162,10 +169,11 @@ final class ConiferPainter
             tone.set(dark).mix(bright, lit * (0.55 + 0.45 * low)).tint(0.8 + 0.3 * low + 0.16 * needles);
             if (snowy)
             {
-                final double load = Maths.smooth(0.42, 0.8, low + 0.35 * getChance(column / 2, line / 2) - 0.2)
-                                    * (0.25 + 0.6 * lit)
-                                    * Maths.smooth(6, 16, height);
-                tone.mix(sunny ? Ink.SNOW : Ink.SNOW_COOL, load * (0.35 + 0.65 * (variety % 97) / 97.0));
+                final double shelf = low + 0.35 * getChance(column / 2, line / 2) - 0.2;
+                final double white = variety % 97 / 97.0;
+                hold = 0.1 + 0.42 * (1 - white) + 0.34 * (1 - Maths.smooth(0.3, 0.8, shelf));
+                tone.mix(sunny ? Ink.SNOW : Ink.SNOW_COOL,
+                         Maths.smooth(0.05, 0.6, shelf) * (0.5 + 0.42 * lit) * Maths.smooth(4, 12, height));
             }
         }
         return cover * 0.96;

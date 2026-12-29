@@ -29,7 +29,8 @@ import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.resort.ResortPlanner;
 import com.b3dgs.snowcracy.resort.Station;
 import com.b3dgs.snowcracy.terrain.MapSettings;
-import com.b3dgs.snowcracy.terrain.SnowLines;
+import com.b3dgs.snowcracy.terrain.SnowDepths;
+import com.b3dgs.snowcracy.terrain.SnowSamples;
 import com.b3dgs.snowcracy.terrain.Terrain;
 
 /**
@@ -42,13 +43,13 @@ final class MapPainterTest
     /** The side of a part, in pixels. */
     private static final int PART = 96;
     /** The snow of the parts, in the middle of the mountain. */
-    private static final SnowLines LINES = new SnowLines(1600, 1800, 2000, 1900);
+    private static final SnowDepths LINES = SnowSamples.over(1600, 1800, 2000, 1900);
     /** The view of the checks. */
     private static final Panorama PANORAMA = new Panorama(TERRAIN, 960, 600);
     /** The resort of the checks. */
     private static final Resort RESORT = new ResortPlanner(TERRAIN, PANORAMA).plan();
     /** The picture of the checks. */
-    private static final int[] PIXELS = new MapPainter(TERRAIN, PANORAMA, RESORT).paint().draw(SnowLines.WHITE);
+    private static final int[] PIXELS = new MapPainter(TERRAIN, PANORAMA, RESORT).paint().draw(SnowDepths.DEEP);
 
     /**
      * Count the pixels near white.
@@ -59,6 +60,17 @@ final class MapPainterTest
     private static long countWhite(int[] pixels)
     {
         return Arrays.stream(pixels).filter(color -> (color & 0xFF) > 230 && (color >> 16 & 0xFF) > 215).count();
+    }
+
+    /**
+     * Get how light a picture is.
+     * 
+     * @param pixels The pixels.
+     * @return The sum of a channel.
+     */
+    private static long getLight(int[] pixels)
+    {
+        return Arrays.stream(pixels).mapToLong(color -> color >> 16 & 0xFF).sum();
     }
 
     /**
@@ -86,8 +98,8 @@ final class MapPainterTest
     void testSame()
     {
         final Painting again = new MapPainter(TERRAIN, PANORAMA, RESORT).paint();
-        again.draw(new SnowLines(1200, 1500, 1900, 1600));
-        assertArrayEquals(PIXELS, again.draw(SnowLines.WHITE));
+        again.draw(SnowSamples.over(1200, 1500, 1900, 1600));
+        assertArrayEquals(PIXELS, again.draw(SnowDepths.DEEP));
     }
 
     /**
@@ -110,11 +122,36 @@ final class MapPainterTest
             0, 1500, 2000, 2500, 4000
         })
         {
-            final long count = countWhite(painting.draw(new SnowLines(line, line, line, line)));
+            final long count = countWhite(painting.draw(SnowSamples.over(line, line, line, line)));
             assertTrue(count < previous, count + " white pixels over " + line + " m, " + previous + " before");
             previous = count;
         }
         assertTrue(previous < white / 2, previous + " white pixels without snow, " + white + " with it");
+    }
+
+    /**
+     * Test that more snow hides more of the ground, from a dusting to a deep one, and that the snow of the trees is
+     * another one than the snow of the ground.
+     */
+    @Test
+    void testDepth()
+    {
+        final Painting painting = new MapPainter(TERRAIN, PANORAMA, RESORT).paint();
+        long previous = -1;
+        for (final double depth : new double[]
+        {
+            0, 5, 12, 30, 80, 200
+        })
+        {
+            final long count = countWhite(painting.draw(SnowSamples.even(depth, 0)));
+            assertTrue(count > previous, count + " white pixels with " + depth + " cm, " + previous + " with less");
+            previous = count;
+        }
+        final int[] dark = painting.draw(SnowSamples.even(200, 0));
+        final int[] some = painting.draw(SnowSamples.even(200, 0.3));
+        final int[] white = painting.draw(SnowSamples.even(200, 1));
+        assertTrue(getLight(dark) < getLight(some) && getLight(some) < getLight(white));
+        assertTrue(getLight(painting.draw(SnowSamples.even(0, 0))) < getLight(painting.draw(SnowSamples.even(0, 1))));
     }
 
     /**
@@ -159,7 +196,7 @@ final class MapPainterTest
     @Test
     void testCloser()
     {
-        final int[] part = new MapPainter(TERRAIN, PANORAMA, RESORT).paint(4, 1600, 1000, 256).draw(SnowLines.WHITE);
+        final int[] part = new MapPainter(TERRAIN, PANORAMA, RESORT).paint(4, 1600, 1000, 256).draw(SnowDepths.DEEP);
         assertTrue(Arrays.stream(part).allMatch(color -> color >>> 24 == 0xFF));
         double whole = 0;
         double closer = 0;

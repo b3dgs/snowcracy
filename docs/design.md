@@ -53,6 +53,8 @@ holidays and attendance, what is open or closed, available workers, the layout a
   summer.
 - **REQ-26 Slope level.** The game suggests a level from the steepness of the slope, and the player can change it. A
   level that does not fit costs satisfaction and safety.
+- **REQ-27 Snow on the map.** The map shows the amount of snow, which changes with the weather. The snow cover is part
+  of the rendering, never a fixed picture.
 
 ### The town
 
