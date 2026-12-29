@@ -25,7 +25,7 @@ import com.b3dgs.snowcracy.operation.Works;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.resort.ResortEditor;
 import com.b3dgs.snowcracy.resort.Station;
-import com.b3dgs.snowcracy.terrain.SnowLines;
+import com.b3dgs.snowcracy.terrain.SnowDepths;
 import com.b3dgs.snowcracy.terrain.Terrain;
 import com.b3dgs.snowcracy.weather.Snowpack;
 import com.b3dgs.snowcracy.weather.Weather;
@@ -245,13 +245,13 @@ public final class Season
     }
 
     /**
-     * Get where the ground is white.
+     * Get the snow of the day as the map shows it.
      * 
-     * @return The altitudes over which the snow is seen.
+     * @return The snow.
      */
-    public SnowLines getSnowLines()
+    public SnowDepths getSnow()
     {
-        return snowpack.getLines();
+        return snowpack.getDepths();
     }
 
     /**

@@ -512,7 +512,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         }
         if (getSeason().getRevision() != seen)
         {
-            viewer.setSnow(getSeason().getSnowLines());
+            viewer.setSnow(getSeason().getSnow());
             show();
         }
         if (planning.getRevision() != shown)

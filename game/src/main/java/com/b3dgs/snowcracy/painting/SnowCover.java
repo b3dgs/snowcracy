@@ -20,26 +20,33 @@ import java.util.Arrays;
 
 import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.terrain.Exposure;
-import com.b3dgs.snowcracy.terrain.SnowLines;
 
 /**
- * Tells how much snow each pixel of a picture shows: its altitude for the snow, and the side it looks at.
+ * Tells how much snow each pixel of a picture shows. The ground has an altitude, a side it looks at, and a depth of
+ * snow that hides it: a thin snow leaves grass and rock in sight, and one that melts ends in patches. The trees keep
+ * the snow in their own way: some turn white with little snow, others with a lot.
  */
 final class SnowCover
 {
     // CHECKSTYLE OFF: MagicNumber (weights of the snow, each read once beside what it weighs)
 
-    /** The steps from one side to the opposite one, for each of the two directions: an odd count has a flat middle. */
-    private static final int STEPS = 11;
     /** The altitude of what never changes: the sky, the far ranges. */
     private static final float NEVER = Float.POSITIVE_INFINITY;
-    /** Half of the height over which the snow ends, in meters. */
-    private static final double EDGE = 30;
+    /** The highest value of a byte. */
+    private static final int MAX = 255;
+    /** The depth that hides what is flat and even, in centimeters. */
+    private static final int EVEN = 4;
 
     /** The altitudes, in meters. */
     private final float[] altitudes;
-    /** The sides, as a step to the north and a step to the east. */
+    /** The sides. */
     private final byte[] sides;
+    /** The depths that hide half of the ground, in centimeters. */
+    private final byte[] needs;
+    /** How much of each pixel is a tree. */
+    private final byte[] trees;
+    /** The snow from which the tree of each pixel is white. */
+    private final byte[] holds;
     /** The part of the north to the right. */
     private final int northX;
     /** The part of the north to the back. */
@@ -69,6 +76,9 @@ final class SnowCover
         altitudes = new float[count];
         Arrays.fill(altitudes, NEVER);
         sides = new byte[count];
+        needs = new byte[count];
+        trees = new byte[count];
+        holds = new byte[count];
         this.northX = northX;
         this.northY = northY;
     }
@@ -86,8 +96,12 @@ final class SnowCover
         final SnowCover kept = new SnowCover(side * side, northX, northY);
         for (int y = 0; y < side; y++)
         {
-            System.arraycopy(altitudes, (y + margin) * width + margin, kept.altitudes, y * side, side);
-            System.arraycopy(sides, (y + margin) * width + margin, kept.sides, y * side, side);
+            final int from = (y + margin) * width + margin;
+            System.arraycopy(altitudes, from, kept.altitudes, y * side, side);
+            System.arraycopy(sides, from, kept.sides, y * side, side);
+            System.arraycopy(needs, from, kept.needs, y * side, side);
+            System.arraycopy(trees, from, kept.trees, y * side, side);
+            System.arraycopy(holds, from, kept.holds, y * side, side);
         }
         return kept;
     }
@@ -97,18 +111,20 @@ final class SnowCover
      * 
      * @param index Its index.
      * @param altitude Its altitude for the snow, in meters.
+     * @param need The depth that hides half of it, in centimeters.
      * @param spot Its ground.
      */
-    void set(int index, double altitude, Spot spot)
+    void set(int index, double altitude, double need, Spot spot)
     {
         altitudes[index] = (float) altitude;
+        needs[index] = (byte) Maths.clamp((int) Math.round(need), 1, MAX);
         final double right = -spot.getSlopeX();
         final double back = -spot.getSlopeY();
         final double north = right * northX + back * northY;
         final double east = right * northY - back * northX;
         // Gentle ground is between flat and its side.
         final double length = Math.max(0.25, Maths.length(right, back));
-        sides[index] = (byte) (getStep(north / length) * STEPS + getStep(east / length));
+        sides[index] = (byte) SnowDay.getSide(north / length, east / length);
     }
 
     /**
@@ -120,69 +136,50 @@ final class SnowCover
     void setFlat(int index, double altitude)
     {
         altitudes[index] = (float) altitude;
-        sides[index] = (byte) (getStep(0) * STEPS + getStep(0));
+        needs[index] = EVEN;
+        sides[index] = (byte) SnowDay.FLAT;
+        trees[index] = 0;
     }
 
     /**
-     * Get the altitudes where the snow ends, for each side.
+     * Add some of a tree to a pixel of the ground.
      * 
-     * @param lines Where the snow ends.
-     * @return The altitudes, in meters.
+     * @param index The index of the pixel.
+     * @param share How much of the pixel it hides, from 0 to 1.
+     * @param hold The snow from which it is white, from 0 to 1.
      */
-    static float[] getEnds(SnowLines lines)
+    void addTree(int index, double share, double hold)
     {
-        final float[] ends = new float[STEPS * STEPS];
-        for (int i = 0; i < ends.length; i++)
-        {
-            final double north = getShare(i / STEPS);
-            final double east = getShare(i % STEPS);
-            final double length = Math.max(1, Maths.length(north, east));
-            ends[i] = (float) lines.get(north / length, east / length);
-        }
-        return ends;
+        final double before = (trees[index] & MAX) / (double) MAX;
+        final double after = 1 - (1 - before) * (1 - share);
+        final double held = Maths.mix((holds[index] & MAX) / (double) MAX, hold, share / Math.max(share, after));
+        trees[index] = (byte) Math.round(after * MAX);
+        holds[index] = (byte) Math.round(held * MAX);
     }
 
     /**
      * Get how much snow a pixel shows.
      * 
      * @param index Its index.
-     * @param ends The altitudes where the snow ends, for each side.
+     * @param day The snow of the day.
      * @return The share, from 0 to 1.
      */
-    double get(int index, float[] ends)
+    double get(int index, SnowDay day)
     {
-        final double over = (double) altitudes[index] - ends[sides[index]];
-        final double share;
-        if (over >= EDGE)
+        double share = 1;
+        final float altitude = altitudes[index];
+        if (altitude < NEVER)
         {
-            share = 1;
-        }
-        else
-        {
-            share = over <= -EDGE ? 0 : Maths.smooth(-EDGE, EDGE, over);
+            final double need = needs[index] & MAX;
+            share = Maths.smooth(0.4 * need, 1.6 * need, day.getDepth(altitude, sides[index]));
+            final int tree = trees[index] & MAX;
+            if (tree > 0)
+            {
+                final double hold = (holds[index] & MAX) / (double) MAX;
+                final double load = Maths.smooth(hold - 0.12, hold + 0.12, day.getTrees(altitude));
+                share = Maths.mix(share, load, tree / (double) MAX);
+            }
         }
         return share;
-    }
-
-    /**
-     * Get the step of a share.
-     * 
-     * @param share The share, from -1 to 1.
-     * @return The step, from 0.
-     */
-    private static int getStep(double share)
-    {
-        return (int) Math.round((share + 1) / 2 * (STEPS - 1));
-    }
-
-    /**
-     * Get the share of a step.
-     * 
-     * @param step The step, from 0.
-     * @return The share, from -1 to 1.
-     */
-    private static double getShare(int step)
-    {
-        return 2.0 * step / (STEPS - 1) - 1;
     }
 }

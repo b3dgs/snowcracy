@@ -60,10 +60,13 @@ final class RockPainter
      * Paint a pixel, when there is rock.
      * 
      * @param spot The pixel.
+     * @param deep How much the snow is deep around it, 0 for none: only the steepest rock stays in sight.
      * @param tone The tone to complete.
+     * @return How much of the pixel is rock, from 0 to 1.
      */
-    void paint(Spot spot, Tone tone)
+    double paint(Spot spot, double deep, Tone tone)
     {
+        double bare = 0;
         final double rock = getRock(spot);
         if (rock >= 0.02)
         {
@@ -72,13 +75,14 @@ final class RockPainter
             final double streak = streaks.get((panorama.getLeft() + index % panorama.getWidth()) / panorama.getZoom(),
                                               (panorama.getTop() + row) / panorama.getZoom());
             // Gullies stay white, and the edge is frayed by the brush.
-            final double bare = Maths.smooth(0, 0.16, rock * 1.35 - 0.66 - 0.72 * streak + 0.2 * spot.getStroke())
-                                * Maths.smooth(0.08, 0.32, rock);
+            bare = Maths.smooth(0, 0.16, rock * 1.35 - 0.66 - 0.72 * streak + 0.2 * spot.getStroke() - deep)
+                   * Maths.smooth(0.08, 0.32, rock);
             if (bare > 0.01)
             {
                 paintFace(spot, bare, tone);
             }
         }
+        return bare;
     }
 
     /**

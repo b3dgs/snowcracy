@@ -209,7 +209,7 @@ final class MapLoader
         final MapView opened = source.open(area, place.width(), place.height());
         return new Picture(area,
                            days,
-                           new Opening(opened, area.getEditor().getResort(), days.getSnowLines(), place, overlay));
+                           new Opening(opened, area.getEditor().getResort(), days.getSnow(), place, overlay));
     }
 
     /**

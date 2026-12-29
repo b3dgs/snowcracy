@@ -146,6 +146,22 @@ final class Canvas
     }
 
     /**
+     * Tell that some of a tree was painted on a pixel: its snow is not the one of the ground.
+     * 
+     * @param x The column.
+     * @param y The line.
+     * @param share How much of the pixel it hides, from 0 to 1.
+     * @param hold The snow from which it is white, from 0 to 1.
+     */
+    void addTree(int x, int y, double share, double hold)
+    {
+        if (isInside(x, y) && share > 0)
+        {
+            cover.addTree(y * width + x, share, hold);
+        }
+    }
+
+    /**
      * Draw a line with round ends.
      * 
      * @param x0 The column of its start.
