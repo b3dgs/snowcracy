@@ -58,15 +58,15 @@ public record OperationRules(double runDepth, double dragDepth, double cover, Ma
                                                               .min(0.0)
                                                               .required();
     /** The share of a run that must have this snow. */
-    private static final Parameter<Double> COVER = SCHEMA.real("cover")
-                                                         .description("Share of a run that must have this snow.")
-                                                         .min(0.0)
-                                                         .max(1.0)
-                                                         .required();
+    private static final Parameter<Double> COVER_KEY = SCHEMA.real("cover")
+                                                             .description("Share of a run that must have this snow.")
+                                                             .min(0.0)
+                                                             .max(1.0)
+                                                             .required();
     /** The gusts each kind of lift runs in. */
-    private static final Parameter<Configuration> GUSTS = SCHEMA.object("gusts", GUSTS_SCHEMA)
-                                                                .description("Strongest gusts of each lift, in km/h.")
-                                                                .required();
+    private static final Parameter<Configuration> GUSTS_KEY = SCHEMA.object("gusts", GUSTS_SCHEMA)
+                                                                    .description("Gusts each lift runs in, in km/h.")
+                                                                    .required();
 
     /**
      * Create the rules.
@@ -87,12 +87,12 @@ public record OperationRules(double runDepth, double dragDepth, double cover, Ma
     {
         final Configuration file = new Configuration(root.asObject());
         HEADER.read(file);
-        final Configuration limits = GUSTS.read(file);
+        final Configuration limits = GUSTS_KEY.read(file);
         final Map<LiftType, Double> gusts = new EnumMap<>(LiftType.class);
         LIMITS.forEach((type, limit) -> gusts.put(type, limit.read(limits)));
         final OperationRules rules = new OperationRules(RUN_DEPTH.readDouble(file),
                                                         DRAG_DEPTH.readDouble(file),
-                                                        COVER.readDouble(file),
+                                                        COVER_KEY.readDouble(file),
                                                         gusts);
         file.checkAllRead();
         return rules;

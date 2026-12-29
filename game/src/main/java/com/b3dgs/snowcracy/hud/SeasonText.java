@@ -127,14 +127,7 @@ final class SeasonText
             switch (season.getNotice())
             {
                 case START -> lines.add(format("notice.start", getDay(season.getCalendar().works().last())));
-                case WINTER_STARTS ->
-                {
-                    lines.add(strings.get("notice.winter_starts"));
-                    if (resort.lifts().isEmpty())
-                    {
-                        lines.add(strings.get("notice.nothing"));
-                    }
-                }
+                case WINTER_STARTS -> addStart(lines, resort);
                 default -> addReport(lines, season.getReport());
             }
         }
@@ -191,6 +184,21 @@ final class SeasonText
         return selection != null
                && (selection.lift() ? season.isLiftRemovable(selection.index())
                                     : season.isRunRemovable(selection.index()));
+    }
+
+    /**
+     * Tell that a winter starts.
+     * 
+     * @param lines The lines.
+     * @param resort The resort.
+     */
+    private void addStart(List<String> lines, Resort resort)
+    {
+        lines.add(strings.get("notice.winter_starts"));
+        if (resort.lifts().isEmpty())
+        {
+            lines.add(strings.get("notice.nothing"));
+        }
     }
 
     /**

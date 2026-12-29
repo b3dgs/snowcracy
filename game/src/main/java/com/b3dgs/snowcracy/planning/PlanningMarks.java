@@ -58,9 +58,9 @@ public final class PlanningMarks
     /** The color of what is closed today. */
     private static final int CLOSED = 0xFFD01228;
     /** Half of the width of the bar of a closed sign, in shares of its radius. */
-    private static final float BAR_WIDTH = 0.62F;
+    private static final double BAR_WIDTH = 0.62;
     /** Half of the height of this bar. */
-    private static final float BAR_HEIGHT = 0.2F;
+    private static final double BAR_HEIGHT = 0.2;
     /** The points between two points of a run: it is drawn as on the map seen closer. */
     private static final int BENDS = 4;
     /** The width of the edge of a line, in units of the marks of the map. */
@@ -189,12 +189,9 @@ public final class PlanningMarks
         shapes.color(dot.color).fillCircle(commands, x, y, radius);
         if (dot.color == CLOSED)
         {
-            shapes.color(EDGE)
-                  .fillRectangle(commands,
-                                 x - BAR_WIDTH * radius,
-                                 y - BAR_HEIGHT * radius,
-                                 2 * BAR_WIDTH * radius,
-                                 2 * BAR_HEIGHT * radius);
+            final float width = (float) (BAR_WIDTH * radius);
+            final float height = (float) (BAR_HEIGHT * radius);
+            shapes.color(EDGE).fillRectangle(commands, x - width, y - height, 2 * width, 2 * height);
         }
     }
 

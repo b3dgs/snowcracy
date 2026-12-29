@@ -33,26 +33,26 @@ public record Storms(double chance, double water, double breeze, double gusts)
     /** The members of the wind in a file. */
     static final Schema SCHEMA = new Schema();
     /** The chance of a storm. */
-    private static final Parameter<Double> CHANCE = SCHEMA.real("chance")
-                                                          .description("Chance that a wet day is a storm.")
-                                                          .min(0.0)
-                                                          .max(1.0)
-                                                          .required();
+    private static final Parameter<Double> CHANCE_KEY = SCHEMA.real("chance")
+                                                              .description("Chance that a wet day is a storm.")
+                                                              .min(0.0)
+                                                              .max(1.0)
+                                                              .required();
     /** The water of a storm. */
-    private static final Parameter<Double> WATER = SCHEMA.real("water")
-                                                         .description("How many times more water falls in a storm.")
-                                                         .min(1.0)
-                                                         .required();
+    private static final Parameter<Double> WATER_KEY = SCHEMA.real("water")
+                                                             .description("How many times more water falls in a storm.")
+                                                             .min(1.0)
+                                                             .required();
     /** The gusts of a mean day. */
-    private static final Parameter<Double> BREEZE = SCHEMA.real("breeze")
-                                                          .description("Gusts of a mean day at 1500 m, in km/h.")
-                                                          .min(0.0)
-                                                          .required();
+    private static final Parameter<Double> BREEZE_KEY = SCHEMA.real("breeze")
+                                                              .description("Gusts of a mean day at 1500 m, in km/h.")
+                                                              .min(0.0)
+                                                              .required();
     /** The gusts of a storm. */
-    private static final Parameter<Double> GUSTS = SCHEMA.real("gusts")
-                                                         .description("Gusts of a mean storm at 1500 m, in km/h.")
-                                                         .min(0.0)
-                                                         .required();
+    private static final Parameter<Double> GUSTS_KEY = SCHEMA.real("gusts")
+                                                             .description("Gusts of a mean storm at 1500 m, in km/h.")
+                                                             .min(0.0)
+                                                             .required();
 
     /**
      * Read the wind.
@@ -63,9 +63,9 @@ public record Storms(double chance, double water, double breeze, double gusts)
      */
     static Storms read(Configuration file)
     {
-        return new Storms(CHANCE.readDouble(file),
-                          WATER.readDouble(file),
-                          BREEZE.readDouble(file),
-                          GUSTS.readDouble(file));
+        return new Storms(CHANCE_KEY.readDouble(file),
+                          WATER_KEY.readDouble(file),
+                          BREEZE_KEY.readDouble(file),
+                          GUSTS_KEY.readDouble(file));
     }
 }

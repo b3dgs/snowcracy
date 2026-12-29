@@ -165,12 +165,12 @@ public final class ResortEditor
         final Run run = resort.runs().get(index);
         if (run.grade() != grade)
         {
-            final List<Run> changed = new ArrayList<>(resort.runs());
-            changed.set(index, new Run(run.name(), grade, run.start(), run.end(), run.path(), run.profile()));
+            final List<Run> graded = new ArrayList<>(resort.runs());
+            graded.set(index, new Run(run.name(), grade, run.start(), run.end(), run.path(), run.profile()));
             change(new Resort(resort.name(),
                               resort.stations(),
                               resort.lifts(),
-                              changed,
+                              graded,
                               resort.services(),
                               resort.town(),
                               resort.peaks()));

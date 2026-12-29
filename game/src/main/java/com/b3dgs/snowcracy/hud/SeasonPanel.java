@@ -38,12 +38,12 @@ final class SeasonPanel
 {
     /** The days of the forecast, the current one first. */
     private static final int DAYS = WeatherSource.FORECAST + 1;
-    /** The color of the text. */
+    /** The color of the summary. */
     private static final int TEXT = 0xFFFFFFFF;
     /** The width of a day of the forecast, in letters. */
     private static final double DAY_WIDTH = 3.6;
     /** The size of a sign, in letters. */
-    private static final double SIGN = 2.9;
+    private static final double ICON_SIZE = 2.9;
     /** The line of the middle of the signs, in shares of the height left over the texts. */
     private static final double MIDDLE = 0.6;
     /** The side of a button, in letters. */
@@ -56,13 +56,15 @@ final class SeasonPanel
     /** The texts. */
     private final SeasonText lines;
     /** The text of the day. */
-    private final Label text;
+    private final Label summary;
     /** The texts of the forecast. */
     private final List<Label> labels = new ArrayList<>();
     /** The buttons of the time. */
     private final SpeedBar speeds = new SpeedBar();
     /** Draws the signs. */
     private final WeatherIcon icon = new WeatherIcon();
+    /** Draws the shapes of the signs. */
+    private final Sign sign = new Sign();
     /** What the sky does on each day. */
     private final Sky[] skies = new Sky[DAYS];
     /** Whether snow falls on each day, rather than rain. */
@@ -93,7 +95,7 @@ final class SeasonPanel
     {
         super();
         lines = new SeasonText(strings);
-        text = new Label(textures, fonts);
+        summary = new Label(textures, fonts);
         for (int i = 0; i < DAYS; i++)
         {
             labels.add(new Label(textures, fonts));
@@ -131,7 +133,7 @@ final class SeasonPanel
     void show(Season season, Resort resort, int size)
     {
         letter = size;
-        text.show(lines.getLines(season, resort), size, Hud.PLATE, TEXT);
+        summary.show(lines.getLines(season, resort), size, Hud.PLATE, TEXT);
         final double middle = SeasonText.getMiddle(season);
         for (int i = 0; i < DAYS; i++)
         {
@@ -140,8 +142,8 @@ final class SeasonPanel
             snows[i] = weather.isSnow(middle);
             labels.get(i).show(lines.getForecast(season, i), size, Hud.PLATE, TEXT);
         }
-        width = text.getWidth() + (DAYS * DAY_WIDTH + 1) * size;
-        height = text.getHeight();
+        width = summary.getWidth() + (DAYS * DAY_WIDTH + 1) * size;
+        height = summary.getHeight();
         final double side = Math.floor(SIDE * size);
         final double gap = Math.ceil(SPACE * size);
         x = Math.floor(place.right() ? place.edge() - width : place.edge());
@@ -204,21 +206,17 @@ final class SeasonPanel
     void draw(CommandBuffer commands, Shapes shapes)
     {
         speeds.draw(commands, shapes);
+        sign.open(commands, shapes);
         shapes.color(Hud.PLATE).fillRectangle(commands, (float) x, (float) y, (float) width, (float) height);
-        text.draw(commands, (float) x, (float) y);
+        summary.draw(commands, (float) x, (float) y);
         for (int i = 0; i < DAYS; i++)
         {
             final Label label = labels.get(i);
-            final double middle = x + text.getWidth() + (i + 1.0 / 2) * DAY_WIDTH * letter;
+            final double middle = x + summary.getWidth() + (i + 1.0 / 2) * DAY_WIDTH * letter;
             final double top = y + height - label.getHeight();
             label.draw(commands, (float) Math.floor(middle - label.getWidth() / 2.0), (float) top);
-            icon.draw(commands,
-                      shapes,
-                      skies[i],
-                      snows[i],
-                      (float) middle,
-                      (float) (y + (top - y) * MIDDLE),
-                      (float) (SIGN * letter));
+            sign.start(middle, y + (top - y) * MIDDLE, ICON_SIZE * letter);
+            icon.draw(sign, skies[i], snows[i]);
         }
     }
 
@@ -227,7 +225,7 @@ final class SeasonPanel
      */
     void close()
     {
-        text.close();
+        summary.close();
         labels.forEach(Label::close);
     }
 
