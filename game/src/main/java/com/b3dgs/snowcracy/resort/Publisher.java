@@ -32,6 +32,8 @@ final class Publisher // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|Tr
     private final Survey survey;
     /** The plan. */
     private final Network network;
+    /** Gives the types of the lifts. */
+    private final LiftAdvisor advisor;
     /** Gives the names. */
     private final Names names;
 
@@ -47,6 +49,7 @@ final class Publisher // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|Tr
         super();
         this.survey = survey;
         this.network = network;
+        advisor = new LiftAdvisor(new LiftGround(survey));
         this.names = names;
     }
 
@@ -99,8 +102,19 @@ final class Publisher // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|Tr
     {
         final double rise = survey.getAltitude(plan.top()) - survey.getAltitude(plan.bottom());
         final double length = Maths.length(Survey.getDistance(plan.bottom(), plan.top()), rise);
-        final LiftType type = LiftType.of(length, rise, plan.bottom() == network.getTown());
-        return new Lift(names.drawLift(), type, getStation(plan.bottom()), getStation(plan.top()), length, rise);
+        final LiftType type = advisor.suggest(List.of(createStation(plan.bottom()).getPoint(),
+                                                      createStation(plan.top()).getPoint()),
+                                              length,
+                                              rise,
+                                              plan.bottom() == network.getTown());
+        return new Lift(names.drawLift(),
+                        type,
+                        getStation(plan.bottom()),
+                        getStation(plan.top()),
+                        null,
+                        RunEnd.NONE,
+                        length,
+                        rise);
     }
 
     /**

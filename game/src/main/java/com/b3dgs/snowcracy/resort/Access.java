@@ -172,7 +172,14 @@ public final class Access
     {
         mark(reached, lift.to(), reached[lift.from()]);
         mark(back, lift.from(), back[lift.to()]);
-        if (down && lift.type() == LiftType.GONDOLA)
+        if (lift.hasMidStation())
+        {
+            mark(reached, lift.mid(), reached[lift.from()]);
+            mark(reached, lift.to(), reached[lift.mid()]);
+            mark(back, lift.from(), back[lift.mid()]);
+            mark(back, lift.mid(), back[lift.to()]);
+        }
+        if (down && lift.type().getFamily() == LiftFamily.CABIN)
         {
             mark(reached, lift.from(), reached[lift.to()]);
             mark(back, lift.to(), back[lift.from()]);

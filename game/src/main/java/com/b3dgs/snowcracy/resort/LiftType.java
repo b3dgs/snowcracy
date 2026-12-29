@@ -17,43 +17,70 @@
 package com.b3dgs.snowcracy.resort;
 
 /**
- * The kinds of lifts, from the smallest to the largest.
+ * The kinds of lifts, from the oldest and smallest to the largest of each family. The figures are those of common lifts
+ * of each kind.
  */
 public enum LiftType
 {
-    /** Pulls the skiers on the snow. */
-    DRAG("lift.drag"),
-    /** Carries the skiers on chairs. */
-    CHAIR("lift.chair"),
-    /** Carries the skiers on chairs, slowed at the stations. */
-    EXPRESS("lift.express"),
-    /** Carries the skiers in cabins. */
-    GONDOLA("lift.gondola");
+    // CHECKSTYLE OFF: MagicNumber (the figures of each kind, named by the record they fill)
+
+    /** A rope that skiers hold, for beginners. */
+    ROPE_TOW("lift.rope_tow", LiftFamily.SURFACE, new Figures(1, 1.5, 600, 300, 0.3)),
+    /** Poles with a disc, each let go by the cable at the stations. */
+    PLATTER("lift.platter", LiftFamily.SURFACE, new Figures(1, 3.5, 900, 2000, 0.55)),
+    /** Bars that pull two skiers side by side. */
+    T_BAR("lift.t_bar", LiftFamily.SURFACE, new Figures(2, 2.8, 1200, 1800, 0.5)),
+    /** Wooden chairs for two, the oldest chairlift. */
+    CHAIR_2("lift.chair_2", LiftFamily.CHAIR, new Figures(2, 2.0, 900, 1800, 1)),
+    /** Fixed chairs for three. */
+    CHAIR_3("lift.chair_3", LiftFamily.CHAIR, new Figures(3, 2.3, 1800, 2000, 1)),
+    /** Fixed chairs for four. */
+    CHAIR_4("lift.chair_4", LiftFamily.CHAIR, new Figures(4, 2.3, 2400, 2400, 1)),
+    /** Chairs for four, let go by the cable at the stations. */
+    EXPRESS_4("lift.express_4", LiftFamily.CHAIR, new Figures(4, 5, 2400, 3200, 1)),
+    /** Chairs for six, let go by the cable at the stations. */
+    EXPRESS_6("lift.express_6", LiftFamily.CHAIR, new Figures(6, 5, 3000, 3200, 1)),
+    /** Small round cabins for six. */
+    EGG("lift.egg", LiftFamily.CABIN, new Figures(6, 3.4, 1600, 4500, 1)),
+    /** Large cabins for twelve. */
+    GONDOLA("lift.gondola", LiftFamily.CABIN, new Figures(12, 6, 2800, 5000, 1)),
+    /** Two large cabins that go back and forth, one up while the other is down. */
+    CABLE_CAR("lift.cable_car", LiftFamily.CABIN, new Figures(80, 10, 900, 7000, 1.5));
 
     /** The rise of a gondola from the town, in meters. */
     private static final double HIGH = 330;
-    /** The rise of an express chairlift, in meters. */
+    /** The rise of a fast chairlift, in meters. */
     private static final double VERY_HIGH = 450;
-    /** The length of an express chairlift, in meters. */
+    /** The length of a fast chairlift, in meters. */
     private static final double LONG = 1500;
+    /** The length of a fast chairlift for six, in meters. */
+    private static final double VERY_LONG = 2200;
     /** The length of a chairlift, in meters. */
     private static final double SHORT = 750;
 
     /** The key of its text. */
     private final String key;
+    /** How it carries the skiers. */
+    private final LiftFamily family;
+    /** Its figures. */
+    private final Figures figures;
 
     /**
      * Create the kind.
      * 
      * @param key The key of its text.
+     * @param family How it carries the skiers.
+     * @param figures Its figures.
      */
-    LiftType(String key)
+    LiftType(String key, LiftFamily family, Figures figures)
     {
         this.key = key;
+        this.family = family;
+        this.figures = figures;
     }
 
     /**
-     * Get the type that suits a lift.
+     * Get the type that suits a lift in a straight line.
      * 
      * @param length The length of the cable, in meters.
      * @param rise The rise, in meters.
@@ -63,17 +90,60 @@ public enum LiftType
     static LiftType of(double length, double rise, boolean fromTown)
     {
         final LiftType type;
-        if (fromTown && rise > HIGH)
+        if (length > GONDOLA.figures.maxLength())
+        {
+            type = CABLE_CAR;
+        }
+        else if (fromTown && rise > HIGH || length > EXPRESS_6.figures.maxLength())
         {
             type = GONDOLA;
         }
-        else if (length > LONG || rise > VERY_HIGH)
+        else
         {
-            type = EXPRESS;
+            type = length > SHORT || rise > VERY_HIGH ? ofChair(length, rise) : ofShort(length, rise);
+        }
+        return type;
+    }
+
+    /**
+     * Get the chairlift that suits a lift.
+     * 
+     * @param length The length of the cable, in meters.
+     * @param rise The rise, in meters.
+     * @return The type.
+     */
+    static LiftType ofChair(double length, double rise)
+    {
+        final LiftType type;
+        if (length > LONG || rise > VERY_HIGH)
+        {
+            type = length > VERY_LONG ? EXPRESS_6 : EXPRESS_4;
         }
         else
         {
-            type = length > SHORT ? CHAIR : DRAG;
+            type = length > SHORT ? CHAIR_4 : CHAIR_3;
+        }
+        return type;
+    }
+
+    /**
+     * Get the type that suits a short lift.
+     * 
+     * @param length The length of the cable, in meters.
+     * @param rise The rise, in meters.
+     * @return The type.
+     */
+    private static LiftType ofShort(double length, double rise)
+    {
+        final double slope = rise / Math.max(1, Math.sqrt(length * length - rise * rise));
+        final LiftType type;
+        if (length <= ROPE_TOW.figures.maxLength() && slope <= ROPE_TOW.figures.maxSlope() / 2)
+        {
+            type = ROPE_TOW;
+        }
+        else
+        {
+            type = slope <= PLATTER.figures.maxSlope() ? PLATTER : CHAIR_3;
         }
         return type;
     }
@@ -86,5 +156,48 @@ public enum LiftType
     public String getKey()
     {
         return key;
+    }
+
+    /**
+     * Get how it carries the skiers.
+     * 
+     * @return The family.
+     */
+    public LiftFamily getFamily()
+    {
+        return family;
+    }
+
+    /**
+     * Get its figures.
+     * 
+     * @return The figures.
+     */
+    public Figures getFigures()
+    {
+        return figures;
+    }
+
+    /**
+     * The figures of a kind of lift.
+     * 
+     * @param seats The skiers in each chair, cabin or bar.
+     * @param speed The speed of the cable, in meters per second.
+     * @param capacity The skiers carried up in an hour.
+     * @param maxLength The greatest length, in meters.
+     * @param maxSlope The steepest slope, its rise for a distance of 1.
+     */
+    public record Figures(int seats, double speed, int capacity, double maxLength, double maxSlope)
+    {
+        /**
+         * Get how long the way up takes.
+         * 
+         * @param length The length of the cable, in meters.
+         * @return The time, in seconds.
+         */
+        public double getTime(double length)
+        {
+            return length / speed;
+        }
     }
 }

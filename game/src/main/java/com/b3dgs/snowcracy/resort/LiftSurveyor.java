@@ -16,21 +16,21 @@
  */
 package com.b3dgs.snowcracy.resort;
 
+import java.util.List;
+
 import com.b3dgs.snowcracy.numeric.Maths;
-import com.b3dgs.snowcracy.terrain.Terrain;
 
 /**
- * Measures the lifts the player draws, and tells which ones the ground allows.
+ * Measures the lifts the player draws, and tells what forbids them.
  */
 final class LiftSurveyor
 {
     // CHECKSTYLE OFF: MagicNumber (limits of a lift, each read once beside what it limits)
 
-    /** The points of the ground looked at under a cable. */
-    private static final int POINTS = 24;
-
-    /** The ground. */
-    private final Survey survey;
+    /** Reads the ground under the lifts. */
+    private final LiftGround ground;
+    /** Gives the type that suits a lift. */
+    private final LiftAdvisor advisor;
 
     /**
      * Create the surveyor.
@@ -40,78 +40,71 @@ final class LiftSurveyor
     LiftSurveyor(Survey survey)
     {
         super();
-        this.survey = survey;
+        ground = new LiftGround(survey);
+        advisor = new LiftAdvisor(ground);
     }
 
     /**
      * Measure a lift. It goes up, whichever end was drawn first.
      * 
-     * @param first One end.
-     * @param second The other end.
+     * @param points One end, the turn or the mid station if there is one, and the other end.
+     * @param wished The type asked, <code>null</code> for the one that suits the lift.
+     * @param others The lifts it must not cross.
      * @param resort The resort.
      * @return The lift.
      */
-    LiftDraft measure(GroundPoint first, GroundPoint second, Resort resort)
+    LiftDraft measure(List<GroundPoint> points, LiftType wished, List<Lift> others, Resort resort)
     {
-        final boolean up = getAltitude(first) <= getAltitude(second);
-        final GroundPoint from = up ? first : second;
-        final GroundPoint to = up ? second : first;
-        final double distance = from.getDistance(to);
-        final double rise = getAltitude(to) - getAltitude(from);
-        final double length = Maths.length(distance, rise);
-        final boolean fromTown = from.isSame(resort.stations().get(0).getPoint());
-        return new LiftDraft(createStation(from),
-                             createStation(to),
-                             LiftType.of(length, rise, fromTown),
-                             length,
-                             rise,
-                             getProblem(from, to, rise / Math.max(1, distance), resort));
+        final boolean up = ground.getAltitude(points.get(0)) <= ground.getAltitude(points.get(points.size() - 1));
+        final List<GroundPoint> line = up ? points : points.reversed();
+        final List<Station> stations = line.stream().map(ground::createStation).toList();
+        double length = 0;
+        double distance = 0;
+        for (int i = 1; i < line.size(); i++)
+        {
+            final double leg = line.get(i - 1).getDistance(line.get(i));
+            distance += leg;
+            length += Maths.length(leg, stations.get(i).altitude() - stations.get(i - 1).altitude());
+        }
+        final Station from = stations.get(0);
+        final Station to = stations.get(stations.size() - 1);
+        final double rise = to.altitude() - from.altitude();
+        final boolean fromTown = from.getPoint().isSame(resort.stations().get(0).getPoint());
+        final LiftType type = wished == null ? advisor.suggest(line, length, rise, fromTown) : wished;
+        Problem problem = getProblem(line, type, length, rise / Math.max(1, distance));
+        if (problem == Problem.NONE
+            && others.stream().anyMatch(lift -> LiftLine.isCrossing(line, resort.getLine(lift))))
+        {
+            problem = Problem.CROSSING;
+        }
+        return new LiftDraft(from, line.size() == 2 ? null : stations.get(1), to, type, length, rise, problem);
     }
 
     /**
-     * Create a station.
+     * Get what forbids a lift where it is.
      * 
-     * @param point Its place.
-     * @return The station.
-     */
-    private Station createStation(GroundPoint point)
-    {
-        return new Station(point.x(), point.y(), getAltitude(point));
-    }
-
-    /**
-     * Get the altitude of a point.
-     * 
-     * @param point The point.
-     * @return The altitude, in meters.
-     */
-    private double getAltitude(GroundPoint point)
-    {
-        return survey.getTerrain().getAltitude(point.x() / Terrain.SIZE, point.y() / Terrain.SIZE);
-    }
-
-    /**
-     * Get what forbids a lift.
-     * 
-     * @param from The bottom.
-     * @param to The top.
+     * @param line Its points, from the bottom to the top.
+     * @param type Its type.
+     * @param length The length of the cable, in meters.
      * @param slope Its slope, its rise for a distance of 1.
-     * @param resort The resort.
      * @return The problem.
      */
-    private Problem getProblem(GroundPoint from, GroundPoint to, double slope, Resort resort)
+    private Problem getProblem(List<GroundPoint> line, LiftType type, double length, double slope)
     {
-        final double distance = from.getDistance(to);
         final Problem problem;
-        if (distance < 200)
+        if (isShort(line, type.getFamily() == LiftFamily.SURFACE ? 80 : 200))
         {
             problem = Problem.SHORT;
         }
-        else if (survey.isBlocked(from.toCell()) || survey.isBlocked(to.toCell()))
+        else if (ground.isBlocked(line))
         {
             problem = Problem.GROUND;
         }
-        else if (distance > 4500)
+        else if (line.size() > 2 && !type.getFamily().isTurn(LiftLine.getTurn(line)))
+        {
+            problem = Problem.TURN;
+        }
+        else if (length > type.getFigures().maxLength())
         {
             problem = Problem.LONG;
         }
@@ -119,101 +112,56 @@ final class LiftSurveyor
         {
             problem = Problem.FLAT;
         }
-        else if (slope > 1)
-        {
-            problem = Problem.STEEP;
-        }
-        else if (!isOverGround(from, to))
-        {
-            problem = Problem.CABLE;
-        }
         else
         {
-            problem = isCrossing(from, to, resort) ? Problem.CROSSING : Problem.NONE;
+            problem = getWayProblem(line, type, slope);
         }
         return problem;
     }
 
     /**
-     * Tell whether the towers can carry the cable over the ground: a straight line between the stations stays above it,
-     * but for the height that the shape of the line takes up.
+     * Get what forbids the way of a lift between its stations.
      * 
-     * @param from The bottom.
-     * @param to The top.
-     * @return <code>true</code> if they can.
+     * @param line Its points, from the bottom to the top.
+     * @param type Its type.
+     * @param slope Its slope, its rise for a distance of 1.
+     * @return The problem.
      */
-    private boolean isOverGround(GroundPoint from, GroundPoint to)
+    private Problem getWayProblem(List<GroundPoint> line, LiftType type, double slope)
     {
-        final double bottom = getAltitude(from);
-        final double top = getAltitude(to);
-        for (int i = 1; i < POINTS; i++)
+        final double maxSlope = type.getFigures().maxSlope();
+        final Problem problem;
+        if (slope > maxSlope)
         {
-            final double share = i / (double) POINTS;
-            final GroundPoint point = new GroundPoint(Maths.mix(from.x(), to.x(), share),
-                                                      Maths.mix(from.y(), to.y(), share));
-            if (getAltitude(point) > Maths.mix(bottom, top, share) + 60)
-            {
-                return false;
-            }
+            problem = Problem.STEEP;
         }
-        return true;
+        else if (type.getFamily() == LiftFamily.SURFACE)
+        {
+            problem = ground.isSnowWay(line, maxSlope) ? Problem.NONE : Problem.SNOW_WAY;
+        }
+        else
+        {
+            problem = ground.isUnderCable(line) ? Problem.NONE : Problem.CABLE;
+        }
+        return problem;
     }
 
     /**
-     * Tell whether a lift crosses another one, or goes along it from the same station.
+     * Tell whether two points of a lift are too near.
      * 
-     * @param from The bottom.
-     * @param to The top.
-     * @param resort The resort.
-     * @return <code>true</code> if it does.
+     * @param line Its points.
+     * @param limit The distance to keep between them, in meters.
+     * @return <code>true</code> if they are.
      */
-    private static boolean isCrossing(GroundPoint from, GroundPoint to, Resort resort)
+    private static boolean isShort(List<GroundPoint> line, double limit)
     {
-        for (final Lift lift : resort.lifts())
+        for (int i = 1; i < line.size(); i++)
         {
-            final GroundPoint bottom = resort.stations().get(lift.from()).getPoint();
-            final GroundPoint top = resort.stations().get(lift.to()).getPoint();
-            final boolean crossed = getSide(from, to, bottom) * getSide(from, to, top) < 0
-                                    && getSide(bottom, top, from) * getSide(bottom, top, to) < 0;
-            if (crossed || isAlong(from, to, bottom, top) || isAlong(to, from, top, bottom))
+            if (line.get(i - 1).getDistance(line.get(i)) < limit)
             {
                 return true;
             }
         }
         return false;
-    }
-
-    /**
-     * Tell whether two lifts leave the same station side by side.
-     * 
-     * @param start The start of the first.
-     * @param end The end of the first.
-     * @param otherStart The start of the second.
-     * @param otherEnd The end of the second.
-     * @return <code>true</code> if they do.
-     */
-    private static boolean isAlong(GroundPoint start, GroundPoint end, GroundPoint otherStart, GroundPoint otherEnd)
-    {
-        return start.isSame(otherStart)
-               && Maths.turn(Maths.angle(end.y() - start.y(), end.x() - start.x()),
-                             Maths.angle(otherEnd.y() - start.y(), otherEnd.x() - start.x())) < 0.08;
-    }
-
-    /**
-     * Get the side of a line a point is on.
-     * 
-     * @param from The start of the line.
-     * @param to The end of the line.
-     * @param point The point.
-     * @return A number whose sign is the side, 0 at an end of the line.
-     */
-    private static double getSide(GroundPoint from, GroundPoint to, GroundPoint point)
-    {
-        if (point.isSame(from) || point.isSame(to))
-        {
-            return 0;
-        }
-        return Math.signum((to.x() - from.x()) * (point.y() - from.y())
-                           - (to.y() - from.y()) * (point.x() - from.x()));
     }
 }

@@ -46,7 +46,7 @@ public record Service(Kind kind, int station)
         services.add(new Service(Kind.RESCUE, 0));
         services.add(new Service(Kind.SKI_SCHOOL, 0));
         final int[] tops = lifts.stream()
-                                .filter(lift -> lift.type() != LiftType.DRAG)
+                                .filter(lift -> lift.type().getFamily() != LiftFamily.SURFACE)
                                 .map(Lift::to)
                                 .distinct()
                                 .sorted(Comparator.comparingDouble(top -> -stations.get(top).altitude()))
