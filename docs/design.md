@@ -88,7 +88,7 @@ holidays and attendance, what is open or closed, available workers, the layout a
 - **REQ-61 Manual control on request.** The player can untick each automation later, to control it by hand.
 - **REQ-62 Growing beyond the resort.** Depending on the map, the resort grows by linking to another existing resort,
   bought or merged, or into a free area.
-- **REQ-63 Game currency.** Money is a fictional currency of the game, as in The Sims, never a real one.
+- **REQ-63 Game currency.** Money is a fictional currency of the game, never a real one. It is called Flakes.
 
 ### Texts and technology
 
@@ -138,7 +138,8 @@ None of them blocks the first playable version (REQ-02).
   below is possible.
 - **Q-16 Who are the neighboring resorts?** They may compete for skiers, or only wait to be bought or merged.
 - **Q-17 Sound and music.** Nothing is defined.
-- **Q-18 What is the currency called?** The owner's first idea is "Snowflouz", or a name like it.
+- **Q-18 What is the symbol of the Flakes?** Options given by the owner: a perfect diamond, or a gold snowflake.
+  *Recommended:* the gold snowflake, which shows the name.
 
 ## Not now
 
