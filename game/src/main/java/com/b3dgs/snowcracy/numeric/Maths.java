@@ -91,7 +91,7 @@ public final class Maths
      */
     public static double ease(double share)
     {
-        return share * share * (3.0 - 2 * share); // CHECKSTYLE IGNORE LINE: MagicNumber|TrailingComment
+        return share * share * (1 + 2 * (1 - share));
     }
 
     /**

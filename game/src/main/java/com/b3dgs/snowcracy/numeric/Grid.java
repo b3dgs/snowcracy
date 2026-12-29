@@ -40,7 +40,7 @@ public final class Grid
         // CHECKSTYLE OFF: MagicNumber (the coefficients of the Catmull-Rom curve)
         final double third = 3 * (values[1] - values[2]) + values[3] - values[0];
         final double second = 2 * values[0] - 5 * values[1] + 4 * values[2] - values[3];
-        return values[1] + 0.5 * share * (values[2] - values[0] + share * (second + share * third));
+        return values[1] + share * (values[2] - values[0] + share * (second + share * third)) / 2;
         // CHECKSTYLE ON: MagicNumber
     }
 
