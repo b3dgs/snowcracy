@@ -16,6 +16,8 @@
  */
 package com.b3dgs.snowcracy.painting;
 
+import java.util.Arrays;
+
 import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.panorama.Panorama;
 import com.b3dgs.snowcracy.resort.Path;
@@ -30,10 +32,15 @@ final class Grooming
 {
     // CHECKSTYLE OFF: MagicNumber (the shape of a run, each read once beside what it does)
 
+    /** The parts a line is cut in between two points to be seen from close. */
+    private static final int BENDS = 4;
+
     /** The view. */
     private final Panorama panorama;
-    /** How much each pixel is groomed, from 0 to 1. */
-    private final float[] shares;
+    /** How far each pixel is from the middle of the nearest run, 1 on its edge. */
+    private final float[] away;
+    /** How dark the tracks of the machines are, seen from close only. */
+    private final double clear;
 
     /**
      * Groom the runs.
@@ -45,10 +52,12 @@ final class Grooming
     {
         super();
         this.panorama = panorama;
-        shares = new float[panorama.getWidth() * panorama.getHeight()];
+        away = new float[panorama.getWidth() * panorama.getHeight()];
+        Arrays.fill(away, 1);
+        clear = 0.3 * Maths.clamp(panorama.getZoom() / 2 - 1, 0, 1);
         for (final Run run : resort.runs())
         {
-            final Path path = run.path();
+            final Path path = panorama.getZoom() > 1 ? run.path().bend(BENDS) : run.path();
             for (int i = 1; i < path.size(); i++)
             {
                 if (isVisible(path, i - 1) && isVisible(path, i))
@@ -65,9 +74,21 @@ final class Grooming
      * @param index The index of the pixel.
      * @return The share, from 0 to 1.
      */
-    float get(int index)
+    double get(int index)
     {
-        return shares[index];
+        return Maths.smooth(1, 0.55, away[index]);
+    }
+
+    /**
+     * Get the tracks the machines leave on a pixel, seen from close only.
+     * 
+     * @param index The index of the pixel.
+     * @return How dark they are, from 0 to 1.
+     */
+    double getMark(int index)
+    {
+        final double pass = Math.abs((double) away[index] * 5 % 2 - 1);
+        return away[index] < 1 ? clear * get(index) * Maths.smooth(0.78, 1, 1 - pass) : 0;
     }
 
     /**
@@ -109,7 +130,7 @@ final class Grooming
                 final double along = Maths.clamp(((x - x0) * dx + (y - y0) * dy) / square, 0, 1);
                 final double distance = Maths.length(x - x0 - along * dx, y - y0 - along * dy);
                 final int pixel = y * panorama.getWidth() + x;
-                shares[pixel] = (float) Math.max(shares[pixel], Maths.smooth(radius, radius * 0.55, distance));
+                away[pixel] = (float) Math.min(away[pixel], distance / radius);
             }
         }
     }

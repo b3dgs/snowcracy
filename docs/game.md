@@ -16,7 +16,8 @@ settings, so that the first map is the same everywhere. It has no lift and no ru
 - A map that cannot be drawn leaves the text `map.failed` and the error in the log. The next press goes back to the map
   shown before, or to the next area when there is none.
 - The map keeps an aspect between 3:2 and 16:9 in the middle of the frame, the rest in plain blue. It is painted with
-  one pixel per pixel of the frame, from 960 to 2560 wide, and scaled beyond.
+  one pixel per pixel of the frame, from 960 to 2560 wide, and scaled beyond. The player looks at it closer with
+  the [zoom](#zoom).
 - Another size of the display (a window, a fold, a split screen), once steady for 0.3 s, paints the same area again,
   with what the player planned.
 
@@ -28,6 +29,30 @@ The game never requests a video mode switch. The desktop window title is the
 localized game title. The state lives in
 [MapScene](../game/src/main/java/com/b3dgs/snowcracy/scene/MapScene.java), which also counts
 the update steps and the simulated seconds.
+
+## Zoom
+
+The map is looked at from seven closenesses, each about 1.4 times the one before, up to 8 times the whole map. It is not
+an enlarged picture: each closeness is painted again with its own details, one pixel per pixel of the display.
+
+| Action | Mouse or finger | Key | Gamepad |
+|---|---|---|---|
+| Look closer, from farther | Wheel, two fingers, buttons + and − | +, − | RB, LB |
+| Move the map | Drag it | Arrows | D-pad |
+
+- The place under the pointer, or between the fingers, stays there. The keys zoom around the pointer too, and around the
+  middle when there is none on the map. The map never leaves the display.
+- A press that moves the map by more than 6 pixels is no click: what a click does is done when the button is released.
+  The tools work the same at every closeness, and the pointer catches what is as near on the display.
+- From closer the snow shows its relief and the tracks of the groomers, the rock its cracks, the trees their branches and
+  the houses their windows. Runs bend smoothly, their names and arrows come back along them, and the marks grow by 2.3
+  only when the ground grows by 8. The title and the legend are shown on the whole map only.
+- `MapViewer` keeps the picture of the whole map, and over it tiles of 512 pixels: those of the ground, and the
+  transparent ones of the runs, lifts and names. The loading workers paint them when the map rests, the nearest to the
+  middle of the display first. The whole map and the tiles of other closenesses are drawn smoothed meanwhile
+  (`shaders/smooth.frag`), so the map never stops. The renderer without a graphics card draws them without smoothing.
+- The last 24 tiles that left the display are kept. A change of the snow reaches all the tiles of the display in the
+  same frame, and a change of the plan draws the runs, lifts and names again, not the ground.
 
 ## Lifts and runs of the player
 
@@ -104,19 +129,22 @@ their snow in summer.
 
 [PisteMap](../game/src/main/java/com/b3dgs/snowcracy/map/PisteMap.java) goes from the settings of an area to its
 picture, without the engine renderer: any thread can do it, and the same settings give the same area on every system.
-Its `MapView` keeps the painted mountain of one size of picture: after a change of the plan or of the snow, only the
-last step below is done again.
+Its `MapView` keeps the painted mountain of one size of picture, and paints any square part of it closer: after a change
+of the plan or of the snow, only the last step below is done again.
 
 1. `terrain`: a height field of 10 by 10 km from the `MapSettings` (seed, highest summit, steepest slope, flat ground,
    forest, difficulty of the lift access, exposure), cut by rivers, with a lake and the far ranges behind.
-2. `panorama`: the place of each point of the ground on the picture, and what hides what.
+2. `panorama`: the place of each point of the ground on the picture, and what hides what. `Panorama.cut` gives a part
+   of the picture closer, where the ground follows smooth curves between the points of the height field.
 3. `resort`: the lifts, then the runs, found on the real slopes: they go down, follow the shape of the mountain, may
    leave or meet other runs, and have the grade of their steepest 150 meters. Every station and every run is reached
    from the town and leads back to it. Then the town, its roads, the services and the names. A resort is planned with
    a view of 1920 by 1200, so that it is the same at every size of picture. An empty start has the town alone.
 4. `painting`: the picture, without runs or text, once under the snow and once bare. `Painting` mixes the two for the
-   snow of a day.
-5. `overlay`: runs, lifts, symbols, names and legend over the picture. A name follows its run or its lift letter by
+   snow of a day. `MapPainter` paints the whole picture or a part closer. Two parts that meet have the same pixels
+   there: everything random follows from the place in the picture, never from the order of the painting.
+5. `overlay`: runs, lifts, symbols, names and legend over the picture. They are placed on the whole map of a
+   closeness (`Sketch`), then painted by parts, so that no name is cut. A name follows its run or its lift letter by
    letter. It looks for a free place, tries a smaller size, and is left out when there is none.
 
 Only the seed changes in the game; the other settings have no screen. Known limits: 4 of 64 areas with all their
@@ -157,13 +185,14 @@ the class it tests. The shared logic of the `game` module:
 | Package | Role | May call |
 |---|---|---|
 | `com.b3dgs.snowcracy` | `Game`, what the launchers and the editor call: update rate, resources, launch options, first scene. It holds no rule of the game | All the packages below |
-| `com.b3dgs.snowcracy.scene` | The scenes: their state and the frame they draw. `MapScene` | `hud`, `planning`, `season`, `map`, `overlay`, `resort`, `strings`, `terrain`, the engine |
+| `com.b3dgs.snowcracy.scene` | The scenes: their state and the frame they draw. `MapScene` | `hud`, `planning`, `season`, `viewer`, `map`, `overlay`, `resort`, `strings`, `terrain`, the engine |
 | `com.b3dgs.snowcracy.hud` | The buttons, the panel and the day over the map: `Hud`, `SeasonPanel` | `planning`, `season`, `operation`, `weather`, `calendar`, `map`, `overlay`, `resort`, `numeric`, the engine |
-| `com.b3dgs.snowcracy.planning` | What the player does on the map, and its marks: `Planning`, `PlanningMarks` | `map`, `operation`, `resort`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.planning` | What the player does on the map, and its marks: `Planning`, `PlanningMarks` | `viewer`, `map`, `overlay`, `operation`, `resort`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.season` | The days of an area, and what they change: `Season`, `SeasonRules` | `calendar`, `weather`, `operation`, `resort`, `terrain`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.operation` | What is built and what is open: `Works`, `Operation`, `OperationRules` | `weather`, `resort`, `terrain`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.weather` | The weather and the snow: `WeatherSource`, `Snowpack`, `Climate` | `calendar`, `terrain`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.calendar` | The dates, the seasons, the holidays and the speeds: `GameDate`, `Calendar`, `Pace` | The engine |
+| `com.b3dgs.snowcracy.viewer` | The map on the display: how close it is seen, and its tiles: `MapViewer`, `MapCamera` | `map`, `overlay`, `painting`, `resort`, `terrain`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.map` | An area, from its settings to its picture: `PisteMap`, `MapView` | The packages below but `strings` |
 | `com.b3dgs.snowcracy.overlay` | Runs, lifts, names, symbols and legend over the picture: `MapOverlay`, and the outline fonts | `resort`, `panorama`, `terrain`, `numeric` |
 | `com.b3dgs.snowcracy.painting` | The picture of the mountain, the forest and the town: `MapPainter` | `resort`, `panorama`, `terrain`, `numeric` |

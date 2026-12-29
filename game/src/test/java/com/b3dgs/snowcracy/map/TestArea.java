@@ -59,10 +59,11 @@ public final class TestArea
      */
     public static MapView open(PisteMap map, int width, int height)
     {
-        final int[] ground = new int[width * height];
-        Arrays.fill(ground, COLOR);
         final Terrain terrain = map.getTerrain();
-        return new MapView(new Panorama(terrain, width, height), terrain.getSettings().exposure(), Painting.of(width, ground));
+        return new MapView(new Panorama(terrain, width, height),
+                           terrain.getSettings().exposure(),
+                           paint(width, height),
+                           (zoom, left, top, side) -> paint(side, side));
     }
 
     /**
@@ -75,6 +76,20 @@ public final class TestArea
     public static Season createSeason(PisteMap map, boolean built)
     {
         return new Season(SeasonRules.load(Game.createResources()), map.getTerrain(), map.getEditor(), built);
+    }
+
+    /**
+     * Paint one color.
+     * 
+     * @param width The width, in pixels.
+     * @param height The height, in pixels.
+     * @return The painting.
+     */
+    private static Painting paint(int width, int height)
+    {
+        final int[] ground = new int[width * height];
+        Arrays.fill(ground, COLOR);
+        return Painting.of(width, ground);
     }
 
     /**

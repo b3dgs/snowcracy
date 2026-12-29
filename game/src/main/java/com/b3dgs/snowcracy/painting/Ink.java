@@ -36,6 +36,8 @@ final class Ink
     static final int SHADE = 0xFF70BEE2;
     /** Snow in the deepest shade. */
     static final int DEEP = 0xFF2880BA;
+    /** The shadow of a tree or of a house on bare ground. */
+    static final int DUSK = 0xFF26402E;
     /** What hides the far ranges. */
     static final int HAZE = 0xFF96D0E8;
     /** Rock in the sun. */

@@ -37,6 +37,8 @@ final class HousePainter
     };
     /** The color of the windows. */
     private static final int GLASS = 0xFF3A3A4A;
+    /** The color of the frames of the windows. */
+    private static final int FRAME = 0xFFF2EADC;
     /** The color of a roof without snow. */
     private static final int TILE = 0xFF745448;
     /** The color of the walls of the church. */
@@ -46,22 +48,29 @@ final class HousePainter
     /** How much the side goes up on the picture for its length. */
     private static final double RISE = 0.34;
 
+    /** The size of a picture from which a house shows its boards, the frames of its windows and its chimney. */
+    private static final double CLOSE = 2;
+
     /** The picture. */
     private final Canvas canvas;
     /** The side of the sun, 1 on the right, -1 on the left. */
     private final int sun;
+    /** The size of a thin line: the size of the picture against the whole one. */
+    private final double zoom;
 
     /**
      * Create the painter.
      * 
      * @param canvas The picture.
      * @param sun The side of the sun, 1 on the right, -1 on the left.
+     * @param zoom The size of the picture against the whole one.
      */
-    HousePainter(Canvas canvas, int sun)
+    HousePainter(Canvas canvas, int sun, double zoom)
     {
         super();
         this.canvas = canvas;
         this.sun = sun;
+        this.zoom = zoom;
     }
 
     /**
@@ -119,12 +128,12 @@ final class HousePainter
         final double corner = paint(item, house);
         final double left = corner - house.side * house.front;
         final double end = corner + house.side * house.length;
-        final double inset = 0.8 * house.side;
+        final double inset = 0.8 * house.side * zoom;
         final double y = item.y();
         final int floors = house.wall > 11.5 * scale ? 4 : 3;
         final double rise = house.length * RISE;
-        paintWindows(new Windows(left + inset, corner - inset, y - house.wall, y - 1, 3, floors), 1.5 * scale, 0);
-        paintWindows(new Windows(corner + inset, end - inset, y - house.wall, y - 1, 6, floors), 1.4 * scale, rise);
+        paintWindows(new Windows(left + inset, corner - inset, y - house.wall, y - zoom, 3, floors), 1.5 * scale, 0);
+        paintWindows(new Windows(corner + inset, end - inset, y - house.wall, y - zoom, 6, floors), 1.4 * scale, rise);
         for (int i = 1; i < floors; i++)
         {
             final double floor = y - house.wall * i / floors;
@@ -143,7 +152,7 @@ final class HousePainter
         final double x = item.x();
         final double y = item.y();
         final House house = new House(9.5 * scale, 13 * scale, 8 * scale, 6 * scale, 1, CHURCH, CHURCH);
-        paint(new TownItem(item.kind(), x + 5 * scale, y, scale, 0, 0, item.snowy()), house);
+        paint(new TownItem(item.kind(), x + 5 * scale, y, scale, 0, 0, item.altitude(), item.snowy()), house);
         paintWindows(new Windows(x + 4 * scale, x + 16 * scale, y - 7 * scale, y - 2 * scale, 3, 1),
                      1.7 * scale,
                      4 * scale);
@@ -152,12 +161,12 @@ final class HousePainter
         final double top = y - 19 * scale;
         final double tip = top - 17 * scale;
         final double eave = half * 1.36;
-        canvas.fillBox(tower - half, top, tower + half, y + 0.5, CHURCH, 1);
-        canvas.fillBox(tower - sun * half, top, tower, y + 0.5, Ink.SHADE, 0.55);
+        canvas.fillBox(tower - half, top, tower + half, y + 0.5 * zoom, CHURCH, 1);
+        canvas.fillBox(tower - sun * half, top, tower, y + 0.5 * zoom, Ink.SHADE, 0.55);
         canvas.fillBox(tower - 1.1 * scale, top + 2 * scale, tower + 1.1 * scale, top + 5.6 * scale, IRON, 0.9);
         canvas.fill(0xFF5C5262, 1, tower - eave, top, tower + eave, top, tower, tip);
         canvas.fill(item.snowy() ? Ink.SNOW : 0xFF8C7A80, 0.8, tower, top, tower + sun * eave, top, tower, tip);
-        canvas.line(tower, tip + scale, tower, tip - 3 * scale, 1, IRON, 0.9);
+        canvas.line(tower, tip + scale, tower, tip - 3 * scale, zoom, IRON, 0.9);
     }
 
     /**
@@ -204,6 +213,13 @@ final class HousePainter
                     left,
                     y - wall);
         canvas.fillBox(left, y - foot, corner, y, Tone.tint(house.base, frontTint), 1);
+        if (zoom >= CLOSE)
+        {
+            paintPlanks(house, new Windows(left, corner, y - wall, y - foot, 0, 0), 0, frontTint);
+            paintPlanks(house, new Windows(corner, end, y - wall, y - foot, 0, 0), up, sideTint);
+            canvas.line(left, y, corner, y, zoom / 2, Ink.DEEP, 0.35);
+            canvas.line(corner, y, end, y - up, zoom / 2, Ink.DEEP, 0.35);
+        }
         paintRoof(house, left, y - wall, item.snowy());
         return corner;
     }
@@ -218,8 +234,19 @@ final class HousePainter
     private void paintShadow(House house, double x, double y)
     {
         final double up = house.length * RISE;
-        final double end = x - sun * (house.wall + house.roof) * 0.75;
-        canvas.fill(Ink.DEEP, 0.34, x, y + 0.6, end, y + 1.6 - up * 0.3, end, y - up - 0.8, x, y - up - 1);
+        final double eave = x - sun * house.wall * 0.75;
+        canvas.fill(canvas.getShadow(),
+                    0.34,
+                    x,
+                    y + 0.6 * zoom,
+                    eave,
+                    y + 1.6 * zoom - up * 0.15,
+                    x - sun * (house.wall + house.roof) * 0.75,
+                    y - up * 0.5,
+                    eave,
+                    y - up - 0.8 * zoom,
+                    x,
+                    y - up - zoom);
     }
 
     /**
@@ -246,21 +273,87 @@ final class HousePainter
         canvas.fill(sunny ? lit : dark,
                     1,
                     middle,
-                    top - 0.8,
+                    top - 0.8 * zoom,
                     middle + side * house.length,
-                    top - up - 0.8,
+                    top - up - 0.8 * zoom,
                     end,
                     eave - up,
                     corner,
                     eave);
         canvas.line(middle,
-                    top - 0.4,
+                    top - 0.4 * zoom,
                     left - over,
                     eave,
-                    Math.max(1.3, house.front * 0.14),
+                    Math.max(1.3 * zoom, house.front * 0.14),
                     sunny ? dark : lit,
                     1);
-        canvas.line(corner, eave + 0.8, end, eave - up + 0.8, 0.9, Tone.tint(house.upper, 0.4), 0.6);
+        canvas.line(corner,
+                    eave + 0.8 * zoom,
+                    end,
+                    eave - up + 0.8 * zoom,
+                    0.9 * zoom,
+                    Tone.tint(house.upper, 0.4),
+                    0.6);
+        if (zoom >= CLOSE)
+        {
+            paintRoofDetails(house, middle, top, corner, eave, snowy);
+        }
+    }
+
+    /**
+     * Paint the boards of a wall, as thin lines.
+     * 
+     * @param house The house.
+     * @param wall The place of the wall.
+     * @param rise How much the wall goes up on the picture, in pixels.
+     * @param tint How bright it is.
+     */
+    private void paintPlanks(House house, Windows wall, double rise, double tint)
+    {
+        final int count = (int) Math.round((wall.bottom - wall.top) / (0.75 * zoom));
+        for (int i = 1; i < count; i++)
+        {
+            final double y = Maths.mix(wall.top, wall.bottom, i / (double) count);
+            canvas.line(wall.left, y, wall.right, y - rise, zoom / 8, Tone.tint(house.upper, 0.72 * tint), 0.5);
+        }
+    }
+
+    /**
+     * Paint what is seen of a roof from close only: the thickness of its snow over the side, the marks of the wind on
+     * it, and the chimney.
+     * 
+     * @param house The house.
+     * @param middle The column of the top of the roof over the front.
+     * @param top The line of the top of the roof.
+     * @param corner The column of the edge of the roof over the front.
+     * @param eave The line of the edge of the roof.
+     * @param snowy <code>true</code> when snow covers it.
+     */
+    private void paintRoofDetails(House house, double middle, double top, double corner, double eave, boolean snowy)
+    {
+        final double up = house.length * RISE;
+        final double length = house.side * house.length;
+        final int edge = snowy ? Ink.SNOW : Tone.tint(TILE, 1.4);
+        canvas.line(corner, eave, corner + length, eave - up, 0.7 * zoom, edge, 0.85);
+        for (int i = 1; i < 4; i++)
+        {
+            final double x = Maths.mix(middle, corner, i / 4.0);
+            final double y = Maths.mix(top, eave, i / 4.0);
+            canvas.line(x + length * 0.06 * i,
+                        y - up * 0.06 * i,
+                        x + length * (1 - 0.08 * i),
+                        y - up * (1 - 0.08 * i),
+                        zoom / 5,
+                        snowy ? Ink.SNOW : Tone.tint(TILE, 0.6),
+                        0.4);
+        }
+        final double half = 0.6 * zoom;
+        final double x = Maths.mix(middle, corner, 0.3) + length * 0.62;
+        final double y = Maths.mix(top, eave, 0.3) - up * 0.62;
+        final double high = y - 2.6 * zoom;
+        canvas.fillBox(x - half, high, x + half, y, 0xFFB4A698, 1);
+        canvas.fillBox(sun > 0 ? x - half : x, high, sun > 0 ? x : x + half, y, 0xFF6E625E, 0.7);
+        canvas.fillBox(x - half * 1.3, high - half * 0.8, x + half * 1.3, high, snowy ? Ink.SNOW : IRON, 1);
     }
 
     /**
@@ -279,8 +372,61 @@ final class HousePainter
             final double x = Maths.mix(windows.left, windows.right, along);
             final double y = Maths.mix(windows.top, windows.bottom, (row + 0.5) / windows.rows)
                              - rise * along;
-            canvas.fillBox(x - size / 2, y - size * 0.6, x + size / 2, y + size * 0.6, GLASS, 0.85);
+            if (zoom >= CLOSE)
+            {
+                paintWindow(x, y, size, rise / (windows.right - windows.left));
+            }
+            else
+            {
+                canvas.fillBox(x - size / 2, y - size * 0.6, x + size / 2, y + size * 0.6, GLASS, 0.85);
+            }
         }
+    }
+
+    /**
+     * Paint a window seen from close: its frame, its glass with the light of the sky, its bars and the snow on it.
+     * 
+     * @param x The column of its middle.
+     * @param y The line of its middle.
+     * @param size Its width, in pixels.
+     * @param rise How much the wall goes up for a pixel to the right.
+     */
+    private void paintWindow(double x, double y, double size, double rise)
+    {
+        final double half = size / 2;
+        final double high = size * 0.6;
+        fillSlanted(x, y, half * 1.3, high * 1.25, rise, FRAME, 0.95);
+        fillSlanted(x, y, half, high, rise, GLASS, 0.95);
+        fillSlanted(x, y - high * 0.5, half, high * 0.5, rise, 0xFF7FA4BE, 0.45);
+        fillSlanted(x, y, size * 0.05, high, rise, FRAME, 0.95);
+        fillSlanted(x, y - high * 0.2, half, size * 0.05, rise, FRAME, 0.95);
+        fillSlanted(x, y + high * 1.3, half * 1.45, size * 0.09, rise, Tone.tint(FRAME, 0.75), 0.95);
+    }
+
+    /**
+     * Fill a box on a wall that goes up on the picture.
+     * 
+     * @param x The column of its middle.
+     * @param y The line of its middle.
+     * @param half Half of its width.
+     * @param high Half of its height.
+     * @param rise How much the wall goes up for a pixel to the right.
+     * @param color The color.
+     * @param share How much of what is under it is painted, from 0 to 1.
+     */
+    private void fillSlanted(double x, double y, double half, double high, double rise, int color, double share)
+    {
+        final double up = half * rise;
+        canvas.fill(color,
+                    share,
+                    x - half,
+                    y - high + up,
+                    x + half,
+                    y - high - up,
+                    x + half,
+                    y + high - up,
+                    x - half,
+                    y + high + up);
     }
 
     /**

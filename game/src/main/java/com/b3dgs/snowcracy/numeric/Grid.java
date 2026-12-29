@@ -37,11 +37,7 @@ public final class Grid
      */
     private static double getCubic(double[] values, double share)
     {
-        // CHECKSTYLE OFF: MagicNumber (the coefficients of the Catmull-Rom curve)
-        final double third = 3 * (values[1] - values[2]) + values[3] - values[0];
-        final double second = 2 * values[0] - 5 * values[1] + 4 * values[2] - values[3];
-        return values[1] + share * (values[2] - values[0] + share * (second + share * third)) / 2;
-        // CHECKSTYLE ON: MagicNumber
+        return Maths.bend(values[0], values[1], values[2], values[CUBIC - 1], share);
     }
 
     /** The number of columns. */
@@ -151,6 +147,46 @@ public final class Grid
         final int next = k + width;
         return (values[k] * (1 - s) + values[k + 1] * s) * (1 - t)
                + (values[next] * (1 - s) + values[next + 1] * s) * t;
+    }
+
+    /**
+     * Get the value at a place, along smooth curves through the 16 cells around it, the nearest edge out of the grid.
+     * 
+     * @param x The column.
+     * @param y The row.
+     * @return The value.
+     */
+    public double sampleSmooth(double x, double y)
+    {
+        final double px = Maths.clamp(x, 0, width - EDGE);
+        final double py = Maths.clamp(y, 0, height - EDGE);
+        final int column = (int) px;
+        final int row = (int) py;
+        final double share = py - row;
+        final int above = Math.max(0, row - 1) * width;
+        final int under = Math.min(height - 1, row + 2) * width;
+        return Maths.bend(getCubic(above, column, px - column),
+                          getCubic(row * width, column, px - column),
+                          getCubic((row + 1) * width, column, px - column),
+                          getCubic(under, column, px - column),
+                          share);
+    }
+
+    /**
+     * Get the value at a place of a row, along the smooth curve through the 4 cells around it.
+     * 
+     * @param start The index of the first cell of the row.
+     * @param column The cell before the place.
+     * @param share The share of the way to the next cell.
+     * @return The value.
+     */
+    private double getCubic(int start, int column, double share)
+    {
+        return Maths.bend(values[start + Math.max(0, column - 1)],
+                          values[start + column],
+                          values[start + column + 1],
+                          values[start + Math.min(width - 1, column + 2)],
+                          share);
     }
 
     /**

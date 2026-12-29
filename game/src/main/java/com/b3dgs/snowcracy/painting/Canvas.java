@@ -25,6 +25,8 @@ final class Canvas
 {
     /** The middle of a pixel. */
     private static final double HALF = 0.5;
+    /** From how much of a pixel is painted nothing is seen under it. */
+    private static final double SOLID = 0.9;
 
     /** The width, in pixels. */
     private final int width;
@@ -32,21 +34,59 @@ final class Canvas
     private final int height;
     /** The pixels, row by row. */
     private final int[] pixels;
+    /** The snow the pixels show. */
+    private final SnowCover cover;
+    /** The color of the shadows. */
+    private final int shadow;
+    /** The altitude of what is drawn, in meters, not a number while it is a part of the ground. */
+    private double altitude = Double.NaN;
+    /** How much the way being drawn covers each pixel, <code>null</code> before the first one. */
+    private float[] covers;
+    /** The first line it covers. */
+    private int first;
+    /** The last line it covers. */
+    private int last = -1;
     /** Mixes the colors. */
     private final Tone tone = new Tone();
+    /** The color put on a pixel. */
+    private final Tone paint = new Tone();
 
     /**
      * Create a canvas.
      * 
      * @param width The width, in pixels.
      * @param height The height, in pixels.
+     * @param cover The snow the pixels show.
+     * @param shadow The color of the shadows.
      */
-    Canvas(int width, int height)
+    Canvas(int width, int height, SnowCover cover, int shadow)
     {
         super();
         this.width = width;
         this.height = height;
+        this.cover = cover;
+        this.shadow = shadow;
         pixels = new int[width * height];
+    }
+
+    /**
+     * Take the altitude of what is drawn from now on: it has its own snow, whatever the ground behind it.
+     * 
+     * @param meters The altitude, in meters.
+     */
+    void setAltitude(double meters)
+    {
+        altitude = meters;
+    }
+
+    /**
+     * Get the color of the shadows.
+     * 
+     * @return The color.
+     */
+    int getShadow()
+    {
+        return shadow;
     }
 
     /**
@@ -60,6 +100,18 @@ final class Canvas
     }
 
     /**
+     * Tell whether a pixel is on the picture.
+     * 
+     * @param x The column.
+     * @param y The line.
+     * @return <code>true</code> if it is.
+     */
+    boolean isInside(int x, int y)
+    {
+        return x >= 0 && x < width && y >= 0 && y < height;
+    }
+
+    /**
      * Paint over a pixel.
      * 
      * @param x The column.
@@ -69,11 +121,27 @@ final class Canvas
      */
     void blend(int x, int y, int color, double share)
     {
-        final boolean inside = x >= 0 && x < width && y >= 0 && y < height;
-        if (inside && share > 0)
+        blend(x, y, paint.set(color), share);
+    }
+
+    /**
+     * Paint over a pixel with a color finer than a pixel can hold.
+     * 
+     * @param x The column.
+     * @param y The line.
+     * @param color The color.
+     * @param share How much of the pixel is painted, from 0 to 1.
+     */
+    void blend(int x, int y, Tone color, double share)
+    {
+        if (isInside(x, y) && share > 0)
         {
             final int index = y * width + x;
             pixels[index] = tone.set(pixels[index]).mix(color, Math.min(1, share)).getColor();
+            if (share > SOLID && !Double.isNaN(altitude))
+            {
+                cover.setFlat(index, altitude);
+            }
         }
     }
 
@@ -107,6 +175,67 @@ final class Canvas
                 blend(x, y, color, Maths.clamp(radius + HALF - distance, 0, 1) * share);
             }
         }
+    }
+
+    /**
+     * Add a part to the way being drawn. Its parts never darken each other where they meet.
+     * 
+     * @param x0 The column of the start.
+     * @param y0 The line of the start.
+     * @param x1 The column of the end.
+     * @param y1 The line of the end.
+     * @param thickness The width of the way, in pixels.
+     */
+    void addPart(double x0, double y0, double x1, double y1, double thickness)
+    {
+        if (covers == null)
+        {
+            covers = new float[pixels.length];
+        }
+        if (last < 0)
+        {
+            first = height;
+        }
+        final double radius = thickness / 2;
+        final double dx = x1 - x0;
+        final double dy = y1 - y0;
+        final double square = Math.max(Double.MIN_NORMAL, dx * dx + dy * dy);
+        final int right = getEnd(Math.max(x0, x1) + radius, width);
+        final int bottom = getEnd(Math.max(y0, y1) + radius, height);
+        final int top = getStart(Math.min(y0, y1) - radius);
+        for (int y = top; y <= bottom; y++)
+        {
+            for (int x = getStart(Math.min(x0, x1) - radius); x <= right; x++)
+            {
+                final double fromX = x + HALF - x0;
+                final double fromY = y + HALF - y0;
+                final double along = Maths.clamp((fromX * dx + fromY * dy) / square, 0, 1);
+                final double distance = Maths.length(fromX - along * dx, fromY - along * dy);
+                final int index = y * width + x;
+                covers[index] = Math.max(covers[index], (float) Maths.clamp(radius + HALF - distance, 0, 1));
+            }
+        }
+        first = Math.min(first, top);
+        last = Math.max(last, bottom);
+    }
+
+    /**
+     * Paint the way that was drawn, and start another one.
+     * 
+     * @param color The color.
+     * @param share How much it covers what is under it, from 0 to 1.
+     */
+    void paintWay(int color, double share)
+    {
+        for (int i = first * width; i < (last + 1) * width; i++)
+        {
+            if (covers[i] > 0)
+            {
+                blend(i % width, i / width, color, covers[i] * share);
+                covers[i] = 0;
+            }
+        }
+        last = -1;
     }
 
     /**

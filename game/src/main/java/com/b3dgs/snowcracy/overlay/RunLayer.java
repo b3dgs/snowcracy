@@ -45,6 +45,8 @@ final class RunLayer
         0.5, 0.3, 0.7, 0.2, 0.8
     };
 
+    /** The points of a bend between two points of a run, where it is seen closer. */
+    private static final int BENDS = 4;
     /** What it is drawn with. */
     private final Sheet sheet;
     /** The runs with their lines, the easiest first. */
@@ -73,7 +75,7 @@ final class RunLayer
     }
 
     /**
-     * Draw the arrows, one or two for a run.
+     * Draw the arrows, one or two for a run, more where it is seen closer.
      */
     void drawArrows()
     {
@@ -81,7 +83,15 @@ final class RunLayer
         for (final Item item : items)
         {
             final double length = item.route.getLength();
-            if (length > 330 * unit)
+            final int repeats = sheet.getRepeats(length, 260);
+            if (repeats > 2)
+            {
+                for (int i = 0; i < repeats; i++)
+                {
+                    drawArrow(item, (i + 0.5) / repeats * length);
+                }
+            }
+            else if (length > 330 * unit)
             {
                 drawArrow(item, 0.22 * length);
                 drawArrow(item, 0.78 * length);
@@ -106,11 +116,37 @@ final class RunLayer
             final OutlineFont font = sheet.fonts().italic();
             final String name = sheet.words().get(item.run.name());
             final int color = getNameColor(item.run.grade());
-            if (!new LineLabel(sheet, font, color, 5.5).write(item.route, name, 12.5, PLACES))
+            final int repeats = sheet.getRepeats(item.route.getLength(), 800);
+            for (int i = 0; i < repeats; i++)
             {
-                new LineLabel(sheet, font, color, 5).write(item.route, name, 10.5, SMALL_PLACES);
+                final double[] places = getPlaces(PLACES, i, repeats);
+                if (!new LineLabel(sheet, font, color, 5.5).write(item.route, name, 12.5, places))
+                {
+                    new LineLabel(sheet, font, color, 5).write(item.route,
+                                                               name,
+                                                               10.5,
+                                                               getPlaces(SMALL_PLACES, i, repeats));
+                }
             }
         }
+    }
+
+    /**
+     * Get the places to try in one of the equal parts of a line.
+     * 
+     * @param places The places in the part, in shares of it.
+     * @param index The index of the part.
+     * @param count The number of parts.
+     * @return The places, in shares of the line.
+     */
+    static double[] getPlaces(double[] places, int index, int count)
+    {
+        final double[] shares = new double[places.length];
+        for (int i = 0; i < shares.length; i++)
+        {
+            shares[i] = (index + places[i]) / count;
+        }
+        return shares;
     }
 
     /**
@@ -140,6 +176,17 @@ final class RunLayer
      * @return The line.
      */
     private Route createRoute(Path path)
+    {
+        return sheet.panorama().getZoom() > 1 ? createLine(path.bend(BENDS)) : createLine(path);
+    }
+
+    /**
+     * Get a line on the picture.
+     * 
+     * @param path The line on the ground.
+     * @return The line.
+     */
+    private Route createLine(Path path)
     {
         final double[] xs = new double[path.size()];
         final double[] ys = new double[path.size()];

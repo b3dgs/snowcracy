@@ -271,6 +271,18 @@ public final class Terrain
     }
 
     /**
+     * Get the altitude of a place of the area or of the ranges behind it, along smooth curves.
+     * 
+     * @param u The place from left to right, in sides of the area.
+     * @param v The place from front to back, in sides of the area.
+     * @return The altitude, in meters.
+     */
+    public double getSmoothAltitude(double u, double v)
+    {
+        return v <= 1 ? near.getSmooth(u, v) : far.getSmooth(u, v);
+    }
+
+    /**
      * Get the slope of a place of the area.
      * 
      * @param x The place from left to right, in meters.

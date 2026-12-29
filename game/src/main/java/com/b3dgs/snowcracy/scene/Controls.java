@@ -34,8 +34,16 @@ final class Controls
     static final Action CLICK = Action.digital(0, "click");
     /** Goes one step back. */
     static final Action CANCEL = Action.digital(1, "cancel");
+    /** Shows what is on the left. */
+    static final Action LEFT = Action.digital(2, "left");
+    /** Shows what is on the right. */
+    static final Action RIGHT = Action.digital(3, "right");
+    /** Shows what is over. */
+    static final Action UP = Action.digital(4, "up");
+    /** Shows what is under. */
+    static final Action DOWN = Action.digital(5, "down");
     /** The number of the first action of a command. */
-    private static final int FIRST = 2;
+    private static final int FIRST = 6;
     /** The commands. */
     private static final Command[] COMMANDS = Command.values();
     /** The actions of the commands, in their order. */
@@ -65,6 +73,20 @@ final class Controls
     {
         return new BindingsBuilder().bind(CLICK, PointerButton.LEFT)
                                     .bind(CANCEL, Key.ESCAPE, PointerButton.RIGHT)
+                                    .bind(getAction(Command.CLOSER),
+                                          Key.EQUAL,
+                                          Key.NUMPAD_ADD,
+                                          PointerButton.WHEEL_UP,
+                                          GamepadButton.RIGHT_SHOULDER)
+                                    .bind(getAction(Command.FARTHER),
+                                          Key.MINUS,
+                                          Key.NUMPAD_SUBTRACT,
+                                          PointerButton.WHEEL_DOWN,
+                                          GamepadButton.LEFT_SHOULDER)
+                                    .bind(LEFT, Key.LEFT, GamepadButton.DPAD_LEFT)
+                                    .bind(RIGHT, Key.RIGHT, GamepadButton.DPAD_RIGHT)
+                                    .bind(UP, Key.UP, GamepadButton.DPAD_UP)
+                                    .bind(DOWN, Key.DOWN, GamepadButton.DPAD_DOWN)
                                     .bind(getAction(Command.LIFT), Key.L)
                                     .bind(getAction(Command.RUN), Key.R)
                                     .bind(getAction(Command.REMOVE), Key.DELETE, Key.BACKSPACE)

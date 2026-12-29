@@ -49,6 +49,8 @@ final class TownPainter
     private final long seed;
     /** The picture. */
     private final Canvas canvas;
+    /** The size of a thin line: the size of the picture against the whole one. */
+    private final double zoom;
     /** Paints the houses. */
     private final HousePainter houses;
     /** The side of the sun, 1 on the right, -1 on the left. */
@@ -67,7 +69,8 @@ final class TownPainter
         seed = subject.terrain().getSettings().seed();
         this.canvas = canvas;
         sun = -subject.getShadowSide();
-        houses = new HousePainter(canvas, sun);
+        zoom = subject.panorama().getZoom();
+        houses = new HousePainter(canvas, sun, zoom);
     }
 
     /**
@@ -86,6 +89,7 @@ final class TownPainter
         }
         items.sort(Comparator.comparingDouble(TownItem::y));
         items.forEach(this::paint);
+        canvas.setAltitude(Double.NaN);
     }
 
     /**
@@ -107,6 +111,7 @@ final class TownPainter
                                    building.size() * panorama.getScale(v) / 265,
                                    building.shape(),
                                    building.look(),
+                                   subject.terrain().getAltitude(u, v),
                                    subject.snowy()));
         }
     }
@@ -131,6 +136,7 @@ final class TownPainter
                                        (0.8 + 0.6 * random.nextDouble()) * size,
                                        random.nextDouble(),
                                        0,
+                                       item.altitude(),
                                        item.snowy()));
             }
         }
@@ -143,6 +149,7 @@ final class TownPainter
      */
     private void paint(TownItem item)
     {
+        canvas.setAltitude(item.altitude());
         switch (item.kind())
         {
             case CHALET -> houses.paintChalet(item);
@@ -168,7 +175,7 @@ final class TownPainter
         final double top = y - 8.5 * scale;
         final double wide = half + 1.5 * scale;
         final double narrow = half - 1.5 * scale;
-        canvas.fill(Ink.DEEP,
+        canvas.fill(canvas.getShadow(),
                     0.3,
                     x - half - 5 * scale,
                     y + 2.4 * scale,
@@ -183,7 +190,7 @@ final class TownPainter
         for (int i = 1; i < 6; i++)
         {
             final double post = x - half + half * i / 3;
-            canvas.line(post, top + 1.5 * scale, post, y - 1.5 * scale, 0.9, 0xFFE2E8EE, 0.9);
+            canvas.line(post, top + 1.5 * scale, post, y - 1.5 * scale, 0.9 * zoom, 0xFFE2E8EE, 0.9);
         }
         canvas.fillBox(x - wide, top - 1.2 * scale, x + wide, top + 0.8 * scale, 0xFFBE302E, 1);
         final double ridge = half - 3 * scale;
@@ -214,9 +221,9 @@ final class TownPainter
         canvas.fill(item.snowy() ? 0xFFC4C8D0 : 0xFF969698,
                     1,
                     left,
-                    y + 2,
+                    y + 2 * zoom,
                     right,
-                    y + 2,
+                    y + 2 * zoom,
                     right - 5 * scale,
                     top,
                     left + 5 * scale,
@@ -245,7 +252,7 @@ final class TownPainter
     {
         final double x = item.x();
         final double height = 9 * item.scale();
-        canvas.line(x, item.y(), x - sun * height * 0.6, item.y() + 1, 1.8, Ink.DEEP, 0.3);
+        canvas.line(x, item.y(), x - sun * height * 0.6, item.y() + zoom, 1.8 * zoom, canvas.getShadow(), 0.3);
         for (int i = 0; i < 3; i++)
         {
             final double y = item.y() - height * i * 0.26;
@@ -255,7 +262,7 @@ final class TownPainter
             canvas.fill(Ink.TREE_LIT, 0.6, x, y, x + sun * half, y, x, top);
             if (item.snowy())
             {
-                canvas.line(x, y - height * 0.4, x + sun * half * 0.8, y - height * 0.08, 0.9, Ink.SNOW, 0.7);
+                canvas.line(x, y - height * 0.4, x + sun * half * 0.8, y - height * 0.08, 0.9 * zoom, Ink.SNOW, 0.7);
             }
         }
     }

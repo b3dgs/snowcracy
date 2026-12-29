@@ -53,18 +53,18 @@ final class ServiceSymbol
     /** Summits. */
     private static final Outline SUMMITS = Outline.of(-5.4, 3.4, -1.6, -3.6, 0.6, 0.2, 2.4, -1.8, 5.4, 3.4);
 
-    /** Draws the shapes. */
-    private final Pen pen;
+    /** Keeps the shapes. */
+    private final Sketch pen;
     /** The font of the letters. */
     private final OutlineFont font;
 
     /**
      * Create the symbols.
      * 
-     * @param pen Draws the shapes.
+     * @param pen Keeps the shapes.
      * @param font The font of the letters.
      */
-    ServiceSymbol(Pen pen, OutlineFont font)
+    ServiceSymbol(Sketch pen, OutlineFont font)
     {
         super();
         this.pen = pen;

@@ -54,7 +54,11 @@ public enum Command
     /** Lets the time run at the second speed. */
     MEDIUM(""),
     /** Lets the time run at the last speed. */
-    FAST("");
+    FAST(""),
+    /** Looks closer. */
+    CLOSER(""),
+    /** Looks from farther. */
+    FARTHER("");
 
     /** The buttons of the tools, from top to bottom. */
     static final List<Command> TOOLS = List.of(LIFT, RUN, REMOVE, UNDO, NEXT, START);
