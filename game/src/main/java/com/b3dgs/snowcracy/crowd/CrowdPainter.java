@@ -322,7 +322,7 @@ public final class CrowdPainter
     {
         locate(camera, walker, 0, unit);
         final int side = getSide(unit);
-        final float radius = side;
+        final float radius = (float) side;
         final float middle = (float) (y - HALF * side);
         shapes.color(SHADE).fillCircle(commands, (float) x, middle, radius);
         shapes.color(CHOSEN)
