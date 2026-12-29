@@ -221,7 +221,7 @@ public final class Hud
         double y = size;
         for (final Button button : buttons)
         {
-            button.setPlace(width - widest - size, y, widest);
+            button.setPlace((double) width - widest - size, y, widest);
             y += button.getLabel().getHeight() + getSpace();
         }
     }
