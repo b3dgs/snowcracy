@@ -17,8 +17,10 @@
 package com.b3dgs.snowcracy.android;
 
 import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.WorkerPool;
 import com.b3dgs.lionengine.composition.GameContext;
 import com.b3dgs.lionengine.composition.LaunchOptions;
+import com.b3dgs.lionengine.platform.ThreadWorkerPool;
 import com.b3dgs.lionengine.platform.android.AndroidLogSink;
 import com.b3dgs.lionengine.runtime.Scene;
 import com.b3dgs.snowcracy.Game;
@@ -29,6 +31,15 @@ import com.b3dgs.snowcracy.Game;
  */
 public final class GameActivity extends com.b3dgs.lionengine.launcher.android.GameActivity
 {
+    /**
+     * The workers that paint the map, for the life of the process: half of the processors, as the others are the slow
+     * ones or cool the device.
+     */
+    private static final WorkerPool PAINTERS =
+                                             new ThreadWorkerPool(Game.getPainters(Runtime.getRuntime()
+                                                                                          .availableProcessors()
+                                                                                   / 2));
+
     /**
      * Create the activity.
      */
@@ -46,6 +57,6 @@ public final class GameActivity extends com.b3dgs.lionengine.launcher.android.Ga
     @Override
     public Scene create(GameContext context)
     {
-        return Game.create(context);
+        return Game.create(context, PAINTERS);
     }
 }

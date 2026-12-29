@@ -147,16 +147,27 @@ final class Brush
     }
 
     /**
-     * Paint every stroke.
+     * Paint every stroke: the grains are summed a few steps along the way down, then these sums three by three. It is
+     * the comb of a long stroke, with a third of the steps.
      */
     private void paint()
     {
+        final float[] sums = new float[strokes.length];
+        final byte[] counts = new byte[strokes.length];
         for (int i = 0; i < strokes.length; i++)
         {
             lines.getPause().take(i, panorama.getWidth());
             if (panorama.getDepth(i) >= 0)
             {
-                strokes[i] = getStroke(i);
+                sum(i, sums, counts);
+            }
+        }
+        for (int i = 0; i < strokes.length; i++)
+        {
+            lines.getPause().take(i, panorama.getWidth());
+            if (counts[i] > 0)
+            {
+                strokes[i] = getStroke(i, sums, counts);
             }
         }
     }
@@ -173,23 +184,91 @@ final class Brush
     }
 
     /**
-     * Smear the grains on both sides of a pixel.
+     * Sum the grains on both sides of a pixel.
      * 
      * @param index The index of the pixel.
-     * @return The stroke.
+     * @param sums The sums, to set.
+     * @param counts The number of grains of each one, to set.
      */
-    private float getStroke(int index)
+    private void sum(int index, float[] sums, byte[] counts)
     {
-        final int length = panorama.getDepth(index) > 1 ? 6 : 13;
-        double sum = grains[index];
+        final int reach = getReach(index);
+        final int width = panorama.getWidth();
+        final int row = index / width;
+        float sum = grains[index];
         int count = 1;
         for (int side = -1; side <= 1; side += 2)
         {
-            final Trail trail = new Trail(lines, index, side * STEP);
-            for (int i = 0; i < length && trail.next(); i++)
+            double x = index % width + 0.5;
+            double y = row + 0.5;
+            int place = index;
+            for (int i = 0; i < reach && place >= 0; i++)
             {
-                sum += grains[trail.getIndex()];
-                count++;
+                x += side * STEP * lines.getRight(place);
+                y += side * STEP * lines.getDown(place);
+                place = getPlace(x, y);
+                if (place >= 0)
+                {
+                    sum += grains[place];
+                    count++;
+                }
+            }
+        }
+        sums[index] = sum;
+        counts[index] = (byte) count;
+    }
+
+    /**
+     * Get the steps summed on each side of a pixel: strokes are shorter far away.
+     * 
+     * @param index The index of the pixel.
+     * @return The number of steps.
+     */
+    private int getReach(int index)
+    {
+        return panorama.getDepth(index) > 1 ? 2 : 4;
+    }
+
+    /**
+     * Get the pixel of the ground at a place.
+     * 
+     * @param x The column.
+     * @param y The line.
+     * @return The index of the pixel, negative if there is no ground.
+     */
+    private int getPlace(double x, double y)
+    {
+        if (x < 0 || y < 0 || x >= panorama.getWidth() || y >= panorama.getHeight())
+        {
+            return -1;
+        }
+        final int place = (int) y * panorama.getWidth() + (int) x;
+        return panorama.getDepth(place) < 0 ? -1 : place;
+    }
+
+    /**
+     * Smear the grains on both sides of a pixel.
+     * 
+     * @param index The index of the pixel.
+     * @param sums The sums of the grains near each pixel.
+     * @param counts The number of grains of each one.
+     * @return The stroke.
+     */
+    private float getStroke(int index, float[] sums, byte[] counts)
+    {
+        final double jump = (2 * getReach(index) + 1) * STEP;
+        final double x = index % panorama.getWidth() + 0.5;
+        final int row = index / panorama.getWidth();
+        final double y = row + 0.5;
+        double sum = sums[index];
+        int count = counts[index];
+        for (int side = -1; side <= 1; side += 2)
+        {
+            final int place = getPlace(x + side * jump * lines.getRight(index), y + side * jump * lines.getDown(index));
+            if (place >= 0)
+            {
+                sum += sums[place];
+                count += counts[place];
             }
         }
         return (float) ((sum / count - 0.5) * Math.sqrt(count) * 1.75);

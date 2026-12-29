@@ -24,14 +24,29 @@ import com.b3dgs.lionengine.AsyncWork;
 import com.b3dgs.lionengine.LogLevel;
 import com.b3dgs.lionengine.WorkerPool;
 import com.b3dgs.lionengine.composition.GameContext;
+import com.b3dgs.snowcracy.numeric.Maths;
 
 /**
  * Starts the works of the map on the loading workers, and logs their failures.
  */
 public final class Workers
 {
+    /** The tiles kept more than those of the display by the workers of the platform. */
+    private static final int SPARE = 24;
+    /** The most tiles kept more than those of the display. */
+    private static final int MOST = 144;
+    /** The fewest ones, on a device with little memory. */
+    private static final int FEWEST = 8;
+    /** The share of the memory they take, as a divisor. */
+    private static final long SHARE = 4;
+    /** The bytes that give the picture of a pixel under any snow. */
+    private static final long PIXEL = 16;
     /** What the launcher gives the game. */
     private final GameContext context;
+    /** The workers. */
+    private final WorkerPool pool;
+    /** The tiles they keep more than those of the display. */
+    private final int kept;
 
     /**
      * Create the access to the workers.
@@ -40,8 +55,44 @@ public final class Workers
      */
     public Workers(GameContext context)
     {
+        this(context, context.getPlatform().getWorkerPool(), SPARE);
+    }
+
+    /**
+     * Create the access to some workers.
+     * 
+     * @param context What the launcher gives the game.
+     * @param pool The workers.
+     * @param kept The tiles they keep more than those of the display, from {@link #getSpare(long)}.
+     */
+    public Workers(GameContext context, WorkerPool pool, int kept)
+    {
         super();
         this.context = context;
+        this.pool = pool;
+        this.kept = kept;
+    }
+
+    /**
+     * Get the tiles kept more than those of the display, with what gives their pictures under any snow.
+     * 
+     * @param memory The most memory the game may use, in bytes.
+     * @return The count.
+     */
+    public static int getSpare(long memory)
+    {
+        final double tiles = (double) memory / (SHARE * PIXEL * TileArea.SIDE * TileArea.SIDE);
+        return (int) Maths.clamp(tiles, FEWEST, MOST);
+    }
+
+    /**
+     * Get the tiles kept more than those of the display.
+     * 
+     * @return The count.
+     */
+    int getSpare()
+    {
+        return kept;
     }
 
     /**
@@ -51,7 +102,18 @@ public final class Workers
      */
     int getCount()
     {
-        return Math.max(1, getPool().getWorkerCount());
+        return Math.max(1, pool.getWorkerCount());
+    }
+
+    /**
+     * Tell whether only one work can be done at a time, in turn with the game itself in a web page: then nothing is
+     * painted before it is needed.
+     * 
+     * @return <code>true</code> if the works wait for each other.
+     */
+    boolean isSingle()
+    {
+        return getCount() == 1;
     }
 
     /**
@@ -64,21 +126,11 @@ public final class Workers
      */
     public <T> AsyncHandle<T> submit(AsyncWork<T> work, Consumer<T> completion)
     {
-        return AsyncLoading.submit(getPool(), context.getWiring().getInbox(), () -> execute(work), result ->
+        return AsyncLoading.submit(pool, context.getWiring().getInbox(), () -> execute(work), result ->
         {
             completion.accept(result);
             return result;
         });
-    }
-
-    /**
-     * Get the workers.
-     * 
-     * @return The workers.
-     */
-    private WorkerPool getPool()
-    {
-        return context.getPlatform().getWorkerPool();
     }
 
     /**

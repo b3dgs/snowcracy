@@ -26,6 +26,7 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.lionengine.FakeWorkerPool;
 import com.b3dgs.lionengine.composition.GameContext;
 import com.b3dgs.lionengine.composition.GameLaunch;
 import com.b3dgs.lionengine.render.CommandBuffer;
@@ -52,6 +53,8 @@ final class MapViewerTest
     private static final int WIDTH = 1280;
     /** The height of the display. */
     private static final int HEIGHT = 720;
+    /** The tiles kept more than those of the display. */
+    private static final int SPARE = 144;
     /** The duration of a step, in seconds. */
     private static final double STEP = 1.0 / 60;
 
@@ -61,17 +64,21 @@ final class MapViewerTest
     private final RecordingBackend renderer = new RecordingBackend();
     /** What the launcher gives the game. */
     private final GameContext context = new GameLaunch(Game.createOptions(), platform, renderer, () -> 0L).getContext();
+    /** The number of tiles painted. */
+    private int paintings;
     /** The overlay. */
     private final MapOverlay overlay = new MapOverlay(Fonts.load(Game.createResources()),
                                                       Strings.load(Game.createResources(), Strings.REFERENCE));
     /** The area. */
     private final PisteMap map = TestArea.create(Start.DEVELOPED);
     /** Its view. */
-    private final MapView view = TestArea.open(map, WIDTH, HEIGHT);
+    private final MapView view = TestArea.open(map, WIDTH, HEIGHT, () -> paintings++);
+    /** The workers that paint. */
+    private FakeWorkerPool pool;
     /** The viewer. */
-    private final MapViewer viewer = new MapViewer(context, new Workers(context), overlay);
+    private MapViewer viewer;
     /** Its camera. */
-    private final MapCamera camera = viewer.getCamera();
+    private MapCamera camera;
 
     /**
      * Create the test.
@@ -79,8 +86,21 @@ final class MapViewerTest
     MapViewerTest()
     {
         super();
+        open(3);
+    }
+
+    /**
+     * Open the map with some workers.
+     * 
+     * @param workers The number of workers.
+     */
+    private void open(int workers)
+    {
+        pool = new FakeWorkerPool(workers);
+        viewer = new MapViewer(context, new Workers(context, pool, SPARE), overlay);
+        camera = viewer.getCamera();
         final PictureFrame frame = PictureFrame.of(WIDTH, HEIGHT);
-        camera.setFrame(frame, WIDTH, HEIGHT);
+        viewer.setFrame(WIDTH, HEIGHT);
         viewer.open(new Opening(view, map.getEditor().getResort(), SnowDepths.DEEP, frame, overlay));
     }
 
@@ -94,7 +114,7 @@ final class MapViewerTest
         for (int i = 0; i < count; i++)
         {
             viewer.update(STEP);
-            platform.getWorkerPool().runAll();
+            pool.runAll();
             context.getWiring().getInbox().deliverAll();
         }
     }
@@ -125,6 +145,7 @@ final class MapViewerTest
     @Test
     void testWhole()
     {
+        open(1);
         assertTrue(viewer.isOpen());
         assertTrue(viewer.isSharp());
         update(5);
@@ -148,7 +169,7 @@ final class MapViewerTest
         final RenderCommand first = draw().get(0);
         assertEquals(WIDTH, first.getSourceWidth());
         assertTrue(first.getScaleX() > 1);
-        assertEquals(0, viewer.getTiles(), "Nothing is painted before the map rests");
+        assertTrue(viewer.getTiles() > 0, "The tiles are painted while the map glides");
 
         update(100);
         assertTrue(viewer.isSharp());
@@ -160,6 +181,108 @@ final class MapViewerTest
         }
         viewer.close();
         assertEquals(0, viewer.getTiles());
+    }
+
+    /**
+     * Test that what the next zooms show is painted ahead: the map is sharp as soon as it rests.
+     */
+    @Test
+    void testAhead()
+    {
+        camera.look(900, 200);
+        update(60);
+        assertTrue(viewer.getTiles() > 0);
+        assertEquals(WIDTH, draw().get(0).getSourceWidth());
+        for (final int steps : new int[]
+        {
+            1, 1, 2, -1
+        })
+        {
+            camera.zoom(steps, 900, 200);
+            while (camera.isMoving())
+            {
+                viewer.update(STEP);
+            }
+            viewer.update(STEP);
+            assertTrue(isGroundSharp(), () -> "Level " + camera.getLevel());
+            pool.runAll();
+            context.getWiring().getInbox().deliverAll();
+            update(60);
+        }
+        viewer.close();
+    }
+
+    /**
+     * Tell whether only the tiles of the closeness of the camera are drawn.
+     * 
+     * @return <code>true</code> if the first one is not enlarged.
+     */
+    private boolean isGroundSharp()
+    {
+        final RenderCommand first = draw().get(0);
+        return first.getSourceWidth() == TileArea.SIDE && Double.compare(first.getScaleX(), 1) == 0;
+    }
+
+    /**
+     * Test that a single worker, which shares its time with the game in a page, paints only what the display shows, once
+     * the map rests.
+     */
+    @Test
+    void testSingle()
+    {
+        open(1);
+        camera.zoom(4, 600, 400);
+        update(2);
+        assertEquals(0, viewer.getTiles());
+        update(200);
+        assertTrue(viewer.isSharp());
+        final int count = viewer.getTiles();
+        update(100);
+        assertEquals(count, viewer.getTiles());
+
+        camera.zoom(-4, 0, 0);
+        update(60);
+        viewer.setSnow(SnowSamples.even(20, 0));
+        update(3);
+        assertEquals(0, viewer.getTiles(), "What shows an old snow is not kept");
+        viewer.close();
+    }
+
+    /**
+     * Test that a tile painted ahead follows the snow, without being painted again.
+     */
+    @Test
+    void testSnowAhead()
+    {
+        update(60);
+        final int count = viewer.getTiles();
+        final int painted = paintings;
+        viewer.setSnow(SnowSamples.even(20, 0));
+        update(100);
+        assertEquals(count, viewer.getTiles());
+        assertEquals(painted, paintings);
+        final int done = pool.getCompletedCount();
+        camera.zoom(1, WIDTH / 2.0, HEIGHT / 2.0);
+        update(1);
+        final int first = draw().get(1).getTexture();
+        update(60);
+        assertTrue(renderer.isAlive(first), "The snow of the tile was the one of today");
+        assertTrue(pool.getCompletedCount() > done);
+        viewer.close();
+    }
+
+    /**
+     * Test the tiles kept with the memory of the device.
+     */
+    @Test
+    void testSpare()
+    {
+        final long mega = 1024L * 1024L;
+        assertEquals(8, Workers.getSpare(64 * mega));
+        assertEquals(16, Workers.getSpare(256 * mega));
+        assertEquals(144, Workers.getSpare(8192 * mega));
+        assertTrue(new Workers(context, new FakeWorkerPool(1), SPARE).isSingle());
+        assertFalse(new Workers(context).isSingle());
     }
 
     /**
@@ -184,7 +307,7 @@ final class MapViewerTest
             assertTrue(viewer.isSharp());
         }
         assertTrue(viewer.getTiles() > count);
-        assertTrue(viewer.getTiles() < count + 40, () -> viewer.getTiles() + " tiles");
+        assertTrue(viewer.getTiles() < count + 160, () -> viewer.getTiles() + " tiles");
         viewer.close();
     }
 
@@ -206,12 +329,6 @@ final class MapViewerTest
         viewer.setSnow(SnowSamples.even(20.5, 0.01));
         update(3);
         assertEquals(second, draw().get(0).getTexture(), "This is the same snow for the eye");
-
-        camera.zoom(-4, 0, 0);
-        update(60);
-        viewer.setSnow(SnowDepths.DEEP);
-        update(3);
-        assertEquals(0, viewer.getTiles(), "What shows an old snow is not kept");
         viewer.close();
     }
 

@@ -156,9 +156,9 @@ final class ResortLayer
         {
             closePrevious();
         }
-        if (!camera.isMoving() && !isBusy())
+        if (!isBusy() && !(camera.isMoving() && workers.isSingle()))
         {
-            area.set(camera, true);
+            area.set(camera, camera.getLevel(), true);
             if (!Objects.equals(drawing.getResort(), resort) || drawing.getLevel() != camera.getLevel())
             {
                 replace(camera);
@@ -227,7 +227,7 @@ final class ResortLayer
     /**
      * Draw the resort again, for the closeness of the camera.
      * 
-     * @param camera The camera, at rest.
+     * @param camera The camera.
      */
     private void replace(MapCamera camera)
     {

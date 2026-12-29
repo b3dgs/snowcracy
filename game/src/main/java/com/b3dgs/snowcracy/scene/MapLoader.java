@@ -19,10 +19,12 @@ package com.b3dgs.snowcracy.scene;
 import com.b3dgs.lionengine.AsyncHandle;
 import com.b3dgs.lionengine.AsyncLoading;
 import com.b3dgs.lionengine.AsyncState;
+import com.b3dgs.lionengine.StringTable;
 import com.b3dgs.lionengine.composition.GameContext;
 import com.b3dgs.snowcracy.map.MapView;
 import com.b3dgs.snowcracy.map.PisteMap;
 import com.b3dgs.snowcracy.map.Start;
+import com.b3dgs.snowcracy.overlay.Fonts;
 import com.b3dgs.snowcracy.overlay.MapOverlay;
 import com.b3dgs.snowcracy.season.Season;
 import com.b3dgs.snowcracy.season.SeasonRules;
@@ -62,18 +64,25 @@ final class MapLoader
      * Create the loader.
      * 
      * @param context What the launcher gives the game.
+     * @param workers The workers.
      * @param source Gives the areas.
-     * @param overlay Draws the lifts, runs and names.
+     * @param strings The text in the language of the player.
+     * @param fonts The letters.
      * @param listener Told when an area or a view is ready.
      */
-    MapLoader(GameContext context, MapSource source, MapOverlay overlay, Runnable listener)
+    MapLoader(GameContext context,
+              Workers workers,
+              MapSource source,
+              StringTable strings,
+              Fonts fonts,
+              Runnable listener)
     {
         super();
+        this.workers = workers;
         this.source = source;
-        this.overlay = overlay;
+        overlay = new MapOverlay(fonts, strings);
         this.listener = listener;
         rules = SeasonRules.load(context.getOptions().shaders());
-        workers = new Workers(context);
         viewer = new MapViewer(context, workers, overlay);
     }
 

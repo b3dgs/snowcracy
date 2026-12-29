@@ -75,11 +75,51 @@ public final class Noise
     {
         final int column = (int) Math.floor(x);
         final int row = (int) Math.floor(y);
-        final double u = Maths.ease(x - column);
-        final double v = Maths.ease(y - row);
+        return get(column, row, Maths.ease(x - column), Maths.ease(y - row));
+    }
+
+    /**
+     * Get the noise at a place already cut in a square and a place in it.
+     * 
+     * @param column The column of the square.
+     * @param row The row of the square.
+     * @param u The share of the next column, from {@link Maths#ease(double)}.
+     * @param v The share of the next row, from {@link Maths#ease(double)}.
+     * @return The noise, from -1 to 1.
+     */
+    public double get(int column, int row, double u, double v)
+    {
         final double top = getValue(column, row) * (1 - u) + getValue(column + 1, row) * u;
         final double bottom = getValue(column, row + 1) * (1 - u) + getValue(column + 1, row + 1) * u;
         return top * (1 - v) + bottom * v;
+    }
+
+    /**
+     * Add the noise along a row, far faster than one place at a time.
+     * 
+     * @param sums The sums to complete, one for each place.
+     * @param share The strength of the noise.
+     * @param line The places.
+     */
+    public void addRow(double[] sums, double share, Row line)
+    {
+        final int row = (int) Math.floor(line.y);
+        final double v = Maths.ease(line.y - row);
+        int column = Integer.MIN_VALUE;
+        double left = 0;
+        double rise = 0;
+        for (int i = 0; i < sums.length; i++)
+        {
+            final double x = (line.first + i) * line.step + line.x;
+            final int next = (int) Math.floor(x);
+            if (next != column)
+            {
+                column = next;
+                left = share * (getValue(column, row) * (1 - v) + getValue(column, row + 1) * v);
+                rise = share * (getValue(column + 1, row) * (1 - v) + getValue(column + 1, row + 1) * v) - left;
+            }
+            sums[i] += left + rise * Maths.ease(x - column);
+        }
     }
 
     /**
@@ -144,5 +184,18 @@ public final class Noise
     private float getValue(int column, int row)
     {
         return values[(column & MASK) << BITS | row & MASK];
+    }
+
+    /**
+     * Places along a row.
+     * 
+     * @param first The number of the first place, counted from the start of the row.
+     * @param step The horizontal distance between two places.
+     * @param x The horizontal place of the start of the row.
+     * @param y The vertical place of the row.
+     */
+    public record Row(int first, double step, double x, double y)
+    {
+        // Values only.
     }
 }

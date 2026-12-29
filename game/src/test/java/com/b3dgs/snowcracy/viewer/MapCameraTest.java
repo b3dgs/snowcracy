@@ -158,4 +158,51 @@ final class MapCameraTest
         assertEquals(x, camera.getPictureX(WIDTH / 4.0) / (WIDTH / 2), 0.001);
         assertEquals(4, camera.getLevel());
     }
+
+    /**
+     * Test that the place where the map will rest is known as soon as it starts to glide, on a side of it too.
+     */
+    @Test
+    void testEnd()
+    {
+        for (final int x : new int[]
+        {
+            0, 700, WIDTH
+        })
+        {
+            camera.zoom(2, x, 300);
+            camera.update(STEP);
+            final double left = camera.getLeft(camera.getLevel());
+            final double top = camera.getTop(camera.getLevel());
+            rest();
+            assertEquals(left, camera.getLeft(), 1);
+            assertEquals(top, camera.getTop(), 1);
+            assertEquals(camera.getLeft(), camera.getLeft(camera.getLevel()));
+        }
+    }
+
+    /**
+     * Test that the place after the next zoom is known before it, around what the player looks at.
+     */
+    @Test
+    void testNext()
+    {
+        assertEquals(WIDTH / 2.0, camera.getFocusX());
+        camera.zoom(3, 700, 300);
+        rest();
+        camera.look(1500, 900);
+        for (final int steps : new int[]
+        {
+            2, -1
+        })
+        {
+            final int next = camera.getLevel() + steps;
+            final double left = camera.getLeft(next);
+            final double top = camera.getTop(next);
+            camera.zoom(steps, camera.getFocusX(), camera.getFocusY());
+            rest();
+            assertEquals(left, camera.getLeft(), 1);
+            assertEquals(top, camera.getTop(), 1);
+        }
+    }
 }

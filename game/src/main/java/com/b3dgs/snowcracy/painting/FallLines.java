@@ -28,8 +28,6 @@ final class FallLines
 {
     /** The kilometers of a side of the area. */
     private static final double KILOMETERS = Terrain.SIZE / 1000;
-    /** The depth used to measure how the ground goes up on the picture. */
-    private static final double DEPTH = 0.002;
 
     /** The view. */
     private final Panorama panorama;
@@ -122,7 +120,7 @@ final class FallLines
         final double row = relief.heights().getRow(v);
         final double slopeX = relief.slopeX().sample(column, row);
         final double slopeY = relief.slopeY().sample(column, row);
-        final double rise = (panorama.getGround(v) - panorama.getGround(v + DEPTH)) / DEPTH / KILOMETERS;
+        final double rise = panorama.getRise(v) / KILOMETERS;
         final double x = -slopeX * panorama.getScale(v);
         final double y = slopeY * rise + (slopeX * slopeX + slopeY * slopeY) * panorama.getLift(v);
         final double length = Maths.length(x, y);

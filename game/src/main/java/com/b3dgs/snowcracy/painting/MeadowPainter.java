@@ -45,9 +45,9 @@ final class MeadowPainter
      */
     static double getSnowNeed(Spot spot, double groomed)
     {
-        final double broken = Maths.smooth(0.4, 1.1, spot.getSlope() + 0.15 * spot.getNoise(30, 21, 40));
+        final double broken = Maths.smooth(0.4, 1.1, spot.getSlope() + 0.15 * spot.getNoise(Grain.BROKEN));
         final double wild = (11 + 34 * broken)
-                            * (1 + 0.6 * spot.getNoise(26, 13, 20) + 0.35 * spot.getNoise(7, 4, 60))
+                            * (1 + 0.6 * spot.getNoise(Grain.PATCH) + 0.35 * spot.getNoise(Grain.PATCH_FINE))
                             * (1 + 0.35 * spot.getStroke())
                             * (1 - 0.4 * spot.getHollow());
         return Maths.mix(Math.max(3, wild), 5, groomed);
@@ -98,14 +98,14 @@ final class MeadowPainter
     void paint(Spot spot, Tone tone)
     {
         final double sunny = 0.2 + 0.8 * spot.getSunny();
-        final double high = Maths.smooth(1750, 2350, spot.getAltitude() + 150 * spot.getNoise(50, 30));
-        final double dry = noise.getFractal(spot.getX() / 90 + 3, spot.getY() / 55, 3)
+        final double high = Maths.smooth(1750, 2350, spot.getAltitude() + 150 * spot.getNoise(Grain.HIGH));
+        final double dry = spot.getNoise(Grain.DRY)
                            + 0.5 * Maths.smooth(0.3, 0.7, spot.getSlope());
         earth.set(EARTH_DARK).mix(BARE_EARTH, sunny);
         ground.set(GRASS_DARK)
               .mix(GRASS, sunny)
               .mix(earth, Maths.smooth(0.05, 0.5, dry) * 0.7 + 0.3 * high)
-              .tint(1 + 0.05 * spot.getStroke() + 0.05 * spot.getNoise(9, 6));
+              .tint(1 + 0.05 * spot.getStroke() + 0.05 * spot.getNoise(Grain.TUFT));
         tone.mix(ground, 0.96);
     }
 }

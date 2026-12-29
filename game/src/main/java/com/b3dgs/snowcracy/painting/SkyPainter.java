@@ -49,6 +49,6 @@ final class SkyPainter
         tone.set(Ink.SKY_TOP)
             .mix(Ink.SKY_MIDDLE, Maths.smooth(0, 0.6, low))
             .mix(Ink.SKY_LOW, Maths.smooth(0.5, 1.0, low))
-            .add(5 * spot.getNoise(190, 7) * (0.3 + low) + 2.5 * spot.getNoise(2.3, 2.3));
+            .add(5 * spot.getNoise(Grain.SKY) * (0.3 + low) + 2.5 * spot.getNoise(Grain.SKY_FINE));
     }
 }
