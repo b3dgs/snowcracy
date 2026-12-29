@@ -5,9 +5,16 @@
   "dragLiftDepth": 10.0,
   "cover": 0.9,
   "gusts": {
-    "drag": 90.0,
-    "chair": 65.0,
-    "express": 70.0,
-    "gondola": 80.0
+    "rope_tow": 90.0,
+    "platter": 90.0,
+    "t_bar": 90.0,
+    "chair_2": 55.0,
+    "chair_3": 60.0,
+    "chair_4": 65.0,
+    "express_4": 70.0,
+    "express_6": 70.0,
+    "egg": 65.0,
+    "gondola": 80.0,
+    "cable_car": 75.0
   }
 }

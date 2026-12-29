@@ -16,6 +16,8 @@
  */
 package com.b3dgs.snowcracy.hud;
 
+import java.util.List;
+
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
 
@@ -43,6 +45,26 @@ final class Button
     private double y;
     /** The width, in pixels. */
     private double width;
+
+    /**
+     * Find the button at a point.
+     * 
+     * @param buttons The buttons.
+     * @param x The column, in pixels.
+     * @param y The line, in pixels.
+     * @return What it asks, <code>null</code> if there is none.
+     */
+    static Command find(List<Button> buttons, double x, double y)
+    {
+        for (int i = 0; i < buttons.size(); i++)
+        {
+            if (buttons.get(i).contains(x, y))
+            {
+                return buttons.get(i).getCommand();
+            }
+        }
+        return null;
+    }
 
     /**
      * Create the button.

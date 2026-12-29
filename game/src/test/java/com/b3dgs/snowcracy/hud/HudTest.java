@@ -102,7 +102,7 @@ final class HudTest
     }
 
     /**
-     * Test that the levels are there only for a run.
+     * Test that the levels are there only for a run, and the types only for a lift.
      */
     @Test
     void testButtons()
@@ -117,7 +117,15 @@ final class HudTest
 
         planning.choose(Tool.RUN);
         hud.show(planning, season, Start.EMPTY, null);
-        assertEquals(EnumSet.allOf(Command.class), findAll());
+        final Set<Command> levels = EnumSet.copyOf(expected);
+        levels.addAll(Command.LEVELS);
+        assertEquals(levels, findAll());
+
+        planning.choose(Tool.LIFT);
+        hud.show(planning, season, Start.EMPTY, null);
+        final Set<Command> types = EnumSet.copyOf(expected);
+        types.addAll(Command.TYPES);
+        assertEquals(types, findAll());
         hud.close();
     }
 
@@ -138,9 +146,9 @@ final class HudTest
         planning.click();
         final List<String> lines = text.getLines(planning, season);
         assertEquals(strings.get("hint.lift_second"), lines.get(0));
-        assertEquals(strings.get("problem.short"), lines.get(2));
+        assertEquals(strings.get("problem.short"), lines.get(3));
 
-        map.getEditor().add(map.getEditor().draftLift(town, new GroundPoint(town.x(), town.y() + 900)));
+        map.getEditor().add(map.getEditor().draftLift(List.of(town, new GroundPoint(town.x(), town.y() + 900)), null));
         planning.cancel();
         planning.cancel();
         assertEquals(2, text.getLines(planning, season).size());

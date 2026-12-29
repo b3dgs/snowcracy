@@ -22,6 +22,8 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.List;
+
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.snowcracy.calendar.GameDate;
@@ -154,7 +156,7 @@ final class SeasonTest
         final Season days = TestArea.createSeason(area, false);
         final GroundPoint town = area.getEditor().getResort().stations().get(0).getPoint();
         assertEquals(TestArea.TERRAIN.getBase() + TestArea.TERRAIN.getRise(), days.getTop().altitude());
-        area.getEditor().add(area.getEditor().draftLift(town, new GroundPoint(town.x(), town.y() + 1500)));
+        area.getEditor().add(area.getEditor().draftLift(List.of(town, new GroundPoint(town.x(), town.y() + 1500)), null));
         final int revision = days.getRevision();
         days.refresh();
         assertNotEquals(revision, days.getRevision());
@@ -167,7 +169,7 @@ final class SeasonTest
         assertFalse(days.isLiftRemovable(0));
         assertFalse(area.getEditor().isUndoable());
 
-        area.getEditor().add(area.getEditor().draftLift(town, new GroundPoint(town.x() + 700, town.y() + 1300)));
+        area.getEditor().add(area.getEditor().draftLift(List.of(town, new GroundPoint(town.x() + 700, town.y() + 1300)), null));
         days.refresh();
         assertEquals(Status.PLANNED, days.getOperation().getLift(1));
         assertTrue(days.isLiftRemovable(1));

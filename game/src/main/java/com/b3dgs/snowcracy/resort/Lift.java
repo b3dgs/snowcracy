@@ -17,8 +17,8 @@
 package com.b3dgs.snowcracy.resort;
 
 /**
- * A lift between two stations, in a straight line or through a place in the middle: a turn of a surface lift, or the mid
- * station of a chairlift.
+ * A lift between two stations, in a straight line or through a place in the middle: a turn of a surface lift, or the
+ * mid station of a chairlift.
  * 
  * @param name Its name.
  * @param type Its kind.

@@ -22,6 +22,7 @@ import java.util.IdentityHashMap;
 import java.util.Set;
 
 import com.b3dgs.snowcracy.resort.Lift;
+import com.b3dgs.snowcracy.resort.LiftType;
 import com.b3dgs.snowcracy.resort.Path;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.resort.Run;
@@ -93,12 +94,14 @@ public final class Works
     }
 
     /**
-     * The place of a lift.
+     * A lift that is built, by its place and its kind.
      * 
      * @param from Its bottom station.
+     * @param middle Its turn or its mid station, <code>null</code> if it has none.
      * @param to Its top station.
+     * @param type Its kind.
      */
-    private record Cable(Station from, Station to)
+    private record Cable(Station from, Station middle, Station to, LiftType type)
     {
         /**
          * Get the place of a lift.
@@ -109,7 +112,10 @@ public final class Works
          */
         private static Cable of(Resort resort, Lift lift)
         {
-            return new Cable(resort.stations().get(lift.from()), resort.stations().get(lift.to()));
+            return new Cable(resort.stations().get(lift.from()),
+                             lift.middle(),
+                             resort.stations().get(lift.to()),
+                             lift.type());
         }
     }
 }

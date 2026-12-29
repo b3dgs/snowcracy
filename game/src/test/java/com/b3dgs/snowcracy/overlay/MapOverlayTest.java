@@ -28,7 +28,11 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.StringTable;
 import com.b3dgs.snowcracy.Game;
 import com.b3dgs.snowcracy.panorama.Panorama;
+import com.b3dgs.snowcracy.resort.GroundPoint;
+import com.b3dgs.snowcracy.resort.LiftDraft;
+import com.b3dgs.snowcracy.resort.LiftType;
 import com.b3dgs.snowcracy.resort.Resort;
+import com.b3dgs.snowcracy.resort.ResortEditor;
 import com.b3dgs.snowcracy.resort.ResortPlanner;
 import com.b3dgs.snowcracy.resort.Run;
 import com.b3dgs.snowcracy.strings.Strings;
@@ -65,6 +69,53 @@ final class MapOverlayTest
     }
 
     /**
+     * Create a resort with its town only.
+     * 
+     * @return The resort.
+     */
+    private static Resort createTown()
+    {
+        return new Resort(RESORT.name(),
+                          RESORT.stations().subList(0, 1),
+                          List.of(),
+                          List.of(),
+                          List.of(),
+                          RESORT.town(),
+                          List.of());
+    }
+
+    /**
+     * Tell whether most of a straight line changed between two pictures.
+     * 
+     * @param before The first picture.
+     * @param after The second one.
+     * @param from The start of the line.
+     * @param to The end of the line.
+     * @return <code>true</code> if it did.
+     */
+    private static boolean isChanged(int[] before, int[] after, GroundPoint from, GroundPoint to)
+    {
+        final int steps = 40;
+        int changed = 0;
+        final double startX = PANORAMA.getX(from.x() / Terrain.SIZE, from.y() / Terrain.SIZE);
+        final double startY = PANORAMA.getY(from.x() / Terrain.SIZE, from.y() / Terrain.SIZE);
+        final double endX = PANORAMA.getX(to.x() / Terrain.SIZE, to.y() / Terrain.SIZE);
+        final double endY = PANORAMA.getY(to.x() / Terrain.SIZE, to.y() / Terrain.SIZE);
+        for (int i = 0; i < steps; i++)
+        {
+            final double share = (i + 0.5) / steps;
+            final int x = (int) (startX + (endX - startX) * share);
+            final int y = (int) (startY + (endY - startY) * share);
+            final int pixel = y * PANORAMA.getWidth() + x;
+            if (before[pixel] != after[pixel])
+            {
+                changed++;
+            }
+        }
+        return changed > steps * 9 / 10;
+    }
+
+    /**
      * Create the test.
      */
     MapOverlayTest()
@@ -98,18 +149,33 @@ final class MapOverlayTest
     }
 
     /**
+     * Test that the cable of a lift that turns is drawn up to its top.
+     */
+    @Test
+    void testTurningLift()
+    {
+        final GroundPoint town = RESORT.stations().get(0).getPoint();
+        final ResortEditor editor = new ResortEditor(TERRAIN, createTown());
+        final LiftDraft draft = editor.draftLift(List.of(town,
+                                                         new GroundPoint(town.x(), town.y() + 700),
+                                                         new GroundPoint(town.x() + 700, town.y() + 1100)),
+                                                 LiftType.PLATTER);
+        final int[] before = draw(createTown(), "en");
+        editor.addLift(draft);
+        final int[] after = draw(editor.getResort(), "en");
+        final List<GroundPoint> line = draft.getLine();
+        for (int i = 1; i < line.size(); i++)
+        {
+            assertTrue(isChanged(before, after, line.get(i - 1), line.get(i)));
+        }
+    }
+
+    /**
      * Test that a resort with its town only is drawn.
      */
     @Test
     void testWithoutLift()
     {
-        final Resort resort = new Resort(RESORT.name(),
-                                         RESORT.stations().subList(0, 1),
-                                         List.of(),
-                                         List.of(),
-                                         List.of(),
-                                         RESORT.town(),
-                                         List.of());
-        assertFalse(Arrays.equals(draw(RESORT, "en"), draw(resort, "en")));
+        assertFalse(Arrays.equals(draw(RESORT, "en"), draw(createTown(), "en")));
     }
 }

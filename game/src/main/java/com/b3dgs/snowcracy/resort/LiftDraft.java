@@ -47,4 +47,14 @@ public record LiftDraft(Station from,
         return middle == null ? List.of(from.getPoint(), to.getPoint())
                               : List.of(from.getPoint(), middle.getPoint(), to.getPoint());
     }
+
+    /**
+     * Get how much the lift turns in the middle.
+     * 
+     * @return The angle, in degrees, 0 for a straight line.
+     */
+    public double getTurn()
+    {
+        return LiftLine.getTurn(getLine());
+    }
 }

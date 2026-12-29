@@ -37,9 +37,9 @@ public enum LiftType
     /** Fixed chairs for four. */
     CHAIR_4("lift.chair_4", LiftFamily.CHAIR, new Figures(4, 2.3, 2400, 2400, 1)),
     /** Chairs for four, let go by the cable at the stations. */
-    EXPRESS_4("lift.express_4", LiftFamily.CHAIR, new Figures(4, 5, 2400, 3200, 1)),
+    EXPRESS_4("lift.express_4", LiftFamily.CHAIR, new Figures(4, 5, 2400, 3500, 1)),
     /** Chairs for six, let go by the cable at the stations. */
-    EXPRESS_6("lift.express_6", LiftFamily.CHAIR, new Figures(6, 5, 3000, 3200, 1)),
+    EXPRESS_6("lift.express_6", LiftFamily.CHAIR, new Figures(6, 5, 3000, 4500, 1)),
     /** Small round cabins for six. */
     EGG("lift.egg", LiftFamily.CABIN, new Figures(6, 3.4, 1600, 4500, 1)),
     /** Large cabins for twelve. */
@@ -55,10 +55,12 @@ public enum LiftType
     private static final double LONG = 1500;
     /** The length of a fast chairlift for six, in meters. */
     private static final double VERY_LONG = 2200;
+    /** The length from which skiers sit better in a gondola, in meters. */
+    private static final double FAR = 3200;
     /** The length of a chairlift, in meters. */
     private static final double SHORT = 750;
 
-    /** The key of its text. */
+    /** The key of its name. */
     private final String key;
     /** How it carries the skiers. */
     private final LiftFamily family;
@@ -94,7 +96,7 @@ public enum LiftType
         {
             type = CABLE_CAR;
         }
-        else if (fromTown && rise > HIGH || length > EXPRESS_6.figures.maxLength())
+        else if (fromTown && rise > HIGH || length > FAR)
         {
             type = GONDOLA;
         }

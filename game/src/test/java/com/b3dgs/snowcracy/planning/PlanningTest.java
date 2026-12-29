@@ -30,6 +30,8 @@ import com.b3dgs.snowcracy.map.Start;
 import com.b3dgs.snowcracy.map.TestArea;
 import com.b3dgs.snowcracy.resort.Grade;
 import com.b3dgs.snowcracy.resort.GroundPoint;
+import com.b3dgs.snowcracy.resort.Lift;
+import com.b3dgs.snowcracy.resort.LiftType;
 import com.b3dgs.snowcracy.resort.Path;
 import com.b3dgs.snowcracy.resort.Problem;
 import com.b3dgs.snowcracy.resort.Resort;
@@ -256,5 +258,91 @@ final class PlanningTest
         assertNull(planning.getTarget());
         assertNotEquals(revision, planning.getRevision());
         assertFalse(map.getEditor().isChanged());
+    }
+
+    /**
+     * Get a place near the middle of the lift.
+     * 
+     * @return The place.
+     */
+    private GroundPoint getMiddle()
+    {
+        return new GroundPoint((town.x() + top.x()) / 2, (town.y() + top.y()) / 2);
+    }
+
+    /**
+     * Test that a lift with a mid station is placed with three clicks, and that a step back removes it.
+     */
+    @Test
+    void testMidStation()
+    {
+        planning.choose(Tool.LIFT);
+        planning.setLiftType(LiftType.EXPRESS_6, i -> false);
+        planning.toggleMiddle(i -> false);
+        assertTrue(planning.isBent());
+        click(town);
+        move(getMiddle());
+        assertNull(planning.getLift());
+        planning.click();
+        assertEquals(2, planning.getPoints().size());
+        planning.cancel();
+        assertEquals(1, planning.getPoints().size());
+        planning.click();
+        click(top);
+
+        final Lift lift = getResort().lifts().get(0);
+        assertEquals(LiftType.EXPRESS_6, lift.type());
+        assertTrue(lift.hasMidStation());
+        assertFalse(planning.isBent());
+    }
+
+    /**
+     * Test that a cabin lift has no middle: asking for one takes back the turn being drawn.
+     */
+    @Test
+    void testStraight()
+    {
+        planning.choose(Tool.LIFT);
+        planning.toggleMiddle(i -> false);
+        click(town);
+        click(getMiddle());
+        planning.setLiftType(LiftType.GONDOLA, i -> false);
+        assertFalse(planning.isBent());
+        assertEquals(1, planning.getPoints().size());
+        planning.toggleMiddle(i -> false);
+        assertFalse(planning.isBent());
+    }
+
+    /**
+     * Test that the lift selected gets another type, a mid station and a straight line again, if it may be changed.
+     */
+    @Test
+    void testChangeLift()
+    {
+        build();
+        planning.choose(Tool.SELECT);
+        click(getMiddle());
+        final Lift before = planning.getSelectedLift();
+        planning.setLiftType(LiftType.CHAIR_2, i -> false);
+        assertEquals(before, planning.getSelectedLift());
+
+        planning.setLiftType(LiftType.EXPRESS_4, i -> true);
+        assertEquals(LiftType.EXPRESS_4, planning.getSelectedLift().type());
+        planning.setLiftType(LiftType.ROPE_TOW, i -> true);
+        assertEquals(LiftType.EXPRESS_4, planning.getSelectedLift().type());
+        assertEquals(Problem.LONG, planning.getRefusal());
+
+        planning.toggleMiddle(i -> true);
+        assertEquals(Tool.MIDDLE, planning.getTool());
+        click(getMiddle());
+        assertEquals(Tool.SELECT, planning.getTool());
+        assertTrue(planning.getSelectedLift().hasMidStation());
+        planning.toggleMiddle(i -> true);
+        assertNull(planning.getSelectedLift().middle());
+
+        planning.toggleMiddle(i -> true);
+        planning.undo();
+        assertEquals(Tool.SELECT, planning.getTool());
+        assertNull(planning.getSelectedLift());
     }
 }

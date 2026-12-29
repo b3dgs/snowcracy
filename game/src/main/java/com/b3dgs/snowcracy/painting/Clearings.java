@@ -16,13 +16,15 @@
  */
 package com.b3dgs.snowcracy.painting;
 
+import java.util.List;
+
 import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.resort.Building;
+import com.b3dgs.snowcracy.resort.GroundPoint;
 import com.b3dgs.snowcracy.resort.Lift;
 import com.b3dgs.snowcracy.resort.Path;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.resort.Run;
-import com.b3dgs.snowcracy.resort.Station;
 import com.b3dgs.snowcracy.terrain.Terrain;
 
 /**
@@ -69,7 +71,11 @@ final class Clearings
         }
         for (final Lift lift : resort.lifts())
         {
-            clear(resort.stations().get(lift.from()), resort.stations().get(lift.to()));
+            final List<GroundPoint> line = resort.getLine(lift);
+            for (int i = 1; i < line.size(); i++)
+            {
+                clear(line.get(i - 1), line.get(i));
+            }
         }
     }
 
@@ -99,12 +105,12 @@ final class Clearings
     }
 
     /**
-     * Clear the ground under a lift.
+     * Clear the ground under a straight part of a lift.
      * 
-     * @param from Its bottom station.
-     * @param to Its top station.
+     * @param from The start of the line.
+     * @param to The end of the line.
      */
-    private void clear(Station from, Station to)
+    private void clear(GroundPoint from, GroundPoint to)
     {
         for (int i = 0; i <= LIFT_STEPS; i++)
         {

@@ -20,6 +20,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * The resort the player plans: lifts and runs are drawn, checked against the ground, added, changed, removed, and each
@@ -102,6 +103,12 @@ public final class ResortEditor
     {
         final List<Lift> others = new ArrayList<>(resort.lifts());
         final Lift lift = others.remove(index);
+        final GroundPoint before = lift.middle() == null ? null : lift.middle().getPoint();
+        if (Objects.equals(before, middle))
+        {
+            // It stays where it is: what it crosses is there already.
+            others.clear();
+        }
         final GroundPoint from = resort.stations().get(lift.from()).getPoint();
         final GroundPoint to = resort.stations().get(lift.to()).getPoint();
         return lifts.measure(middle == null ? List.of(from, to) : List.of(from, middle, to), wished, others, resort);

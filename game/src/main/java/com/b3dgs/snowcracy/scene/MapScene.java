@@ -525,7 +525,27 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
             case NEXT, START -> leave(command);
             case PAUSE -> getSeason().togglePause();
             case SLOW, MEDIUM, FAST -> getSeason().setSpeed(command.getSpeed());
-            default -> planning.setGrade(command.getGrade());
+            default -> shape(command);
+        }
+    }
+
+    /**
+     * Give what is drawn or selected a level, a type, a turn or a mid station.
+     * 
+     * @param command The command.
+     */
+    private void shape(Command command)
+    {
+        switch (command)
+        {
+            case MIDDLE -> planning.toggleMiddle(getSeason()::isLiftRemovable);
+            case GREEN, BLUE, RED, BLACK -> planning.setGrade(command.getGrade());
+            case SUGGESTED ->
+            {
+                planning.setGrade(null);
+                planning.setLiftType(null, getSeason()::isLiftRemovable);
+            }
+            default -> planning.setLiftType(command.getLiftType(), getSeason()::isLiftRemovable);
         }
     }
 

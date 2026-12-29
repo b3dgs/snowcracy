@@ -24,6 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -455,7 +456,7 @@ final class MapSceneTest
     }
 
     /**
-     * Test that each command has its key.
+     * Test that each command has its key, but the types of lifts.
      */
     @Test
     void testControls()
@@ -463,18 +464,21 @@ final class MapSceneTest
         final int[] keys =
         {
             Key.L, Key.R, Key.DELETE, Key.U, Key.N, Key.M, Key.DIGIT_0, Key.DIGIT_1, Key.DIGIT_2, Key.DIGIT_3, Key.DIGIT_4,
-            Key.SPACE, Key.DIGIT_5, Key.DIGIT_6, Key.DIGIT_7
+            Key.T, Key.SPACE, Key.DIGIT_5, Key.DIGIT_6, Key.DIGIT_7
         };
+        final List<Command> commands = Arrays.stream(Command.values())
+                                             .filter(command -> command.getLiftType() == null)
+                                             .toList();
         final InputState input = new InputState(Controls.createBindings());
         assertNull(Controls.getPressed(input));
         for (int i = 0; i < keys.length; i++)
         {
             input.press(keys[i]);
             input.advance();
-            assertEquals(Command.values()[i], Controls.getPressed(input));
+            assertEquals(commands.get(i), Controls.getPressed(input));
             input.release(keys[i]);
             input.advance();
         }
-        assertEquals(Command.values().length, keys.length);
+        assertEquals(commands.size(), keys.length);
     }
 }

@@ -19,7 +19,6 @@ package com.b3dgs.snowcracy.overlay;
 import java.util.List;
 
 import com.b3dgs.snowcracy.resort.Grade;
-import com.b3dgs.snowcracy.resort.Lift;
 import com.b3dgs.snowcracy.resort.LiftType;
 import com.b3dgs.snowcracy.resort.Service;
 import com.b3dgs.snowcracy.resort.Station;
@@ -45,10 +44,13 @@ final class Legend
     /** The lines under a title. */
     private static final int ROWS = 4;
     /** The kinds of lifts, the largest first. */
-    private static final List<LiftType> TYPES = List.of(LiftType.GONDOLA,
-                                                        LiftType.EXPRESS,
-                                                        LiftType.CHAIR,
-                                                        LiftType.DRAG);
+    private static final List<LiftType> TYPES = List.of(LiftType.values()).reversed();
+    /** The first column of the lifts, in units. */
+    private static final double LIFTS = 135;
+    /** The width of a column of lifts, in units. */
+    private static final double LIFTS_WIDTH = 195;
+    /** The width without the lifts, in units. */
+    private static final double OTHERS_WIDTH = 480;
     /** The needle to the north. */
     private static final Outline NEEDLE = Outline.of(0, -0.82, 0.36, 0.5, 0, 0.22, -0.36, 0.5);
 
@@ -56,6 +58,10 @@ final class Legend
     private final Sheet sheet;
     /** Its place. */
     private final Box box;
+    /** The kinds of lifts of the resort, the largest first. */
+    private final List<LiftType> types;
+    /** The first column of the services, in units. */
+    private final double services;
     /** The column of its first text. */
     private final double left;
     /** The line of its titles. */
@@ -71,7 +77,9 @@ final class Legend
         super();
         this.sheet = sheet;
         final double unit = sheet.unit();
-        final double width = 690 * unit;
+        types = TYPES.stream().filter(this::isUsed).toList();
+        services = LIFTS + LIFTS_WIDTH * Math.max(1, Math.ceilDiv(types.size(), ROWS));
+        final double width = (OTHERS_WIDTH - LIFTS + services) * unit;
         final double height = 92 * unit;
         final Station town = sheet.resort().stations().get(0);
         final double end = sheet.pen().getWidth();
@@ -120,8 +128,8 @@ final class Legend
         final double unit = sheet.unit();
         sheet.pen().fill(Outline.roundBox(box, 9 * unit), Placement.NONE, 0xE4FFFFFF);
         drawTitle("legend.runs", 0);
-        drawTitle("legend.lifts", 150);
-        drawTitle("legend.services", 345);
+        drawTitle("legend.lifts", LIFTS);
+        drawTitle("legend.services", services);
         drawGrades();
         drawLifts();
         drawServices();
@@ -187,21 +195,28 @@ final class Legend
     }
 
     /**
+     * Tell whether the resort has a kind of lift.
+     * 
+     * @param type The kind.
+     * @return <code>true</code> if it has.
+     */
+    private boolean isUsed(LiftType type)
+    {
+        return sheet.resort().lifts().stream().anyMatch(lift -> lift.type() == type);
+    }
+
+    /**
      * Draw the kinds of lifts of the resort.
      */
     private void drawLifts()
     {
         final LiftSymbol symbol = new LiftSymbol(sheet.pen());
-        final List<Lift> lifts = sheet.resort().lifts();
-        int row = 1;
-        for (final LiftType type : TYPES)
+        for (int i = 0; i < types.size(); i++)
         {
-            if (lifts.stream().anyMatch(lift -> lift.type() == type))
-            {
-                symbol.draw(type, getSymbol(157, row));
-                drawText(type.getKey(), 170, row);
-                row++;
-            }
+            final double x = LIFTS + i / ROWS * LIFTS_WIDTH;
+            final int row = i % ROWS + 1;
+            symbol.draw(types.get(i), getSymbol(x + 7, row));
+            drawText(types.get(i).getKey(), x + 20, row);
         }
     }
 
@@ -212,13 +227,13 @@ final class Legend
     {
         final ServiceSymbol symbol = new ServiceSymbol(sheet.pen(), sheet.fonts().bold());
         int count = 0;
-        final List<Service> services = sheet.resort().services();
+        final List<Service> places = sheet.resort().services();
         for (final Service.Kind kind : Service.Kind.values())
         {
-            if (services.stream().anyMatch(service -> service.kind() == kind))
+            if (places.stream().anyMatch(service -> service.kind() == kind))
             {
                 final int column = count / ROWS;
-                final double x = 345.0 + column * 150;
+                final double x = services + column * 150;
                 final int row = count % ROWS + 1;
                 symbol.draw(kind, getSymbol(x + 7, row));
                 drawText(kind.getKey(), x + 19, row);

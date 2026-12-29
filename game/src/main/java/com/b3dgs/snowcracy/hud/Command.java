@@ -17,8 +17,10 @@
 package com.b3dgs.snowcracy.hud;
 
 import java.util.List;
+import java.util.Locale;
 
 import com.b3dgs.snowcracy.resort.Grade;
+import com.b3dgs.snowcracy.resort.LiftType;
 
 /**
  * What the player can ask with a button.
@@ -47,6 +49,30 @@ public enum Command
     RED(Grade.RED),
     /** Takes the last level. */
     BLACK(Grade.BLACK),
+    /** Makes a rope tow of the lift. */
+    ROPE_TOW(LiftType.ROPE_TOW),
+    /** Makes a platter lift of the lift. */
+    PLATTER(LiftType.PLATTER),
+    /** Makes a T-bar lift of the lift. */
+    T_BAR(LiftType.T_BAR),
+    /** Makes a wooden chairlift for two of the lift. */
+    CHAIR_2(LiftType.CHAIR_2),
+    /** Makes a chairlift for three of the lift. */
+    CHAIR_3(LiftType.CHAIR_3),
+    /** Makes a chairlift for four of the lift. */
+    CHAIR_4(LiftType.CHAIR_4),
+    /** Makes a fast chairlift for four of the lift. */
+    EXPRESS_4(LiftType.EXPRESS_4),
+    /** Makes a fast chairlift for six of the lift. */
+    EXPRESS_6(LiftType.EXPRESS_6),
+    /** Makes a gondola with round cabins of the lift. */
+    EGG(LiftType.EGG),
+    /** Makes a gondola of the lift. */
+    GONDOLA(LiftType.GONDOLA),
+    /** Makes a cable car of the lift. */
+    CABLE_CAR(LiftType.CABLE_CAR),
+    /** Gives the lift a turn or a mid station, or takes it away. */
+    MIDDLE("tool.middle"),
     /** Stops the time, or lets it run again. */
     PAUSE(""),
     /** Lets the time run at the first speed. */
@@ -60,6 +86,20 @@ public enum Command
     static final List<Command> TOOLS = List.of(LIFT, RUN, REMOVE, UNDO, NEXT, START);
     /** The buttons of the levels, from left to right. */
     static final List<Command> LEVELS = List.of(SUGGESTED, GREEN, BLUE, RED, BLACK);
+    /** The buttons of the types of lifts, from left to right. */
+    static final List<Command> TYPES = List.of(SUGGESTED,
+                                               ROPE_TOW,
+                                               PLATTER,
+                                               T_BAR,
+                                               CHAIR_2,
+                                               CHAIR_3,
+                                               CHAIR_4,
+                                               EXPRESS_4,
+                                               EXPRESS_6,
+                                               EGG,
+                                               GONDOLA,
+                                               CABLE_CAR,
+                                               MIDDLE);
     /** The buttons of the time, from left to right: they have a sign and no text. */
     static final List<Command> SPEEDS = List.of(PAUSE, SLOW, MEDIUM, FAST);
 
@@ -67,6 +107,8 @@ public enum Command
     private final String key;
     /** The level it gives, <code>null</code> for none. */
     private final Grade grade;
+    /** The type of lift it gives, <code>null</code> for none. */
+    private final LiftType type;
 
     /**
      * Create a command.
@@ -77,6 +119,7 @@ public enum Command
     {
         this.key = key;
         grade = null;
+        type = null;
     }
 
     /**
@@ -88,6 +131,19 @@ public enum Command
     {
         key = grade.getKey();
         this.grade = grade;
+        type = null;
+    }
+
+    /**
+     * Create the command of a type of lift.
+     * 
+     * @param type The type.
+     */
+    Command(LiftType type)
+    {
+        key = "type." + type.name().toLowerCase(Locale.ENGLISH);
+        grade = null;
+        this.type = type;
     }
 
     /**
@@ -108,6 +164,16 @@ public enum Command
     public Grade getGrade()
     {
         return grade;
+    }
+
+    /**
+     * Get the type of lift it gives.
+     * 
+     * @return The type, <code>null</code> for the one that suits the lift, or if it gives none.
+     */
+    public LiftType getLiftType()
+    {
+        return type;
     }
 
     /**
