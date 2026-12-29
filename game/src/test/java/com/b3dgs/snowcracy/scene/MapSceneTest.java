@@ -204,8 +204,13 @@ final class MapSceneTest
      */
     private int getOver()
     {
-        final int fog = renderer.getLastFrame().get(2).getMaterial() == null ? 0 : 1;
-        return renderer.getLastFrame().get(2 + fog).getTexture();
+        // The light, the sky and the fog are between the two.
+        int index = 2;
+        while (renderer.getLastFrame().get(index).getMaterial() != null)
+        {
+            index++;
+        }
+        return renderer.getLastFrame().get(index).getTexture();
     }
 
     /**

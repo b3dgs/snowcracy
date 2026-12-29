@@ -232,6 +232,16 @@ public final class Season
     }
 
     /**
+     * Get the time.
+     * 
+     * @return The days since the first one of the first year, with what is passed of this one.
+     */
+    public double getTime()
+    {
+        return date.number() + passed;
+    }
+
+    /**
      * Get the calendar.
      * 
      * @return The calendar.

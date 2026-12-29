@@ -61,6 +61,8 @@ final class GustLayer
     private double owed;
     /** How opaque they are in this frame. */
     private double shown;
+    /** The light on it. */
+    private int light;
 
     /**
      * Create the layer.
@@ -118,10 +120,12 @@ final class GustLayer
      * @param commands The frame.
      * @param alpha The share of a step elapsed since the last update, from 0 to 1.
      * @param strength How much of them is shown, from 0 to 1.
+     * @param tint The light on it.
      */
-    void draw(CommandBuffer commands, double alpha, double strength)
+    void draw(CommandBuffer commands, double alpha, double strength, int tint)
     {
         shown = OPACITY * strength;
+        light = tint;
         emitter.render(commands, view.getUnit(), view.getOffsetX(), view.getOffsetY(), alpha, this::paint);
     }
 
@@ -156,6 +160,7 @@ final class GustLayer
                 .position((float) x, (float) y)
                 .scale(scale, scale)
                 .alpha((float) (shown * PEAK * share * (1 - share)))
+                .tint(light)
                 .material(smooth);
     }
 }

@@ -20,6 +20,7 @@ import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Material;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.render.TextureStore;
+import com.b3dgs.snowcracy.daylight.Light;
 import com.b3dgs.snowcracy.map.Elevations;
 import com.b3dgs.snowcracy.viewer.MapCamera;
 import com.b3dgs.snowcracy.viewer.SmoothShader;
@@ -44,6 +45,8 @@ public final class WeatherEffects
     private final WeatherView view;
     /** The camera. */
     private final MapCamera camera;
+    /** The light of the hour. */
+    private final Light light;
     /** The fog. */
     private final FogLayer fog;
     /** The pictures of the snow, of the rain and of the wind. */
@@ -63,11 +66,13 @@ public final class WeatherEffects
      * @param images The pictures.
      * @param renderer The renderer.
      * @param camera The camera of the map.
+     * @param light The light of the hour, which changes while it is used.
      */
-    public WeatherEffects(WeatherImages images, RenderBackend renderer, MapCamera camera)
+    public WeatherEffects(WeatherImages images, RenderBackend renderer, MapCamera camera, Light light)
     {
         super();
         this.camera = camera;
+        this.light = light;
         textures = renderer.getTextureStore();
         view = new WeatherView(camera);
         fog = new FogLayer(renderer, WeatherPicture.of(textures, images.fog()));
@@ -181,7 +186,7 @@ public final class WeatherEffects
      */
     public void drawFog(CommandBuffer commands)
     {
-        fog.draw(commands, camera, air, strength);
+        fog.draw(commands, camera, air, light, strength);
     }
 
     /**
@@ -192,11 +197,22 @@ public final class WeatherEffects
      */
     public void drawFall(CommandBuffer commands, double alpha)
     {
+        final int tint = light.getTint();
         for (final FallLayer fall : falls)
         {
-            fall.draw(commands, alpha, strength);
+            fall.draw(commands, alpha, strength, tint);
         }
-        gusts.draw(commands, alpha, strength);
+        gusts.draw(commands, alpha, strength, tint);
+    }
+
+    /**
+     * Get the clouds of the day.
+     * 
+     * @return The share of the sky under them, from 0 to 1.
+     */
+    public double getClouds()
+    {
+        return air.get(AirValue.CLOUDS);
     }
 
     /**

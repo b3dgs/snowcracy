@@ -52,6 +52,9 @@ vec4 shade(vec2 pixel, vec4 color)
     // White where the light comes on them, blue as the shadows of the map elsewhere.
     vec3 light = mix(vec3(1.0, 1.0, 1.0), vec3(0.80, 0.85, 0.91), darkness);
     vec3 shadow = mix(vec3(0.72, 0.82, 0.94), vec3(0.50, 0.58, 0.69), darkness);
+    vec3 shaded = vec3(shadeRed, shadeGreen, shadeBlue);
+    light *= mix(shaded, vec3(litRed, litGreen, litBlue), smoothstep(reach - 0.15, reach + 0.15, height));
+    shadow *= shaded;
     vec3 fog = mix(shadow, light, smoothstep(0.25, 0.7, shape));
     vec3 clouded = mix(light, shadow, smoothstep(0.35, 0.95, cover) * 0.8);
     return vec4(mix(fog, clouded, sky), mix(hidden * 0.92, covered, sky));

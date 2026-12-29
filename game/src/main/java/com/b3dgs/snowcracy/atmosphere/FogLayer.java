@@ -20,6 +20,7 @@ import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Material;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.render.TextureStore;
+import com.b3dgs.snowcracy.daylight.Light;
 import com.b3dgs.snowcracy.map.Elevations;
 import com.b3dgs.snowcracy.viewer.MapCamera;
 
@@ -128,9 +129,10 @@ final class FogLayer
      * @param commands The frame.
      * @param camera The camera.
      * @param air The air.
+     * @param light The light of the hour.
      * @param strength How much of it is shown, from 0 to 1.
      */
-    void draw(CommandBuffer commands, MapCamera camera, Air air, double strength)
+    void draw(CommandBuffer commands, MapCamera camera, Air air, Light light, double strength)
     {
         if (!ready || ground == null || !isSeen(air))
         {
@@ -144,6 +146,12 @@ final class FogLayer
         set(FogShader.SUMMITS, air.get(AirValue.SUMMITS) * strength);
         set(FogShader.SUMMITS_BOTTOM, air.get(AirValue.SUMMITS_BOTTOM));
         set(FogShader.DRIFT, drift);
+        set(FogShader.REACH, light.getReach());
+        for (int i = 0; i < Light.COLORS; i++)
+        {
+            set(FogShader.LIT.get(i), light.getLit(i));
+            set(FogShader.SHADE.get(i), light.getShade(i));
+        }
         final float scale = (float) (camera.getScale() * ground.getStep());
         commands.add(texture, 0, 0, ground.getWidth(), ground.getHeight())
                 .position((float) camera.getLeft(), (float) camera.getTop())
