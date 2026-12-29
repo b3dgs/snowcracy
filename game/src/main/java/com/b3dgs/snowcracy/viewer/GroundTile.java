@@ -28,7 +28,7 @@ import com.b3dgs.snowcracy.terrain.SnowDepths;
 final class GroundTile
 {
     /** How long it takes to appear, in seconds. */
-    private static final double FADE = 0.2;
+    private static final double FADE = 0.12;
     /** The closeness it is painted for. */
     private final int level;
     /** The column, in tiles. */
@@ -47,7 +47,7 @@ final class GroundTile
     private Integer texture;
     /** How long it is there, in seconds. */
     private double age;
-    /** The last step it was on the display. */
+    /** The last step it was useful. */
     private long used;
 
     /**
@@ -216,7 +216,7 @@ final class GroundTile
     }
 
     /**
-     * Get the last step it was on the display.
+     * Get the last step it was useful.
      * 
      * @return The step.
      */
@@ -226,9 +226,9 @@ final class GroundTile
     }
 
     /**
-     * Tell that it is on the display.
+     * Tell that it is on the display or may be soon.
      * 
-     * @param step The step.
+     * @param step The step, an earlier one for a tile less useful.
      */
     void use(long step)
     {

@@ -53,4 +53,21 @@ final class NoiseTest
         assertTrue(change > 100);
         assertEquals(noise.get(3.3, 4.4), new Noise(7).get(3.3, 4.4));
     }
+
+    /**
+     * Test that a row at once gives the noise of each of its places, whatever the first one.
+     */
+    @Test
+    void testRow()
+    {
+        final Noise noise = new Noise(7);
+        final double[] sums = new double[200];
+        noise.addRow(sums, 0.5, new Noise.Row(-60, 0.07, 3.3, -4.4));
+        for (int i = 0; i < sums.length; i++)
+        {
+            assertEquals(0.5 * noise.get((i - 60) * 0.07 + 3.3, -4.4), sums[i], 1.0E-12);
+        }
+        noise.addRow(sums, -0.5, new Noise.Row(-60, 0.07, 3.3, -4.4));
+        assertEquals(0, sums[42], 1.0E-12);
+    }
 }

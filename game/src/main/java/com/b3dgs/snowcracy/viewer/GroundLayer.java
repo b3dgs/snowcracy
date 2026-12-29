@@ -23,18 +23,24 @@ import com.b3dgs.lionengine.AsyncHandle;
 import com.b3dgs.lionengine.AsyncState;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.snowcracy.map.MapView;
+import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.painting.Painting;
 import com.b3dgs.snowcracy.terrain.SnowDepths;
 
 /**
- * The mountain: the whole picture, and over it the tiles painted for the closeness of the camera, the nearest to the
- * middle of the display first. The tiles of the other closenesses stay for a while, to be there when the player comes
- * back.
+ * The mountain: the whole picture, and over it the tiles painted for the closeness where the camera goes, the nearest
+ * to what the player looks at first. The workers then paint ahead what the next zooms would show. The other tiles stay
+ * for a while, to be there when the player comes back.
  */
 final class GroundLayer
 {
-    /** The tiles kept more than those of the display. */
-    private static final int SPARE = 24;
+    /** The levels painted ahead, against the one of the camera, the most likely first. */
+    private static final int[] AHEAD =
+    {
+        1, -1, 2, 3
+    };
+    /** How long the snow stays the same before what is not on the display follows it, in seconds. */
+    private static final double CALM = 0.5;
     /** The textures of the renderer. */
     private final TextureStore textures;
     /** The workers. */
@@ -45,6 +51,8 @@ final class GroundLayer
     private final TileArea area = new TileArea();
     /** The tiles on the display. */
     private final TileArea seen = new TileArea();
+    /** The tiles the display would show after each zoom of {@link #AHEAD}. */
+    private final TileArea[] nexts = new TileArea[AHEAD.length];
     /** The view, <code>null</code> before the first one. */
     private MapView view;
     /** The texture of the whole picture, <code>null</code> before the first one. */
@@ -55,7 +63,9 @@ final class GroundLayer
     private SnowDepths snow;
     /** The change of the snow under way, <code>null</code> if there is none. */
     private AsyncHandle<int[][]> snowing;
-    /** The steps since the start. */
+    /** How long the snow is the same, in seconds. */
+    private double same;
+    /** The steps since the start, counted by more than the levels painted ahead. */
     private long steps;
 
     /**
@@ -69,6 +79,10 @@ final class GroundLayer
         super();
         this.textures = textures;
         this.workers = workers;
+        for (int i = 0; i < nexts.length; i++)
+        {
+            nexts[i] = new TileArea();
+        }
     }
 
     /**
@@ -113,6 +127,7 @@ final class GroundLayer
     void setSnow(SnowDepths today)
     {
         snow = today;
+        same = 0;
     }
 
     /**
@@ -154,25 +169,47 @@ final class GroundLayer
      */
     void update(double stepSeconds, MapCamera camera, boolean busy)
     {
-        steps++;
+        steps += AHEAD.length + 1L;
+        same += stepSeconds;
         for (int i = 0; i < tiles.size(); i++)
         {
             tiles.get(i).update(stepSeconds);
         }
-        if (!camera.isMoving())
+        final int level = camera.getLevel();
+        area.set(camera, level, true);
+        seen.set(camera, level, false);
+        if (!workers.isSingle())
         {
-            area.set(camera, true);
-            seen.set(camera, false);
-            useTiles(camera.getLevel());
-            if (snowing == null || snowing.getState() != AsyncState.PENDING)
+            for (int i = 0; i < nexts.length; i++)
             {
-                changeSnow();
-            }
-            if (!busy && isPainted(area.getScale()))
-            {
-                paint(camera.getLevel());
+                nexts[i].set(camera, getAhead(level, i), false);
             }
         }
+        else if (camera.isMoving())
+        {
+            return;
+        }
+        useTiles(level);
+        if (snowing == null || snowing.getState() != AsyncState.PENDING)
+        {
+            changeSnow();
+        }
+        if (!busy || !workers.isSingle())
+        {
+            paint(level);
+        }
+    }
+
+    /**
+     * Get a level painted ahead.
+     * 
+     * @param level The closeness.
+     * @param index The index in {@link #AHEAD}.
+     * @return The level, the same one if there is none further.
+     */
+    private static int getAhead(int level, int index)
+    {
+        return Maths.clamp(level + AHEAD[index], 0, MapCamera.LEVELS - 1);
     }
 
     /**
@@ -194,6 +231,10 @@ final class GroundLayer
                      camera.getTop(),
                      camera.getScale(),
                      1);
+            if (!camera.isMoving() && !isPainted(camera.getScale()))
+            {
+                return;
+            }
             for (int distance = MapCamera.LEVELS - 1; distance > 0; distance--)
             {
                 draw(pen, camera, level - distance);
@@ -266,8 +307,8 @@ final class GroundLayer
     }
 
     /**
-     * Keep the tiles of the display and the last ones seen, and what changes their snow for those of the display only,
-     * as it takes much memory.
+     * Keep the tiles of the display, those painted ahead and the last ones seen. A single worker keeps what changes
+     * their snow for those of the display only.
      * 
      * @param level The closeness.
      */
@@ -280,6 +321,10 @@ final class GroundLayer
             {
                 tile.use(steps);
             }
+            else if (!workers.isSingle())
+            {
+                useAhead(tile, level);
+            }
             else
             {
                 tile.setPainting(null);
@@ -289,14 +334,31 @@ final class GroundLayer
                 }
             }
         }
-        while (tiles.size() > area.getCount() + SPARE)
+        while (tiles.size() > area.getCount() + workers.getSpare())
         {
             remove(getOldest());
         }
     }
 
     /**
-     * Get the tile that was not on the display for the longest time.
+     * Keep a tile that a zoom would show.
+     * 
+     * @param tile The tile, not on the display.
+     * @param level The closeness.
+     */
+    private void useAhead(GroundTile tile, int level)
+    {
+        for (int i = nexts.length - 1; i >= 0; i--)
+        {
+            if (tile.getLevel() == getAhead(level, i) && nexts[i].contains(tile.getColumn(), tile.getRow()))
+            {
+                tile.use(steps - 1 - i);
+            }
+        }
+    }
+
+    /**
+     * Get the tile that was not useful for the longest time.
      * 
      * @return Its index.
      */
@@ -332,7 +394,7 @@ final class GroundLayer
         for (int i = 0; i < tiles.size(); i++)
         {
             final GroundTile tile = tiles.get(i);
-            if (tile.getPainting() != null && tile.isOld(snow))
+            if (tile.getUsed() == steps && tile.getPainting() != null && tile.isOld(snow))
             {
                 old.add(tile);
             }
@@ -376,7 +438,8 @@ final class GroundLayer
     }
 
     /**
-     * Start to paint the tiles that miss, as many as there are workers.
+     * Start to paint the tiles that miss, as many as there are workers. One of them stays free from what is painted
+     * ahead, for what the player asks next.
      * 
      * @param level The closeness.
      */
@@ -390,37 +453,69 @@ final class GroundLayer
                 free--;
             }
         }
+        if (isPainted(area.getScale()))
+        {
+            free = paint(area, level, steps, free);
+        }
+        if (!workers.isSingle())
+        {
+            for (int i = 0; i < nexts.length && free > 1; i++)
+            {
+                final int next = getAhead(level, i);
+                if (next != level && isPainted(nexts[i].getScale()))
+                {
+                    free = 1 + paint(nexts[i], next, steps - 1 - i, free - 1);
+                }
+            }
+        }
+    }
+
+    /**
+     * Start to paint the tiles of an area.
+     * 
+     * @param wanted The area.
+     * @param level Its closeness.
+     * @param use How useful its tiles are, as a step.
+     * @param workers The workers for it.
+     * @return The workers left.
+     */
+    private int paint(TileArea wanted, int level, long use, int workers)
+    {
+        int free = workers;
         while (free > 0)
         {
-            final GroundTile tile = findMissing(level);
+            final GroundTile tile = findMissing(wanted, level, use);
             if (tile == null)
             {
-                return;
+                return free;
             }
-            paint(tile);
+            paint(tile, wanted.getScale());
             free--;
         }
+        return free;
     }
 
     /**
      * Find the tile to paint first.
      * 
-     * @param level The closeness.
-     * @return The nearest to the middle of the display, <code>null</code> if none misses.
+     * @param wanted The area.
+     * @param level Its closeness.
+     * @param use How useful its tiles are, as a step.
+     * @return The nearest to what the player looks at, <code>null</code> if none misses or none more can be kept.
      */
-    private GroundTile findMissing(int level)
+    private GroundTile findMissing(TileArea wanted, int level, long use)
     {
         GroundTile found = null;
         int foundColumn = -1;
         int foundRow = -1;
         double best = Double.MAX_VALUE;
-        for (int row = area.getFirstRow(); row <= area.getLastRow(); row++)
+        for (int row = wanted.getFirstRow(); row <= wanted.getLastRow(); row++)
         {
-            for (int column = area.getFirstColumn(); column <= area.getLastColumn(); column++)
+            for (int column = wanted.getFirstColumn(); column <= wanted.getLastColumn(); column++)
             {
-                final double distance = area.getDistance(column, row);
-                final GroundTile tile = find(level, column, row);
-                if (distance < best && isMissing(tile))
+                final double distance = wanted.getDistance(column, row);
+                final GroundTile tile = distance < best ? find(level, column, row) : null;
+                if (distance < best && isMissing(tile, use))
                 {
                     best = distance;
                     found = tile;
@@ -429,24 +524,51 @@ final class GroundLayer
                 }
             }
         }
-        if (found == null && foundColumn >= 0)
+        if (found == null && foundColumn >= 0 && makeRoom(use))
         {
             found = new GroundTile(level, foundColumn, foundRow, textures);
-            found.use(steps);
+            found.use(use);
             tiles.add(found);
         }
         return found;
     }
 
     /**
+     * Make room for a tile, in place of a less useful one if there are too many.
+     * 
+     * @param use How useful it is, as a step.
+     * @return <code>false</code> if all the others are more useful.
+     */
+    private boolean makeRoom(long use)
+    {
+        if (use == steps || tiles.size() < area.getCount() + workers.getSpare())
+        {
+            return true;
+        }
+        final int oldest = getOldest();
+        final boolean old = tiles.get(oldest).getUsed() < use;
+        if (old)
+        {
+            remove(oldest);
+        }
+        return old;
+    }
+
+    /**
      * Tell whether a tile has to be painted.
      * 
      * @param tile The tile, <code>null</code> if there is none.
+     * @param use How useful it is, as a step.
      * @return <code>true</code> if it has to be.
      */
-    private boolean isMissing(GroundTile tile)
+    private boolean isMissing(GroundTile tile, long use)
     {
-        return tile == null || tile.isOld(snow) && tile.getPainting() == null && !tile.isPending();
+        if (tile == null)
+        {
+            return true;
+        }
+        final boolean free = use == steps ? tile.getPainting() == null : same >= CALM;
+        return free && tile.isOld(snow) && !tile.isPending();
     }
 
     /**
@@ -471,21 +593,23 @@ final class GroundLayer
     }
 
     /**
-     * Start to paint a tile.
+     * Start to paint a tile, or only to change its snow if it was painted before.
      * 
      * @param tile The tile.
+     * @param scale The pixels of the display for one of the picture at its closeness.
      */
-    private void paint(GroundTile tile)
+    private void paint(GroundTile tile, double scale)
     {
         final MapView shown = view;
         final SnowDepths today = snow;
-        final double scale = area.getScale();
+        final Painting known = tile.getPainting();
         tile.setWork(workers.submit(() ->
         {
-            final Painting painting = shown.paintGround(scale,
-                                                        tile.getColumn() * TileArea.SIDE,
-                                                        tile.getRow() * TileArea.SIDE,
-                                                        TileArea.SIDE);
+            final Painting painting = known == null ? shown.paintGround(scale,
+                                                                        tile.getColumn() * TileArea.SIDE,
+                                                                        tile.getRow() * TileArea.SIDE,
+                                                                        TileArea.SIDE)
+                                                    : known;
             return new Painted(painting, painting.draw(today));
         }, painted ->
         {

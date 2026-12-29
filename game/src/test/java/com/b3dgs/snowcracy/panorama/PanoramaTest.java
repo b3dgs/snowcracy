@@ -117,4 +117,21 @@ final class PanoramaTest
             assertEquals(PANORAMA.isVisible(i / 100.0, 0.85), part.isVisible(i / 100.0, 0.85));
         }
     }
+
+    /**
+     * Test that the rise is the slope of the lowest ground on the picture.
+     */
+    @Test
+    void testRise()
+    {
+        final double step = 1.0E-4;
+        assertTrue(TERRAIN.getHighest() >= TERRAIN.getBase() + TERRAIN.getRise() * 0.9);
+        for (int i = 1; i < 9; i++)
+        {
+            final double v = i / 10.0;
+            final double rise = (PANORAMA.getGround(v) - PANORAMA.getGround(v + step)) / step;
+            assertEquals(rise, PANORAMA.getRise(v), 1);
+        }
+        assertEquals(PANORAMA.getRise(0), PANORAMA.getRise(-1));
+    }
 }

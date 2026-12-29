@@ -19,6 +19,7 @@ package com.b3dgs.snowcracy;
 import java.util.Locale;
 
 import com.b3dgs.lionengine.StringTable;
+import com.b3dgs.lionengine.WorkerPool;
 import com.b3dgs.lionengine.composition.GameContext;
 import com.b3dgs.lionengine.composition.LaunchOptions;
 import com.b3dgs.lionengine.platform.DisplayRequest;
@@ -26,8 +27,10 @@ import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.resources.ClassPathProvider;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.runtime.Scene;
+import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.scene.MapScene;
 import com.b3dgs.snowcracy.strings.Strings;
+import com.b3dgs.snowcracy.viewer.Workers;
 
 /**
  * What the launchers start: the options of the game and its first scene. The launcher of the engine owns the window,
@@ -48,6 +51,10 @@ public final class Game
     private static final int WIDTH = 320;
     /** Height of the frame until {@link MapScene} gives it the size of the display, in pixels. */
     private static final int HEIGHT = 180;
+    /** The fewest workers that paint the map: one paints ahead while another one paints what is asked. */
+    private static final int FEWEST_PAINTERS = 2;
+    /** The most workers that paint the map: more would mostly wait for the memory. */
+    private static final int MOST_PAINTERS = 8;
 
     /**
      * Create the resources of the game, read from the class path under {@link #RESOURCES} on every platform
@@ -97,6 +104,31 @@ public final class Game
     public static Scene create(GameContext context)
     {
         return new MapScene(context);
+    }
+
+    /**
+     * Create the first scene, with the map painted by workers of its own: the few of a platform are made to load files.
+     * 
+     * @param context What the launcher gives the game.
+     * @param painters The workers, as many as {@link #getPainters(int)} tells.
+     * @return The first scene.
+     */
+    public static Scene create(GameContext context, WorkerPool painters)
+    {
+        // A web page does not tell its memory, and has no workers of its own.
+        final int spare = Workers.getSpare(Runtime.getRuntime().maxMemory());
+        return new MapScene(context, new Workers(context, painters, spare));
+    }
+
+    /**
+     * Get how many workers paint the map: one processor stays free for the game itself.
+     * 
+     * @param processors The processors for the map, all of them on a computer.
+     * @return The number of workers.
+     */
+    public static int getPainters(int processors)
+    {
+        return Maths.clamp(processors - 1, FEWEST_PAINTERS, MOST_PAINTERS);
     }
 
     /**

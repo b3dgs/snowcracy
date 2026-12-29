@@ -59,11 +59,32 @@ public final class TestArea
      */
     public static MapView open(PisteMap map, int width, int height)
     {
+        return open(map, width, height, () ->
+        {
+            // Nothing to count.
+        });
+    }
+
+    /**
+     * Create the view of an area, plain instead of painted.
+     * 
+     * @param map The area.
+     * @param width The width, in pixels.
+     * @param height The height, in pixels.
+     * @param listener Told when a tile is painted.
+     * @return The view.
+     */
+    public static MapView open(PisteMap map, int width, int height, Runnable listener)
+    {
         final Terrain terrain = map.getTerrain();
         return new MapView(new Panorama(terrain, width, height),
                            terrain.getSettings().exposure(),
                            paint(width, height),
-                           (zoom, left, top, side) -> paint(side, side));
+                           (zoom, left, top, side) ->
+                           {
+                               listener.run();
+                               return paint(side, side);
+                           });
     }
 
     /**

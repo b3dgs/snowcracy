@@ -32,6 +32,10 @@ final class RockPainter
     private final Noise noise;
     /** The view. */
     private final Panorama panorama;
+    /** How much of the pixel can be rock. */
+    private double rock;
+    /** The broad streak at the pixel. */
+    private double streak;
     /** The broad streaks. */
     private final Streaks streaks;
     /** The color of the rock. */
@@ -67,13 +71,8 @@ final class RockPainter
     double paint(Spot spot, double deep, Tone tone)
     {
         double bare = 0;
-        final double rock = getRock(spot);
         if (rock >= 0.02)
         {
-            final int index = spot.getIndex();
-            final int row = index / panorama.getWidth();
-            final double streak = streaks.get((panorama.getLeft() + index % panorama.getWidth()) / panorama.getZoom(),
-                                              (panorama.getTop() + row) / panorama.getZoom());
             // Gullies stay white, and the edge is frayed by the brush.
             bare = Maths.smooth(0, 0.16, rock * 1.35 - 0.66 - 0.72 * streak + 0.2 * spot.getStroke() - deep)
                    * Maths.smooth(0.08, 0.32, rock);
@@ -86,6 +85,23 @@ final class RockPainter
     }
 
     /**
+     * Read how much of a pixel can be rock, before {@link #paint(Spot, double, Tone)}.
+     * 
+     * @param spot The pixel.
+     */
+    void read(Spot spot)
+    {
+        rock = getRock(spot);
+        if (rock >= 0.02)
+        {
+            final int index = spot.getIndex();
+            final int row = index / panorama.getWidth();
+            streak = streaks.get((panorama.getLeft() + index % panorama.getWidth()) / panorama.getZoom(),
+                                 (panorama.getTop() + row) / panorama.getZoom());
+        }
+    }
+
+    /**
      * Get how much of the ground is rock.
      * 
      * @param spot The pixel.
@@ -93,15 +109,17 @@ final class RockPainter
      */
     private static double getRock(Spot spot)
     {
-        final double fray = 0.1 * spot.getNoise(9, 6, 70) + 0.05 * spot.getNoise(3.5, 3) + 0.09 * spot.getStroke();
+        final double fray = 0.1 * spot.getNoise(Grain.FRAY)
+                            + 0.05 * spot.getNoise(Grain.FRAY_FINE)
+                            + 0.09 * spot.getStroke();
         if (spot.isNear())
         {
             return Maths.smooth(0.82,
                                 1.1,
-                                spot.getSlope() + 0.2 * spot.getNoise(47, 31) + 0.12 * spot.getCurve() + fray);
+                                spot.getSlope() + 0.2 * spot.getNoise(Grain.ROCK) + 0.12 * spot.getCurve() + fray);
         }
         // Far faces are all steep: rock keeps to scattered walls under the crests.
-        final double wall = spot.getNoise(74, 46, 4) + 0.6 * spot.getNoise(27, 20, 90);
+        final double wall = spot.getNoise(Grain.WALL) + 0.6 * spot.getNoise(Grain.WALL_FINE);
         return Maths.smooth(0.12, 0.95, 0.95 * wall + 0.6 * (Math.min(spot.getSlope(), 1.3) - 0.95) + fray)
                * Maths.smooth(0.5, 0.8, spot.getSlope());
     }
@@ -119,14 +137,14 @@ final class RockPainter
         final double sunny = spot.getSunny();
         final double far = spot.isNear() ? 0 : Maths.smooth(1, 2.6, spot.getV());
         // The layers follow the altitude, tilted and folded.
-        final double layer = (spot.getAltitude() + 0.16 * spot.getX() + 26 * spot.getNoise(70, 70, 3))
+        final double layer = (spot.getAltitude() + 0.16 * spot.getX() + 26 * spot.getNoise(Grain.FOLD))
                              / (spot.isNear() ? 26 : 52)
-                             + 0.35 * spot.getNoise(11, 11);
+                             + 0.35 * spot.getNoise(Grain.FOLD_FINE);
         final double number = Math.floor(layer);
         final double height = layer - number;
         final double broken = noise.get(spot.getX() / 9 + 8, number * 3.7)
                               + 0.4 * noise.get(spot.getX() / 4, number * 5.1);
-        final double warm = Maths.smooth(-0.45, 0.5, spot.getNoise(38, 26, 30) + 0.35 * spot.getNoise(9, 9));
+        final double warm = Maths.smooth(-0.45, 0.5, spot.getNoise(Grain.WARM) + 0.35 * spot.getNoise(Grain.WARM_FINE));
         bright.set(Ink.ROCK_DARK).mix(Ink.SHADE, 0.42).mix(Ink.ROCK, warm);
         wash.set(Ink.ROCK_DARK)
             .mix(Ink.DEEP, 0.25)
@@ -167,10 +185,10 @@ final class RockPainter
      */
     private void paintCracks(Spot spot, double layer, double share, Tone tone)
     {
-        final double thin = layer * 5 + 0.7 * spot.getNoise(7, 5, 40);
+        final double thin = layer * 5 + 0.7 * spot.getNoise(Grain.CRACK);
         final double number = Math.floor(thin);
         final double height = thin - number;
-        final double across = spot.getX() / 5.5 + 0.8 * spot.getNoise(9, 5, 60);
+        final double across = spot.getX() / 5.5 + 0.8 * spot.getNoise(Grain.BLOCK);
         final double block = noise.get(across + number * 7.3, number * 2.9);
         tone.tint(1 + 0.2 * share * block);
         tone.mix(Ink.ROCK_LEDGE, 0.5 * share * Maths.smooth(0.16, 0.02, height) * Maths.smooth(-0.3, 0.3, block));

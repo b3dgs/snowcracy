@@ -52,6 +52,10 @@ public final class MapCamera
     private double anchorX;
     /** The line of the display the map glides around. */
     private double anchorY;
+    /** The column of the display the player looks at. */
+    private double focusX;
+    /** The line of the display the player looks at. */
+    private double focusY;
 
     /**
      * Get how close a level is.
@@ -86,6 +90,7 @@ public final class MapCamera
         frame = whole;
         width = frameWidth;
         height = frameHeight;
+        look(width / 2, height / 2);
         moveTo(x, y);
     }
 
@@ -112,6 +117,18 @@ public final class MapCamera
         level = Maths.clamp(level + steps, 0, LEVELS - 1);
         anchorX = x;
         anchorY = y;
+    }
+
+    /**
+     * Take the point the player looks at: the next zoom is likely to be around it.
+     * 
+     * @param x The column of the display.
+     * @param y The line of the display.
+     */
+    public void look(double x, double y)
+    {
+        focusX = x;
+        focusY = y;
     }
 
     /**
@@ -300,6 +317,51 @@ public final class MapCamera
     }
 
     /**
+     * Get the column of the left of the map once it rests at a level: the one it goes to, or another one after a zoom
+     * around the point the player looks at.
+     * 
+     * @param rest The level.
+     * @return The column, a whole one.
+     */
+    double getLeft(int rest)
+    {
+        final double end = getEnd(left, anchorX, width - frame.width() * getScale(level));
+        return rest == level ? end : getRest(end, focusX, rest, width - frame.width() * getScale(rest));
+    }
+
+    /**
+     * Get the line of the top of the map once it rests at a level, as {@link #getLeft(int)}.
+     * 
+     * @param rest The level.
+     * @return The line, a whole one.
+     */
+    double getTop(int rest)
+    {
+        final double end = getEnd(top, anchorY, height - frame.height() * getScale(level));
+        return rest == level ? end : getRest(end, focusY, rest, height - frame.height() * getScale(rest));
+    }
+
+    /**
+     * Get the column of the display the player looks at.
+     * 
+     * @return The column, in pixels.
+     */
+    public double getFocusX()
+    {
+        return focusX;
+    }
+
+    /**
+     * Get the line of the display the player looks at.
+     * 
+     * @return The line, in pixels.
+     */
+    public double getFocusY()
+    {
+        return focusY;
+    }
+
+    /**
      * Get the column of the picture at a column of the display.
      * 
      * @param x The column, in pixels.
@@ -333,6 +395,34 @@ public final class MapCamera
         top = anchorY - (anchorY - top) * share;
         place = next;
         clamp();
+    }
+
+    /**
+     * Get where a side of the map is at the end of the glide under way.
+     * 
+     * @param start Where it is now.
+     * @param anchor What the map glides around.
+     * @param free What the map leaves free on the display at the end.
+     * @return Where it stops.
+     */
+    private double getEnd(double start, double anchor, double free)
+    {
+        final double end = isMoving() ? anchor - (anchor - start) * getScale(level) / getScale() : start;
+        return Math.rint(clamp(end, free));
+    }
+
+    /**
+     * Get where a side of the map would be after another zoom.
+     * 
+     * @param end Where it is before.
+     * @param focus What the map would glide around.
+     * @param rest The level after it.
+     * @param free What the map leaves free on the display then.
+     * @return Where it would stop.
+     */
+    private double getRest(double end, double focus, int rest, double free)
+    {
+        return Math.rint(clamp(focus - (focus - end) * getCloseness((double) rest - level), free));
     }
 
     /**
