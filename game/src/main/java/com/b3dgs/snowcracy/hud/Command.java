@@ -46,12 +46,22 @@ public enum Command
     /** Takes the third level. */
     RED(Grade.RED),
     /** Takes the last level. */
-    BLACK(Grade.BLACK);
+    BLACK(Grade.BLACK),
+    /** Stops the time, or lets it run again. */
+    PAUSE(""),
+    /** Lets the time run at the first speed. */
+    SLOW(""),
+    /** Lets the time run at the second speed. */
+    MEDIUM(""),
+    /** Lets the time run at the last speed. */
+    FAST("");
 
     /** The buttons of the tools, from top to bottom. */
     static final List<Command> TOOLS = List.of(LIFT, RUN, REMOVE, UNDO, NEXT, START);
     /** The buttons of the levels, from left to right. */
     static final List<Command> LEVELS = List.of(SUGGESTED, GREEN, BLUE, RED, BLACK);
+    /** The buttons of the time, from left to right: they have a sign and no text. */
+    static final List<Command> SPEEDS = List.of(PAUSE, SLOW, MEDIUM, FAST);
 
     /** The key of its text. */
     private final String key;
@@ -83,7 +93,7 @@ public enum Command
     /**
      * Get the key of its text.
      * 
-     * @return The key.
+     * @return The key, empty for a button without text.
      */
     String getKey()
     {
@@ -108,5 +118,15 @@ public enum Command
     public boolean isLevel()
     {
         return LEVELS.contains(this);
+    }
+
+    /**
+     * Get the speed of the time it gives.
+     * 
+     * @return The index of the speed, under 0 for none.
+     */
+    public int getSpeed()
+    {
+        return SPEEDS.indexOf(this) - 1;
     }
 }

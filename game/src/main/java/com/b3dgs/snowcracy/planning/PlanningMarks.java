@@ -22,6 +22,8 @@ import java.util.List;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.snowcracy.map.MapView;
+import com.b3dgs.snowcracy.operation.Operation;
+import com.b3dgs.snowcracy.operation.Status;
 import com.b3dgs.snowcracy.resort.Access;
 import com.b3dgs.snowcracy.resort.GroundPoint;
 import com.b3dgs.snowcracy.resort.Lift;
@@ -33,7 +35,8 @@ import com.b3dgs.snowcracy.resort.Run;
 import com.b3dgs.snowcracy.resort.RunDraft;
 
 /**
- * Draws over the map what is being placed, what is selected, and a mark on what is not linked with the town. The shapes
+ * Draws over the map what is being placed, what is selected, a sign on what is closed today, and a mark on what is not
+ * linked with the town. The shapes
  * are made when something changes, and only drawn at each frame.
  */
 public final class PlanningMarks
@@ -50,6 +53,12 @@ public final class PlanningMarks
     private static final int CHOSEN = 0xFFFFC61E;
     /** The color of what is not linked with the town. */
     private static final int UNLINKED = 0xFFF07814;
+    /** The color of what is closed today. */
+    private static final int CLOSED = 0xFFD01228;
+    /** Half of the width of the bar of a closed sign, in shares of its radius. */
+    private static final float BAR_WIDTH = 0.62F;
+    /** Half of the height of this bar. */
+    private static final float BAR_HEIGHT = 0.2F;
     /** The width of the edge of a line, in units of the marks of the map. */
     private static final double EDGE_WIDTH = 6;
     /** The width of a line. */
@@ -87,7 +96,7 @@ public final class PlanningMarks
     }
 
     /**
-     * Place the map in the frame, before {@link #show(Planning)}.
+     * Place the map in the frame, before {@link #show(Planning, Operation)}.
      * 
      * @param x The first column, in pixels of the frame.
      * @param y The first line, in pixels of the frame.
@@ -104,13 +113,14 @@ public final class PlanningMarks
      * Make the marks of what the player is doing.
      * 
      * @param planning What the player is doing.
+     * @param operation What is open today.
      */
-    public void show(Planning planning)
+    public void show(Planning planning, Operation operation)
     {
         clear();
         view = planning.getView();
         final Resort resort = planning.getEditor().getResort();
-        addUnlinked(resort, planning.getEditor().getAccess());
+        addMarks(resort, planning.getEditor().getAccess(), operation);
         if (planning.getTool() != Tool.SELECT)
         {
             // Where lifts and runs can start and end, the town first.
@@ -163,6 +173,15 @@ public final class PlanningMarks
             final Dot dot = dots.get(i);
             shapes.color(EDGE).fillCircle(commands, dot.x, dot.y, dot.edge);
             shapes.color(dot.color).fillCircle(commands, dot.x, dot.y, dot.radius);
+            if (dot.color == CLOSED)
+            {
+                shapes.color(EDGE)
+                      .fillRectangle(commands,
+                                     dot.x - BAR_WIDTH * dot.radius,
+                                     dot.y - BAR_HEIGHT * dot.radius,
+                                     2 * BAR_WIDTH * dot.radius,
+                                     2 * BAR_HEIGHT * dot.radius);
+            }
         }
     }
 
@@ -219,32 +238,52 @@ public final class PlanningMarks
     }
 
     /**
-     * Add a mark in the middle of each lift and run that is not linked with the town.
+     * Add a mark in the middle of each lift and run that is closed today or not linked with the town.
      * 
      * @param resort The resort.
      * @param access Its links.
+     * @param operation What is open today.
      */
-    private void addUnlinked(Resort resort, Access access)
+    private void addMarks(Resort resort, Access access, Operation operation)
     {
         for (int i = 0; i < resort.lifts().size(); i++)
         {
-            if (access.getLift(i) != Access.Link.LINKED)
+            final int color = getMark(operation.getLift(i), access.getLift(i));
+            if (color != 0)
             {
                 final List<GroundPoint> line = getLine(resort, resort.lifts().get(i));
                 addDot((getX(line.get(0)) + getX(line.get(1))) / 2,
                        (getY(line.get(0)) + getY(line.get(1))) / 2,
-                       UNLINKED,
+                       color,
                        MARK);
             }
         }
         for (int i = 0; i < resort.runs().size(); i++)
         {
-            if (access.getRun(i) != Access.Link.LINKED)
+            final int color = getMark(operation.getRun(i), access.getRun(i));
+            if (color != 0)
             {
                 final Path path = resort.runs().get(i).path();
-                addPoint(path.getPoint(path.size() / 2), UNLINKED, MARK);
+                addPoint(path.getPoint(path.size() / 2), color, MARK);
             }
         }
+    }
+
+    /**
+     * Get the color of the mark of a lift or of a run.
+     * 
+     * @param status Whether it is open today.
+     * @param link How it is linked with the town in the plan.
+     * @return The color, 0 for no mark.
+     */
+    private static int getMark(Status status, Access.Link link)
+    {
+        return switch (status)
+        {
+            case OPEN -> 0;
+            case SNOW, WIND, LINK -> CLOSED;
+            case PLANNED, SEASON -> link == Access.Link.LINKED ? 0 : UNLINKED;
+        };
     }
 
     /**

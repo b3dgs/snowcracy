@@ -32,6 +32,10 @@ final class Legend
 {
     // CHECKSTYLE OFF: MagicNumber (the places of the texts and symbols, each read once beside what it does)
 
+    /** The width of the day of the player on the other side, in units. */
+    private static final double DAY_WIDTH = 620;
+    /** The height of the day and of its buttons, in units. */
+    private static final double DAY_HEIGHT = 215;
     /** The size of the texts, in units. */
     private static final double SIZE = 11.5;
     /** The size of the symbols against those of the map. */
@@ -88,6 +92,22 @@ final class Legend
     Box getBox()
     {
         return box;
+    }
+
+    /**
+     * Get the place on the other side that the day of the player covers: no name goes there.
+     * 
+     * @return The place.
+     */
+    Box getDay()
+    {
+        final double unit = sheet.unit();
+        final double width = DAY_WIDTH * unit;
+        final boolean onLeft = box.x() < sheet.pen().getWidth() / 2.0;
+        return new Box(onLeft ? sheet.pen().getWidth() - width : 0,
+                       sheet.pen().getHeight() - DAY_HEIGHT * unit,
+                       width,
+                       DAY_HEIGHT * unit);
     }
 
     /**

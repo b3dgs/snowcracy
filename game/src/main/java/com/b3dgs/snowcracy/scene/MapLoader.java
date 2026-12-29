@@ -222,6 +222,16 @@ final class MapLoader
     }
 
     /**
+     * Tell on which side of the view the town is.
+     * 
+     * @return <code>true</code> if it is in the right half.
+     */
+    boolean isTownRight()
+    {
+        return view.getX(map.getEditor().getResort().stations().get(0).getPoint()) > view.getWidth() / 2.0;
+    }
+
+    /**
      * Get the texture of the map shown.
      * 
      * @return The texture, <code>null</code> if there is none.
