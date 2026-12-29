@@ -1,0 +1,158 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.snowcracy.operation;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import org.junit.jupiter.api.Test;
+
+import com.b3dgs.snowcracy.Game;
+import com.b3dgs.snowcracy.map.Start;
+import com.b3dgs.snowcracy.map.TestArea;
+import com.b3dgs.snowcracy.resort.LiftType;
+import com.b3dgs.snowcracy.resort.Resort;
+import com.b3dgs.snowcracy.season.SeasonRules;
+import com.b3dgs.snowcracy.terrain.Terrain;
+import com.b3dgs.snowcracy.weather.Sky;
+import com.b3dgs.snowcracy.weather.Snowpack;
+import com.b3dgs.snowcracy.weather.Weather;
+
+/**
+ * Test {@link Operation} and {@link Works}.
+ */
+final class OperationTest
+{
+    /** A cold day without wind. */
+    private static final Weather FINE = new Weather(Sky.CLEAR, 0, 6, 0, 0.35, 10);
+
+    /** The ground. */
+    private final Terrain terrain = TestArea.TERRAIN;
+    /** The resort. */
+    private final Resort resort = TestArea.create(Start.DEVELOPED).getEditor().getResort();
+    /** What is built. */
+    private final Works works = new Works();
+    /** What is open. */
+    private final Operation operation = new Operation(terrain,
+                                                      SeasonRules.load(Game.createResources()).operation(),
+                                                      works);
+    /** The snow. */
+    private final Snowpack snowpack = new Snowpack(terrain.getBase(), terrain.getSettings().maxHeight());
+
+    /**
+     * Create the test.
+     */
+    OperationTest()
+    {
+        super();
+    }
+
+    /**
+     * Let snow fall.
+     * 
+     * @param sea The temperature at the level of the sea.
+     */
+    private void snow(double sea)
+    {
+        for (int i = 0; i < 5; i++)
+        {
+            snowpack.update(new Weather(Sky.WET, sea, 6, 40, 0.35, 10));
+        }
+    }
+
+    /**
+     * Test that nothing is open before it is built, in summer or without snow.
+     */
+    @Test
+    void testClosed()
+    {
+        assertTrue(works.isEmpty());
+        operation.update(resort, true, FINE, snowpack);
+        assertEquals(Status.PLANNED, operation.getLift(0));
+        assertEquals(Status.PLANNED, operation.getRun(0));
+
+        works.build(resort);
+        assertFalse(works.isEmpty());
+        operation.update(resort, false, FINE, snowpack);
+        assertEquals(Status.SEASON, operation.getLift(0));
+        assertEquals(Status.SEASON, operation.getRun(0));
+
+        operation.update(resort, true, FINE, snowpack);
+        assertEquals(0, operation.countRuns());
+        assertEquals(0, operation.countLifts(), "A lift that leads to no open run stays closed");
+        assertEquals(Status.SNOW, operation.getRun(0));
+        assertEquals(0, operation.getDepth(0));
+    }
+
+    /**
+     * Test that all is open with much snow and no wind.
+     */
+    @Test
+    void testOpen()
+    {
+        works.build(resort);
+        snow(0);
+        operation.update(resort, true, FINE, snowpack);
+
+        assertEquals(resort.runs().size(), operation.countRuns());
+        assertEquals(resort.lifts().size(), operation.countLifts());
+        assertTrue(operation.getDepth(0) >= operation.getRules().runDepth());
+    }
+
+    /**
+     * Test that a strong wind closes the lifts, and with them the runs that nothing else leads to.
+     */
+    @Test
+    void testWind()
+    {
+        works.build(resort);
+        snow(0);
+        operation.update(resort, true, new Weather(Sky.STORM, 0, 6, 20, 0.35, 200), snowpack);
+
+        assertEquals(0, operation.countLifts());
+        assertEquals(0, operation.countRuns());
+        assertEquals(Status.WIND, operation.getLift(0));
+        assertEquals(Status.LINK, operation.getRun(0));
+    }
+
+    /**
+     * Test that with snow only high up, a part of the runs is closed and each one that is open is reached.
+     */
+    @Test
+    void testPart()
+    {
+        works.build(resort);
+        snow(11);
+        operation.update(resort, true, FINE, snowpack);
+
+        assertTrue(operation.countRuns() < resort.runs().size());
+        for (int i = 0; i < resort.runs().size(); i++)
+        {
+            if (operation.getRun(i) == Status.OPEN)
+            {
+                assertTrue(operation.countLifts() > 0);
+            }
+        }
+        boolean gondola = false;
+        for (int i = 0; i < resort.lifts().size(); i++)
+        {
+            gondola |= operation.getLift(i) == Status.OPEN && resort.lifts().get(i).type() == LiftType.GONDOLA;
+        }
+        assertEquals(operation.countRuns() > 0, gondola, "Only a gondola brings skiers down over the bare ground");
+    }
+}

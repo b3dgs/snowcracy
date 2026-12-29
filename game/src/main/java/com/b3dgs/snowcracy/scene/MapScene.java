@@ -37,6 +37,7 @@ import com.b3dgs.snowcracy.overlay.MapOverlay;
 import com.b3dgs.snowcracy.planning.Planning;
 import com.b3dgs.snowcracy.planning.PlanningMarks;
 import com.b3dgs.snowcracy.planning.Tool;
+import com.b3dgs.snowcracy.season.Season;
 import com.b3dgs.snowcracy.season.SeasonRules;
 import com.b3dgs.snowcracy.strings.Strings;
 
@@ -60,6 +61,10 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     private static final int LETTERS = 40;
     /** The first column of the panel, in units of the marks of the map. */
     private static final double PANEL_X = 14;
+    /** The space beside the day, in units of the marks of the map. */
+    private static final double DAY_X = 14;
+    /** The space under the day, in units of the marks of the map. */
+    private static final double DAY_Y = 12;
     /** The first line of the panel, under the title of the map, in units of the marks of the map. */
     private static final double PANEL_Y = 100;
 
@@ -91,6 +96,8 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     private Planning planning;
     /** The state of the planning the marks and the buttons show. */
     private int shown;
+    /** The state of the days the marks and the panels show. */
+    private int seen;
     /** The changes of the resort the map shows. */
     private int drawn;
     /** The command to ask again before it is done, <code>null</code> for none. */
@@ -169,7 +176,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         }
         else if (!loader.isPending())
         {
-            play();
+            play(stepSeconds);
         }
     }
 
@@ -273,6 +280,16 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     }
 
     /**
+     * Get the days of the area.
+     * 
+     * @return The days, <code>null</code> before the first map.
+     */
+    Season getSeason()
+    {
+        return loader.getSeason();
+    }
+
+    /**
      * Get the place of the map.
      * 
      * @return The place.
@@ -364,14 +381,31 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
                      context.getPlatform().getLogicalHeight(),
                      frame.x() + PANEL_X * unit,
                      frame.y() + PANEL_Y * unit);
+        placeDay(unit);
         confirmed = null;
         show();
     }
 
     /**
-     * Do what the player asks.
+     * Place the day at the bottom of the map, on the side of the town: the legend is on the other one.
+     * 
+     * @param unit The size of a unit of the marks of the map, in pixels of the frame.
      */
-    private void play()
+    private void placeDay(double unit)
+    {
+        final boolean right = loader.isTownRight();
+        final double width = (double) frame.width() * frame.scale();
+        hud.setDayPlace(right ? frame.x() + width - DAY_X * unit : frame.x() + DAY_X * unit,
+                        frame.y() + (double) frame.height() * frame.scale() - DAY_Y * unit,
+                        right);
+    }
+
+    /**
+     * Do what the player asks, and let the time pass.
+     * 
+     * @param stepSeconds The duration of the step, in seconds.
+     */
+    private void play(double stepSeconds)
     {
         final boolean clicked = input.wasPressed(Controls.CLICK);
         final Command pressed = Controls.getPressed(input);
@@ -390,7 +424,11 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
             {
                 execute(pointed == null ? pressed : pointed);
             }
-            refresh();
+            if (!loader.isPending())
+            {
+                getSeason().update(stepSeconds, planning.getTool() != Tool.SELECT);
+                refresh();
+            }
         }
     }
 
@@ -443,14 +481,20 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
             confirmed = null;
             show();
         }
-        if (planning.getRevision() != shown)
-        {
-            show();
-        }
         if (planning.getChanges() != drawn)
         {
             drawn = planning.getChanges();
+            getSeason().refresh();
             loader.redraw();
+        }
+        if (getSeason().getRevision() != seen)
+        {
+            loader.followSnow();
+            show();
+        }
+        if (planning.getRevision() != shown)
+        {
+            show();
         }
     }
 
@@ -460,8 +504,9 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     private void show()
     {
         shown = planning.getRevision();
-        marks.show(planning);
-        hud.show(planning, start, confirmed);
+        seen = getSeason().getRevision();
+        marks.show(planning, getSeason().getOperation());
+        hud.show(planning, getSeason(), start, confirmed);
     }
 
     /**
@@ -475,9 +520,11 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         {
             case LIFT -> planning.choose(Tool.LIFT);
             case RUN -> planning.choose(Tool.RUN);
-            case REMOVE -> planning.remove();
+            case REMOVE -> planning.remove(getSeason()::isLiftRemovable, getSeason()::isRunRemovable);
             case UNDO -> planning.undo();
             case NEXT, START -> leave(command);
+            case PAUSE -> getSeason().togglePause();
+            case SLOW, MEDIUM, FAST -> getSeason().setSpeed(command.getSpeed());
             default -> planning.setGrade(command.getGrade());
         }
     }

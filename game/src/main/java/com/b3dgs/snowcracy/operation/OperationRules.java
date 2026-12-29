@@ -17,6 +17,7 @@
 package com.b3dgs.snowcracy.operation;
 
 import java.util.EnumMap;
+import java.util.Locale;
 import java.util.Map;
 
 import com.b3dgs.lionengine.Configuration;
@@ -44,14 +45,8 @@ public record OperationRules(double runDepth, double dragDepth, double cover, Ma
     private static final FormatHeader HEADER = SCHEMA.header(FORMAT, 1);
     /** The members of the gusts. */
     private static final Schema GUSTS_SCHEMA = new Schema();
-    /** The gusts a drag lift runs in. */
-    private static final Parameter<Double> DRAG = createGusts("drag");
-    /** The gusts a chairlift runs in. */
-    private static final Parameter<Double> CHAIR = createGusts("chair");
-    /** The gusts a fast chairlift runs in. */
-    private static final Parameter<Double> EXPRESS = createGusts("express");
-    /** The gusts a gondola runs in. */
-    private static final Parameter<Double> GONDOLA = createGusts("gondola");
+    /** The gusts each kind of lift runs in, each kind under its name in lower case. */
+    private static final Map<LiftType, Parameter<Double>> LIMITS = createLimits();
     /** The snow a run needs. */
     private static final Parameter<Double> RUN_DEPTH = SCHEMA.real("runDepth")
                                                              .description("Snow a run needs, in cm.")
@@ -94,10 +89,7 @@ public record OperationRules(double runDepth, double dragDepth, double cover, Ma
         HEADER.read(file);
         final Configuration limits = GUSTS.read(file);
         final Map<LiftType, Double> gusts = new EnumMap<>(LiftType.class);
-        gusts.put(LiftType.DRAG, DRAG.read(limits));
-        gusts.put(LiftType.CHAIR, CHAIR.read(limits));
-        gusts.put(LiftType.EXPRESS, EXPRESS.read(limits));
-        gusts.put(LiftType.GONDOLA, GONDOLA.read(limits));
+        LIMITS.forEach((type, limit) -> gusts.put(type, limit.read(limits)));
         final OperationRules rules = new OperationRules(RUN_DEPTH.readDouble(file),
                                                         DRAG_DEPTH.readDouble(file),
                                                         COVER.readDouble(file),
@@ -107,13 +99,43 @@ public record OperationRules(double runDepth, double dragDepth, double cover, Ma
     }
 
     /**
-     * Declare the gusts a kind of lift runs in.
+     * Declare the gusts each kind of lift runs in.
      * 
-     * @param name The name of the member.
-     * @return The member.
+     * @return The members.
      */
-    private static Parameter<Double> createGusts(String name)
+    private static Map<LiftType, Parameter<Double>> createLimits()
     {
-        return GUSTS_SCHEMA.real(name).description("Strongest gusts it runs in, in km/h.").min(0.0).required();
+        final Map<LiftType, Parameter<Double>> limits = new EnumMap<>(LiftType.class);
+        for (final LiftType type : LiftType.values())
+        {
+            limits.put(type,
+                       GUSTS_SCHEMA.real(type.name().toLowerCase(Locale.ENGLISH))
+                                   .description("Strongest gusts it runs in, in km/h.")
+                                   .min(0.0)
+                                   .required());
+        }
+        return limits;
+    }
+
+    /**
+     * Get the strongest gusts a kind of lift runs in.
+     * 
+     * @param type The kind of lift.
+     * @return The gusts, in kilometers per hour.
+     */
+    public double getGusts(LiftType type)
+    {
+        return gusts.get(type).doubleValue();
+    }
+
+    /**
+     * Get the snow a kind of lift needs on its way.
+     * 
+     * @param type The kind of lift.
+     * @return The depth, in centimeters, 0 when its skiers are not on the ground.
+     */
+    public double getDepth(LiftType type)
+    {
+        return type == LiftType.DRAG ? dragDepth : 0;
     }
 }

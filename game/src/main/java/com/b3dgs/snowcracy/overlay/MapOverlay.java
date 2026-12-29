@@ -69,6 +69,7 @@ public final class MapOverlay // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCou
         final Legend legend = new Legend(sheet);
         final Title title = new Title(sheet);
         room.take(legend.getBox());
+        room.take(legend.getDay());
         room.take(title.getBox());
         room.take(title.getPanel());
         // The buttons of the tools are over the top right corner.

@@ -25,9 +25,9 @@ import com.b3dgs.lionengine.render.Shapes;
 final class Button
 {
     /** The color of the frame. */
-    private static final int FRAME = 0xFFFFC61E;
+    static final int FRAME = 0xFFFFC61E;
     /** The width of the frame, in pixels. */
-    private static final float FRAME_WIDTH = 3;
+    static final float FRAME_WIDTH = 3;
 
     /** What it asks. */
     private final Command command;

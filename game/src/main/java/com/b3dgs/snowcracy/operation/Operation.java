@@ -23,7 +23,6 @@ import java.util.Map;
 import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.resort.Access;
 import com.b3dgs.snowcracy.resort.Lift;
-import com.b3dgs.snowcracy.resort.LiftType;
 import com.b3dgs.snowcracy.resort.Path;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.resort.Run;
@@ -200,11 +199,12 @@ public final class Operation
         final Station from = resort.stations().get(lift.from());
         final Station to = resort.stations().get(lift.to());
         final Status status;
-        if (weather.getGusts(to.altitude()) > rules.gusts().get(lift.type()).doubleValue())
+        if (weather.getGusts(to.altitude()) > rules.getGusts(lift.type()))
         {
             status = Status.WIND;
         }
-        else if (lift.type() == LiftType.DRAG && readLift(from, to).getDepth(snowpack, 1) < rules.dragDepth())
+        else if (rules.getDepth(lift.type()) > 0
+                 && readLift(from, to).getDepth(snowpack, 1) < rules.getDepth(lift.type()))
         {
             status = Status.SNOW;
         }
