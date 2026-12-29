@@ -1,6 +1,6 @@
 # Snowcracy
 
-<p align="center"><img src="docs/logo/badge-name.svg" alt="Snowcracy" width="420"></p>
+<p align="center"><img src="docs/logo/logo.svg" alt="Snowcracy" width="640"></p>
 
 A realistic 2D ski resort management game, played on a paper-style piste map. Written in Java with
 [LionEngine](https://github.com/b3dgs/lionengine).
