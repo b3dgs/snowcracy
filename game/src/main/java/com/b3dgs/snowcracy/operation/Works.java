@@ -21,6 +21,8 @@ import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.Set;
 
+import com.b3dgs.snowcracy.resort.CannonLine;
+import com.b3dgs.snowcracy.resort.CannonMode;
 import com.b3dgs.snowcracy.resort.Lift;
 import com.b3dgs.snowcracy.resort.LiftType;
 import com.b3dgs.snowcracy.resort.Path;
@@ -29,8 +31,8 @@ import com.b3dgs.snowcracy.resort.Run;
 import com.b3dgs.snowcracy.resort.Station;
 
 /**
- * Knows what is built among what the player planned. A lift is known by its two stations, a run by its line: another
- * name or another level does not make another one.
+ * Knows what is built among what the player planned. A lift is known by its two stations, a run by its line, snow
+ * cannons by their model and their place: another name, level or mode does not make another one.
  */
 public final class Works
 {
@@ -38,6 +40,8 @@ public final class Works
     private final Set<Cable> lifts = new HashSet<>();
     /** The lines of the runs built. */
     private final Set<Path> runs = Collections.newSetFromMap(new IdentityHashMap<>());
+    /** The snow cannons built, all in the same mode. */
+    private final Set<CannonLine> cannons = new HashSet<>();
 
     /**
      * Create the works, with nothing built.
@@ -56,8 +60,10 @@ public final class Works
     {
         lifts.clear();
         runs.clear();
+        cannons.clear();
         resort.lifts().forEach(lift -> lifts.add(Cable.of(resort, lift)));
         resort.runs().forEach(run -> runs.add(run.path()));
+        resort.cannons().forEach(line -> cannons.add(line.with(CannonMode.AUTOMATIC)));
     }
 
     /**
@@ -81,6 +87,17 @@ public final class Works
     public boolean isBuilt(Run run)
     {
         return runs.contains(run.path());
+    }
+
+    /**
+     * Tell whether snow cannons are built.
+     * 
+     * @param line The cannons.
+     * @return <code>true</code> if they are.
+     */
+    public boolean isBuilt(CannonLine line)
+    {
+        return cannons.contains(line.with(CannonMode.AUTOMATIC));
     }
 
     /**

@@ -30,6 +30,9 @@ import com.b3dgs.snowcracy.map.PisteMap;
 import com.b3dgs.snowcracy.map.Start;
 import com.b3dgs.snowcracy.map.TestArea;
 import com.b3dgs.snowcracy.planning.Selection;
+import com.b3dgs.snowcracy.resort.CannonMode;
+import com.b3dgs.snowcracy.resort.CannonType;
+import com.b3dgs.snowcracy.resort.Path;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.season.Notice;
 import com.b3dgs.snowcracy.season.Season;
@@ -89,6 +92,42 @@ final class SeasonTextTest
             check(text.getForecast(season, 1));
             check(text.getStatus(season, new Selection(true, 0)));
             check(text.getStatus(season, new Selection(false, 0)));
+        }
+    }
+
+    /**
+     * Test the texts of the snow cannons over a year, in each language.
+     */
+    @Test
+    void testCannons()
+    {
+        final Path path = resort.runs().get(0).path();
+        map.getEditor().add(map.getEditor().draftCannons(path, 0, path.size() - 1, CannonType.FAN_GUN, CannonMode.AUTOMATIC));
+        season.refresh();
+        final Selection cannons = new Selection(Selection.Kind.CANNONS, 0);
+        assertTrue(SeasonText.isRemovable(season, cannons));
+        final StringTable strings = Strings.load(Game.createResources(), Strings.REFERENCE);
+        final SeasonText text = new SeasonText(strings);
+        assertEquals(List.of(strings.get("status.planned")), text.getStatus(season, cannons));
+
+        run(text);
+        assertFalse(SeasonText.isRemovable(season, cannons));
+        assertTrue(text.getStatus(season, cannons).contains(strings.get("status.kept")));
+        season.setSpeed(2);
+        while (!season.isPaused())
+        {
+            season.update(DAY, false);
+            check(text.getStatus(season, cannons));
+        }
+        assertTrue(season.getReport().getWater() > 0);
+        assertTrue(season.getReport().getEnergy() > 0);
+        assertTrue(text.getStatus(season, cannons).get(0).contains("1 November"));
+        for (final String language : Strings.LANGUAGES)
+        {
+            final SeasonText other = new SeasonText(Strings.load(Game.createResources(), language));
+            assertEquals(5, other.getNotice(season, resort).size());
+            check(other.getNotice(season, resort));
+            check(other.getStatus(season, cannons));
         }
     }
 

@@ -29,7 +29,8 @@ import com.b3dgs.snowcracy.resort.Run;
 import com.b3dgs.snowcracy.resort.Station;
 
 /**
- * Finds what is under the pointer: a station, a point of a run, a lift. The places on the picture are computed once.
+ * Finds what is under the pointer: a station, a point of a run, a lift, a snow cannon. The places on the picture are
+ * computed once.
  */
 final class Picker
 {
@@ -44,12 +45,16 @@ final class Picker
     private double townReach;
     /** The view. */
     private final MapView view;
+    /** The resort. */
+    private final Resort resort;
     /** The stations. */
     private final Trace stations;
     /** The lifts, from the bottom to the top. */
     private final List<Trace> lifts = new ArrayList<>();
     /** The runs, from the top to the bottom. */
     private final List<Trace> runs = new ArrayList<>();
+    /** The snow cannons, one by one. */
+    private final List<Trace> cannons = new ArrayList<>();
 
     /**
      * Create the picker.
@@ -62,6 +67,7 @@ final class Picker
     {
         super();
         this.view = view;
+        this.resort = resort;
         setCloseness(closeness);
         stations = new Trace(view, resort.stations().stream().map(Station::getPoint).toArray(GroundPoint[]::new));
         for (final Lift lift : resort.lifts())
@@ -78,6 +84,7 @@ final class Picker
             }
             runs.add(new Trace(view, points));
         }
+        resort.cannons().forEach(line -> cannons.add(new Trace(view, line.getPlaces().toArray(new GroundPoint[0]))));
     }
 
     /**
@@ -131,7 +138,52 @@ final class Picker
     }
 
     /**
-     * Find a lift or a run.
+     * Find a visible place of a run.
+     * 
+     * @param x The column of the pointer, in pixels.
+     * @param y The line of the pointer, in pixels.
+     * @return The nearest one, <code>null</code> if there is none.
+     */
+    RunPlace findRunPlace(double x, double y)
+    {
+        RunPlace found = null;
+        double best = thingReach;
+        for (int i = 0; i < runs.size(); i++)
+        {
+            final Trace run = runs.get(i);
+            final int index = run.getNearest(x, y);
+            final double distance = run.getDistance(index, x, y);
+            if (distance <= best && run.isVisible(index))
+            {
+                best = distance;
+                found = new RunPlace(resort.runs().get(i).path(), index);
+            }
+        }
+        return found;
+    }
+
+    /**
+     * Find the place of a run the nearest to the pointer, however far.
+     * 
+     * @param path The line of the run.
+     * @param x The column of the pointer, in pixels.
+     * @param y The line of the pointer, in pixels.
+     * @return The place, <code>null</code> if there is no such run any more.
+     */
+    RunPlace follow(Path path, double x, double y)
+    {
+        for (int i = 0; i < runs.size(); i++)
+        {
+            if (resort.runs().get(i).path() == path)
+            {
+                return new RunPlace(path, runs.get(i).getNearest(x, y));
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Find a lift, a run or snow cannons.
      * 
      * @param x The column of the pointer, in pixels.
      * @param y The line of the pointer, in pixels.
@@ -157,6 +209,16 @@ final class Picker
             {
                 best = distance;
                 found = new Selection(false, i);
+            }
+        }
+        for (int i = 0; i < cannons.size(); i++)
+        {
+            final Trace line = cannons.get(i);
+            final double distance = line.getDistance(line.getNearest(x, y), x, y);
+            if (distance <= best)
+            {
+                best = distance;
+                found = new Selection(Selection.Kind.CANNONS, i);
             }
         }
         return found;

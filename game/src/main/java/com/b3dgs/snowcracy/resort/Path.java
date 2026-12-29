@@ -157,6 +157,57 @@ public final class Path
     }
 
     /**
+     * Get the distance along the line from its start to a point.
+     * 
+     * @param index The index of the point.
+     * @return The distance, in meters.
+     */
+    public double getDistance(int index)
+    {
+        double length = 0;
+        for (int i = 1; i <= index; i++)
+        {
+            length += Maths.length(xs[i] - xs[i - 1], ys[i] - ys[i - 1]);
+        }
+        return length;
+    }
+
+    /**
+     * Get the last point that is not farther along the line than a distance.
+     * 
+     * @param distance The distance from the start, in meters.
+     * @return Its index, the one of an end when the distance is out of the line.
+     */
+    int getIndex(double distance)
+    {
+        double length = 0;
+        int index = 0;
+        while (index < xs.length - 1 && length <= distance)
+        {
+            index++;
+            length += Maths.length(xs[index] - xs[index - 1], ys[index] - ys[index - 1]);
+        }
+        return length > distance ? Math.max(0, index - 1) : index;
+    }
+
+    /**
+     * Get a place beside the line.
+     * 
+     * @param distance The distance from the start along the line, in meters.
+     * @param side The distance to the line, in meters.
+     * @return The place.
+     */
+    GroundPoint getSide(double distance, double side)
+    {
+        final int index = Math.min(getIndex(distance), xs.length - 2);
+        final double dx = xs[index + 1] - xs[index];
+        final double dy = ys[index + 1] - ys[index];
+        final double step = Math.max(Double.MIN_NORMAL, Maths.length(dx, dy));
+        final double share = Maths.clamp((distance - getDistance(index)) / step, 0, 1);
+        return new GroundPoint(xs[index] + share * dx - dy / step * side, ys[index] + share * dy + dx / step * side);
+    }
+
+    /**
      * Get the point of the line the nearest to a place.
      * 
      * @param point The place.

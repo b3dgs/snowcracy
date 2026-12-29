@@ -470,19 +470,19 @@ final class MapSceneTest
     }
 
     /**
-     * Test that each command has its key, but the types of lifts.
+     * Test that each command has its key, but the types of lifts and the choices for snow cannons.
      */
     @Test
     void testControls()
     {
         final int[] keys =
         {
-            Key.L, Key.R, Key.DELETE, Key.U, Key.N, Key.M, Key.DIGIT_0, Key.DIGIT_1, Key.DIGIT_2, Key.DIGIT_3, Key.DIGIT_4,
-            Key.T, Key.SPACE, Key.DIGIT_5, Key.DIGIT_6, Key.DIGIT_7,
+            Key.L, Key.R, Key.C, Key.DELETE, Key.U, Key.N, Key.M, Key.DIGIT_0, Key.DIGIT_1, Key.DIGIT_2, Key.DIGIT_3,
+            Key.DIGIT_4, Key.T, Key.SPACE, Key.DIGIT_5, Key.DIGIT_6, Key.DIGIT_7,
             Key.EQUAL, Key.MINUS
         };
         final List<Command> commands = Arrays.stream(Command.values())
-                                             .filter(command -> command.getLiftType() == null)
+                                             .filter(command -> !command.isButtonOnly())
                                              .toList();
         final InputState input = new InputState(Controls.createBindings());
         assertNull(Controls.getPressed(input));

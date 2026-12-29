@@ -105,7 +105,7 @@ final class HudTest
     }
 
     /**
-     * Test that the levels are there only for a run, and the types only for a lift.
+     * Test that the levels are there only for a run, the types only for a lift, the models only for snow cannons.
      */
     @Test
     void testButtons()
@@ -130,6 +130,12 @@ final class HudTest
         final Set<Command> types = EnumSet.copyOf(expected);
         types.addAll(Command.TYPES);
         assertEquals(types, findAll());
+
+        planning.choose(Tool.CANNONS);
+        hud.show(planning, season, Start.EMPTY, null);
+        final Set<Command> cannons = EnumSet.copyOf(expected);
+        cannons.addAll(Command.SNOW);
+        assertEquals(cannons, findAll());
         hud.close();
     }
 
@@ -167,6 +173,8 @@ final class HudTest
         assertEquals(List.of(strings.get("hint.start")), text.getLines(planning, season));
 
         final GroundPoint town = map.getEditor().getResort().stations().get(0).getPoint();
+        planning.choose(Tool.CANNONS);
+        assertEquals(List.of(strings.get("hint.cannon_none")), text.getLines(planning, season));
         planning.choose(Tool.LIFT);
         assertEquals(List.of(strings.get("hint.lift_first")), text.getLines(planning, season));
         planning.move(view.getX(town), view.getY(town));

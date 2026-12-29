@@ -142,7 +142,20 @@ final class ResortBuilder
                           linked,
                           Service.create(stations, lifts),
                           origin.town(),
-                          origin.peaks());
+                          origin.peaks(),
+                          getCannons());
+    }
+
+    /**
+     * Get the snow cannons: they stay as long as their run.
+     * 
+     * @return The cannons.
+     */
+    private List<CannonLine> getCannons()
+    {
+        final List<CannonLine> cannons = new ArrayList<>(origin.cannons());
+        cannons.removeIf(line -> runs.stream().noneMatch(run -> run.path() == line.path()));
+        return cannons;
     }
 
     /**

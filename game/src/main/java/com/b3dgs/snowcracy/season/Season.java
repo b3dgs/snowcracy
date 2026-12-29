@@ -25,6 +25,7 @@ import com.b3dgs.snowcracy.operation.Works;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.resort.ResortEditor;
 import com.b3dgs.snowcracy.resort.Station;
+import com.b3dgs.snowcracy.snowmaking.Snowmaking;
 import com.b3dgs.snowcracy.terrain.SnowDepths;
 import com.b3dgs.snowcracy.terrain.Terrain;
 import com.b3dgs.snowcracy.weather.Snowpack;
@@ -50,6 +51,8 @@ public final class Season
     private final WeatherSource weather;
     /** The snow. */
     private final Snowpack snowpack;
+    /** The snow made by the cannons. */
+    private final Snowmaking snowmaking;
     /** What is built. */
     private final Works works = new Works();
     /** What is open. */
@@ -85,7 +88,8 @@ public final class Season
         this.terrain = terrain;
         this.editor = editor;
         calendar = rules.calendar();
-        operation = new Operation(terrain, rules.operation(), works);
+        snowmaking = rules.snowmaking().create(terrain);
+        operation = new Operation(terrain, rules.operation(), works, snowmaking);
         snowpack = new Snowpack(terrain.getBase(), terrain.getSettings().maxHeight());
         // One year later, so that there are days before the first one.
         final int before = calendar.start().number() + GameDate.YEAR - BEFORE;
@@ -131,6 +135,7 @@ public final class Season
     public void refresh()
     {
         operation.update(editor.getResort(), isWinter(), weather.get(0), snowpack);
+        snowmaking.plan(editor.getResort().cannons(), works::isBuilt, getDay());
         revision++;
     }
 
@@ -287,6 +292,48 @@ public final class Season
     }
 
     /**
+     * Tell whether snow cannons can be removed or replaced: in the works season, or as long as they are only planned.
+     * 
+     * @param index The index of the cannons.
+     * @return <code>true</code> if they can.
+     */
+    public boolean isCannonRemovable(int index)
+    {
+        return calendar.works().contains(date) || !works.isBuilt(editor.getResort().cannons().get(index));
+    }
+
+    /**
+     * Get the least snow under snow cannons, fallen and made.
+     * 
+     * @param index The index of the cannons.
+     * @return The depth, in centimeters.
+     */
+    public double getCannonDepth(int index)
+    {
+        return snowmaking.getDepth(editor.getResort().cannons().get(index), snowpack);
+    }
+
+    /**
+     * Get the snow made by the cannons.
+     * 
+     * @return The snow making.
+     */
+    public Snowmaking getSnowmaking()
+    {
+        return snowmaking;
+    }
+
+    /**
+     * Get the day for the cannons.
+     * 
+     * @return The day.
+     */
+    private Snowmaking.Day getDay()
+    {
+        return Snowmaking.Day.of(date, weather.get(0), snowpack);
+    }
+
+    /**
      * Tell whether a run may be removed: one that is built waits for the works.
      * 
      * @param index The index of the run.
@@ -387,6 +434,7 @@ public final class Season
     private void pass()
     {
         snowpack.update(weather.get(0));
+        snowmaking.pass(editor.getResort().cannons(), works::isBuilt, getDay());
         weather.advance();
         date = date.plus(1);
         if (calendar.winter().isStart(date))
@@ -398,6 +446,8 @@ public final class Season
         }
         else if (calendar.winter().isOver(date))
         {
+            report.setSnowmaking(snowmaking.getWater(), snowmaking.getEnergy());
+            snowmaking.report();
             stop(Notice.WINTER_ENDS);
         }
         refresh();

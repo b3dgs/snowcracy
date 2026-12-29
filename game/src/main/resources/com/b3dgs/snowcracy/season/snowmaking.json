@@ -1,0 +1,16 @@
+{
+  "format": "game.snowmaking",
+  "version": 1,
+  "season": {"from": "11-01", "to": "03-20"},
+  "automaticDepth": 50.0,
+  "fullDepth": 120.0,
+  "width": 30.0,
+  "density": 450.0,
+  "yield": 0.85,
+  "humidity": {
+    "clear": 0.6,
+    "cloudy": 0.75,
+    "wet": 0.95,
+    "storm": 0.95
+  }
+}

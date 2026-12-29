@@ -23,6 +23,7 @@ import com.b3dgs.lionengine.StringTable;
 import com.b3dgs.snowcracy.calendar.Calendar;
 import com.b3dgs.snowcracy.calendar.GameDate;
 import com.b3dgs.snowcracy.calendar.Holiday;
+import com.b3dgs.snowcracy.calendar.Period;
 import com.b3dgs.snowcracy.operation.Operation;
 import com.b3dgs.snowcracy.operation.Status;
 import com.b3dgs.snowcracy.planning.Selection;
@@ -30,6 +31,8 @@ import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.season.Season;
 import com.b3dgs.snowcracy.season.Site;
 import com.b3dgs.snowcracy.season.WinterReport;
+import com.b3dgs.snowcracy.snowmaking.CannonStatus;
+import com.b3dgs.snowcracy.snowmaking.CannonWork;
 import com.b3dgs.snowcracy.weather.SnowQuality;
 import com.b3dgs.snowcracy.weather.Weather;
 
@@ -38,6 +41,11 @@ import com.b3dgs.snowcracy.weather.Weather;
  */
 final class SeasonText
 {
+    /** The key of what waits for next summer. */
+    private static final String LATE = "status.planned_late";
+    /** The kilowatt hours of a megawatt hour. */
+    private static final double MEGA = 1000;
+
     /** The texts. */
     private final StringTable strings;
 
@@ -135,35 +143,22 @@ final class SeasonText
     }
 
     /**
-     * Get the lines that tell whether something is open.
+     * Get the lines that tell whether something is open, or works.
      * 
      * @param season The days.
-     * @param selection The lift or the run.
+     * @param selection The lift, the run or the snow cannons.
      * @return The lines, one at least.
      */
     List<String> getStatus(Season season, Selection selection)
     {
-        final Operation operation = season.getOperation();
-        final int index = selection.index();
-        final Status status = selection.lift() ? operation.getLift(index) : operation.getRun(index);
         final List<String> lines = new ArrayList<>();
-        if (status == Status.SNOW && !selection.lift())
+        if (selection.kind() == Selection.Kind.CANNONS)
         {
-            lines.add(format("status.snow_run",
-                             round(Math.floor(operation.getDepth(index))),
-                             round(operation.getRules().runDepth())));
-        }
-        else if (status == Status.PLANNED && season.isWinter())
-        {
-            lines.add(strings.get("status.planned_late"));
-        }
-        else if (status == Status.SEASON)
-        {
-            lines.add(format(status.getKey(), getDay(season.getCalendar().winter().first())));
+            addWork(lines, season, selection.index());
         }
         else
         {
-            lines.add(strings.get(status.getKey()));
+            addOpening(lines, season, selection);
         }
         if (!isRemovable(season, selection))
         {
@@ -173,17 +168,85 @@ final class SeasonText
     }
 
     /**
+     * Tell what snow cannons do today.
+     * 
+     * @param lines The lines.
+     * @param season The days.
+     * @param index The index of the cannons.
+     */
+    private void addWork(List<String> lines, Season season, int index)
+    {
+        final CannonWork work = season.getSnowmaking().getWork(index);
+        if (work.status() == CannonStatus.WORKING)
+        {
+            lines.add(format(work.status().getKey(), round(Math.max(1, work.hours())), round(work.water())));
+        }
+        else if (work.status() == CannonStatus.RESTING)
+        {
+            final Period period = season.getSnowmaking().getRules().season();
+            lines.add(format(work.status().getKey(), getDay(period.first()), getDay(period.last())));
+        }
+        else if (work.status() == CannonStatus.PLANNED && season.isWinter())
+        {
+            lines.add(strings.get(LATE));
+        }
+        else
+        {
+            lines.add(strings.get(work.status().getKey()));
+        }
+        if (work.status() != CannonStatus.PLANNED)
+        {
+            lines.add(format("info.cannon_snow", round(Math.floor(season.getCannonDepth(index)))));
+        }
+    }
+
+    /**
+     * Tell whether a lift or a run is open.
+     * 
+     * @param lines The lines.
+     * @param season The days.
+     * @param selection The lift or the run.
+     */
+    private void addOpening(List<String> lines, Season season, Selection selection)
+    {
+        final Operation operation = season.getOperation();
+        final int index = selection.index();
+        final Status status = selection.lift() ? operation.getLift(index) : operation.getRun(index);
+        if (status == Status.SNOW && !selection.lift())
+        {
+            lines.add(format("status.snow_run",
+                             round(Math.floor(operation.getDepth(index))),
+                             round(operation.getRules().runDepth())));
+        }
+        else if (status == Status.PLANNED && season.isWinter())
+        {
+            lines.add(strings.get(LATE));
+        }
+        else if (status == Status.SEASON)
+        {
+            lines.add(format(status.getKey(), getDay(season.getCalendar().winter().first())));
+        }
+        else
+        {
+            lines.add(strings.get(status.getKey()));
+        }
+    }
+
+    /**
      * Tell whether something may be removed now.
      * 
      * @param season The days.
-     * @param selection The lift or the run, <code>null</code> for nothing.
+     * @param selection The lift, the run or the snow cannons, <code>null</code> for nothing.
      * @return <code>true</code> if it may.
      */
     static boolean isRemovable(Season season, Selection selection)
     {
-        return selection != null
-               && (selection.lift() ? season.isLiftRemovable(selection.index())
-                                    : season.isRunRemovable(selection.index()));
+        return selection != null && switch (selection.kind())
+        {
+            case LIFT -> season.isLiftRemovable(selection.index());
+            case RUN -> season.isRunRemovable(selection.index());
+            case CANNONS -> season.isCannonRemovable(selection.index());
+        };
     }
 
     /**
@@ -212,6 +275,12 @@ final class SeasonText
         lines.add(strings.get("notice.winter_ends"));
         lines.add(format("notice.days", Integer.toString(report.getOpenDays()), Integer.toString(report.getDays())));
         lines.add(format("notice.depth", round(report.getTownDepth()), round(report.getTopDepth())));
+        if (report.getWater() > 0)
+        {
+            lines.add(format("notice.snowmaking",
+                             CardText.group(Math.round(report.getWater())),
+                             CardText.group(Math.round(report.getEnergy() / MEGA))));
+        }
         lines.add(strings.get("notice.next"));
     }
 

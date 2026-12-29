@@ -2,6 +2,14 @@
   "format": "game.provenance",
   "version": 1,
   "files": {
+    "cannon-costs.json": {
+      "author": "Byron 3D Games Studio",
+      "source": "hand-made",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "text editor"
+      ]
+    },
     "lift-costs.json": {
       "author": "Byron 3D Games Studio",
       "source": "hand-made",

@@ -18,9 +18,14 @@ package com.b3dgs.snowcracy.planning;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.IntConsumer;
 import java.util.function.IntPredicate;
 
 import com.b3dgs.snowcracy.map.MapView;
+import com.b3dgs.snowcracy.resort.CannonDraft;
+import com.b3dgs.snowcracy.resort.CannonLine;
+import com.b3dgs.snowcracy.resort.CannonMode;
+import com.b3dgs.snowcracy.resort.CannonType;
 import com.b3dgs.snowcracy.resort.Grade;
 import com.b3dgs.snowcracy.resort.GroundPoint;
 import com.b3dgs.snowcracy.resort.Lift;
@@ -72,6 +77,8 @@ public final class Planning
     private LiftDraft lift;
     /** The run drawn, <code>null</code> if there is none. */
     private RunDraft run;
+    /** The snow cannons drawn. */
+    private final CannonTool cannons = new CannonTool();
     /** What is selected, <code>null</code> for nothing. */
     private Selection selection;
     /** Counts what the player sees change. */
@@ -129,6 +136,7 @@ public final class Planning
         bent = false;
         refusal = Problem.NONE;
         points.clear();
+        cannons.cancel();
         selection = null;
         aim();
     }
@@ -162,6 +170,7 @@ public final class Planning
         if (target != null)
         {
             target = null;
+            cannons.leave();
             draft();
         }
     }
@@ -183,6 +192,7 @@ public final class Planning
             {
                 case LIFT -> clickLift();
                 case MIDDLE -> clickMiddle();
+                case CANNONS -> clickCannons();
                 default -> clickRun();
             }
         }
@@ -196,6 +206,10 @@ public final class Planning
         if (!points.isEmpty())
         {
             points.remove(points.size() - 1);
+        }
+        else if (cannons.cancel())
+        {
+            refusal = Problem.NONE;
         }
         else if (tool == Tool.SELECT)
         {
@@ -213,19 +227,32 @@ public final class Planning
      * 
      * @param lifts Tells whether a lift may be removed, from its index.
      * @param runs Tells whether a run may be removed, from its index.
+     * @param lines Tells whether snow cannons may be removed, from their index.
      */
-    public void remove(IntPredicate lifts, IntPredicate runs)
+    public void remove(IntPredicate lifts, IntPredicate runs, IntPredicate lines)
     {
-        if (selection != null && (selection.lift() ? lifts : runs).test(selection.index()))
+        if (selection != null)
         {
-            if (selection.lift())
+            switch (selection.kind())
             {
-                editor.removeLift(selection.index());
+                case LIFT -> remove(lifts, editor::removeLift);
+                case RUN -> remove(runs, editor::removeRun);
+                default -> remove(lines, editor::removeCannons);
             }
-            else
-            {
-                editor.removeRun(selection.index());
-            }
+        }
+    }
+
+    /**
+     * Remove what is selected, if it may be.
+     * 
+     * @param allowed Tells whether it may be, from its index.
+     * @param remover Removes it, from its index.
+     */
+    private void remove(IntPredicate allowed, IntConsumer remover)
+    {
+        if (allowed.test(selection.index()))
+        {
+            remover.accept(selection.index());
             unselect();
             change();
         }
@@ -241,6 +268,7 @@ public final class Planning
             editor.undo();
             unselect();
             points.clear();
+            cannons.cancel();
             change();
         }
     }
@@ -315,6 +343,50 @@ public final class Planning
     }
 
     /**
+     * Give a model to the snow cannons selected, or to the ones drawn from now on.
+     * 
+     * @param type The model.
+     * @param allowed Tells whether cannons may be replaced, from their index.
+     */
+    public void setCannonType(CannonType type, IntPredicate allowed)
+    {
+        if (tool == Tool.CANNONS)
+        {
+            cannons.setType(type);
+            aim();
+        }
+        else if (getSelectedCannons() != null && allowed.test(selection.index()))
+        {
+            final CannonDraft next = editor.redraftCannons(selection.index(), type);
+            refusal = next.problem();
+            if (refusal == Problem.NONE)
+            {
+                editor.setCannons(selection.index(), next);
+            }
+            change();
+        }
+    }
+
+    /**
+     * Choose how much snow the cannons selected make, or the ones drawn from now on. It can be done at any time.
+     * 
+     * @param mode The mode.
+     */
+    public void setCannonMode(CannonMode mode)
+    {
+        if (tool == Tool.CANNONS)
+        {
+            cannons.setMode(mode);
+            draft();
+        }
+        else if (getSelectedCannons() != null)
+        {
+            editor.setCannons(selection.index(), mode);
+            change();
+        }
+    }
+
+    /**
      * Get the resort.
      * 
      * @return The editor of the resort.
@@ -351,7 +423,7 @@ public final class Planning
      */
     public List<GroundPoint> getPoints()
     {
-        return List.copyOf(points);
+        return cannons.getFirst() == null ? List.copyOf(points) : List.of(cannons.getFirst().getPoint());
     }
 
     /**
@@ -392,6 +464,36 @@ public final class Planning
     public RunDraft getRun()
     {
         return run;
+    }
+
+    /**
+     * Get the snow cannons drawn up to the pointer.
+     * 
+     * @return The cannons, <code>null</code> if there are none.
+     */
+    public CannonDraft getCannons()
+    {
+        return cannons.getDraft();
+    }
+
+    /**
+     * Get the model asked for the snow cannons drawn.
+     * 
+     * @return The model.
+     */
+    public CannonType getWishedCannon()
+    {
+        return cannons.getType();
+    }
+
+    /**
+     * Get how much snow the cannons drawn will make.
+     * 
+     * @return The mode.
+     */
+    public CannonMode getWishedMode()
+    {
+        return cannons.getMode();
     }
 
     /**
@@ -445,6 +547,17 @@ public final class Planning
     }
 
     /**
+     * Get the snow cannons selected.
+     * 
+     * @return The cannons, <code>null</code> if there are none.
+     */
+    public CannonLine getSelectedCannons()
+    {
+        final boolean chosen = selection != null && selection.kind() == Selection.Kind.CANNONS;
+        return chosen ? editor.getResort().cannons().get(selection.index()) : null;
+    }
+
+    /**
      * Get what is selected.
      * 
      * @return The selection, <code>null</code> for nothing.
@@ -461,7 +574,8 @@ public final class Planning
      */
     public Run getSelectedRun()
     {
-        return selection == null || selection.lift() ? null : editor.getResort().runs().get(selection.index());
+        final boolean chosen = selection != null && selection.kind() == Selection.Kind.RUN;
+        return chosen ? editor.getResort().runs().get(selection.index()) : null;
     }
 
     /**
@@ -637,13 +751,35 @@ public final class Planning
     }
 
     /**
+     * Place an end of the snow cannons, if the pointer is on a run.
+     */
+    private void clickCannons()
+    {
+        if (cannons.click(editor))
+        {
+            change();
+        }
+        else
+        {
+            aim();
+        }
+    }
+
+    /**
      * Find what is under the pointer.
      */
     private void aim()
     {
         target = null;
         caught = false;
-        if (tool != Tool.SELECT && !Double.isNaN(pointerX))
+        cannons.leave();
+        if (tool == Tool.CANNONS && !Double.isNaN(pointerX))
+        {
+            cannons.aim(picker, pointerX, pointerY);
+            caught = cannons.getTarget() != null;
+            target = caught ? cannons.getTarget().getPoint() : view.getGround(pointerX, pointerY);
+        }
+        else if (tool != Tool.SELECT && !Double.isNaN(pointerX))
         {
             target = picker.findStation(pointerX, pointerY);
             if (target == null && tool == Tool.RUN)
@@ -666,6 +802,7 @@ public final class Planning
     {
         lift = null;
         run = null;
+        cannons.draft(editor);
         if (target != null)
         {
             final List<GroundPoint> line = new ArrayList<>(points);

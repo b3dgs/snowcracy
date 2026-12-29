@@ -22,6 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -30,9 +31,11 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.StringTable;
 import com.b3dgs.lionengine.graphics.PixelBuffer;
+import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 import com.b3dgs.snowcracy.Game;
+import com.b3dgs.snowcracy.economy.CannonCosts;
 import com.b3dgs.snowcracy.economy.LiftCosts;
 import com.b3dgs.snowcracy.map.MapView;
 import com.b3dgs.snowcracy.map.PisteMap;
@@ -41,14 +44,18 @@ import com.b3dgs.snowcracy.map.TestArea;
 import com.b3dgs.snowcracy.overlay.Fonts;
 import com.b3dgs.snowcracy.planning.Planning;
 import com.b3dgs.snowcracy.planning.Tool;
+import com.b3dgs.snowcracy.resort.CannonType;
 import com.b3dgs.snowcracy.resort.GroundPoint;
 import com.b3dgs.snowcracy.resort.LiftType;
+import com.b3dgs.snowcracy.resort.Path;
+import com.b3dgs.snowcracy.season.SeasonRules;
+import com.b3dgs.snowcracy.snowmaking.SnowmakingRules;
 import com.b3dgs.snowcracy.strings.Strings;
 
 /**
- * Test {@link LiftCard}, {@link LiftText} and {@link LiftPictures}.
+ * Test {@link DataCard}, {@link LiftText}, {@link CannonText} and {@link CardPictures}.
  */
-final class LiftCardTest
+final class DataCardTest
 {
     /** The width of the frame. */
     private static final int WIDTH = 1280;
@@ -63,6 +70,10 @@ final class LiftCardTest
     private final StringTable strings = Strings.load(resources, Strings.REFERENCE);
     /** The costs. */
     private final LiftCosts costs = LiftCosts.load(resources);
+    /** The costs of the snow cannons. */
+    private final CannonCosts cannonCosts = CannonCosts.load(resources);
+    /** The rules of the snow. */
+    private final SnowmakingRules rules = SeasonRules.load(resources).snowmaking();
     /** The area. */
     private final PisteMap map = TestArea.create(Start.EMPTY);
     /** Its view. */
@@ -75,7 +86,7 @@ final class LiftCardTest
     /**
      * Create the test.
      */
-    LiftCardTest()
+    DataCardTest()
     {
         super();
     }
@@ -117,9 +128,9 @@ final class LiftCardTest
         assertTrue(text.isPriced());
         assertEquals(text.getNames().size(), text.getValues().size());
         assertEquals(strings.get("card.cost"), text.getNames().get(text.getNames().size() - 1));
-        assertEquals(LiftText.group(costs.getCost(LiftType.CHAIR_4, length)),
+        assertEquals(CardText.group(costs.getCost(LiftType.CHAIR_4, length)),
                      text.getValues().get(text.getValues().size() - 1));
-        assertEquals(LiftText.group(Math.round(length)) + " m", text.getValues().get(0));
+        assertEquals(CardText.group(Math.round(length)) + " m", text.getValues().get(0));
     }
 
     /**
@@ -147,10 +158,10 @@ final class LiftCardTest
     @Test
     void testNumbers()
     {
-        assertEquals("0", LiftText.group(0));
-        assertEquals("999", LiftText.group(999));
-        assertEquals("1 000", LiftText.group(1000));
-        assertEquals("12 345 678", LiftText.group(12345678));
+        assertEquals("0", CardText.group(0));
+        assertEquals("999", CardText.group(999));
+        assertEquals("1 000", CardText.group(1000));
+        assertEquals("12 345 678", CardText.group(12345678));
     }
 
     /**
@@ -160,7 +171,7 @@ final class LiftCardTest
     void testAvoid()
     {
         final RecordingBackend renderer = new RecordingBackend();
-        final LiftCard card = new LiftCard(resources, renderer.getTextureStore(), Fonts.load(resources), strings);
+        final DataCard card = new DataCard(resources, renderer.getTextureStore(), Fonts.load(resources), strings);
         card.setPlace(10, 100, WIDTH, 100);
         card.show(planning, SIZE);
         assertFalse(card.isShown());
@@ -181,22 +192,111 @@ final class LiftCardTest
     }
 
     /**
+     * Test that the card stays in a small frame, beside the tools.
+     */
+    @Test
+    void testFit()
+    {
+        final RecordingBackend renderer = new RecordingBackend();
+        final DataCard card = new DataCard(resources, renderer.getTextureStore(), Fonts.load(resources), strings);
+        planning.choose(Tool.CANNONS);
+        card.show(planning, SIZE);
+        card.setPlace(10, 100, WIDTH, 250);
+        card.fit(HEIGHT, 900);
+        assertEquals(250, card.getY());
+        final double right = card.getX();
+
+        card.show(planning, SIZE);
+        card.setPlace(10, 100, WIDTH, 250);
+        card.fit(320, 900);
+        assertTrue(card.getY() < 250);
+        assertEquals(WIDTH - 900, right - card.getX());
+        card.close();
+    }
+
+    /**
+     * Get the picture shown for each model of snow cannons.
+     * 
+     * @return The files.
+     */
+    private List<ResourceKey> getCannonPictures()
+    {
+        final CannonText text = new CannonText(strings, cannonCosts, rules);
+        planning.choose(Tool.CANNONS);
+        final List<ResourceKey> files = new ArrayList<>();
+        for (final CannonType type : CannonType.values())
+        {
+            planning.setCannonType(type, index -> true);
+            text.read(planning);
+            assertEquals(strings.get(type.getKey()), text.getTitle());
+            files.add(text.getPicture());
+        }
+        return files;
+    }
+
+    /**
+     * Test that the card tells what a model of snow cannons can do, then how many the player draws and their cost.
+     */
+    @Test
+    void testCannons()
+    {
+        final PisteMap developed = TestArea.create(Start.DEVELOPED);
+        final Planning other = new Planning(developed.getEditor(), view);
+        final CannonText text = new CannonText(strings, cannonCosts, rules);
+        text.read(other);
+        assertNull(text.getPicture());
+
+        other.choose(Tool.CANNONS);
+        text.read(other);
+        assertFalse(text.isPriced());
+        assertEquals(strings.get("card.start"), text.getNames().get(0));
+        assertEquals("-3 °C", text.getValues().get(0));
+
+        final Path path = developed.getEditor().getResort().runs().get(0).path();
+        int index = 0;
+        while (!view.isVisible(path.getPoint(index)))
+        {
+            index++;
+        }
+        other.move(view.getX(path.getPoint(index)), view.getY(path.getPoint(index)));
+        text.read(other);
+        assertTrue(text.isPriced());
+        assertEquals("1", text.getValues().get(0));
+        assertEquals(CardText.group(cannonCosts.getCost(other.getCannons().line())),
+                     text.getValues().get(text.getValues().size() - 1));
+
+        other.setCannonType(CannonType.SNOW_FACTORY, i -> true);
+        text.read(other);
+        assertTrue(text.getValues().contains(strings.get("card.any_weather")));
+        assertTrue(text.getValues().contains(strings.get("card.any_wind")));
+    }
+
+    /**
      * Test that each type has its own picture, all of the same size.
      */
     @Test
     void testPictures()
     {
         final Set<List<Integer>> pictures = new HashSet<>();
-        final PixelBuffer first = LiftPictures.read(resources, LiftType.ROPE_TOW);
+        final List<ResourceKey> files = getCannonPictures();
+        final LiftText text = new LiftText(strings, costs);
+        planning.choose(Tool.LIFT);
         for (final LiftType type : LiftType.values())
         {
-            final PixelBuffer picture = LiftPictures.read(resources, type);
+            planning.setLiftType(type, index -> true);
+            text.read(planning);
+            files.add(text.getPicture());
+        }
+        final PixelBuffer first = CardPictures.read(resources, files.get(0));
+        for (final ResourceKey file : files)
+        {
+            final PixelBuffer picture = CardPictures.read(resources, file);
             assertEquals(first.getWidth(), picture.getWidth());
             assertEquals(first.getHeight(), picture.getHeight());
-            final int[] small = LiftPictures.resize(picture, 32, 18);
+            final int[] small = CardPictures.resize(picture, 32, 18);
             pictures.add(List.of(small[0], small[200], small[300], small[400], small[500]));
         }
-        assertEquals(LiftType.values().length, pictures.size());
+        assertEquals(LiftType.values().length + CannonType.values().length, pictures.size());
     }
 
     /**
@@ -213,6 +313,6 @@ final class LiftCardTest
         assertArrayEquals(new int[]
         {
             0xFF300000, 0xFF0000FF
-        }, LiftPictures.resize(picture, 2, 1));
+        }, CardPictures.resize(picture, 2, 1));
     }
 }

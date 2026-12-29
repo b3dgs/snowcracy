@@ -22,12 +22,18 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.snowcracy.map.MapView;
 import com.b3dgs.snowcracy.map.PisteMap;
 import com.b3dgs.snowcracy.map.Start;
 import com.b3dgs.snowcracy.map.TestArea;
+import com.b3dgs.snowcracy.resort.CannonLine;
+import com.b3dgs.snowcracy.resort.CannonMode;
+import com.b3dgs.snowcracy.resort.CannonType;
 import com.b3dgs.snowcracy.resort.Grade;
 import com.b3dgs.snowcracy.resort.GroundPoint;
 import com.b3dgs.snowcracy.resort.Lift;
@@ -191,6 +197,100 @@ final class PlanningTest
     }
 
     /**
+     * Get the points of a run that can be seen.
+     * 
+     * @param path The line of the run.
+     * @return The points.
+     */
+    private List<GroundPoint> getSeen(Path path)
+    {
+        final List<GroundPoint> seen = new ArrayList<>();
+        for (int i = 0; i < path.size(); i++)
+        {
+            if (view.isVisible(path.getPoint(i)))
+            {
+                seen.add(path.getPoint(i));
+            }
+        }
+        return seen;
+    }
+
+    /**
+     * Test that two clicks along a run place snow cannons, that they are changed, and removed with their run.
+     */
+    @Test
+    void testCannons()
+    {
+        build();
+        final List<GroundPoint> seen = getSeen(getResort().runs().get(0).path());
+        final GroundPoint first = seen.get(seen.size() / 4);
+        final GroundPoint last = seen.get(seen.size() * 3 / 4);
+        planning.choose(Tool.CANNONS);
+        click(new GroundPoint(200, 200));
+        assertTrue(planning.getPoints().isEmpty(), "Snow cannons stand beside a run");
+
+        click(first);
+        assertFalse(planning.getPoints().isEmpty());
+        planning.cancel();
+        assertTrue(planning.getPoints().isEmpty());
+        click(first);
+        move(last);
+        assertTrue(planning.getCannons().line().getCount() > 1);
+        planning.click();
+        assertEquals(1, getResort().cannons().size());
+        final CannonLine line = getResort().cannons().get(0);
+        assertEquals(CannonType.FAN_GUN, line.type());
+        assertEquals(CannonMode.AUTOMATIC, line.mode());
+
+        click(first);
+        move(last);
+        assertEquals(Problem.TAKEN, planning.getCannons().problem());
+        planning.click();
+        assertEquals(1, getResort().cannons().size());
+
+        planning.choose(Tool.SELECT);
+        planning.cancel();
+        final List<GroundPoint> places = new ArrayList<>(line.getPlaces());
+        places.removeIf(place -> !view.isVisible(place));
+        click(places.get(places.size() / 2));
+        assertEquals(new Selection(Selection.Kind.CANNONS, 0), planning.getSelection());
+        planning.setCannonType(CannonType.LANCE, i -> false);
+        assertEquals(CannonType.FAN_GUN, planning.getSelectedCannons().type());
+        planning.setCannonType(CannonType.LANCE, i -> true);
+        assertEquals(CannonType.LANCE, planning.getSelectedCannons().type());
+        assertTrue(planning.getSelectedCannons().getCount() > line.getCount());
+        planning.setCannonMode(CannonMode.STOPPED);
+        assertEquals(CannonMode.STOPPED, planning.getSelectedCannons().mode());
+
+        planning.remove(i -> true, i -> true, i -> false);
+        assertEquals(1, getResort().cannons().size());
+        planning.remove(i -> false, i -> false, i -> true);
+        assertTrue(getResort().cannons().isEmpty());
+        planning.undo();
+        assertEquals(1, getResort().cannons().size());
+        map.getEditor().removeRun(0);
+        assertTrue(getResort().cannons().isEmpty(), "Snow cannons go away with their run");
+    }
+
+    /**
+     * Test that a snow factory takes one click.
+     */
+    @Test
+    void testFactory()
+    {
+        build();
+        final List<GroundPoint> seen = getSeen(getResort().runs().get(0).path());
+        planning.choose(Tool.CANNONS);
+        planning.setCannonType(CannonType.SNOW_FACTORY, i -> false);
+        planning.setCannonMode(CannonMode.FULL);
+        click(seen.get(seen.size() / 2));
+        assertEquals(1, getResort().cannons().size());
+        assertEquals(CannonType.SNOW_FACTORY, getResort().cannons().get(0).type());
+        assertEquals(CannonMode.FULL, getResort().cannons().get(0).mode());
+        assertEquals(1, getResort().cannons().get(0).getPlaces().size());
+    }
+
+    /**
      * Test that a run is selected, given another level, then the suggested one, and removed.
      */
     @Test
@@ -214,9 +314,9 @@ final class PlanningTest
         planning.setGrade(null);
         assertEquals(run.grade(), planning.getSelectedRun().grade());
 
-        planning.remove(i -> true, i -> false);
+        planning.remove(i -> true, i -> false, i -> false);
         assertEquals(1, getResort().runs().size());
-        planning.remove(i -> false, i -> true);
+        planning.remove(i -> false, i -> true, i -> false);
         assertTrue(getResort().runs().isEmpty());
         assertNull(planning.getSelection());
 

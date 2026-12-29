@@ -66,7 +66,9 @@ What the player places is a plan (REQ-21, REQ-25). It is built when the winter s
 | Choose the type of a lift, before or after it is placed: suggested, or one of the eleven | Buttons of the types | |
 | Give a lift a turn or a mid station: the middle is clicked between the two ends. For a selected lift, a click gives the place, or the button makes it straight again | Button `tool.middle` | T |
 | Choose the level: suggested, or one of the four | Buttons of the levels | 0, 1 to 4 |
-| Select a lift or a run | A click on it without a tool | |
+| Place snow cannons: one end on a run, then the other along the same run; one click for a snow factory | Button `tool.cannons`, clicks | C |
+| Choose the model of snow cannons, before or after they are placed, and how much snow they make | Buttons of the models and of the modes | |
+| Select a lift, a run or snow cannons | A click on it without a tool | |
 | Remove what is selected; what is built, only in the works season | Button `tool.remove` | Delete, Backspace |
 | Undo the last change, back to what is built | Button `tool.undo` | U |
 | One step back: the last point, the tool, the selection | Right button | Escape |
@@ -118,9 +120,10 @@ What a lift can do in its middle comes from its family, `LiftFamily` (REQ-29):
   most.
 - A gondola and a cable car are straight, between two stations.
 
-While a lift is drawn, and when one is selected, a card (`LiftCard`) shows the picture of its type with its length, height
+While a lift is drawn, and when one is selected, a card (`DataCard`) shows the picture of its type with its length, height
 difference, time to the top, skiers an hour and cost (REQ-28). When a type is asked and nothing is drawn yet, it shows
-the longest line of this type. The card takes no click and goes to the other side of the map when the pointer comes.
+the longest line of this type. The card takes no click and goes to the other side of the map when the pointer comes. On a
+small display it has no picture.
 
 The cost is that of the two stations, of each meter of line, and of a turn or a mid station, rounded to 1000 Flakes. The
 prices are in `economy/lift-costs.json` (P-09). Nothing is paid yet: there is no budget. The pictures
@@ -128,6 +131,39 @@ prices are in `economy/lift-costs.json` (P-09). Nothing is paid yet: there is no
 
 Each type has its own symbol on its cable and in the legend, which lists the types of the area only. The cable car, with
 its two cabins that go opposite ways, is a symbol too: nothing moves on the map.
+
+## Snow cannons
+
+The player places snow cannons beside a run (REQ-64): a line of them between two places of it, or a single snow factory.
+The game sets how many there are, from the distance between two of the model. They are built, removed and replaced as
+lifts and runs are, and go away with their run. The same place takes one line and one factory. The figures are in
+`CannonType` (P-10):
+
+| Model | Distance | Works from | Water an hour | Power | Stops at gusts of |
+|---|---|---|---|---|---|
+| Air-water gun | 40 m | -4 °C | 3 to 12 m³ | 45 kW | 45 km/h |
+| Lance | 40 m | -3 °C | 2 to 15 m³ | 8 kW | 35 km/h |
+| Fan gun | 80 m | -3 °C | 5 to 26 m³ | 15 kW | 50 km/h |
+| Fan gun on tower | 90 m | -2 °C | 6 to 43 m³ | 23 kW | 60 km/h |
+| Snow factory | one for 250 m | any weather | 4 m³ | 180 kW | never |
+
+- **Cold.** The temperature is the wet-bulb one: dry air cools the drops more, so cannons start in milder weather under a
+  clear sky than in the rain. They use the least water at their limit and the most at -12 °C. The day is read
+  every 3 hours, 3 °C warmer in the afternoon and colder at night, at the altitude of each point of the run.
+- **Modes.** Automatic cannons, the choice by default, work by themselves from 1 November to 20 March until there are
+  50 cm of snow, fallen and made (REQ-60). The player can ask for full power, up to 120 cm in any month, or stop them, at any
+  time (REQ-61).
+- **Snow.** A cubic meter of water gives about two of snow, put where it lacks on the part of the run they cover. It
+  counts for the opening of the run, lies under the snow that falls and thaws after it. Only the run has it: the ground
+  of the map does not change.
+- **Water and electricity.** They are counted and told at the end of the winter. Nothing is paid, and the water never
+  lacks (Q-19).
+
+`Snowmaking` has the rules, which are data in `season/snowmaking.json`. While cannons are drawn and when they are
+selected, the card shows their picture, number, length of run and cost, and what one of them can do. The panel tells what
+they do today. The cost is that of each cannon and of each meter of run with its pipes, in `economy/cannon-costs.json`
+(P-11). On the map each cannon is a blue dot, and each line has a snow crystal, also in the legend. The pictures
+`images/cannons/*.png` are drawn by `python3 -I scripts/generate-cannon-pictures.py`.
 
 ## Calendar, snow and opening
 
@@ -140,6 +176,7 @@ values are data, in the folder `season/` of the resources, which the editor chec
 | `calendar.json` | First day, winter season (1 December to 25 April), works season (the rest of the year), school holidays, speeds |
 | `climate.json` | Temperatures, snow and rain, dry spells, storms |
 | `operation.json` | Snow a run and a drag lift need, wind each type of lift runs in |
+| `snowmaking.json` | Season and depths of the snow cannons, width and density of their snow, humidity of the air |
 
 - **Time.** A year has 365 days. At the first speed a day lasts 8.5 s, so a week lasts about a minute; the two others
   are 3 and 10 times faster. When there is nothing to do, five days pass each second, whatever the speed: no run is
@@ -235,18 +272,19 @@ the class it tests. The shared logic of the `game` module:
 |---|---|---|
 | `com.b3dgs.snowcracy` | `Game`, what the launchers and the editor call: update rate, resources, launch options, first scene. It holds no rule of the game | All the packages below |
 | `com.b3dgs.snowcracy.scene` | The scenes: their state and the frame they draw. `MapScene` | `hud`, `planning`, `season`, `viewer`, `map`, `overlay`, `resort`, `strings`, `terrain`, the engine |
-| `com.b3dgs.snowcracy.hud` | The buttons, the panel, the card of a lift and the day over the map: `Hud`, `SeasonPanel`, `LiftCard` | `planning`, `season`, `economy`, `operation`, `weather`, `calendar`, `map`, `overlay`, `resort`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.hud` | The buttons, the panel, the card of a lift or of snow cannons and the day over the map: `Hud`, `SeasonPanel`, `DataCard` | `planning`, `season`, `economy`, `snowmaking`, `operation`, `weather`, `calendar`, `map`, `overlay`, `resort`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.planning` | What the player does on the map, and its marks: `Planning`, `PlanningMarks` | `viewer`, `map`, `overlay`, `operation`, `resort`, `numeric`, the engine |
-| `com.b3dgs.snowcracy.season` | The days of an area, and what they change: `Season`, `SeasonRules` | `calendar`, `weather`, `operation`, `resort`, `terrain`, `numeric`, the engine |
-| `com.b3dgs.snowcracy.operation` | What is built and what is open: `Works`, `Operation`, `OperationRules` | `weather`, `resort`, `terrain`, `numeric`, the engine |
-| `com.b3dgs.snowcracy.economy` | What things cost: `LiftCosts` | `resort`, the engine |
+| `com.b3dgs.snowcracy.season` | The days of an area, and what they change: `Season`, `SeasonRules` | `calendar`, `weather`, `operation`, `snowmaking`, `resort`, `terrain`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.operation` | What is built and what is open: `Works`, `Operation`, `OperationRules` | `snowmaking`, `weather`, `resort`, `terrain`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.snowmaking` | The snow cannons at work and their snow: `Snowmaking`, `SnowmakingRules` | `weather`, `calendar`, `resort`, `terrain`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.economy` | What things cost: `LiftCosts`, `CannonCosts` | `resort`, the engine |
 | `com.b3dgs.snowcracy.weather` | The weather and the snow: `WeatherSource`, `Snowpack`, `Climate` | `calendar`, `terrain`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.calendar` | The dates, the seasons, the holidays and the speeds: `GameDate`, `Calendar`, `Pace` | The engine |
 | `com.b3dgs.snowcracy.viewer` | The map on the display: how close it is seen, and its tiles: `MapViewer`, `MapCamera` | `map`, `overlay`, `painting`, `resort`, `terrain`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.map` | An area, from its settings to its picture: `PisteMap`, `MapView` | The packages below but `strings` |
-| `com.b3dgs.snowcracy.overlay` | Runs, lifts, names, symbols and legend over the picture: `MapOverlay`, and the outline fonts | `resort`, `panorama`, `terrain`, `numeric` |
+| `com.b3dgs.snowcracy.overlay` | Runs, lifts, snow cannons, names, symbols and legend over the picture: `MapOverlay`, and the outline fonts | `resort`, `panorama`, `terrain`, `numeric` |
 | `com.b3dgs.snowcracy.painting` | The picture of the mountain, the forest and the town: `MapPainter` | `resort`, `panorama`, `terrain`, `numeric` |
-| `com.b3dgs.snowcracy.resort` | The lifts, runs, town, services and names of an area, generated or placed by the player: `ResortPlanner`, `ResortEditor`, `Resort`, `Access` | `panorama`, `terrain`, `numeric` |
+| `com.b3dgs.snowcracy.resort` | The lifts, runs, snow cannons, town, services and names of an area, generated or placed by the player: `ResortPlanner`, `ResortEditor`, `Resort`, `Access` | `panorama`, `terrain`, `numeric` |
 | `com.b3dgs.snowcracy.panorama` | The view of the area from the front: `Panorama` | `terrain`, `numeric` |
 | `com.b3dgs.snowcracy.terrain` | The ground of an area: `MapSettings`, `Terrain` | `numeric` |
 | `com.b3dgs.snowcracy.numeric` | Grids, noise and functions with the same result on every system, and `Pause`, which cuts a long computation into slices | The engine |

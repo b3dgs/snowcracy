@@ -81,6 +81,8 @@ public final class Snowpack
     private final double[] fresh;
     /** What thawed in the day, in millimeters of water. */
     private final double[] thawed;
+    /** What the last day could still thaw once the snow was gone, in millimeters of water. */
+    private final double[] heat;
     /** The snow on the trees, from 0 to 1, by band. */
     private final double[] boughs;
     /** The days the snow stays hard. */
@@ -102,6 +104,7 @@ public final class Snowpack
         depths = new double[count];
         fresh = new double[count];
         thawed = new double[count];
+        heat = new double[count];
         boughs = new double[bands];
         hard = new int[count];
     }
@@ -135,10 +138,35 @@ public final class Snowpack
      */
     public double getDepth(double altitude, Exposure exposure)
     {
+        return read(depths, altitude, exposure);
+    }
+
+    /**
+     * Get what the last day could still thaw once the snow that fell was gone.
+     * 
+     * @param altitude The altitude, in meters.
+     * @param exposure The exposure.
+     * @return The snow, in millimeters of water.
+     */
+    public double getHeat(double altitude, Exposure exposure)
+    {
+        return read(heat, altitude, exposure);
+    }
+
+    /**
+     * Read a value between two altitudes.
+     * 
+     * @param values The values.
+     * @param altitude The altitude, in meters.
+     * @param exposure The exposure.
+     * @return The value.
+     */
+    private double read(double[] values, double altitude, Exposure exposure)
+    {
         final double place = Maths.clamp((altitude - base) / BAND, 0, bands - 1.0);
         final int band = Math.min((int) place, bands - 2);
         final int cell = exposure.ordinal() * bands + band;
-        return Maths.mix(depths[cell], depths[cell + 1], place - band);
+        return Maths.mix(values[cell], values[cell + 1], place - band);
     }
 
     /**
@@ -214,7 +242,8 @@ public final class Snowpack
         // Under clouds, all the sides thaw alike.
         final double sun = weather.sky() == Sky.CLEAR ? getSun(exposure) : 1;
         final double warm = (Math.max(0, temperature + AFTERNOON * sun) + Math.max(0, temperature)) / 2 * THAW;
-        final double thaw = Math.min(water[cell] + snow, warm * sun + WASH * (fallen - snow));
+        final double strength = warm * sun + WASH * (fallen - snow);
+        final double thaw = Math.min(water[cell] + snow, strength);
         final double before = water[cell];
         final double settled = depths[cell] + SETTLING * (before * OLD - depths[cell]);
         water[cell] = before + snow - thaw;
@@ -222,6 +251,7 @@ public final class Snowpack
         depths[cell] = before + snow > 0 ? deep * water[cell] / (before + snow) : 0;
         fresh[cell] = Math.min(depths[cell], FRESHNESS * fresh[cell] + snow * FLUFFY);
         thawed[cell] = thaw;
+        heat[cell] = strength - thaw;
         if (snow * FLUFFY >= COVER)
         {
             hard[cell] = 0;

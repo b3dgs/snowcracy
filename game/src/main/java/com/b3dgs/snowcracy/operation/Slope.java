@@ -17,6 +17,7 @@
 package com.b3dgs.snowcracy.operation;
 
 import java.util.Arrays;
+import java.util.function.IntToDoubleFunction;
 
 import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.terrain.Exposure;
@@ -60,13 +61,14 @@ final class Slope
      * 
      * @param snowpack The snow.
      * @param cover The share, from 0 to 1.
+     * @param made The snow made on each point, in centimeters.
      * @return The depth, in centimeters: the other points have less.
      */
-    double getDepth(Snowpack snowpack, double cover)
+    double getDepth(Snowpack snowpack, double cover, IntToDoubleFunction made)
     {
         for (int i = 0; i < depths.length; i++)
         {
-            depths[i] = snowpack.getDepth(altitudes[i], exposures[i]);
+            depths[i] = snowpack.getDepth(altitudes[i], exposures[i]) + made.applyAsDouble(i);
         }
         Arrays.sort(depths);
         return depths[Maths.clamp((int) ((1 - cover) * depths.length), 0, depths.length - 1)];

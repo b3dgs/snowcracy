@@ -29,6 +29,10 @@ public final class WinterReport
     private double townDepth;
     /** The deepest snow at the top, in centimeters. */
     private double topDepth;
+    /** The water the snow cannons used, in cubic meters. */
+    private double water;
+    /** The electricity they used, in kilowatt hours. */
+    private double energy;
 
     /**
      * Create the report of a winter that starts.
@@ -57,6 +61,38 @@ public final class WinterReport
         }
         townDepth = Math.max(townDepth, town);
         topDepth = Math.max(topDepth, top);
+    }
+
+    /**
+     * Take what the snow cannons used.
+     * 
+     * @param used The water, in cubic meters.
+     * @param electricity The electricity, in kilowatt hours.
+     */
+    void setSnowmaking(double used, double electricity)
+    {
+        water = used;
+        energy = electricity;
+    }
+
+    /**
+     * Get the water the snow cannons used.
+     * 
+     * @return The water, in cubic meters.
+     */
+    public double getWater()
+    {
+        return water;
+    }
+
+    /**
+     * Get the electricity the snow cannons used.
+     * 
+     * @return The electricity, in kilowatt hours.
+     */
+    public double getEnergy()
+    {
+        return energy;
     }
 
     /**
