@@ -38,9 +38,7 @@ final class TilePen
     TilePen(RenderBackend renderer)
     {
         super();
-        final SmoothShader shader = new SmoothShader();
-        renderer.registerShader(shader);
-        smooth = new Material(shader);
+        smooth = SmoothShader.createMaterial(renderer);
     }
 
     /**

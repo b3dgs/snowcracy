@@ -127,7 +127,8 @@ final class MapViewerTest
     private List<RenderCommand> draw()
     {
         final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 64);
-        viewer.draw(commands);
+        viewer.drawGround(commands);
+        viewer.drawResort(commands);
         final List<RenderCommand> drawn = new ArrayList<>();
         for (int i = 0; i < commands.size(); i++)
         {

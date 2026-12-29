@@ -161,14 +161,24 @@ public final class MapViewer
     }
 
     /**
-     * Draw the map.
+     * Draw the mountain.
      * 
      * @param commands The frame.
      */
-    public void draw(CommandBuffer commands)
+    public void drawGround(CommandBuffer commands)
     {
         pen.setCommands(commands);
         ground.draw(pen, camera);
+    }
+
+    /**
+     * Draw the runs, the lifts and the names, over the mountain.
+     * 
+     * @param commands The frame.
+     */
+    public void drawResort(CommandBuffer commands)
+    {
+        pen.setCommands(commands);
         resort.draw(pen, camera);
     }
 

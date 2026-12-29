@@ -84,6 +84,9 @@ holidays and attendance, what is open or closed, available workers, the layout a
   over hours.
 - **REQ-45 Pause and speeds.** The player can pause and choose between several speeds.
 
+- **REQ-46 Weather on the map.** The map shows the weather of the day: the snow and the rain that fall, the wind and the
+  fog.
+
 ### Skiers
 
 - **REQ-50 Live information.** The player sees live information on the skiers: satisfaction, money, ski level, rented
@@ -145,6 +148,9 @@ holidays and attendance, what is open or closed, available workers, the layout a
   [The figures](game.md#snow-cannons) are orders of magnitude of real machines.
 - **P-11 First costs of the snow cannons**, to be tuned with the budget: orders of magnitude of real ones, from about
   6 000 Flakes for an old gun to 650 000 for a snow factory, with 250 to 300 for each meter of run with pipes.
+- **P-16 How the weather is shown** for REQ-46: it is only seen, and changes no rule beyond those of the weather itself.
+  Fog has no rule of its own: it fills the valley on calm cold days, and clouds hide the summits on bad ones. The weather
+  goes on while the time is stopped, and fades while the player places something.
 
 ## Open questions
 
@@ -172,6 +178,8 @@ None of them blocks the first playable version (REQ-02).
 - **Q-17 Sound and music.** Nothing is defined.
 - **Q-19 Where does the water of the snow cannons come from?** Options: it never lacks; the river and the lake give a
   limited amount; the player builds reservoirs. *Recommended:* it never lacks until the budget is there, then reservoirs.
+- **Q-22 Does fog close lifts or keep skiers away?** Real fog does both. Options: it is only seen (P-16); it makes the
+  skiers less satisfied; it also slows or closes some lifts. *Recommended:* only seen until the visitors are there.
 
 ## Not now
 

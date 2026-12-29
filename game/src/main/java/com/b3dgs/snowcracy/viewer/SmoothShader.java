@@ -17,21 +17,36 @@
 package com.b3dgs.snowcracy.viewer;
 
 import com.b3dgs.lionengine.render.CustomShader;
+import com.b3dgs.lionengine.render.Material;
+import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
  * Mixes the four nearest pixels of a picture drawn at another size. Without it, as on the display without a graphics
  * card, the picture is drawn with the nearest one.
  */
-final class SmoothShader implements CustomShader
+public final class SmoothShader implements CustomShader
 {
     /** The file of the shader. */
     private static final ResourceKey FILE = new ResourceKey("shaders/smooth.frag");
 
     /**
+     * Create the material of the pictures drawn with the shader.
+     * 
+     * @param renderer The renderer, which takes the shader.
+     * @return The material.
+     */
+    public static Material createMaterial(RenderBackend renderer)
+    {
+        final SmoothShader shader = new SmoothShader();
+        renderer.registerShader(shader);
+        return new Material(shader);
+    }
+
+    /**
      * Create the shader.
      */
-    SmoothShader()
+    private SmoothShader()
     {
         super();
     }
