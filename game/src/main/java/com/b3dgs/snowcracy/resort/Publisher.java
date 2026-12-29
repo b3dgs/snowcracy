@@ -17,12 +17,10 @@
 package com.b3dgs.snowcracy.resort;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 
 import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.resort.Network.LiftPlan;
-import com.b3dgs.snowcracy.resort.Service.Kind;
 import com.b3dgs.snowcracy.terrain.Terrain;
 
 /**
@@ -30,11 +28,6 @@ import com.b3dgs.snowcracy.terrain.Terrain;
  */
 final class Publisher // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|TrailingComment
 {
-    // CHECKSTYLE OFF: MagicNumber (limits of the kinds of lifts, each read once beside what it limits)
-
-    /** The top stations with services. */
-    private static final int MAX_TOPS = 4;
-
     /** The ground. */
     private final Survey survey;
     /** The plan. */
@@ -65,7 +58,9 @@ final class Publisher // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|Tr
      */
     Resort publish(Town town)
     {
+        // The names of the town and of the summits come first: they are the same whatever the lifts and the runs.
         final Text name = names.drawTown();
+        final List<Peak> peaks = new PeakFinder(survey).find(names);
         final List<Station> stations = new ArrayList<>();
         network.getStations().forEach(cell -> stations.add(createStation(cell)));
         final List<Lift> lifts = new ArrayList<>();
@@ -76,9 +71,9 @@ final class Publisher // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|Tr
                           List.copyOf(stations),
                           List.copyOf(lifts),
                           List.copyOf(runs),
-                          createServices(stations, lifts),
+                          Service.create(stations, lifts),
                           town,
-                          new PeakFinder(survey).find(names));
+                          peaks);
     }
 
     /**
@@ -104,19 +99,7 @@ final class Publisher // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|Tr
     {
         final double rise = survey.getAltitude(plan.top()) - survey.getAltitude(plan.bottom());
         final double length = Maths.length(Survey.getDistance(plan.bottom(), plan.top()), rise);
-        final LiftType type;
-        if (plan.bottom() == network.getTown() && rise > 330)
-        {
-            type = LiftType.GONDOLA;
-        }
-        else if (length > 1500 || rise > 450)
-        {
-            type = LiftType.EXPRESS;
-        }
-        else
-        {
-            type = length > 750 ? LiftType.CHAIR : LiftType.DRAG;
-        }
+        final LiftType type = LiftType.of(length, rise, plan.bottom() == network.getTown());
         return new Lift(names.drawLift(), type, getStation(plan.bottom()), getStation(plan.top()), length, rise);
     }
 
@@ -129,17 +112,12 @@ final class Publisher // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|Tr
     private Run createRun(RunPlan plan)
     {
         final RunLine line = plan.line();
-        final Path path = new Path(line.points());
         return new Run(names.drawRun(),
                        Grade.of(line.steepest() * 100),
                        createEnd(plan.start()),
                        createEnd(plan.end()),
-                       path,
-                       new RunProfile(line.length(),
-                                      line.drop(),
-                                      100 * line.drop() / Math.max(1, path.getLength()),
-                                      100 * line.steepest(),
-                                      line.climb()));
+                       new Path(line.points()),
+                       line.createProfile());
     }
 
     /**
@@ -163,38 +141,5 @@ final class Publisher // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|Tr
     private int getStation(int cell)
     {
         return network.getStations().indexOf(Integer.valueOf(cell));
-    }
-
-    /**
-     * Create the services, in the town and at the highest lifts.
-     * 
-     * @param stations The stations.
-     * @param lifts The lifts.
-     * @return The services.
-     */
-    private static List<Service> createServices(List<Station> stations, List<Lift> lifts)
-    {
-        final List<Service> services = new ArrayList<>();
-        services.add(new Service(Kind.INFO, 0));
-        services.add(new Service(Kind.PARKING, 0));
-        services.add(new Service(Kind.RESCUE, 0));
-        services.add(new Service(Kind.SKI_SCHOOL, 0));
-        final int[] tops = lifts.stream()
-                                .filter(lift -> lift.type() != LiftType.DRAG)
-                                .map(Lift::to)
-                                .distinct()
-                                .sorted(Comparator.comparingDouble(top -> -stations.get(top).altitude()))
-                                .limit(MAX_TOPS)
-                                .mapToInt(Integer::intValue)
-                                .toArray();
-        for (int i = 0; i < tops.length; i++)
-        {
-            services.add(new Service(i % 2 == 0 ? Kind.RESTAURANT : Kind.VIEWPOINT, tops[i]));
-        }
-        if (tops.length > 0)
-        {
-            services.add(new Service(Kind.RESCUE, tops[0]));
-        }
-        return services;
     }
 }

@@ -181,6 +181,17 @@ record RunLine(List<Place> points, double length, double drop, double steepest, 
     }
 
     /**
+     * Get the measures of the run.
+     * 
+     * @return The measures.
+     */
+    RunProfile createProfile()
+    {
+        final double distance = new Path(points).getLength();
+        return new RunProfile(length, drop, 100 * drop / Math.max(1, distance), 100 * steepest, climb);
+    }
+
+    /**
      * Get the point nearest to a place.
      * 
      * @param place The place.

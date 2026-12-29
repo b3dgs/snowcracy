@@ -30,6 +30,15 @@ public enum LiftType
     /** Carries the skiers in cabins. */
     GONDOLA("lift.gondola");
 
+    /** The rise of a gondola from the town, in meters. */
+    private static final double HIGH = 330;
+    /** The rise of an express chairlift, in meters. */
+    private static final double VERY_HIGH = 450;
+    /** The length of an express chairlift, in meters. */
+    private static final double LONG = 1500;
+    /** The length of a chairlift, in meters. */
+    private static final double SHORT = 750;
+
     /** The key of its text. */
     private final String key;
 
@@ -41,6 +50,32 @@ public enum LiftType
     LiftType(String key)
     {
         this.key = key;
+    }
+
+    /**
+     * Get the type that suits a lift.
+     * 
+     * @param length The length of the cable, in meters.
+     * @param rise The rise, in meters.
+     * @param fromTown Whether it starts in the town.
+     * @return The type.
+     */
+    static LiftType of(double length, double rise, boolean fromTown)
+    {
+        final LiftType type;
+        if (fromTown && rise > HIGH)
+        {
+            type = GONDOLA;
+        }
+        else if (length > LONG || rise > VERY_HIGH)
+        {
+            type = EXPRESS;
+        }
+        else
+        {
+            type = length > SHORT ? CHAIR : DRAG;
+        }
+        return type;
     }
 
     /**

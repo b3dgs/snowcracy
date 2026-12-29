@@ -16,6 +16,10 @@
  */
 package com.b3dgs.snowcracy.resort;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+
 /**
  * A service shown on the map.
  * 
@@ -24,6 +28,42 @@ package com.b3dgs.snowcracy.resort;
  */
 public record Service(Kind kind, int station)
 {
+    /** The top stations with services. */
+    private static final int MAX_TOPS = 4;
+
+    /**
+     * Create the services, in the town and at the highest lifts.
+     * 
+     * @param stations The stations.
+     * @param lifts The lifts.
+     * @return The services.
+     */
+    static List<Service> create(List<Station> stations, List<Lift> lifts)
+    {
+        final List<Service> services = new ArrayList<>();
+        services.add(new Service(Kind.INFO, 0));
+        services.add(new Service(Kind.PARKING, 0));
+        services.add(new Service(Kind.RESCUE, 0));
+        services.add(new Service(Kind.SKI_SCHOOL, 0));
+        final int[] tops = lifts.stream()
+                                .filter(lift -> lift.type() != LiftType.DRAG)
+                                .map(Lift::to)
+                                .distinct()
+                                .sorted(Comparator.comparingDouble(top -> -stations.get(top).altitude()))
+                                .limit(MAX_TOPS)
+                                .mapToInt(Integer::intValue)
+                                .toArray();
+        for (int i = 0; i < tops.length; i++)
+        {
+            services.add(new Service(i % 2 == 0 ? Kind.RESTAURANT : Kind.VIEWPOINT, tops[i]));
+        }
+        if (tops.length > 0)
+        {
+            services.add(new Service(Kind.RESCUE, tops[0]));
+        }
+        return services;
+    }
+
     /**
      * The kinds of services.
      */

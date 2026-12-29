@@ -94,4 +94,37 @@ public final class Path
         }
         return length;
     }
+
+    /**
+     * Get a point.
+     * 
+     * @param index The index of the point.
+     * @return The point.
+     */
+    public GroundPoint getPoint(int index)
+    {
+        return new GroundPoint(xs[index], ys[index]);
+    }
+
+    /**
+     * Get the point of the line the nearest to a place.
+     * 
+     * @param point The place.
+     * @return The index of the point.
+     */
+    public int getNearest(GroundPoint point)
+    {
+        int nearest = 0;
+        double best = Double.MAX_VALUE;
+        for (int i = 0; i < xs.length; i++)
+        {
+            final double distance = Maths.length(xs[i] - point.x(), ys[i] - point.y());
+            if (distance < best)
+            {
+                best = distance;
+                nearest = i;
+            }
+        }
+        return nearest;
+    }
 }

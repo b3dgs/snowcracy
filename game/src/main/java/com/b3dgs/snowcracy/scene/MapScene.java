@@ -18,18 +18,9 @@ package com.b3dgs.snowcracy.scene;
 
 import java.util.Locale;
 
-import com.b3dgs.lionengine.AsyncHandle;
-import com.b3dgs.lionengine.AsyncLoading;
-import com.b3dgs.lionengine.AsyncState;
-import com.b3dgs.lionengine.LogLevel;
 import com.b3dgs.lionengine.StringTable;
 import com.b3dgs.lionengine.composition.GameContext;
-import com.b3dgs.lionengine.input.Action;
-import com.b3dgs.lionengine.input.BindingsBuilder;
-import com.b3dgs.lionengine.input.GamepadButton;
 import com.b3dgs.lionengine.input.InputState;
-import com.b3dgs.lionengine.input.Key;
-import com.b3dgs.lionengine.input.PointerButton;
 import com.b3dgs.lionengine.platform.LogicalSize;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.render.CommandBuffer;
@@ -37,23 +28,27 @@ import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.runtime.Scene;
-import com.b3dgs.snowcracy.map.PisteMap;
+import com.b3dgs.snowcracy.hud.Command;
+import com.b3dgs.snowcracy.hud.Hud;
+import com.b3dgs.snowcracy.map.Start;
 import com.b3dgs.snowcracy.overlay.Caption;
 import com.b3dgs.snowcracy.overlay.Fonts;
 import com.b3dgs.snowcracy.overlay.MapOverlay;
+import com.b3dgs.snowcracy.planning.Planning;
+import com.b3dgs.snowcracy.planning.PlanningMarks;
+import com.b3dgs.snowcracy.planning.Tool;
 import com.b3dgs.snowcracy.strings.Strings;
-import com.b3dgs.snowcracy.terrain.MapSettings;
 
 /**
- * The initial scene: the piste map of a random ski area, painted on a loading worker behind a notice. A press asks for
- * the map of another area, and the one shown stays until it is ready.
+ * The initial scene: the piste map of a random ski area, on which the player places lifts and runs. The map is painted
+ * on a loading worker behind a notice, and the one shown stays until the next one is ready.
  */
 public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|TrailingComment
 {
     /** The first area shown. */
     static final long FIRST_SEED = 38;
-    /** Asks for another area. */
-    static final Action NEXT_MAP = Action.digital(0, "next");
+    /** How long a command that loses the plan waits to be asked again, in seconds. */
+    static final double CONFIRMATION = 4;
     /** The color of the frame around the map and before it, near the top of its sky. */
     static final int GROUND = 0xFF0F68A8;
     /** The step that starts the first loading: the notice is on the display before, where the only thread is busy. */
@@ -62,24 +57,27 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     private static final int MIN_LETTER = 14;
     /** The height of the frame for a letter of a notice. */
     private static final int LETTERS = 40;
+    /** The first column of the panel, in units of the marks of the map. */
+    private static final double PANEL_X = 14;
+    /** The first line of the panel, under the title of the map, in units of the marks of the map. */
+    private static final double PANEL_Y = 100;
 
     /** What the launcher gives the game. */
     private final GameContext context;
-    /** Paints the maps. */
-    private final MapSource source;
     /** The texts. */
     private final StringTable strings;
     /** The fonts. */
     private final Fonts fonts;
     /** What the player asks. */
-    private final InputState input = new InputState(new BindingsBuilder().bind(NEXT_MAP,
-                                                                               Key.SPACE,
-                                                                               Key.ENTER,
-                                                                               PointerButton.LEFT,
-                                                                               GamepadButton.A)
-                                                                         .build());
-    /** Draws the dots of the notices. */
+    private final InputState input = new InputState(Controls.createBindings());
+    /** Prepares the maps. */
+    private final MapLoader loader;
+    /** The marks over the map. */
+    private final PlanningMarks marks = new PlanningMarks();
+    /** Draws the marks, the plates and the dots of the notices. */
     private Shapes shapes;
+    /** The buttons and the panel. */
+    private Hud hud;
     /** Shown while a map is painted. */
     private Notice drawing;
     /** Shown when a map could not be painted. */
@@ -88,12 +86,20 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     private SurfaceWatch surface;
     /** The place of the map. */
     private PictureFrame frame;
-    /** The map being painted, <code>null</code> before the first one. */
-    private AsyncHandle<Integer> next;
-    /** The texture of the map shown, <code>null</code> before the first one. */
-    private Integer picture;
+    /** What the player does on the map, <code>null</code> before the first one. */
+    private Planning planning;
+    /** The state of the planning the marks and the buttons show. */
+    private int shown;
+    /** The changes of the resort the map shows. */
+    private int drawn;
+    /** The command to ask again before it is done, <code>null</code> for none. */
+    private Command confirmed;
+    /** When the confirmation is forgotten, in seconds since the start. */
+    private double confirmationEnd;
     /** The area of the last map asked. */
     private long seed = FIRST_SEED;
+    /** What was on the last map asked. */
+    private Start start = Start.EMPTY;
     /** Number of update steps since the start. */
     private long steps;
     /** Simulated time since the start, in seconds. */
@@ -106,14 +112,14 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
      */
     public MapScene(GameContext context)
     {
-        this(context, null);
+        this(context, MapSource.GAME);
     }
 
     /**
      * Create the scene in its initial state with other maps.
      * 
      * @param context What the launcher gives the game.
-     * @param source Paints the maps, <code>null</code> for those of the game.
+     * @param source Gives the areas.
      */
     MapScene(GameContext context, MapSource source)
     {
@@ -122,15 +128,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         final Resources resources = context.getOptions().shaders();
         strings = Strings.load(resources, Locale.getDefault().getLanguage());
         fonts = Fonts.load(resources);
-        if (source == null)
-        {
-            final MapOverlay overlay = new MapOverlay(fonts, strings);
-            this.source = (area, width, height) -> new PisteMap(MapSettings.of(area)).paint(width, height, overlay);
-        }
-        else
-        {
-            this.source = source;
-        }
+        loader = new MapLoader(context, source, new MapOverlay(fonts, strings), this::open);
     }
 
     /**
@@ -141,7 +139,8 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     {
         surface = new SurfaceWatch(context.getPlatform());
         shapes = new Shapes(getTextures());
-        open();
+        hud = new Hud(getTextures(), fonts, strings);
+        fit();
         context.addInput(input);
     }
 
@@ -157,23 +156,21 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         time += stepSeconds;
         if (steps == START_STEP)
         {
-            load();
+            loader.load(seed, start, frame);
         }
         else if (surface.update(stepSeconds))
         {
-            close();
-            open();
-            load();
+            resize();
         }
-        else if (input.wasPressed(NEXT_MAP) && next != null && next.getState() != AsyncState.PENDING)
+        else if (!loader.isPending())
         {
-            seed++;
-            load();
+            play();
         }
     }
 
     /**
-     * Draw the map, with a notice while another one is painted or when it could not be.
+     * Draw the map with its marks, buttons and panel, and a notice while another one is painted or when it could not
+     * be.
      * 
      * @param alpha The share of a step elapsed since the last update, from 0 to 1.
      * @param unscaledDeltaSeconds The real time since the previous frame, in seconds.
@@ -184,19 +181,27 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         final CommandBuffer commands = context.getWiring().getCommands();
         shapes.color(GROUND)
               .fillRectangle(commands, 0F, 0F, (float) commands.getLogicalWidth(), (float) commands.getLogicalHeight());
-        if (picture != null)
+        if (loader.getTexture() != null)
         {
-            commands.add(picture.intValue(), 0, 0, frame.width(), frame.height())
+            commands.add(loader.getTexture().intValue(), 0, 0, frame.width(), frame.height())
                     .position(frame.x(), frame.y())
                     .scale(frame.scale(), frame.scale());
         }
-        if (next == null || next.getState() == AsyncState.PENDING)
+        if (loader.isPending())
         {
             drawing.draw(commands, shapes, time);
         }
-        else if (next.getState() == AsyncState.FAILED)
+        else
         {
-            failed.draw(commands, shapes, -1);
+            if (planning != null)
+            {
+                marks.draw(commands, shapes);
+                hud.draw(commands, shapes);
+            }
+            if (loader.isFailed())
+            {
+                failed.draw(commands, shapes, -1);
+            }
         }
     }
 
@@ -208,6 +213,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     {
         context.getWiring().removeInput(input);
         close();
+        hud.close();
         shapes.close();
     }
 
@@ -238,7 +244,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
      */
     public boolean isMapShown()
     {
-        return picture != null;
+        return loader.getTexture() != null;
     }
 
     /**
@@ -249,6 +255,26 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     InputState getInput()
     {
         return input;
+    }
+
+    /**
+     * Get what the player does on the map.
+     * 
+     * @return The planning, <code>null</code> before the first map.
+     */
+    Planning getPlanning()
+    {
+        return planning;
+    }
+
+    /**
+     * Get the place of the map.
+     * 
+     * @return The place.
+     */
+    PictureFrame getFrame()
+    {
+        return frame;
     }
 
     /**
@@ -264,7 +290,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     /**
      * Give the frame the size of the surface and create what depends on it.
      */
-    private void open()
+    private void fit()
     {
         final Platform platform = context.getPlatform();
         platform.setLogicalSize(new LogicalSize(platform.getSurfaceWidth(), platform.getSurfaceHeight()));
@@ -278,18 +304,27 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
      */
     private void close()
     {
-        if (next != null)
-        {
-            next.cancel();
-            next = null;
-        }
-        if (picture != null)
-        {
-            getTextures().release(picture.intValue());
-            picture = null;
-        }
+        loader.clear();
         failed.close();
         drawing.close();
+    }
+
+    /**
+     * Take another size of the display: the map is painted again, with what the player planned.
+     */
+    private void resize()
+    {
+        final boolean other = loader.isPending() || loader.isFailed() || loader.getMap() == null;
+        close();
+        fit();
+        if (other)
+        {
+            loader.load(seed, start, frame);
+        }
+        else
+        {
+            loader.resize(frame);
+        }
     }
 
     /**
@@ -305,53 +340,168 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     }
 
     /**
-     * Start to paint the map of the current area.
+     * Take the area or the view that is ready.
      */
-    private void load()
+    private void open()
     {
-        final long area = seed;
-        final PictureFrame place = frame;
-        next = AsyncLoading.submit(context.getPlatform().getWorkerPool(),
-                                   context.getWiring().getInbox(),
-                                   () -> paint(area, place),
-                                   this::show);
+        if (planning == null || planning.getEditor() != loader.getMap().getEditor())
+        {
+            planning = new Planning(loader.getMap().getEditor(), loader.getView());
+            drawn = planning.getChanges();
+        }
+        else
+        {
+            planning.setView(loader.getView());
+        }
+        final double unit = loader.getView().getUnit() * frame.scale();
+        marks.setPlace(frame.x(), frame.y(), frame.scale());
+        hud.setPlace(context.getPlatform().getLogicalWidth(),
+                     context.getPlatform().getLogicalHeight(),
+                     frame.x() + PANEL_X * unit,
+                     frame.y() + PANEL_Y * unit);
+        confirmed = null;
+        show();
     }
 
     /**
-     * Paint a map, on a loading worker.
-     * 
-     * @param area The seed of its area.
-     * @param place Its place.
-     * @return The pixels.
+     * Do what the player asks.
      */
-    private int[] paint(long area, PictureFrame place)
+    private void play()
     {
-        try
+        final boolean clicked = input.wasPressed(Controls.CLICK);
+        final Command pressed = Controls.getPressed(input);
+        if (loader.isFailed() && (clicked || pressed != null))
         {
-            return source.paint(area, place.width(), place.height());
+            recover();
         }
-        // CHECKSTYLE IGNORE LINE: IllegalCatch
-        catch (final RuntimeException exception)
+        else if (planning != null)
         {
-            context.getOptions().log().log(LogLevel.ERROR, "The map could not be painted", exception);
-            throw exception;
+            final Command pointed = point(input.getPointerX(0), input.getPointerY(0), clicked);
+            if (input.wasPressed(Controls.CANCEL))
+            {
+                planning.cancel();
+            }
+            if (pointed != null || pressed != null)
+            {
+                execute(pointed == null ? pressed : pointed);
+            }
+            refresh();
         }
     }
 
     /**
-     * Show a map instead of the one before.
+     * Follow the pointer, on the map or over the buttons and the panel.
      * 
-     * @param pixels Its pixels.
-     * @return Its texture.
+     * @param x The column, in pixels of the frame.
+     * @param y The line, in pixels of the frame.
+     * @param clicked Whether it was pressed in this step.
+     * @return The command of the button pressed, <code>null</code> for none.
      */
-    private Integer show(int[] pixels)
+    private Command point(double x, double y, boolean clicked)
     {
-        final int texture = getTextures().create(frame.width(), frame.height(), pixels);
-        if (picture != null)
+        if (hud.contains(x, y))
         {
-            getTextures().release(picture.intValue());
+            planning.leave();
+            return clicked ? hud.find(x, y) : null;
         }
-        picture = Integer.valueOf(texture);
-        return picture;
+        planning.move(frame.getPictureX(x), frame.getPictureY(y));
+        if (clicked)
+        {
+            planning.click();
+        }
+        return null;
+    }
+
+    /**
+     * Go on after a map could not be painted: with the one shown, else with the next area.
+     */
+    private void recover()
+    {
+        if (planning == null)
+        {
+            seed++;
+            loader.load(seed, start, frame);
+        }
+        else
+        {
+            loader.forgive();
+        }
+    }
+
+    /**
+     * Show what changed.
+     */
+    private void refresh()
+    {
+        if (confirmed != null && time > confirmationEnd)
+        {
+            confirmed = null;
+            show();
+        }
+        if (planning.getRevision() != shown)
+        {
+            show();
+        }
+        if (planning.getChanges() != drawn)
+        {
+            drawn = planning.getChanges();
+            loader.redraw();
+        }
+    }
+
+    /**
+     * Make the marks, the buttons and the panel of the current state.
+     */
+    private void show()
+    {
+        shown = planning.getRevision();
+        marks.show(planning);
+        hud.show(planning, start, confirmed);
+    }
+
+    /**
+     * Do a command.
+     * 
+     * @param command The command.
+     */
+    private void execute(Command command)
+    {
+        switch (command)
+        {
+            case LIFT -> planning.choose(Tool.LIFT);
+            case RUN -> planning.choose(Tool.RUN);
+            case REMOVE -> planning.remove();
+            case UNDO -> planning.undo();
+            case NEXT, START -> leave(command);
+            default -> planning.setGrade(command.getGrade());
+        }
+    }
+
+    /**
+     * Leave the area for another one, or for the same one with the other start. What the player planned would be lost:
+     * the command must then be asked twice.
+     * 
+     * @param command The command.
+     */
+    private void leave(Command command)
+    {
+        if (planning.getEditor().isChanged() && confirmed != command)
+        {
+            confirmed = command;
+            confirmationEnd = time + CONFIRMATION;
+            show();
+        }
+        else
+        {
+            if (command == Command.NEXT)
+            {
+                seed++;
+            }
+            else
+            {
+                start = start == Start.EMPTY ? Start.DEVELOPED : Start.EMPTY;
+            }
+            loader.load(seed, start, frame);
+        }
     }
 }

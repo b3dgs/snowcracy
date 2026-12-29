@@ -17,9 +17,10 @@
 package com.b3dgs.snowcracy.overlay;
 
 import java.util.Arrays;
+import java.util.List;
 
 /**
- * A line of text on a plain ground, for what is shown over or instead of the map.
+ * A text on a plain ground, for what is shown over or instead of the map.
  */
 public final class Caption
 {
@@ -27,8 +28,14 @@ public final class Caption
     private static final double MARGIN = 1.0;
     /** The line under the letters, in shares of their size from the top. */
     private static final double BASE = 1.75;
-    /** The height, in shares of the size of the letters. */
+    /** The height of one line, in shares of the size of the letters. */
     private static final double TALLNESS = 3.2;
+    /** The height of one line without room for a sign of progress. */
+    private static final double PLAIN = 2.5;
+    /** The line under the letters of the first line then, in shares of their size from the top. */
+    private static final double PLAIN_BASE = 1.61;
+    /** The height of each other line, in shares of the size of the letters. */
+    private static final double LINE = 1.6;
 
     /** The width, in pixels. */
     private final int width;
@@ -38,7 +45,7 @@ public final class Caption
     private final int[] pixels;
 
     /**
-     * Create the picture of a text.
+     * Create the picture of a line of text in white.
      * 
      * @param font The font.
      * @param text The text.
@@ -47,17 +54,55 @@ public final class Caption
      */
     public Caption(OutlineFont font, String text, double size, int ground)
     {
+        this(font, List.of(text), size, new Colors(ground, Sheet.WHITE), TALLNESS);
+    }
+
+    /**
+     * Create the picture of a text, in the middle of the height.
+     * 
+     * @param font The font.
+     * @param lines The lines of the text.
+     * @param size The size of the letters, in pixels.
+     * @param ground The opaque color behind the text.
+     * @param color The color of the letters.
+     */
+    public Caption(OutlineFont font, List<String> lines, double size, int ground, int color)
+    {
+        this(font, lines, size, new Colors(ground, color), PLAIN);
+    }
+
+    /**
+     * Create the picture of a text.
+     * 
+     * @param font The font.
+     * @param lines The lines of the text.
+     * @param size The size of the letters, in pixels.
+     * @param colors The colors.
+     * @param tallness The height of one line, in shares of the size of the letters.
+     */
+    private Caption(OutlineFont font, List<String> lines, double size, Colors colors, double tallness)
+    {
         super();
-        width = (int) Math.ceil(font.getWidth(text, size) + 2 * MARGIN * size);
-        height = (int) Math.ceil(TALLNESS * size);
-        pixels = new int[width * height];
-        Arrays.fill(pixels, ground);
-        final Pen pen = new Pen(width, height, pixels);
-        double x = MARGIN * size;
-        for (int i = 0; i < text.length(); i++)
+        double widest = 0;
+        for (final String line : lines)
         {
-            pen.fill(font.getOutline(text.charAt(i)), Placement.at(x, BASE * size, size), Sheet.WHITE);
-            x += font.getWidth(text.substring(i, i + 1), size);
+            widest = Math.max(widest, font.getWidth(line, size));
+        }
+        width = (int) Math.ceil(widest + 2 * MARGIN * size);
+        height = (int) Math.ceil((tallness + LINE * (lines.size() - 1)) * size);
+        pixels = new int[width * height];
+        Arrays.fill(pixels, colors.ground);
+        final Pen pen = new Pen(width, height, pixels);
+        double y = (tallness < TALLNESS ? PLAIN_BASE : BASE) * size;
+        for (final String line : lines)
+        {
+            double x = MARGIN * size;
+            for (int i = 0; i < line.length(); i++)
+            {
+                pen.fill(font.getOutline(line.charAt(i)), Placement.at(x, y, size), colors.letters);
+                x += font.getWidth(line.substring(i, i + 1), size);
+            }
+            y += LINE * size;
         }
     }
 
@@ -89,5 +134,16 @@ public final class Caption
     public int[] getPixels()
     {
         return pixels.clone();
+    }
+
+    /**
+     * The colors of a text.
+     * 
+     * @param ground The color behind the letters.
+     * @param letters The color of the letters.
+     */
+    private record Colors(int ground, int letters)
+    {
+        // Values only.
     }
 }

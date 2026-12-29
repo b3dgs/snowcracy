@@ -16,19 +16,49 @@
  */
 package com.b3dgs.snowcracy.scene;
 
+import com.b3dgs.snowcracy.map.MapView;
+import com.b3dgs.snowcracy.map.PisteMap;
+import com.b3dgs.snowcracy.map.Start;
+import com.b3dgs.snowcracy.terrain.MapSettings;
+import com.b3dgs.snowcracy.terrain.Terrain;
+
 /**
- * Gives the picture of a map, on a loading worker.
+ * Gives the areas and their pictures, on a loading worker: what takes seconds.
  */
-@FunctionalInterface
 interface MapSource
 {
+    /** The areas of the game. */
+    MapSource GAME = new MapSource()
+    {
+        @Override
+        public PisteMap create(long seed, Start start)
+        {
+            return new PisteMap(new Terrain(MapSettings.of(seed)), start);
+        }
+
+        @Override
+        public MapView open(PisteMap map, int width, int height)
+        {
+            return map.createView(width, height);
+        }
+    };
+
     /**
-     * Paint a map.
+     * Create an area.
      * 
-     * @param seed The seed of its ski area.
+     * @param seed Its seed.
+     * @param start What is on it.
+     * @return The area.
+     */
+    PisteMap create(long seed, Start start);
+
+    /**
+     * Paint the view of an area.
+     * 
+     * @param map The area.
      * @param width The width of the picture, in pixels.
      * @param height The height of the picture, in pixels.
-     * @return The pixels, row by row, opaque.
+     * @return The view.
      */
-    int[] paint(long seed, int width, int height);
+    MapView open(PisteMap map, int width, int height);
 }

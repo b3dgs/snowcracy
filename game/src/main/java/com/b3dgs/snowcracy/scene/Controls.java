@@ -1,0 +1,118 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.snowcracy.scene;
+
+import com.b3dgs.lionengine.input.Action;
+import com.b3dgs.lionengine.input.Bindings;
+import com.b3dgs.lionengine.input.BindingsBuilder;
+import com.b3dgs.lionengine.input.GamepadButton;
+import com.b3dgs.lionengine.input.InputState;
+import com.b3dgs.lionengine.input.Key;
+import com.b3dgs.lionengine.input.PointerButton;
+import com.b3dgs.snowcracy.hud.Command;
+
+/**
+ * The actions of the player on the map and what triggers them. Each command has its action.
+ */
+final class Controls
+{
+    /** Uses what is under the pointer. */
+    static final Action CLICK = Action.digital(0, "click");
+    /** Goes one step back. */
+    static final Action CANCEL = Action.digital(1, "cancel");
+    /** The number of the first action of a command. */
+    private static final int FIRST = 2;
+    /** The commands. */
+    private static final Command[] COMMANDS = Command.values();
+    /** The actions of the commands, in their order. */
+    private static final Action[] ACTIONS = createActions();
+
+    /**
+     * Create the actions of the commands.
+     * 
+     * @return The actions.
+     */
+    private static Action[] createActions()
+    {
+        final Action[] actions = new Action[COMMANDS.length];
+        for (int i = 0; i < actions.length; i++)
+        {
+            actions[i] = Action.digital(FIRST + i, "command" + i);
+        }
+        return actions;
+    }
+
+    /**
+     * Create the bindings.
+     * 
+     * @return The bindings.
+     */
+    static Bindings createBindings()
+    {
+        return new BindingsBuilder().bind(CLICK, PointerButton.LEFT)
+                                    .bind(CANCEL, Key.ESCAPE, PointerButton.RIGHT)
+                                    .bind(getAction(Command.LIFT), Key.L)
+                                    .bind(getAction(Command.RUN), Key.R)
+                                    .bind(getAction(Command.REMOVE), Key.DELETE, Key.BACKSPACE)
+                                    .bind(getAction(Command.UNDO), Key.U)
+                                    .bind(getAction(Command.NEXT), Key.N, GamepadButton.Y)
+                                    .bind(getAction(Command.START), Key.M)
+                                    .bind(getAction(Command.SUGGESTED), Key.DIGIT_0)
+                                    .bind(getAction(Command.GREEN), Key.DIGIT_1)
+                                    .bind(getAction(Command.BLUE), Key.DIGIT_2)
+                                    .bind(getAction(Command.RED), Key.DIGIT_3)
+                                    .bind(getAction(Command.BLACK), Key.DIGIT_4)
+                                    .build();
+    }
+
+    /**
+     * Get the command the player asked in this step without a button of the screen.
+     * 
+     * @param input The input.
+     * @return The command, <code>null</code> for none.
+     */
+    static Command getPressed(InputState input)
+    {
+        for (int i = 0; i < ACTIONS.length; i++)
+        {
+            if (input.wasPressed(ACTIONS[i]))
+            {
+                return COMMANDS[i];
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Get the action of a command.
+     * 
+     * @param command The command.
+     * @return The action.
+     */
+    private static Action getAction(Command command)
+    {
+        return ACTIONS[command.ordinal()];
+    }
+
+    /**
+     * Private constructor.
+     */
+    private Controls()
+    {
+        throw new UnsupportedOperationException();
+    }
+}

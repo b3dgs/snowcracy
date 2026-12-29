@@ -20,7 +20,7 @@ package com.b3dgs.snowcracy.resort;
  * A ski run.
  * 
  * @param name Its name.
- * @param grade Its level, from its steepest part.
+ * @param grade Its level: the one of its steepest part, unless the player gave it another one.
  * @param start Its top.
  * @param end Its bottom.
  * @param path Its line, from top to bottom.

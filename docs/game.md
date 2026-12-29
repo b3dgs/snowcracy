@@ -3,19 +3,24 @@
 ## REQ-01 Initial scene
 
 The game opens on the piste map of a random ski area, seen from the front as on a printed plan: sky, far ranges, snow,
-rock, forest, town, runs, lifts, names, services, title and legend. The area is always the one of the seed 38 with the
-default settings, so that the first map is the same everywhere.
+rock, forest, town, names, services, title and legend. The area is always the one of the seed 38 with the default
+settings, so that the first map is the same everywhere. It has no lift and no run: the player places them
+([Lifts and runs of the player](#lifts-and-runs-of-the-player)).
 
 - The map takes a few seconds to draw: a loading worker does it, behind the text `map.drawing` on a plain blue ground.
   A web page has a single thread: the drawing stops for a moment every 16 ms (`Pause`), so that the page goes on.
-- Space, Enter, a click, a tap or the button A of a gamepad asks for the area of the next seed. The map shown stays
-  until the new one is ready, and a press meanwhile does nothing.
-- A map that cannot be drawn leaves the text `map.failed`, the error in the log, and the next press still works.
+- The button `tool.next` (key N, button Y of a gamepad) asks for the area of the next seed. The button
+  `tool.developed` (key M) starts again on the same area with a generated resort, and then `tool.empty` without. The map
+  shown stays until the new one is ready, and a press meanwhile does nothing. When the player changed something, both
+  ask to be pressed again within 4 seconds, since the plan is lost.
+- A map that cannot be drawn leaves the text `map.failed` and the error in the log. The next press goes back to the map
+  shown before, or to the next area when there is none.
 - The map keeps an aspect between 3:2 and 16:9 in the middle of the frame, the rest in plain blue. It is painted with
   one pixel per pixel of the frame, from 960 to 2560 wide, and scaled beyond.
-- Another size of the display (a window, a fold, a split screen), once steady for 0.3 s, paints the same area again.
+- Another size of the display (a window, a fold, a split screen), once steady for 0.3 s, paints the same area again,
+  with what the player planned.
 
-There is no HUD, audio or simulation yet, and nothing can be built on the map. The operating system controls exit.
+There is no audio, simulation or save yet: the plan is lost when the game ends. The operating system controls exit.
 Desktop covers the primary display at its current mode. Android fills the
 activity window, in landscape, hides system bars and resumes after backgrounding. iOS fills its
 window, in landscape, and resumes the same way. A web page is filled by the frame.
@@ -24,10 +29,43 @@ localized game title. The state lives in
 [MapScene](../game/src/main/java/com/b3dgs/snowcracy/scene/MapScene.java), which also counts
 the update steps and the simulated seconds.
 
+## Lifts and runs of the player
+
+What the player places is a plan (REQ-21, REQ-25): nothing is built, paid or dated yet, and the forest is not cut for
+it. The rules are in `ResortEditor`, without the engine renderer, and what the pointer does in `Planning`.
+
+| Action | Mouse or finger | Key |
+|---|---|---|
+| Place a lift: one end, then the other, in any order | Button `tool.lift`, two clicks | L |
+| Place a run: its top, bends if wanted, then its end | Button `tool.run`, clicks | R |
+| Choose the level: suggested, or one of the four | Buttons of the levels | 0, 1 to 4 |
+| Select a lift or a run | A click on it without a tool | |
+| Remove what is selected | Button `tool.remove` | Delete, Backspace |
+| Undo the last change, as many times as there are | Button `tool.undo` | U |
+| One step back: the last point, the tool, the selection | Right button | Escape |
+
+- The pointer catches the stations, and the runs for the run tool. The town is caught from farther. The panel under the
+  title tells the next step, the measures of what is drawn, and why it cannot be placed.
+- A lift is a straight line of 200 to 4500 m, from 5 % to 100 % of slope on average, that crosses no other lift and
+  has no ground more than 60 m above the line between its stations. Its type follows from its length and its rise.
+- A run starts at a station or on another run and ends the same way. The game finds its way down on the real slopes,
+  through the bends. Without a level asked it takes the gentlest one the ground allows without a long detour. With one,
+  it looks for a way of this level.
+- The level suggested is the one of the steepest 150 m. The player can give another one, and the panel then tells that
+  it does not fit (REQ-26). It costs nothing yet: there are no skiers.
+- A lift or a run that cannot be reached from the town, or that does not lead back to it, is allowed and has an orange
+  mark. The ends are linked by their place: a run stays when the lift at its top is removed, and is linked again when a
+  station comes back there.
+
+A gamepad cannot place anything: it has no pointer. The size of the buttons follows the height of the frame, so they are
+small on a phone.
+
 ## Piste map
 
 [PisteMap](../game/src/main/java/com/b3dgs/snowcracy/map/PisteMap.java) goes from the settings of an area to its
 picture, without the engine renderer: any thread can do it, and the same settings give the same area on every system.
+Its `MapView` keeps the painted mountain of one size of picture: after a change of the plan, only the last step below is
+done again.
 
 1. `terrain`: a height field of 10 by 10 km from the `MapSettings` (seed, highest summit, steepest slope, flat ground,
    forest, difficulty of the lift access, exposure), cut by rivers, with a lake and the far ranges behind.
@@ -35,7 +73,7 @@ picture, without the engine renderer: any thread can do it, and the same setting
 3. `resort`: the lifts, then the runs, found on the real slopes: they go down, follow the shape of the mountain, may
    leave or meet other runs, and have the grade of their steepest 150 meters. Every station and every run is reached
    from the town and leads back to it. Then the town, its roads, the services and the names. A resort is planned with
-   a view of 1920 by 1200, so that it is the same at every size of picture.
+   a view of 1920 by 1200, so that it is the same at every size of picture. An empty start has the town alone.
 4. `painting`: the picture, without runs or text.
 5. `overlay`: runs, lifts, symbols, names and legend over the picture. A name follows its run or its lift letter by
    letter. It looks for a free place, tries a smaller size, and is left out when there is none.
@@ -78,19 +116,20 @@ the class it tests. The shared logic of the `game` module:
 | Package | Role | May call |
 |---|---|---|
 | `com.b3dgs.snowcracy` | `Game`, what the launchers and the editor call: update rate, resources, launch options, first scene. It holds no rule of the game | All the packages below |
-| `com.b3dgs.snowcracy.scene` | The scenes: their state and the frame they draw. `MapScene` | `map`, `overlay`, `strings`, `terrain`, the engine |
-| `com.b3dgs.snowcracy.map` | An area, from its settings to its picture: `PisteMap` | The packages below but `strings` |
+| `com.b3dgs.snowcracy.scene` | The scenes: their state and the frame they draw. `MapScene` | `hud`, `planning`, `map`, `overlay`, `resort`, `strings`, `terrain`, the engine |
+| `com.b3dgs.snowcracy.hud` | The buttons and the panel over the map: `Hud` | `planning`, `map`, `overlay`, `resort`, the engine |
+| `com.b3dgs.snowcracy.planning` | What the player does on the map, and its marks: `Planning`, `PlanningMarks` | `map`, `resort`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.map` | An area, from its settings to its picture: `PisteMap`, `MapView` | The packages below but `strings` |
 | `com.b3dgs.snowcracy.overlay` | Runs, lifts, names, symbols and legend over the picture: `MapOverlay`, and the outline fonts | `resort`, `panorama`, `terrain`, `numeric` |
 | `com.b3dgs.snowcracy.painting` | The picture of the mountain, the forest and the town: `MapPainter` | `resort`, `panorama`, `terrain`, `numeric` |
-| `com.b3dgs.snowcracy.resort` | The lifts, runs, town, services and names of an area: `ResortPlanner`, `Resort` | `panorama`, `terrain`, `numeric` |
+| `com.b3dgs.snowcracy.resort` | The lifts, runs, town, services and names of an area, generated or placed by the player: `ResortPlanner`, `ResortEditor`, `Resort`, `Access` | `panorama`, `terrain`, `numeric` |
 | `com.b3dgs.snowcracy.panorama` | The view of the area from the front: `Panorama` | `terrain`, `numeric` |
 | `com.b3dgs.snowcracy.terrain` | The ground of an area: `MapSettings`, `Terrain` | `numeric` |
 | `com.b3dgs.snowcracy.numeric` | Grids, noise and functions with the same result on every system, and `Pause`, which cuts a long computation into slices | The engine |
 | `com.b3dgs.snowcracy.strings` | The texts the player sees: `Strings` | The engine |
 
-Add a package for each new subject (for example `world`, `view`, `input`,
-`audio`, `save`) with its row here; no package calls the root one. The resources
-are in the folder of the root package (`Game.RESOURCES`), the strings files in
+Add a package for each new subject (for example `world`, `audio`, `save`) with its row here; no package calls the root
+one. The resources are in the folder of the root package (`Game.RESOURCES`), the strings files in
 its folder `strings/`.
 The other modules have one or two classes and one package each, `desktop`,
 `editor`, `android`, `ios` and `web`: split one by the same rule when it grows, for example

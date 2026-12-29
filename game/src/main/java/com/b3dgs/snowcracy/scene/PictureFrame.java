@@ -40,6 +40,28 @@ record PictureFrame(float x, float y, int width, int height, float scale)
     private static final int MAX_WIDTH = 2560;
 
     /**
+     * Get the column of the picture at a column of the frame.
+     * 
+     * @param frameX The column, in pixels of the frame.
+     * @return The column, in pixels of the picture.
+     */
+    double getPictureX(double frameX)
+    {
+        return (frameX - x) / scale;
+    }
+
+    /**
+     * Get the line of the picture at a line of the frame.
+     * 
+     * @param frameY The line, in pixels of the frame.
+     * @return The line, in pixels of the picture.
+     */
+    double getPictureY(double frameY)
+    {
+        return (frameY - y) / scale;
+    }
+
+    /**
      * Place the picture.
      * 
      * @param frameWidth The width of the frame, in pixels.

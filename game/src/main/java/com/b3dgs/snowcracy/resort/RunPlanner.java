@@ -33,16 +33,13 @@ final class RunPlanner
     static final int NO_WAY = -1;
     /** The most new parts of a way. */
     private static final int MAX_PARTS = 2;
-    /** Strengths tried to round a run, the smoothest first. */
-    private static final int[] ROUNDINGS =
-    {
-        130, 60, 34, 18, 9, 4
-    };
 
     /** The ground. */
     private final Survey survey;
     /** The plan. */
     private final Network network;
+    /** Rounds the runs. */
+    private final RunShaper shaper;
     /** Finds the ways. */
     private final RouteFinder finder;
     /** The ways without a fair run. */
@@ -62,6 +59,7 @@ final class RunPlanner
         super();
         this.survey = survey;
         this.network = network;
+        shaper = new RunShaper(survey);
         this.finder = finder;
     }
 
@@ -202,10 +200,11 @@ final class RunPlanner
         // It meets the other run a little lower, at a slant.
         final int endPoint = getPoint(endRun, cells[last], 4);
         final int[] part = Arrays.copyOfRange(cells, first, last + 1);
-        final RunLine line = round(part,
-                                   getPlace(startRun, startPoint, cells[first]),
-                                   getPlace(endRun, endPoint, cells[last]),
-                                   way.level);
+        final RunLine line = shaper.round(part,
+                                          getPlace(startRun, startPoint, cells[first]),
+                                          getPlace(endRun, endPoint, cells[last]),
+                                          way.level,
+                                          winding ? RunShaper.Tolerance.WINDING : RunShaper.Tolerance.FLOWING);
         boolean built = false;
         if (line != null && isFair(line, way.level))
         {
@@ -264,68 +263,6 @@ final class RunPlanner
     {
         final int node = run == RunEnd.NONE ? station : network.getNode(run, point);
         return new RunPlan.End(node, node < Survey.COUNT ? RunEnd.NONE : run);
-    }
-
-    /**
-     * Round a run as much as the ground allows.
-     * 
-     * @param cells The cells.
-     * @param from The first point.
-     * @param to The last point.
-     * @param level The level.
-     * @return The line, <code>null</code> when none keeps to the level.
-     */
-    private RunLine round(int[] cells, Place from, Place to, RunLevel level)
-    {
-        for (final int strength : ROUNDINGS)
-        {
-            final RunLine line = RunLine.create(cells, from, to, strength, survey.getTerrain());
-            final boolean flowing = line.climb() <= (winding ? 9 : 6);
-            if (flowing && line.steepest() * 100 <= level.getGrade().getSteepest()
-                && isOnGround(line, level) && isCalm(line, level))
-            {
-                return line;
-            }
-        }
-        return null;
-    }
-
-    /**
-     * Tell whether a line stays on the ground a run may use, and is seen on the map.
-     * 
-     * @param line The line.
-     * @param level The level.
-     * @return <code>true</code> if it does.
-     */
-    private boolean isOnGround(RunLine line, RunLevel level)
-    {
-        final int count = line.points().size();
-        final double steepest = level.getSlopes().ground() + 0.1;
-        int hidden = 0;
-        for (int i = 0; i < count; i++)
-        {
-            final Place point = line.points().get(i);
-            final int cell = Survey.getCell(point.u(), point.v());
-            final boolean onWay = i > 3 && i < count - 4;
-            if (onWay && survey.isBlocked(cell) || survey.getSlope(cell) > steepest)
-            {
-                return false;
-            }
-            hidden += survey.isVisible(cell) ? 0 : 1;
-        }
-        return hidden <= count * 0.12;
-    }
-
-    /**
-     * Tell whether a line does not turn left and right more than a groomed run does.
-     * 
-     * @param line The line.
-     * @param level The level.
-     * @return <code>true</code> if it does not.
-     */
-    private boolean isCalm(RunLine line, RunLevel level)
-    {
-        return line.getTurns() < (winding ? 1.9 : 1) * (1.2 + line.length() / 1000 * level.getTurns());
     }
 
     /**

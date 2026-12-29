@@ -19,6 +19,8 @@ package com.b3dgs.snowcracy.scene;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
@@ -27,10 +29,20 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.composition.GameLaunch;
+import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
+import com.b3dgs.lionengine.input.PointerButton;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 import com.b3dgs.snowcracy.Game;
+import com.b3dgs.snowcracy.hud.Command;
+import com.b3dgs.snowcracy.map.MapView;
+import com.b3dgs.snowcracy.map.PisteMap;
+import com.b3dgs.snowcracy.map.Start;
+import com.b3dgs.snowcracy.map.TestArea;
+import com.b3dgs.snowcracy.planning.Tool;
+import com.b3dgs.snowcracy.resort.GroundPoint;
+import com.b3dgs.snowcracy.resort.Resort;
 
 /**
  * Test {@link MapScene}.
@@ -54,8 +66,33 @@ final class MapSceneTest
     private long nanos;
     /** The launch of the scene. */
     private final GameLaunch launch = new GameLaunch(Game.createOptions(), platform, renderer, () -> nanos);
-    /** The seeds of the maps asked. */
+    /** The areas asked. */
     private final List<Long> seeds = new ArrayList<>();
+    /** What was on them. */
+    private final List<Start> starts = new ArrayList<>();
+    /** The area that cannot be created. */
+    private long broken = -1;
+    /** Gives the same ground for all the areas, not painted. */
+    private final MapSource source = new MapSource()
+    {
+        @Override
+        public PisteMap create(long seed, Start start)
+        {
+            seeds.add(Long.valueOf(seed));
+            starts.add(start);
+            if (seed == broken)
+            {
+                throw new IllegalStateException("Expected by the test");
+            }
+            return TestArea.create(start);
+        }
+
+        @Override
+        public MapView open(PisteMap map, int width, int height)
+        {
+            return TestArea.open(map, width, height);
+        }
+    };
 
     /**
      * Create the test.
@@ -66,33 +103,21 @@ final class MapSceneTest
     }
 
     /**
-     * Paint a plain map.
+     * Start the game with a scene, on a display larger than the frame of the launch.
      * 
-     * @param seed The seed.
-     * @param width The width, in pixels.
-     * @param height The height, in pixels.
-     * @return The pixels.
+     * @return The scene.
      */
-    private int[] paint(long seed, int width, int height)
+    private MapScene start()
     {
-        seeds.add(Long.valueOf(seed));
-        return new int[width * height];
-    }
-
-    /**
-     * Start a scene on the display.
-     * 
-     * @param scene The scene.
-     */
-    private void start(MapScene scene)
-    {
+        final MapScene scene = new MapScene(launch.getContext(), source);
         launch.start(context -> scene);
         platform.resize(WIDTH, HEIGHT);
         iterate(1);
+        return scene;
     }
 
     /**
-     * Run some frames, each of one step at least, and what they gave the loading workers.
+     * Draw frames, each followed by the work of the loading workers.
      * 
      * @param count The number of frames.
      */
@@ -107,20 +132,64 @@ final class MapSceneTest
     }
 
     /**
-     * Ask a scene for another map.
+     * Press and release a key or a button.
      * 
      * @param scene The scene.
+     * @param code The code.
      */
-    private void press(MapScene scene)
+    private void press(MapScene scene, int code)
     {
-        scene.getInput().press(Key.SPACE);
+        scene.getInput().press(code);
         iterate(2);
-        scene.getInput().release(Key.SPACE);
+        scene.getInput().release(code);
         iterate(2);
     }
 
     /**
-     * Get the texture of the map of the last frame: the second thing drawn, after the ground.
+     * Click a place of the ground.
+     * 
+     * @param scene The scene.
+     * @param point The place.
+     */
+    private void click(MapScene scene, GroundPoint point)
+    {
+        final MapView view = scene.getPlanning().getView();
+        final PictureFrame frame = scene.getFrame();
+        scene.getInput()
+             .setPointer(0,
+                         frame.x() + view.getX(point) * frame.scale(),
+                         frame.y() + view.getY(point) * frame.scale(),
+                         true);
+        press(scene, PointerButton.LEFT);
+    }
+
+    /**
+     * Get the resort of the player.
+     * 
+     * @param scene The scene.
+     * @return The resort.
+     */
+    private static Resort getResort(MapScene scene)
+    {
+        return scene.getPlanning().getEditor().getResort();
+    }
+
+    /**
+     * Place a lift from the town.
+     * 
+     * @param scene The scene.
+     */
+    private void placeLift(MapScene scene)
+    {
+        final GroundPoint town = getResort(scene).stations().get(0).getPoint();
+        press(scene, Key.L);
+        click(scene, town);
+        click(scene, new GroundPoint(town.x(), town.y() + 1500));
+        assertEquals(1, getResort(scene).lifts().size());
+    }
+
+    /**
+     * Get the texture of the map in the last frame: it is drawn after the ground.
      * 
      * @return The texture.
      */
@@ -130,15 +199,14 @@ final class MapSceneTest
     }
 
     /**
-     * Test that each update advances the steps and the simulated time.
+     * Test the count of the steps and the simulated time.
      */
     @Test
     void testUpdate()
     {
-        final MapScene scene = new MapScene(launch.getContext(), this::paint);
+        final MapScene scene = new MapScene(launch.getContext(), source);
         scene.enter();
         assertEquals(0L, scene.getSteps());
-
         scene.update(STEP);
         scene.update(STEP);
 
@@ -147,44 +215,41 @@ final class MapSceneTest
     }
 
     /**
-     * Test that the frame has the size of the display, with a notice until the map is painted, then the map over all.
+     * Test that the notice is shown first, then the map without lift and run, at the size of the display.
      */
     @Test
     void testFrame()
     {
-        final MapScene scene = new MapScene(launch.getContext(), this::paint);
-        start(scene);
-
+        final MapScene scene = start();
         assertEquals(WIDTH, platform.getLogicalWidth());
         assertEquals(HEIGHT, platform.getLogicalHeight());
         assertFalse(scene.isMapShown());
+        assertNull(scene.getPlanning());
         assertTrue(renderer.getLastFrame().size() > 2);
 
         iterate(5);
-
         assertTrue(scene.isMapShown());
         assertEquals(List.of(MapScene.FIRST_SEED), seeds);
-        assertEquals(2, renderer.getLastFrame().size());
+        assertEquals(List.of(Start.EMPTY), starts);
+        assertTrue(getResort(scene).lifts().isEmpty());
         assertEquals(WIDTH, renderer.getTextureWidth(getPicture()));
         assertEquals(HEIGHT, renderer.getTextureHeight(getPicture()));
         launch.close();
     }
 
     /**
-     * Test that a press gives the map of another area, in place of the one before.
+     * Test that a press asks for the next area, and nothing before the first map.
      */
     @Test
     void testNext()
     {
-        final MapScene scene = new MapScene(launch.getContext(), this::paint);
-        start(scene);
-        press(scene);
+        final MapScene scene = start();
+        press(scene, Key.N);
         iterate(2);
         assertEquals(List.of(MapScene.FIRST_SEED), seeds, "A press before the first map asks for nothing");
+
         final int first = getPicture();
-
-        press(scene);
-
+        press(scene, Key.N);
         assertEquals(List.of(MapScene.FIRST_SEED, MapScene.FIRST_SEED + 1), seeds);
         assertNotEquals(first, getPicture());
         assertFalse(renderer.isAlive(first));
@@ -192,52 +257,127 @@ final class MapSceneTest
     }
 
     /**
-     * Test that a map that cannot be painted leaves a notice, and that a press still gives the next one.
+     * Test that the same area is taken with a generated resort, then empty again.
      */
     @Test
-    void testFailure()
+    void testStart()
     {
-        final MapScene scene = new MapScene(launch.getContext(), (seed, width, height) ->
-        {
-            if (seed == MapScene.FIRST_SEED)
-            {
-                throw new IllegalStateException("Expected by the test");
-            }
-            return paint(seed, width, height);
-        });
-        start(scene);
+        final MapScene scene = start();
         iterate(5);
+        press(scene, Key.M);
+        assertFalse(getResort(scene).lifts().isEmpty());
+        press(scene, Key.M);
 
-        assertFalse(scene.isMapShown());
-        assertEquals(2, renderer.getLastFrame().size());
-
-        press(scene);
-
-        assertTrue(scene.isMapShown());
+        assertTrue(getResort(scene).lifts().isEmpty());
+        assertEquals(List.of(Start.EMPTY, Start.DEVELOPED, Start.EMPTY), starts);
+        assertEquals(1, seeds.stream().distinct().count());
         launch.close();
     }
 
     /**
-     * Test that the map is painted again for another size of the display, once that size is steady.
+     * Test that a lift is placed with clicks, and that the map is drawn again with it, then without it.
+     */
+    @Test
+    void testLift()
+    {
+        final MapScene scene = start();
+        iterate(5);
+        final int first = getPicture();
+        placeLift(scene);
+        final int second = getPicture();
+        assertNotEquals(first, second);
+        assertFalse(renderer.isAlive(first));
+
+        press(scene, Key.ESCAPE);
+        assertEquals(Tool.SELECT, scene.getPlanning().getTool());
+        press(scene, Key.U);
+        assertTrue(getResort(scene).lifts().isEmpty());
+        assertNotEquals(second, getPicture());
+        launch.close();
+    }
+
+    /**
+     * Test that a click on a button does its command, and does not go through to the map.
+     */
+    @Test
+    void testButton()
+    {
+        final MapScene scene = start();
+        iterate(5);
+        scene.getInput().setPointer(0, WIDTH - 40, 20, true);
+        press(scene, PointerButton.LEFT);
+
+        assertEquals(Tool.LIFT, scene.getPlanning().getTool());
+        assertNull(scene.getPlanning().getTarget());
+        launch.close();
+    }
+
+    /**
+     * Test that a plan is lost only when it is asked twice in a short time.
+     */
+    @Test
+    void testConfirmation()
+    {
+        final MapScene scene = start();
+        iterate(5);
+        placeLift(scene);
+
+        press(scene, Key.N);
+        assertEquals(1, seeds.size());
+        press(scene, Key.M);
+        assertEquals(1, seeds.size(), "Another command asks again");
+        iterate((int) (MapScene.CONFIRMATION * 1.0E9 / FRAME_NANOS) + 2);
+        press(scene, Key.M);
+        assertEquals(1, seeds.size(), "The confirmation is forgotten");
+        press(scene, Key.M);
+        assertEquals(2, seeds.size());
+        launch.close();
+    }
+
+    /**
+     * Test that a map that cannot be painted leaves a message, and that the next one is still asked.
+     */
+    @Test
+    void testFailure()
+    {
+        broken = MapScene.FIRST_SEED;
+        final MapScene scene = start();
+        iterate(5);
+        assertFalse(scene.isMapShown());
+        assertEquals(2, renderer.getLastFrame().size());
+
+        press(scene, Key.N);
+        assertTrue(scene.isMapShown());
+
+        broken = MapScene.FIRST_SEED + 2;
+        press(scene, Key.N);
+        assertTrue(scene.isMapShown());
+        final int count = renderer.getLastFrame().size();
+        press(scene, PointerButton.LEFT);
+        assertEquals(count - 1, renderer.getLastFrame().size(), "The message is gone");
+        launch.close();
+    }
+
+    /**
+     * Test that the same area is painted again at another size with what was planned, once the size is steady.
      */
     @Test
     void testResize()
     {
-        final MapScene scene = new MapScene(launch.getContext(), this::paint);
-        start(scene);
+        final MapScene scene = start();
         iterate(5);
+        placeLift(scene);
+        final Resort resort = getResort(scene);
         final int first = getPicture();
-
         platform.resize(WIDTH + 100, HEIGHT + 100);
         iterate(2);
         platform.resize(WIDTH * 2, HEIGHT * 2);
         iterate(5);
-
         assertEquals(first, getPicture());
 
         iterate((int) (SurfaceWatch.STEADY * 1.0E9 / FRAME_NANOS) + 2);
-
-        assertEquals(List.of(MapScene.FIRST_SEED, MapScene.FIRST_SEED), seeds);
+        assertEquals(List.of(MapScene.FIRST_SEED), seeds);
+        assertSame(resort, getResort(scene));
         assertFalse(renderer.isAlive(first));
         assertEquals(WIDTH * 2, renderer.getTextureWidth(getPicture()));
         assertEquals(WIDTH * 2, platform.getLogicalWidth());
@@ -245,21 +385,43 @@ final class MapSceneTest
     }
 
     /**
-     * Test that the scene releases all its textures.
+     * Test that all the textures are released when the scene ends.
      */
     @Test
     void testExit()
     {
-        final MapScene scene = new MapScene(launch.getContext(), this::paint);
-        start(scene);
+        final MapScene scene = start();
         final List<Integer> textures = new ArrayList<>();
         renderer.getLastFrame().forEach(command -> textures.add(command.getTexture()));
         iterate(5);
-        textures.add(getPicture());
-
+        press(scene, Key.R);
+        renderer.getLastFrame().forEach(command -> textures.add(command.getTexture()));
         launch.close();
 
         assertFalse(scene.isMapShown());
         textures.forEach(texture -> assertFalse(renderer.isAlive(texture)));
+    }
+
+    /**
+     * Test that each command has its key.
+     */
+    @Test
+    void testControls()
+    {
+        final int[] keys =
+        {
+            Key.L, Key.R, Key.DELETE, Key.U, Key.N, Key.M, Key.DIGIT_0, Key.DIGIT_1, Key.DIGIT_2, Key.DIGIT_3, Key.DIGIT_4
+        };
+        final InputState input = new InputState(Controls.createBindings());
+        assertNull(Controls.getPressed(input));
+        for (int i = 0; i < keys.length; i++)
+        {
+            input.press(keys[i]);
+            input.advance();
+            assertEquals(Command.values()[i], Controls.getPressed(input));
+            input.release(keys[i]);
+            input.advance();
+        }
+        assertEquals(Command.values().length, keys.length);
     }
 }

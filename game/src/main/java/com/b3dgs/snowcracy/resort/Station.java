@@ -25,5 +25,13 @@ package com.b3dgs.snowcracy.resort;
  */
 public record Station(double x, double y, double altitude)
 {
-    // Values only.
+    /**
+     * Get the place of the station.
+     * 
+     * @return The place.
+     */
+    public GroundPoint getPoint()
+    {
+        return new GroundPoint(x, y);
+    }
 }

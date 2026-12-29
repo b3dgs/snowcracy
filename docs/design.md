@@ -139,6 +139,9 @@ None of them blocks the first playable version (REQ-02).
   below is possible.
 - **Q-16 Who are the neighboring resorts?** They may compete for skiers, or only wait to be bought or merged.
 - **Q-17 Sound and music.** Nothing is defined.
+- **Q-18 Does the player choose the type of a lift?** The game picks it from the length and the rise. A choice matters
+  once lifts have a price and a capacity. *Recommended:* suggest it like the level of a slope, and let the player change
+  it.
 
 ## Not now
 

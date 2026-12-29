@@ -28,6 +28,10 @@ public final class MapOverlay // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCou
 {
     /** The smallest unit, so that the names can be read on a small picture. */
     private static final double MIN_UNIT = 0.8;
+    /** The width kept free of names for the buttons of the tools, in units of the marks. */
+    private static final double TOOLS_WIDTH = 200;
+    /** The height kept free of names for the buttons of the tools, in units of the marks. */
+    private static final double TOOLS_HEIGHT = 300;
 
     /** The fonts. */
     private final Fonts fonts;
@@ -66,6 +70,9 @@ public final class MapOverlay // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCou
         final Title title = new Title(sheet);
         room.take(legend.getBox());
         room.take(title.getBox());
+        room.take(title.getPanel());
+        // The buttons of the tools are over the top right corner.
+        room.take(new Box(width - TOOLS_WIDTH * unit, 0, TOOLS_WIDTH * unit, TOOLS_HEIGHT * unit));
         final RunLayer runs = new RunLayer(sheet);
         final LiftLayer lifts = new LiftLayer(sheet);
         final TownLayer town = new TownLayer(sheet);

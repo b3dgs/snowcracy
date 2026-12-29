@@ -16,7 +16,8 @@ A realistic 2D ski resort management game, played on a paper-style piste map. Wr
 [![Tests](https://img.shields.io/sonar/tests/b3dgs_snowcracy?server=https%3A%2F%2Fsonarcloud.io&logo=sonarqubecloud)](https://sonarcloud.io/component_measures?id=b3dgs_snowcracy&metric=tests)
 
 One Java 21 game, four launchers: desktop, Android, iOS and web browser. The initial scene is the
-**piste map** of a random ski area ([docs/game.md](docs/game.md#piste-map)); Space, a click or a tap draws another one. Desktop opens a borderless window on
+**piste map** of a random ski area, on which the player places lifts and runs
+([docs/game.md](docs/game.md#lifts-and-runs-of-the-player)). Desktop opens a borderless window on
 the primary monitor, drawn with OpenGL, or by AWT where OpenGL cannot start
 (the log says why) or with the argument `--awt`. Use the system close shortcut to quit. Android uses
 OpenGL ES 2 in the activity window, hides system bars and handles

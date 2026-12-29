@@ -35,6 +35,8 @@ public final class ResortPlanner // CHECKSTYLE IGNORE LINE: ClassDataAbstraction
     private final long seed;
     /** The plan. */
     private final Network network;
+    /** Gives the names. */
+    private final Names names;
 
     /**
      * Create the planner.
@@ -48,27 +50,45 @@ public final class ResortPlanner // CHECKSTYLE IGNORE LINE: ClassDataAbstraction
         survey = new Survey(terrain, panorama);
         seed = terrain.getSettings().seed();
         network = new Network(findTown());
+        names = new Names(new RandomSource(seed * 15_485_863 + 5));
     }
 
     /**
-     * Plan the resort.
+     * Plan the resort. A planner plans once.
      * 
      * @return The resort.
      */
     public Resort plan()
     {
-        final RandomSource random = new RandomSource(seed * 104_729 + 0x77AA);
+        final RandomSource random = createRandom();
         final RouteFinder finder = new RouteFinder(survey.getTerrain().getPause());
         final RunPlanner runs = new RunPlanner(survey, network, finder);
         final LiftPlanner lifts = new LiftPlanner(survey, network, runs, random);
         lifts.plan();
         lifts.planBeginners();
         new SectorLinks(survey, network, runs, random).plan();
-        final Settlement settlement = new Settlement(survey, network, random);
-        new RoadPlanner(survey, network, finder, random).plan(settlement);
-        new TownPlanner(settlement, random).plan();
-        final Names names = new Names(new RandomSource(seed * 15_485_863 + 5));
-        return new Publisher(survey, network, names).publish(settlement.getResult());
+        return settle(finder, random);
+    }
+
+    /**
+     * Plan the town alone, without any lift or run. A planner plans once.
+     * 
+     * @return The resort.
+     */
+    public Resort planTown()
+    {
+        return settle(new RouteFinder(survey.getTerrain().getPause()), createRandom());
+    }
+
+    /**
+     * Create the editor of the planned resort.
+     * 
+     * @param resort What {@link #plan()} or {@link #planTown()} gave.
+     * @return The editor.
+     */
+    public ResortEditor createEditor(Resort resort)
+    {
+        return new ResortEditor(survey, names, resort);
     }
 
     /**
@@ -79,6 +99,31 @@ public final class ResortPlanner // CHECKSTYLE IGNORE LINE: ClassDataAbstraction
     Network getNetwork()
     {
         return network;
+    }
+
+    /**
+     * Create the random numbers of the plan.
+     * 
+     * @return The random numbers.
+     */
+    private RandomSource createRandom()
+    {
+        return new RandomSource(seed * 104_729 + 0x77AA);
+    }
+
+    /**
+     * Plan the roads, the town and the names around the lifts and the runs.
+     * 
+     * @param finder Finds the roads.
+     * @param random The random numbers.
+     * @return The resort.
+     */
+    private Resort settle(RouteFinder finder, RandomSource random)
+    {
+        final Settlement settlement = new Settlement(survey, network, random);
+        new RoadPlanner(survey, network, finder, random).plan(settlement);
+        new TownPlanner(settlement, random).plan();
+        return new Publisher(survey, network, names).publish(settlement.getResult());
     }
 
     /**

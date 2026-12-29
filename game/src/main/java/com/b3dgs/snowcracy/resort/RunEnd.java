@@ -17,13 +17,36 @@
 package com.b3dgs.snowcracy.resort;
 
 /**
- * The end of a run: a station, or another run it leaves or meets on its way.
+ * The end of a run: a station, or another run it leaves or meets on its way. It has neither once the player removed
+ * what was there.
  * 
- * @param station The index of the station, {@link #NONE} at another run.
- * @param run The index of the other run, {@link #NONE} at a station.
+ * @param station The index of the station, {@link #NONE} elsewhere.
+ * @param run The index of the other run, {@link #NONE} elsewhere.
  */
 public record RunEnd(int station, int run)
 {
     /** No station, or no run. */
     public static final int NONE = -1;
+    /** An end linked to nothing. */
+    static final RunEnd LOOSE = new RunEnd(NONE, NONE);
+
+    /**
+     * Tell whether the end is at a station.
+     * 
+     * @return <code>true</code> if it is.
+     */
+    public boolean isStation()
+    {
+        return station != NONE;
+    }
+
+    /**
+     * Tell whether the end is on another run.
+     * 
+     * @return <code>true</code> if it is.
+     */
+    public boolean isRun()
+    {
+        return run != NONE;
+    }
 }
