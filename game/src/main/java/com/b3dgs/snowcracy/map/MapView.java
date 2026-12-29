@@ -25,7 +25,7 @@ import com.b3dgs.snowcracy.panorama.Panorama;
 import com.b3dgs.snowcracy.resort.GroundPoint;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.terrain.Exposure;
-import com.b3dgs.snowcracy.terrain.SnowLines;
+import com.b3dgs.snowcracy.terrain.SnowDepths;
 import com.b3dgs.snowcracy.terrain.Terrain;
 
 /**
@@ -103,10 +103,10 @@ public final class MapView
     /**
      * Draw the mountain. Several threads can do it at the same time.
      * 
-     * @param snow Where the ground is white.
+     * @param snow The snow of the day.
      * @return The pixels, row by row, opaque.
      */
-    public int[] drawGround(SnowLines snow)
+    public int[] drawGround(SnowDepths snow)
     {
         return painting.draw(snow);
     }

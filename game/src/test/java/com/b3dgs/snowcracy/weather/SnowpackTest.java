@@ -23,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.snowcracy.terrain.Exposure;
-import com.b3dgs.snowcracy.terrain.SnowLines;
+import com.b3dgs.snowcracy.terrain.SnowDepths;
 
 /**
  * Test {@link Snowpack} and {@link Weather}.
@@ -32,6 +32,8 @@ final class SnowpackTest
 {
     /** The lowest ground. */
     private static final double BASE = 1000;
+    /** The accuracy. */
+    private static final double ACCURACY = 0.001;
     /** The highest ground. */
     private static final double TOP = 3000;
     /** A middle altitude. */
@@ -46,6 +48,18 @@ final class SnowpackTest
     SnowpackTest()
     {
         super();
+    }
+
+    /**
+     * Get the snow on the trees.
+     * 
+     * @param altitude The altitude, in meters.
+     * @return The snow, from 0 to 1.
+     */
+    private double getTrees(double altitude)
+    {
+        final SnowDepths seen = snowpack.getDepths();
+        return seen.getTrees((int) seen.getPlace(altitude));
     }
 
     /**
@@ -72,11 +86,11 @@ final class SnowpackTest
     {
         assertEquals(0, snowpack.getDepth(TOP, Exposure.NORTH));
         assertEquals(SnowQuality.NONE, snowpack.getQuality(TOP, Exposure.NORTH));
-        assertTrue(snowpack.getLines().north() > TOP);
+        assertEquals(0, getTrees(TOP));
     }
 
     /**
-     * Test that it snows up there while it rains down there, and that the white ground starts between them.
+     * Test that it snows up there while it rains down there.
      */
     @Test
     void testFall()
@@ -85,13 +99,35 @@ final class SnowpackTest
         assertEquals(0, snowpack.getDepth(BASE, Exposure.NORTH));
         assertTrue(snowpack.getDepth(TOP, Exposure.NORTH) > snowpack.getDepth(MIDDLE, Exposure.NORTH));
         assertEquals(SnowQuality.POWDER, snowpack.getQuality(TOP, Exposure.NORTH));
-        final SnowLines lines = snowpack.getLines();
-        assertTrue(lines.north() > BASE && lines.north() < MIDDLE, lines::toString);
 
         final Weather weather = new Weather(Sky.WET, 12, 6, 20, 0.3, 20);
         assertTrue(weather.isSnow(TOP));
         assertFalse(weather.isSnow(BASE));
         assertFalse(new Weather(Sky.CLEAR, 12, 6, 0, 0.3, 20).isSnow(TOP));
+    }
+
+    /**
+     * Test the snow on the trees: it comes with a snowfall, most of it falls in the next days, some stays in the cold,
+     * and the wind or a warm day takes it all.
+     */
+    @Test
+    void testTrees()
+    {
+        pass(Sky.WET, -8, 20, 2);
+        assertEquals(1, getTrees(MIDDLE));
+        pass(Sky.CLOUDY, -8, 0, 1);
+        final double next = getTrees(MIDDLE);
+        assertTrue(next > 0.5 && next < 1, () -> "Next day " + next);
+        pass(Sky.CLOUDY, -8, 0, 10);
+        final double rest = getTrees(MIDDLE);
+        assertTrue(rest > 0.2 && rest < 0.3, () -> "Later " + rest);
+        snowpack.update(new Weather(Sky.CLOUDY, 4, 6, 0, 0.3, 100));
+        assertEquals(0, getTrees(MIDDLE));
+        pass(Sky.WET, -8, 20, 2);
+        final double deep = snowpack.getDepth(MIDDLE, Exposure.NORTH);
+        pass(Sky.CLEAR, 3, 0, 1);
+        assertEquals(0, getTrees(MIDDLE));
+        assertTrue(snowpack.getDepth(MIDDLE, Exposure.NORTH) > deep / 2);
     }
 
     /**
@@ -109,7 +145,10 @@ final class SnowpackTest
         pass(Sky.CLEAR, 1, 0, 2);
         assertEquals(SnowQuality.WET, snowpack.getQuality(MIDDLE, Exposure.SOUTH));
         assertTrue(snowpack.getDepth(MIDDLE, Exposure.SOUTH) < snowpack.getDepth(MIDDLE, Exposure.NORTH));
-        assertTrue(snowpack.getLines().south() > snowpack.getLines().north());
+        final SnowDepths seen = snowpack.getDepths();
+        final int middle = (int) seen.getPlace(MIDDLE);
+        assertEquals(snowpack.getDepth(MIDDLE, Exposure.SOUTH), seen.getDepth(middle, -1, 0), ACCURACY);
+        assertEquals(snowpack.getDepth(MIDDLE, Exposure.NORTH), seen.getDepth(middle, 1, 0), ACCURACY);
         pass(Sky.CLEAR, -9, 0, 1);
         assertEquals(SnowQuality.ICY, snowpack.getQuality(MIDDLE, Exposure.SOUTH));
 

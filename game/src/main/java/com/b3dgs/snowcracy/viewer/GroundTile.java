@@ -20,7 +20,7 @@ import com.b3dgs.lionengine.AsyncHandle;
 import com.b3dgs.lionengine.AsyncState;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.snowcracy.painting.Painting;
-import com.b3dgs.snowcracy.terrain.SnowLines;
+import com.b3dgs.snowcracy.terrain.SnowDepths;
 
 /**
  * A square part of the mountain painted for one closeness.
@@ -42,7 +42,7 @@ final class GroundTile
     /** What gives its picture under any snow, <code>null</code> when it is not kept. */
     private Painting painting;
     /** The snow it shows, <code>null</code> before the first picture. */
-    private SnowLines snow;
+    private SnowDepths snow;
     /** The texture, <code>null</code> before the first picture. */
     private Integer texture;
     /** How long it is there, in seconds. */
@@ -93,7 +93,7 @@ final class GroundTile
      * @param pixels The pixels, row by row.
      * @param shown The snow it shows.
      */
-    void setPicture(int[] pixels, SnowLines shown)
+    void setPicture(int[] pixels, SnowDepths shown)
     {
         final Integer old = texture;
         texture = Integer.valueOf(textures.create(TileArea.SIDE, TileArea.SIDE, pixels));
@@ -180,7 +180,7 @@ final class GroundTile
      * @param today The snow of today.
      * @return <code>true</code> if its picture is an old one.
      */
-    boolean isOld(SnowLines today)
+    boolean isOld(SnowDepths today)
     {
         return texture != null && !today.equals(snow);
     }

@@ -18,7 +18,7 @@ package com.b3dgs.snowcracy.painting;
 
 import com.b3dgs.snowcracy.numeric.Pause;
 import com.b3dgs.snowcracy.terrain.Exposure;
-import com.b3dgs.snowcracy.terrain.SnowLines;
+import com.b3dgs.snowcracy.terrain.SnowDepths;
 
 /**
  * The painted mountain, under the snow and bare: it gives the picture of any day without painting it again.
@@ -106,17 +106,17 @@ public final class Painting
     /**
      * Get the picture of a day.
      * 
-     * @param snow Where the ground is white.
+     * @param snow The snow of the day.
      * @return The pixels, row by row, opaque.
      */
-    public int[] draw(SnowLines snow)
+    public int[] draw(SnowDepths snow)
     {
-        final float[] ends = SnowCover.getEnds(snow);
+        final SnowDay day = new SnowDay(snow);
         final int[] pixels = new int[snowy.length];
         for (int i = 0; i < pixels.length; i++)
         {
             pause.take(i, width);
-            final double share = cover.get(i, ends);
+            final double share = cover.get(i, day);
             if (share >= 1)
             {
                 pixels[i] = snowy[i];

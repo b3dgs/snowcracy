@@ -26,6 +26,9 @@ final class TreePainter
 {
     // CHECKSTYLE OFF: MagicNumber (the shape of a tree, each read once beside what it does)
 
+    /** The snow on the side of a tree away from the sun. */
+    private static final int SHADED = 0xFF9CD2EC;
+
     /** The view. */
     private final Panorama panorama;
     /** The picture. */
@@ -36,6 +39,8 @@ final class TreePainter
     private final Tone tone = new Tone();
     /** <code>true</code> when the tree is in the sun. */
     private boolean sunny;
+    /** The snow from which the tree is white, from 0 to 1. */
+    private double hold;
     /** The color away from the sun. */
     private int dark;
     /** The color towards the sun. */
@@ -115,6 +120,7 @@ final class TreePainter
     void paint(int x, int y, double height, double look, boolean snowy)
     {
         paintShadow(x, y, height);
+        hold = 0.12 + 0.5 * (1 - look);
         final int tiers = (int) Math.ceil(height);
         for (int i = 0; i < tiers; i++)
         {
@@ -123,17 +129,43 @@ final class TreePainter
             final double half = Math.max(0.42, down / (double) tiers * height * 0.23 * tier)
                                 * (0.85 + 0.3 * look)
                                 * Math.max(0.8, panorama.getSize());
-            paintTier(x, y - i, half, i % 2 == 0);
+            paintTier(x, y - i, half, i % 2 == 0, snowy ? down % 3 : -1);
         }
         if (snowy && look > 0.7)
         {
             final int snow = sunny ? Ink.SNOW : Ink.SNOW_COOL;
-            canvas.blend(x - shadowSide, (int) (y - height * 0.4), snow, 0.72);
+            paintCap(x - shadowSide, (int) (y - height * 0.4), snow, 0.72);
             if (look > 0.88 && height > 5)
             {
-                canvas.blend(x, (int) (y - height * 0.72), snow, 0.6);
+                paintCap(x, (int) (y - height * 0.72), snow, 0.6);
             }
         }
+    }
+
+    /**
+     * Get the color of the snow on a tree.
+     * 
+     * @param lit <code>true</code> towards the sun.
+     * @return The color.
+     */
+    private int getSnow(boolean lit)
+    {
+        final int light = sunny ? Ink.SNOW : Ink.SNOW_COOL;
+        return lit ? light : SHADED;
+    }
+
+    /**
+     * Paint the snow that stays the longest on a tree.
+     * 
+     * @param x The column.
+     * @param y The line.
+     * @param color The color of the snow.
+     * @param share How much it hides the tree, from 0 to 1.
+     */
+    private void paintCap(int x, int y, int color, double share)
+    {
+        canvas.blend(x, y, color, share);
+        canvas.addTree(x, y, share, hold);
     }
 
     /**
@@ -159,14 +191,22 @@ final class TreePainter
      * @param y The line.
      * @param half Half of its width, in pixels.
      * @param even <code>true</code> on one line out of two: its middle is in the sun.
+     * @param shelf The place in a tier of branches, 0 where they are the widest, -1 without snow.
      */
-    private void paintTier(int x, int y, double half, boolean even)
+    private void paintTier(int x, int y, double half, boolean even, int shelf)
     {
         final int reach = (int) Math.ceil(half);
         for (int i = -reach; i <= reach; i++)
         {
             final boolean lit = i * shadowSide < 0 || i == 0 && even && sunny;
-            canvas.blend(x + i, y, lit ? bright : dark, 0.93 * Maths.clamp(half + 0.5 - Math.abs(i), 0, 1));
+            final double share = 0.93 * Maths.clamp(half + 0.5 - Math.abs(i), 0, 1);
+            tone.set(lit ? bright : dark);
+            if (shelf >= 0)
+            {
+                tone.mix(getSnow(lit), (lit ? 0.94 : 0.66) - 0.13 * shelf);
+                canvas.addTree(x + i, y, share, hold + 0.14 + 0.08 * shelf);
+            }
+            canvas.blend(x + i, y, tone, share);
         }
     }
 }
