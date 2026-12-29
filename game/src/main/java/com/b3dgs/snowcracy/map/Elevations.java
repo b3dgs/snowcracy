@@ -29,6 +29,10 @@ public final class Elevations
     private static final int MOST = 960;
     /** The depth of the farthest ground, in sides of the area. */
     private static final double FARTHEST = 3.2;
+    /** Half of the distance over which a slope is measured, in sides of the area. */
+    private static final double REACH = 0.003;
+    /** The value of a channel for a direction without this part. */
+    private static final double HALF = 0.5;
     /** The largest value of a channel of a color. */
     private static final int CHANNEL = 255;
     /** An opaque color without light. */
@@ -50,6 +54,8 @@ public final class Elevations
     private final double rise;
     /** The height in red, the depth in green and the sky in blue, row by row. */
     private final int[] places;
+    /** Where the ground looks at, row by row. */
+    private final int[] slopes;
 
     /**
      * Measure the ground.
@@ -66,12 +72,14 @@ public final class Elevations
         base = terrain.getBase();
         rise = terrain.getRise();
         places = new int[width * height];
+        slopes = new int[places.length];
         for (int y = 0; y < height; y++)
         {
             terrain.getPause().take();
             for (int x = 0; x < width; x++)
             {
                 places[y * width + x] = measure(panorama, terrain, x * step, y * step);
+                slopes[y * width + x] = turn(panorama, terrain, x * step, y * step);
             }
         }
     }
@@ -94,6 +102,28 @@ public final class Elevations
         }
         final double altitude = terrain.getAltitude(panorama.getU(x, v), v);
         return OPAQUE | toChannel((altitude - base) / rise) << RED | toChannel(v / FARTHEST) << GREEN;
+    }
+
+    /**
+     * Measure where the ground of a place looks at.
+     * 
+     * @param panorama The view.
+     * @param terrain The ground.
+     * @param x The column of the picture.
+     * @param y The line of the picture.
+     * @return The direction as a color: its part to the right in red, away from the viewer in green, half for none.
+     */
+    private static int turn(Panorama panorama, Terrain terrain, int x, int y)
+    {
+        final double v = Math.max(0, panorama.getDepth(y * panorama.getWidth() + x));
+        final double u = panorama.getU(x, v);
+        final double length = 2 * REACH * Terrain.SIZE;
+        final double left = terrain.getSmoothAltitude(u - REACH, v);
+        final double front = terrain.getSmoothAltitude(u, v - REACH);
+        final double right = (terrain.getSmoothAltitude(u + REACH, v) - left) / length;
+        final double away = (terrain.getSmoothAltitude(u, v + REACH) - front) / length;
+        final double size = 2 * Math.sqrt(1 + right * right + away * away);
+        return OPAQUE | toChannel(HALF - right / size) << RED | toChannel(HALF - away / size) << GREEN;
     }
 
     /**
@@ -146,6 +176,17 @@ public final class Elevations
     public int[] getPixels()
     {
         return places;
+    }
+
+    /**
+     * Get where the ground of the places looks at as a picture: the part of the direction to the right in red, the part
+     * away from the viewer in green, 0 for -1 and 1 for 1.
+     * 
+     * @return The pixels, row by row, opaque. They are not a copy, and must not be changed.
+     */
+    public int[] getSlopes()
+    {
+        return slopes;
     }
 
     /**

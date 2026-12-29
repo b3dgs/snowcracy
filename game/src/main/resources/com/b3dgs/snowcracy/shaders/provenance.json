@@ -19,6 +19,24 @@
         "Claude"
       ],
       "comment": "Draws the fog and the clouds over the map"
+    },
+    "light.frag": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude"
+      ],
+      "comment": "Gives the mountain the light of the hour"
+    },
+    "sky.frag": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude"
+      ],
+      "comment": "Draws the sun, the moon and the stars in the sky of the map"
     }
   }
 }

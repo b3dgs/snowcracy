@@ -82,4 +82,25 @@ final class ElevationsTest
         assertEquals(0xFFFFFFFF, ground.getPixels()[0], "The sky is blue, high and far");
         assertEquals(0, ground.getPixels()[(int) (y / 2) * WIDTH / 2 + WIDTH / 4] & 0xFF, "The ground is not the sky");
     }
+
+    /**
+     * Test that the slopes are measured the way they look at.
+     */
+    @Test
+    void testSlopes()
+    {
+        final int x = WIDTH / 2;
+        final int y = HEIGHT * 7 / 10;
+        final GroundPoint point = view.getGround(x, y);
+        final double u = point.x() / Terrain.SIZE;
+        final double v = point.y() / Terrain.SIZE;
+        final double reach = 0.003;
+        final double right = TestArea.TERRAIN.getAltitude(u + reach, v) - TestArea.TERRAIN.getAltitude(u - reach, v);
+        final double away = TestArea.TERRAIN.getAltitude(u, v + reach) - TestArea.TERRAIN.getAltitude(u, v - reach);
+        final double length = 2 * reach * Terrain.SIZE;
+        final double size = Math.sqrt(length * length + right * right + away * away);
+        final int slope = ground.getSlopes()[y / 2 * WIDTH / 2 + x / 2];
+        assertEquals(-right / size, (slope >> 16 & 0xFF) / 127.5 - 1, 0.05);
+        assertEquals(-away / size, (slope >> 8 & 0xFF) / 127.5 - 1, 0.05);
+    }
 }

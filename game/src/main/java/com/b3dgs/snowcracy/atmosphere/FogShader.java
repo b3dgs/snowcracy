@@ -43,9 +43,17 @@ final class FogShader implements CustomShader
     static final String SUMMITS_BOTTOM = "summitsBottom";
     /** How far the wind carried the clouds, in widths of their picture. */
     static final String DRIFT = "drift";
+    /** The light on the clouds: red, green, blue. */
+    static final List<String> LIT = List.of("litRed", "litGreen", "litBlue");
+    /** The light under them: red, green, blue. */
+    static final List<String> SHADE = List.of("shadeRed", "shadeGreen", "shadeBlue");
+    /** How high the shadow of the ranges around is. */
+    static final String REACH = "reach";
+    /** The largest value of the shadow. */
+    private static final float MOST = 2;
     /** The file of the shader. */
     private static final ResourceKey FILE = new ResourceKey("shaders/fog.frag");
-    /** The parameters, all from 0 to 1. */
+    /** The parameters, from 0 to 1 but for the shadow. */
     private static final List<FilterParameter> PARAMETERS = List.of(create(CLOUDS),
                                                                     create(DARKNESS),
                                                                     create(HAZE),
@@ -53,7 +61,14 @@ final class FogShader implements CustomShader
                                                                     create(VALLEY_TOP),
                                                                     create(SUMMITS),
                                                                     create(SUMMITS_BOTTOM),
-                                                                    create(DRIFT));
+                                                                    create(DRIFT),
+                                                                    create(LIT.get(0)),
+                                                                    create(LIT.get(1)),
+                                                                    create(LIT.get(2)),
+                                                                    create(SHADE.get(0)),
+                                                                    create(SHADE.get(1)),
+                                                                    create(SHADE.get(2)),
+                                                                    new FilterParameter(REACH, 0, -MOST, MOST));
 
     /**
      * Create the shader.

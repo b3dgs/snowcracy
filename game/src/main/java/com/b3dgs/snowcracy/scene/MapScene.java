@@ -28,7 +28,6 @@ import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.runtime.Scene;
-import com.b3dgs.snowcracy.atmosphere.WeatherEffects;
 import com.b3dgs.snowcracy.hud.Command;
 import com.b3dgs.snowcracy.hud.Hud;
 import com.b3dgs.snowcracy.map.Start;
@@ -89,8 +88,8 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     private final PlanningMarks marks = new PlanningMarks();
     /** Draws the marks, the plates and the dots of the notices. */
     private Shapes shapes;
-    /** The weather over the map, <code>null</code> before the first one. */
-    private WeatherEffects weather;
+    /** The hour and the weather, <code>null</code> before the first map. */
+    private Surroundings surroundings;
     /** The buttons and the panel. */
     private Hud hud;
     /** The skiers, <code>null</code> before the scene is entered. */
@@ -204,8 +203,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
             viewer.update(stepSeconds);
             if (viewer.isOpen())
             {
-                weather.setFaint(planning.getTool() != Tool.SELECT);
-                weather.update(stepSeconds, getSeason().getWeather(0));
+                surroundings.update(stepSeconds, getSeason(), planning.getTool() != Tool.SELECT);
             }
         }
     }
@@ -226,10 +224,10 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         if (viewer.isOpen())
         {
             viewer.drawGround(commands);
-            weather.drawFog(commands);
+            surroundings.drawBehind(commands);
             viewer.drawResort(commands);
             crowd.draw(commands, shapes, viewer.getCamera());
-            weather.drawFall(commands, alpha);
+            surroundings.drawFront(commands, alpha);
         }
         if (loader.isPending())
         {
@@ -262,9 +260,9 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     {
         context.getWiring().removeInput(input);
         close();
-        if (weather != null)
+        if (surroundings != null)
         {
-            weather.release();
+            surroundings.release();
         }
         hud.close();
         crowd.close();
@@ -380,9 +378,9 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     private void close()
     {
         loader.clear();
-        if (weather != null)
+        if (surroundings != null)
         {
-            weather.close();
+            surroundings.close();
         }
         failed.close();
         drawing.close();
@@ -433,12 +431,11 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         {
             planning.setView(loader.getView());
         }
-        if (weather == null)
+        if (surroundings == null)
         {
-            weather = new WeatherEffects(loader.getImages(), context.getRenderer(), viewer.getCamera());
+            surroundings = new Surroundings(loader, context.getRenderer(), viewer.getCamera());
         }
-        weather.setFrame(context.getPlatform().getLogicalWidth(), context.getPlatform().getLogicalHeight());
-        weather.open(loader.getElevations(), getSeason().getWeather(0));
+        surroundings.open(loader, context.getPlatform().getLogicalWidth(), context.getPlatform().getLogicalHeight());
         hud.setPlace(context.getPlatform().getLogicalWidth(),
                      context.getPlatform().getLogicalHeight(),
                      viewer.getX(PANEL_X),

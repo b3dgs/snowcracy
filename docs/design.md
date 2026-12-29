@@ -86,6 +86,9 @@ holidays and attendance, what is open or closed, available workers, the layout a
 
 - **REQ-46 Weather on the map.** The map shows the weather of the day: the snow and the rain that fall, the wind and the
   fog.
+- **REQ-47 Sun and moon on the map.** The sky of the map shows the sun and the moon, and the colors of the map shift with
+  them. They move slowly at the normal speed and fast at the fast ones. The sun goes from east to west as in reality, seen
+  from the direction the resort looks at.
 
 ### Skiers
 
@@ -170,6 +173,10 @@ holidays and attendance, what is open or closed, available workers, the layout a
 - **P-19 First running costs**: the staff and the power of the open lifts, grooming, the water and the electricity of the
   snow cannons, 3 % of the price of all that is built each year, and offices. A first resort of 15 million earns up to a
   third of its price in a good winter, and loses money in one without snow.
+
+- **P-20 How the hours are shown** for REQ-47: they are only seen, and change no rule. A day goes from nine in the morning to
+  the next one with a shorter night. The faster the days pass, the less the light changes, so that the map does not
+  blink. The skiers are also seen in the night.
 
 ## Open questions
 

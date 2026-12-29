@@ -29,6 +29,7 @@ import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 import com.b3dgs.snowcracy.Game;
+import com.b3dgs.snowcracy.daylight.Light;
 import com.b3dgs.snowcracy.map.Elevations;
 import com.b3dgs.snowcracy.map.Start;
 import com.b3dgs.snowcracy.map.TestArea;
@@ -69,7 +70,7 @@ final class WeatherEffectsTest
     /** The pictures. */
     private final WeatherImages images = WeatherImages.read(Game.createResources(), Pause.NONE);
     /** The effects. */
-    private final WeatherEffects effects = new WeatherEffects(images, renderer, camera);
+    private final WeatherEffects effects = new WeatherEffects(images, renderer, camera, new Light());
 
     /**
      * Create the test.
@@ -294,7 +295,7 @@ final class WeatherEffectsTest
         final Air air = new Air();
         air.setWeather(STORM);
         final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, FLAKE);
-        fog.draw(commands, camera, air, 1);
+        fog.draw(commands, camera, air, new Light(), 1);
         assertEquals(0, commands.size());
         fog.release();
         assertFalse(renderer.isAlive(clouds.texture()));

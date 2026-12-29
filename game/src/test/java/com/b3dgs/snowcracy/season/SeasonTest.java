@@ -84,6 +84,7 @@ final class SeasonTest
         final GameDate first = season.getDate();
         assertEquals(season.getCalendar().start(), first);
         assertEquals(Notice.START, season.getNotice());
+        assertEquals(season.getDate().number(), season.getTime(), "Nothing of the day is passed");
         season.update(1000, false);
         assertEquals(first, season.getDate());
 

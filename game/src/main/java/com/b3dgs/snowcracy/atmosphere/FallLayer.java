@@ -56,6 +56,8 @@ final class FallLayer
     private double opacity;
     /** How they lean in this frame, in degrees. */
     private float angle;
+    /** The light on it. */
+    private int light;
 
     /**
      * Create the layer.
@@ -121,10 +123,12 @@ final class FallLayer
      * @param commands The frame.
      * @param alpha The share of a step elapsed since the last update, from 0 to 1.
      * @param strength How much of it is shown, from 0 to 1.
+     * @param tint The light on it.
      */
-    void draw(CommandBuffer commands, double alpha, double strength)
+    void draw(CommandBuffer commands, double alpha, double strength, int tint)
     {
         opacity = kind.getOpacity() * strength;
+        light = tint;
         final double lean = Math.atan2(kind.getWind(air.get(AirValue.GUSTS)), kind.getSpeed());
         angle = kind.isSnow() ? 0 : (float) (lean * HALF_TURN / Math.PI);
         emitter.render(commands, view.getUnit(), view.getOffsetX(), view.getOffsetY(), alpha, this::paint);
@@ -169,6 +173,7 @@ final class FallLayer
                     .scale((float) (scale * kind.getWidth()), scale)
                     .rotation(angle)
                     .alpha((float) shown)
+                    .tint(light)
                     .material(smooth);
         }
     }

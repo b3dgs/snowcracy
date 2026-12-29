@@ -262,6 +262,28 @@ Open or closed, the runs keep a white band. The far ranges keep their snow in su
 
 `images/weather/*.png` are drawn by `python3 -I scripts/generate-weather-pictures.py`: change the script, not the files.
 
+## Sun, moon and light on the map
+
+`DayEffects` shows the hour over the map (REQ-47). It changes nothing in the game: the days, the skiers and the openings
+do not follow it.
+
+- **Hours.** A day of the game goes from nine in the morning to the next one, so the time always stops in the morning
+  light. The night passes faster than the day (`DayClock`).
+- **Sun.** `Heavens` places it from the date and the hour, at the latitude of the Alps: it rises in the east and sets in
+  the west, lower and shorter in winter. The sky of the map is the half turn in front of the viewer. The first areas look
+  at the east, so the viewer looks at the west: the sun comes in on the left at noon and sets behind the summits. The
+  morning sun is behind the viewer, and only its light is seen.
+- **Moon and stars.** The moon goes round in 29.5 days, with its phase turned to the sun, and the stars turn around the pole.
+- **Light.** Each slope is lit from where the sun is, warm when it is low. The last light is on the summits, then the night
+  is blue, clearer under the moon. Clouds soften it. The fog, the snow and the rain take the same light. In the middle of the
+  day the map keeps the colors it is painted with. The runs, the lifts, the names and the skiers always do.
+- **Speeds.** At the first speed the nights are whole. When the days pass faster the sun and the moon do too, but the light
+  changes less: about a third of the night is left at the second speed, a tenth at the third one. When there is nothing to do,
+  the sky makes 1.2 turns a second at most, and joins the days again later.
+- While the player places something, only 35 % of the night is left.
+- The graphics card draws the light and the sky in two pictures (`shaders/light.frag`, `shaders/sky.frag`) from
+  `Elevations`, so no tile is painted again. The renderer without a graphics card always shows the middle of the day.
+
 ## Visitors
 
 Skiers come by themselves (REQ-50, REQ-60). They are parties: a family, a couple, friends or somebody alone. Each party
@@ -377,7 +399,7 @@ the class it tests. The shared logic of the `game` module:
 | Package | Role | May call |
 |---|---|---|
 | `com.b3dgs.snowcracy` | `Game`, what the launchers and the editor call: update rate, resources, launch options, first scene. It holds no rule of the game | All the packages below |
-| `com.b3dgs.snowcracy.scene` | The scenes: their state and the frame they draw. `MapScene` | `atmosphere`, `hud`, `planning`, `crowd`, `visitors`, `season`, `viewer`, `map`, `overlay`, `resort`, `strings`, `terrain`, the engine |
+| `com.b3dgs.snowcracy.scene` | The scenes: their state and the frame they draw. `MapScene` | `atmosphere`, `daylight`, `hud`, `planning`, `crowd`, `visitors`, `season`, `viewer`, `map`, `overlay`, `resort`, `strings`, `terrain`, the engine |
 | `com.b3dgs.snowcracy.hud` | The buttons, the panel, the cards of a lift, of snow cannons, of the visitors and of the budget, and the day over the map: `Hud`, `SeasonPanel`, `DataCard`, `VisitorCard`, `BudgetCard` | `planning`, `season`, `visitors`, `economy`, `snowmaking`, `operation`, `weather`, `calendar`, `map`, `overlay`, `resort`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.planning` | What the player does on the map, and its marks: `Planning`, `PlanningMarks` | `viewer`, `map`, `overlay`, `operation`, `resort`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.crowd` | The skiers who move on the map: `Crowd`, `CrowdPainter` | `visitors`, `viewer`, `map`, `overlay`, `resort`, `numeric`, the engine |
@@ -388,7 +410,8 @@ the class it tests. The shared logic of the `game` module:
 | `com.b3dgs.snowcracy.economy` | What things cost, and the money of the resort: `Prices`, `Budget`, `BudgetRules` | `visitors`, `operation`, `calendar`, `resort`, the engine |
 | `com.b3dgs.snowcracy.weather` | The weather and the snow: `WeatherSource`, `Snowpack`, `Climate` | `calendar`, `terrain`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.calendar` | The dates, the seasons, the holidays and the speeds: `GameDate`, `Calendar`, `Pace` | The engine |
-| `com.b3dgs.snowcracy.atmosphere` | The weather over the map: `WeatherEffects`, `Air` | `viewer`, `map`, `weather`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.atmosphere` | The weather over the map: `WeatherEffects`, `Air` | `daylight`, `viewer`, `map`, `weather`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.daylight` | The sun, the moon and the light of the hour over the map: `DayEffects`, `Heavens`, `Light` | `viewer`, `map`, `terrain`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.viewer` | The map on the display: how close it is seen, and its tiles: `MapViewer`, `MapCamera` | `map`, `overlay`, `painting`, `resort`, `terrain`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.map` | An area, from its settings to its picture: `PisteMap`, `MapView` | The packages below but `strings` |
 | `com.b3dgs.snowcracy.overlay` | Runs, lifts, snow cannons, names, symbols and legend over the picture: `MapOverlay`, and the outline fonts | `resort`, `panorama`, `terrain`, `numeric` |
