@@ -35,6 +35,24 @@ final class MeadowPainter
     /** Earth in the sun. */
     private static final int BARE_EARTH = 0xFF968062;
 
+    /**
+     * Get the depth of the snow that hides half of a pixel: little on grass, a lot on the steep and broken ground. It
+     * changes from a place to the next, so that a thin snow lets the ground show in patches.
+     * 
+     * @param spot The pixel.
+     * @param groomed How much the pixel is groomed, from 0 to 1.
+     * @return The depth, in centimeters.
+     */
+    static double getSnowNeed(Spot spot, double groomed)
+    {
+        final double broken = Maths.smooth(0.4, 1.1, spot.getSlope() + 0.15 * spot.getNoise(30, 21, 40));
+        final double wild = (11 + 34 * broken)
+                            * (1 + 0.6 * spot.getNoise(26, 13, 20) + 0.35 * spot.getNoise(7, 4, 60))
+                            * (1 + 0.35 * spot.getStroke())
+                            * (1 - 0.4 * spot.getHollow());
+        return Maths.mix(Math.max(3, wild), 5, groomed);
+    }
+
     /** The noise of the area. */
     private final Noise noise;
     /** The color of the grass, then of the ground. */
@@ -65,7 +83,7 @@ final class MeadowPainter
     {
         return spot.getAltitude()
                - 110 * noise.get(spot.getU() * 38 + 6, spot.getV() * 38 + 2)
-               - 60 * noise.getFractal(spot.getU() * 150 + 8, spot.getV() * 150 + 4, 2)
+               - 130 * noise.getFractal(spot.getU() * 150 + 8, spot.getV() * 150 + 4, 2)
                - 170 * (spot.getLight() - 0.04)
                + 110 * spot.getHollow()
                + 170 * groomed;

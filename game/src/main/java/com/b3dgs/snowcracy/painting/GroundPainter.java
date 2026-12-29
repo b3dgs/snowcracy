@@ -29,6 +29,11 @@ final class GroundPainter
 {
     // CHECKSTYLE OFF: MagicNumber (weights of the colors, each read once beside what it weighs)
 
+    /** How much the snow of the snowy picture hides the rock. */
+    private static final double DEEP = 0.22;
+    /** The depth that hides half of the rock which can be, in centimeters. */
+    private static final double DEEPEST = 85;
+
     /** What is painted. */
     private final Subject subject;
     /** The view. */
@@ -43,6 +48,8 @@ final class GroundPainter
     private final RockPainter rock;
     /** The color of the pixel. */
     private final Tone tone = new Tone();
+    /** How much of the last pixel is rock. */
+    private double rocky;
     /** The color of the snow in the sun. */
     private final Tone sunny = new Tone();
 
@@ -87,10 +94,17 @@ final class GroundPainter
             else
             {
                 snowy[i] = paintGround(spot, false);
+                final double left = rocky;
                 bare[i] = spot.isNear() ? paintGround(spot, true) : snowy[i];
                 if (spot.isNear())
                 {
-                    cover.set(i, meadow.getSnowAltitude(spot, grooming.get(i)), spot);
+                    // Low rock goes under a deep snow, higher ones never do.
+                    final double hidden = DEEPEST * Maths.clamp(1.6 * (rocky - left), 0, 1);
+                    final double groomed = grooming.get(i);
+                    cover.set(i,
+                              meadow.getSnowAltitude(spot, groomed),
+                              Math.max(MeadowPainter.getSnowNeed(spot, groomed), hidden),
+                              spot);
                 }
             }
         }
@@ -115,7 +129,7 @@ final class GroundPainter
         {
             tone.mix(Ink.SNOW, 0.34 * grooming.get(index)).mix(Ink.SHADE, grooming.getMark(index));
         }
-        rock.paint(spot, tone);
+        rocky = rock.paint(spot, bare || !spot.isNear() ? 0 : DEEP, tone);
         if (spot.isNear() && lake.get(spot.getU(), spot.getV()) > 0.5)
         {
             paintWater(spot, bare);

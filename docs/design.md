@@ -53,6 +53,8 @@ holidays and attendance, what is open or closed, available workers, the layout a
   summer.
 - **REQ-26 Slope level.** The game suggests a level from the steepness of the slope, and the player can change it. A
   level that does not fit costs satisfaction and safety.
+- **REQ-27 Snow on the map.** The map shows the amount of snow, which changes with the weather. The snow cover is part
+  of the rendering, never a fixed picture.
 - **REQ-28 Types of lifts.** The player can place every type of lift since the beginning: rope tow, detachable platter
   lift, T-bar for two, chairlifts with 2 seats in wood, 3 and 4 seats, detachable chairlifts with 4 and 6 seats, egg
   gondola with about 6 places, modern gondola with 12, and cable car with two cabins that go opposite ways. While a lift
