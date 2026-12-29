@@ -52,8 +52,6 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     static final long FIRST_SEED = 38;
     /** The revision of something to show again. */
     private static final int STALE = -1;
-    /** How long a command that loses the plan waits to be asked again, in seconds. */
-    static final double CONFIRMATION = 4;
     /** The color of the frame around the map and before it, near the top of its sky. */
     static final int GROUND = 0xFF0F68A8;
     /** The step that starts the first loading: the notice is on the display before, where the only thread is busy. */
@@ -79,6 +77,8 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     private final Fonts fonts;
     /** What the player asks. */
     private final InputState input = new InputState(Controls.createBindings());
+    /** Whether the player can end the game. */
+    private final boolean exit;
     /** Shows the map. */
     private final MapViewer viewer;
     /** Moves the map. */
@@ -109,10 +109,8 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     private int seen;
     /** The changes of the resort the map shows. */
     private int changes;
-    /** The command to ask again before it is done, <code>null</code> for none. */
-    private Command confirmed;
-    /** When the confirmation is forgotten, in seconds since the start. */
-    private double confirmationEnd;
+    /** The command to ask again before it is done. */
+    private final Confirmation confirmation = new Confirmation();
     /** The area of the last map asked. */
     private long seed = FIRST_SEED;
     /** What was on the last map asked. */
@@ -129,7 +127,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
      */
     public MapScene(GameContext context)
     {
-        this(context, new Workers(context), MapSource.GAME);
+        this(context, new Workers(context), MapSource.GAME, true);
     }
 
     /**
@@ -137,10 +135,11 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
      * 
      * @param context What the launcher gives the game.
      * @param workers The workers.
+     * @param exit Whether the player can end the game.
      */
-    public MapScene(GameContext context, Workers workers)
+    public MapScene(GameContext context, Workers workers, boolean exit)
     {
-        this(context, workers, MapSource.GAME);
+        this(context, workers, MapSource.GAME, exit);
     }
 
     /**
@@ -149,10 +148,12 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
      * @param context What the launcher gives the game.
      * @param workers The workers.
      * @param source Gives the areas.
+     * @param exit Whether the player can end the game.
      */
-    MapScene(GameContext context, Workers workers, MapSource source)
+    MapScene(GameContext context, Workers workers, MapSource source, boolean exit)
     {
         super();
+        this.exit = exit;
         this.context = context;
         final Resources resources = context.getOptions().shaders();
         strings = Strings.load(resources, Locale.getDefault().getLanguage());
@@ -170,7 +171,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     {
         surface = new SurfaceWatch(context.getPlatform());
         shapes = new Shapes(getTextures());
-        hud = new Hud(context.getOptions().shaders(), getTextures(), fonts, strings);
+        hud = new Hud(context.getOptions().shaders(), getTextures(), fonts, strings, exit);
         crowd = new CrowdLayer(context.getOptions().shaders(), getTextures());
         fit();
         context.addInput(input);
@@ -445,7 +446,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         // The day is over the legend, on the side away from the town: lifts start there.
         final boolean right = !loader.isTownRight();
         hud.setDayPlace(viewer.getX(right ? -DAY_X : DAY_X), right, viewer.getY(-LEGEND), viewer.getBottom());
-        confirmed = null;
+        confirmation.clear();
         show();
     }
 
@@ -588,9 +589,9 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     private void refresh()
     {
         hud.setZoom(!viewer.getCamera().isClosest(), !viewer.getCamera().isWhole());
-        if (confirmed != null && time > confirmationEnd)
+        if (confirmation.isOver(time))
         {
-            confirmed = null;
+            confirmation.clear();
             show();
         }
         if (planning.getChanges() != changes)
@@ -618,7 +619,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         shown = planning.getRevision();
         seen = getSeason().getRevision();
         marks.show(planning, getSeason().getOperation());
-        hud.show(planning, getSeason(), start, confirmed);
+        hud.show(planning, getSeason(), start, confirmation.getCommand());
         crowd.show(getSeason(), loader.getView());
         hud.showVisitors(getSeason(), crowd.isAsked(), crowd.getFollowed());
     }
@@ -648,7 +649,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     }
 
     /**
-     * Give what is drawn or selected a level, a type, a turn, a mid station or a mode.
+     * Show the visitors, end the game, or give what is drawn or selected a level, a type or a mode.
      * 
      * @param command The command.
      */
@@ -657,6 +658,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         switch (command)
         {
             case VISITORS -> showCrowd();
+            case EXIT -> end();
             case GREEN, BLUE, RED, BLACK -> planning.setGrade(command.getGrade());
             case SUGGESTED ->
             {
@@ -699,6 +701,32 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     }
 
     /**
+     * End the game if the player can. The days would be lost as well: it must always be asked twice.
+     */
+    private void end()
+    {
+        if (exit && confirmation.getCommand() == Command.EXIT)
+        {
+            context.getWiring().stop();
+        }
+        else if (exit)
+        {
+            confirm(Command.EXIT);
+        }
+    }
+
+    /**
+     * Wait for a command to be asked again.
+     * 
+     * @param command The command.
+     */
+    private void confirm(Command command)
+    {
+        confirmation.ask(command, time);
+        show();
+    }
+
+    /**
      * Leave the area for another one, or for the same one with the other start. What the player planned would be lost:
      * the command must then be asked twice.
      * 
@@ -706,11 +734,9 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
      */
     private void leave(Command command)
     {
-        if (planning.getEditor().isChanged() && confirmed != command)
+        if (planning.getEditor().isChanged() && confirmation.getCommand() != command)
         {
-            confirmed = command;
-            confirmationEnd = time + CONFIRMATION;
-            show();
+            confirm(command);
         }
         else
         {

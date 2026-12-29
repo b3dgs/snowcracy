@@ -53,12 +53,14 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|T
     /** The side of a button of the zoom, in letters. */
     private static final double ZOOM = 2.2;
     /** The height of a small frame for a letter: it is then under the smallest one, so that the buttons leave room. */
-    private static final int SMALL_LETTERS = 32;
+    private static final int SMALL_LETTERS = 40;
     /** The space between two buttons, in letters. */
     private static final double SPACE = 0.35;
 
     /** The texts. */
     private final StringTable strings;
+    /** The icons of the buttons. */
+    private final Icons icons;
     /** The text of the panel. */
     private final PlanningText lines;
     /** The panel. */
@@ -101,18 +103,20 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|T
      * @param textures The textures of the renderer.
      * @param fonts The fonts.
      * @param strings The texts.
+     * @param exit Whether there is a button that ends the game.
      */
-    public Hud(Resources resources, TextureStore textures, Fonts fonts, StringTable strings)
+    public Hud(Resources resources, TextureStore textures, Fonts fonts, StringTable strings, boolean exit)
     {
         super();
         this.strings = strings;
+        icons = new Icons(resources);
         lines = new PlanningText(strings);
         panel = new Label(textures, fonts);
         day = new SeasonPanel(textures, fonts, strings);
         card = new DataCard(resources, textures, fonts, strings);
         visitors = new VisitorCard(resources, textures, fonts, strings);
-        tools = ButtonRow.createButtons(textures, fonts, Command.TOOLS);
-        choices = new ChoiceRows(textures, fonts, strings);
+        tools = ButtonRow.createButtons(textures, fonts, Command.getTools(exit));
+        choices = new ChoiceRows(textures, fonts, strings, icons);
     }
 
     /**
@@ -173,11 +177,14 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|T
             final Command command = button.getCommand();
             final boolean asked = command == confirmed;
             final int ground = asked ? WARNING : PLATE;
+            final boolean on = isOn(command, planning, season);
+            final String key = getKey(command, start);
             button.getLabel()
-                  .show(List.of(strings.get(asked ? "tool.confirm" : getKey(command, start))),
+                  .show(icons.get(key, on),
+                        List.of(strings.get(asked ? getQuestion(command) : key)),
                         size,
                         ground,
-                        isOn(command, planning, season) ? TEXT : OFF);
+                        on ? TEXT : OFF);
             button.setLook(ground, command == getUsed(planning.getTool()));
         }
         place(tools);
@@ -329,6 +336,17 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|T
     private static String getKey(Command command, Start start)
     {
         return command == Command.START && start == Start.DEVELOPED ? "tool.empty" : command.getKey();
+    }
+
+    /**
+     * Get the key of the text of a button to press again.
+     * 
+     * @param command What it asks.
+     * @return The key.
+     */
+    private static String getQuestion(Command command)
+    {
+        return command == Command.EXIT ? "tool.exit_confirm" : "tool.confirm";
     }
 
     /**

@@ -1,0 +1,391 @@
+{
+  "format": "game.provenance",
+  "version": 1,
+  "files": {
+    "tool-lift.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a chair hanging from its cable, drawn by scripts/generate-button-icons.py"
+    },
+    "tool-run.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a winding run and a piste marker, drawn by scripts/generate-button-icons.py"
+    },
+    "tool-cannons.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a snow cannon blowing snow, drawn by scripts/generate-button-icons.py"
+    },
+    "tool-visitors.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, two visitors, drawn by scripts/generate-button-icons.py"
+    },
+    "tool-budget.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, the gold snowflake of the currency, drawn by scripts/generate-button-icons.py"
+    },
+    "tool-remove.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a bin, drawn by scripts/generate-button-icons.py"
+    },
+    "tool-undo.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, an arrow curving back, drawn by scripts/generate-button-icons.py"
+    },
+    "tool-next.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a mountain and an arrow to another one, drawn by scripts/generate-button-icons.py"
+    },
+    "tool-developed.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a mountain with a chalet, drawn by scripts/generate-button-icons.py"
+    },
+    "tool-empty.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a bare mountain, drawn by scripts/generate-button-icons.py"
+    },
+    "tool-exit.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a door and an arrow out, drawn by scripts/generate-button-icons.py"
+    },
+    "level-suggested.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a light bulb, the advised choice, drawn by scripts/generate-button-icons.py"
+    },
+    "grade-green.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a gentle slope with a skier, drawn by scripts/generate-button-icons.py"
+    },
+    "grade-blue.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, an easy slope with a skier, drawn by scripts/generate-button-icons.py"
+    },
+    "grade-red.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a steep slope with a skier, drawn by scripts/generate-button-icons.py"
+    },
+    "grade-black.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a very steep slope with a skier, drawn by scripts/generate-button-icons.py"
+    },
+    "type-rope-tow.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a skier holding a rope tow, drawn by scripts/generate-button-icons.py"
+    },
+    "type-platter.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, the pole and disc of a platter lift, drawn by scripts/generate-button-icons.py"
+    },
+    "type-t-bar.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, the pole and bar of a T-bar, drawn by scripts/generate-button-icons.py"
+    },
+    "type-chair-2.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a chair of two seats, drawn by scripts/generate-button-icons.py"
+    },
+    "type-chair-3.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a chair of three seats, drawn by scripts/generate-button-icons.py"
+    },
+    "type-chair-4.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a chair of four seats, drawn by scripts/generate-button-icons.py"
+    },
+    "type-express-4.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a detachable chair of four seats under its bubble, drawn by scripts/generate-button-icons.py"
+    },
+    "type-express-6.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a detachable chair of six seats under its bubble, drawn by scripts/generate-button-icons.py"
+    },
+    "type-egg.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, the round cabin of an egg lift, drawn by scripts/generate-button-icons.py"
+    },
+    "type-gondola.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, the square cabin of a gondola, drawn by scripts/generate-button-icons.py"
+    },
+    "type-cable-car.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, the large cabin of a cable car on two cables, drawn by scripts/generate-button-icons.py"
+    },
+    "cannon-air-water-gun.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, an air and water gun on its tripod, drawn by scripts/generate-button-icons.py"
+    },
+    "cannon-lance.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a snow lance, drawn by scripts/generate-button-icons.py"
+    },
+    "cannon-fan-gun.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a fan gun on its trailer, drawn by scripts/generate-button-icons.py"
+    },
+    "cannon-fan-tower.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a fan gun on a tower, drawn by scripts/generate-button-icons.py"
+    },
+    "cannon-snow-factory.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a snow factory and its heap of snow, drawn by scripts/generate-button-icons.py"
+    },
+    "cannon-automatic.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, turning arrows around an A, the automatic mode, drawn by scripts/generate-button-icons.py"
+    },
+    "cannon-full.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a gauge at its maximum, the full power, drawn by scripts/generate-button-icons.py"
+    },
+    "cannon-stopped.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, the power sign, the cannons stopped, drawn by scripts/generate-button-icons.py"
+    }
+  }
+}

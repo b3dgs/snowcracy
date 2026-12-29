@@ -1,0 +1,694 @@
+#!/usr/bin/env python3
+"""Generates the icon of each text button of the screen: tools, levels of a run, types of lift, cannons and their modes.
+
+Usage (from the repository root, Python 3 with Pillow 13.0.0 and NumPy 2.5.3):
+    python3 -I scripts/generate-button-icons.py [--only name[,name]] [--sheet contact-sheet.png]
+
+Writes into game/src/main/resources/com/b3dgs/snowcracy/images/buttons/ one picture of 128 by 128 pixels for each
+button, named from the key of its text with '.' and '_' as '-' (tool.lift gives tool-lift.png), and the
+provenance.json of the folder. --sheet also writes a contact sheet, outside the resources: each icon on the plate of
+its button at 128 pixels, then reduced to 30 and 24 pixels, as shown and enlarged four times without smoothing.
+
+The game reduces an icon to about 1.9 times the size of a letter, 24 pixels on a small window and 60 at most, and
+draws it left of the text, on the plate of the button: navy, warning red for a button to press again, or the colour
+of the level for the four levels of a run. So the icons are one family of flat pictograms made to be read at 24
+pixels: bold shapes, main strokes of 9 pixels or more, about 4 pixels of margin, mainly white, a few accents of gold
+and of light snow blue. Where two shapes overlap, the one in front is ringed by a transparent gap, which shows the
+plate.
+
+Each icon is truecolor with straight alpha. A fully transparent pixel is white, so a filter shows no dark fringe. It
+is drawn eight times larger than its picture and reduced, the colours weighted by their alpha, which smooths every
+edge.
+
+Everything is drawn here, without third-party material and without generative image model. Two runs give the same
+bytes: nothing is random and nothing reads a clock.
+"""
+import json
+import math
+import os
+import sys
+
+import numpy
+from PIL import Image, ImageDraw
+
+sys.dont_write_bytecode = True
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+FOLDER = os.path.join(HERE, "..", "game", "src", "main", "resources", "com", "b3dgs", "snowcracy", "images", "buttons")
+SCRIPT = "scripts/generate-button-icons.py"
+
+# The picture, and the factor of the larger drawing it is reduced from.
+SIZE = 128
+SCALE = 8
+
+# The colours of the family.
+WHITE = (255, 255, 255)
+GOLD = (255, 198, 30)
+SNOW = (150, 196, 240)
+# The gold of the currency, as the data card draws its snowflake.
+FLAKE_GOLD = (245, 191, 42)
+
+# The plates of the buttons, for the contact sheet only.
+NAVY = (18, 44, 92)
+WARNING = (180, 40, 30)
+GREEN = (46, 158, 72)
+BLUE = (30, 120, 210)
+RED = (224, 38, 46)
+BLACK = (22, 22, 22)
+
+# The snowflake of the currency: branches, and where the twigs start along a branch, as the data card.
+FLAKE_BRANCHES = 6
+FLAKE_TWIG = 0.55
+
+
+class Canvas:
+    """A drawing in the units of the picture, 128 by 128, Y down, kept eight times larger.
+
+    Every shape takes a colour, or None to cut a hole, and an optional halo: a transparent ring of that width cut
+    around the shape before it is drawn.
+    """
+
+    def __init__(self):
+        """Creates a transparent white drawing."""
+        self.image = Image.new("RGBA", (SIZE * SCALE, SIZE * SCALE), WHITE + (0,))
+        self.draw = ImageDraw.Draw(self.image)
+
+    @staticmethod
+    def _ink(color):
+        """Returns the pixel of a colour, transparent white for None."""
+        return WHITE + (0,) if color is None else tuple(color) + (255,)
+
+    def _disc(self, x, y, radius, ink):
+        """Fills a disc with a pixel."""
+        self.draw.ellipse(((x - radius) * SCALE, (y - radius) * SCALE, (x + radius) * SCALE, (y + radius) * SCALE),
+                          fill=ink)
+
+    def _line(self, points, width, ink, closed):
+        """Draws a line with round ends and joints with a pixel."""
+        points = list(points)
+        if closed:
+            points.append(points[0])
+        half = width / 2.0
+        for (x0, y0), (x1, y1) in zip(points, points[1:]):
+            length = math.hypot(x1 - x0, y1 - y0)
+            if length > 1e-9:
+                nx, ny = -(y1 - y0) / length * half, (x1 - x0) / length * half
+                quad = ((x0 + nx, y0 + ny), (x1 + nx, y1 + ny), (x1 - nx, y1 - ny), (x0 - nx, y0 - ny))
+                self.draw.polygon([(x * SCALE, y * SCALE) for x, y in quad], fill=ink)
+        for x, y in points:
+            self._disc(x, y, half, ink)
+
+    def _poly(self, points, ink):
+        """Fills a polygon with a pixel."""
+        self.draw.polygon([(x * SCALE, y * SCALE) for x, y in points], fill=ink)
+
+    def line(self, points, width, color, halo=0.0, closed=False):
+        """Draws a line through points, with round ends and joints."""
+        if halo:
+            self._line(points, width + 2.0 * halo, self._ink(None), closed)
+        self._line(points, width, self._ink(color), closed)
+
+    def poly(self, points, color, halo=0.0, round_=0.0):
+        """Fills a polygon, its corners rounded by a radius when one is given (the shape grows by that radius)."""
+        if halo:
+            self._poly(points, self._ink(None))
+            self._line(points, 2.0 * (halo + round_), self._ink(None), True)
+        self._poly(points, self._ink(color))
+        if round_:
+            self._line(points, 2.0 * round_, self._ink(color), True)
+
+    def disc(self, x, y, radius, color, halo=0.0):
+        """Fills a disc."""
+        if halo:
+            self._disc(x, y, radius + halo, self._ink(None))
+        self._disc(x, y, radius, self._ink(color))
+
+    def oval(self, x0, y0, x1, y1, color, halo=0.0):
+        """Fills an ellipse given by its box."""
+        if halo:
+            self.draw.ellipse(((x0 - halo) * SCALE, (y0 - halo) * SCALE, (x1 + halo) * SCALE, (y1 + halo) * SCALE),
+                              fill=self._ink(None))
+        self.draw.ellipse((x0 * SCALE, y0 * SCALE, x1 * SCALE, y1 * SCALE), fill=self._ink(color))
+
+    def box(self, x0, y0, x1, y1, radius, color, halo=0.0):
+        """Fills a rectangle with rounded corners."""
+        if halo:
+            self.draw.rounded_rectangle(((x0 - halo) * SCALE, (y0 - halo) * SCALE, (x1 + halo) * SCALE,
+                                         (y1 + halo) * SCALE), (radius + halo) * SCALE, fill=self._ink(None))
+        self.draw.rounded_rectangle((x0 * SCALE, y0 * SCALE, x1 * SCALE, y1 * SCALE), radius * SCALE,
+                                    fill=self._ink(color))
+
+    def arc(self, x, y, radius, start, end, width, color, halo=0.0):
+        """Draws an arc of circle from an angle to another, in degrees, clockwise on the picture from the right."""
+        self.line(arc_points(x, y, radius, start, end), width, color, halo)
+
+    def clip(self, x0, y0, x1, y1):
+        """Clears everything outside a rectangle."""
+        ink = self._ink(None)
+        full = SIZE * SCALE
+        for box in ((0, 0, full, y0 * SCALE - 1), (0, y1 * SCALE, full, full), (0, 0, x0 * SCALE - 1, full),
+                    (x1 * SCALE, 0, full, full)):
+            if box[2] >= box[0] and box[3] >= box[1]:
+                self.draw.rectangle(box, fill=ink)
+
+    def picture(self):
+        """Reduces the drawing to the picture, the colours weighted by their alpha."""
+        rgba = numpy.asarray(self.image, dtype=float)
+        blocks = rgba.reshape(SIZE, SCALE, SIZE, SCALE, 4)
+        alpha = blocks[..., 3:4]
+        total = alpha.sum(axis=(1, 3))
+        weighted = (blocks[..., :3] * alpha).sum(axis=(1, 3))
+        rgb = numpy.where(total > 1e-6, weighted / numpy.maximum(total, 1e-6), 255.0)
+        out = numpy.concatenate((rgb, total / (SCALE * SCALE)), axis=-1)
+        return Image.fromarray(numpy.clip(numpy.rint(out), 0, 255).astype(numpy.uint8), "RGBA")
+
+
+def arc_points(x, y, radius, start, end, step=3.0):
+    """Points of an arc of circle from an angle to another, in degrees, clockwise on the picture from the right."""
+    count = max(2, int(abs(end - start) / step) + 1)
+    points = []
+    for index in range(count + 1):
+        angle = math.radians(start + (end - start) * index / count)
+        points.append((x + radius * math.cos(angle), y + radius * math.sin(angle)))
+    return points
+
+
+def polar(x, y, radius, angle):
+    """Point at a distance of another in a direction, in degrees, clockwise on the picture from the right."""
+    return x + radius * math.cos(math.radians(angle)), y + radius * math.sin(math.radians(angle))
+
+
+def arrow_head(canvas, x, y, angle, length, half, color, halo=0.0):
+    """Draws the head of an arrow: its base is centred on a point, its tip in a direction, in degrees."""
+    tip = polar(x, y, length, angle)
+    canvas.poly((polar(x, y, half, angle - 90.0), tip, polar(x, y, half, angle + 90.0)), color, halo, 3.0)
+
+
+def spray(canvas, flakes):
+    """Draws blown snow: dots of snow blue, each given by its centre and radius."""
+    for x, y, radius in flakes:
+        canvas.disc(x, y, radius, SNOW)
+
+
+def drum(canvas, x, y, angle, length, back, front, color=WHITE):
+    """Draws the barrel of a fan gun: centre, direction of its mouth in degrees, length, radius of each end."""
+    tail = polar(x, y, -length / 2.0, angle)
+    mouth = polar(x, y, length / 2.0, angle)
+    canvas.poly((polar(tail[0], tail[1], back, angle - 90.0), polar(mouth[0], mouth[1], front, angle - 90.0),
+                 polar(mouth[0], mouth[1], front, angle + 90.0), polar(tail[0], tail[1], back, angle + 90.0)),
+                color, 0.0, 3.0)
+    # The ring of the mouth, cut from the barrel.
+    ring = polar(x, y, length / 2.0 - 11.0, angle)
+    reach = back + (front - back) * (1.0 - 11.0 / length) + 4.0
+    canvas.line((polar(ring[0], ring[1], reach, angle - 90.0), polar(ring[0], ring[1], reach, angle + 90.0)), 5.0, None)
+
+
+def mountain(canvas, lower):
+    """Draws the mountain of the areas: a white peak with its snow cap, before a lower peak of snow blue when asked."""
+    if lower:
+        canvas.poly(((62, 118), (98, 58), (134, 118)), SNOW, 0.0, 3.0)
+        canvas.poly(((8, 118), (48, 10), (88, 118)), WHITE, 6.0, 3.0)
+        canvas.line(((24, 58), (37, 46), (48, 58), (59, 46), (74, 58)), 7.0, None)
+    else:
+        canvas.poly(((8, 118), (52, 10), (96, 118)), WHITE, 0.0, 3.0)
+        canvas.line(((28, 58), (41, 46), (52, 58), (63, 46), (78, 58)), 7.0, None)
+    canvas.clip(0, 0, 124, 122)
+
+
+# --- Tools ----------------------------------------------------------------------------------------------------------
+
+def icon_tool_lift(canvas):
+    """Draws a skier in gold sitting on a chair seen from the side, which hangs from a climbing cable."""
+    canvas.line(((8, 36), (120, 12)), 8.0, SNOW)
+    canvas.line(((74, 22), (74, 42), (96, 54), (96, 100), (56, 100)), 10.0, WHITE)
+    canvas.box(62, 12, 86, 30, 6.0, WHITE, 4.0)
+    canvas.line(((26, 120), (66, 112)), 8.0, GOLD)
+    canvas.line(((72, 72), (76, 86), (50, 86), (44, 112)), 13.0, GOLD, 3.0)
+    canvas.disc(66, 54, 13.0, GOLD, 3.0)
+
+
+def run_ribbon(start, end, first, last, sway, turns, phase):
+    """Outline of a winding run from the top to the bottom, which widens as it comes nearer."""
+    left = []
+    right = []
+    steps = 80
+    for index in range(steps + 1):
+        t = index / steps
+        y = start[1] + (end[1] - start[1]) * t
+        x = start[0] + (end[0] - start[0]) * t + sway * (0.55 + 0.45 * t) * math.sin(math.tau * turns * t + phase)
+        ahead = (start[0] + (end[0] - start[0]) * (t + 0.01) + sway * (0.55 + 0.45 * (t + 0.01))
+                 * math.sin(math.tau * turns * (t + 0.01) + phase))
+        dx, dy = ahead - x, (end[1] - start[1]) * 0.01
+        length = math.hypot(dx, dy)
+        half = (first + (last - first) * t) / 2.0
+        left.append((x - dy / length * half, y + dx / length * half))
+        right.append((x + dy / length * half, y - dx / length * half))
+    return left + right[::-1]
+
+
+def icon_tool_run(canvas):
+    """Draws a winding run which comes down and widens, with the disc of a piste marker beside it."""
+    canvas.poly(run_ribbon((66, 2), (42, 130), 11.0, 36.0, 30.0, 1.0, 0.5), WHITE)
+    canvas.clip(0, 5, SIZE, 123)
+    canvas.line(((104, 92), (104, 119)), 8.0, GOLD)
+    canvas.disc(104, 80, 17.0, GOLD)
+
+
+def icon_tool_cannons(canvas):
+    """Draws a snow cannon on its stand, blowing snow."""
+    canvas.line(((44, 74), (22, 117)), 10.0, WHITE)
+    canvas.line(((44, 74), (66, 117)), 10.0, WHITE)
+    drum(canvas, 44, 62, -28.0, 62.0, 19.0, 27.0)
+    spray(canvas, ((96, 28, 8.0), (112, 14, 6.0), (114, 42, 7.0), (100, 58, 6.0), (118, 68, 5.0), (104, 82, 5.0)))
+
+
+def bust(canvas, x, y, radius, color, halo):
+    """Draws a person from the shoulders up: the centre and the radius of the head."""
+    width = radius * 2.0
+    canvas.oval(x - width, y + radius * 1.5, x + width, y + radius * 6.5, color, halo)
+    canvas.disc(x, y, radius, color, halo)
+
+
+def icon_tool_visitors(canvas):
+    """Draws two visitors, one behind the other, the nearer one in a gold bobble hat."""
+    bust(canvas, 88, 36, 18.0, SNOW, 0.0)
+    bust(canvas, 48, 50, 23.0, WHITE, 6.0)
+    canvas.clip(0, 0, SIZE, 122)
+    canvas.line(arc_points(48, 50, 23.0, 180.0, 360.0), 9.0, GOLD)
+    canvas.poly(arc_points(48, 48, 23.0, 180.0, 360.0), GOLD)
+    canvas.disc(48, 19, 9.0, GOLD)
+
+
+def icon_tool_budget(canvas):
+    """Draws the snowflake of the currency, with the branches and the twigs of the data card."""
+    size = 53.0
+    for index in range(FLAKE_BRANCHES):
+        angle = 360.0 * index / FLAKE_BRANCHES + 90.0
+        canvas.line(((64, 64), polar(64, 64, size, angle)), 10.0, FLAKE_GOLD)
+        start = polar(64, 64, size * FLAKE_TWIG, angle)
+        for side in (-1.0, 1.0):
+            twig = polar(start[0], start[1], size * FLAKE_TWIG, angle + side * 180.0 / FLAKE_BRANCHES)
+            canvas.line((start, twig), 10.0, FLAKE_GOLD)
+
+
+def icon_tool_remove(canvas):
+    """Draws a bin."""
+    canvas.line(((50, 24), (50, 11), (78, 11), (78, 24)), 9.0, WHITE)
+    canvas.line(((14, 30), (114, 30)), 12.0, WHITE)
+    canvas.poly(((28, 48), (100, 48), (93, 117), (35, 117)), WHITE, 0.0, 5.0)
+    canvas.line(((51, 60), (53, 105)), 9.0, None)
+    canvas.line(((77, 60), (75, 105)), 9.0, None)
+
+
+def icon_tool_undo(canvas):
+    """Draws an arrow which curves back to the left."""
+    canvas.arc(66, 64, 50.0, -138.0, 110.0, 15.0, WHITE)
+    start = polar(66, 64, 50.0, -138.0)
+    arrow_head(canvas, start[0], start[1], -138.0 - 90.0, 28.0, 24.0, WHITE)
+
+
+def icon_tool_next(canvas):
+    """Draws the mountain with a gold arrow which leads to another one."""
+    mountain(canvas, False)
+    canvas.line(((60, 92), (100, 92)), 14.0, GOLD, 6.0)
+    arrow_head(canvas, 96, 92, 0.0, 24.0, 24.0, GOLD, 6.0)
+    canvas.line(((60, 92), (100, 92)), 14.0, GOLD)
+
+
+def icon_tool_developed(canvas):
+    """Draws the mountain with a gold chalet at its foot."""
+    mountain(canvas, False)
+    canvas.box(67, 88, 115, 122, 3.0, GOLD, 6.0)
+    canvas.poly(((61, 90), (91, 62), (121, 90)), GOLD, 6.0, 3.0)
+    canvas.box(67, 88, 115, 122, 3.0, GOLD)
+    canvas.box(83, 100, 99, 130, 3.0, None)
+    canvas.clip(0, 0, SIZE, 122)
+
+
+def icon_tool_empty(canvas):
+    """Draws the bare mountain."""
+    mountain(canvas, True)
+
+
+def icon_tool_exit(canvas):
+    """Draws a door with a gold arrow which leaves it."""
+    canvas.line(((62, 11), (11, 11), (11, 117), (62, 117)), 13.0, WHITE)
+    canvas.line(((44, 64), (100, 64)), 15.0, GOLD)
+    arrow_head(canvas, 94, 64, 0.0, 26.0, 27.0, GOLD)
+
+
+# --- Levels ---------------------------------------------------------------------------------------------------------
+
+def icon_level_suggested(canvas):
+    """Draws a lit light bulb with its rays: the advised choice."""
+    canvas.disc(64, 44, 34.0, GOLD)
+    canvas.poly(((46, 68), (82, 68), (79, 90), (49, 90)), GOLD)
+    canvas.line(((47, 101), (81, 101)), 9.0, WHITE)
+    canvas.line(((53, 116), (75, 116)), 9.0, WHITE)
+    for angle in (180.0, 222.0, 318.0, 0.0):
+        canvas.line((polar(64, 44, 44.0, angle), polar(64, 44, 54.0, angle)), 9.0, WHITE)
+
+
+def grade(canvas, height):
+    """Draws a slope of a height over the width of the picture, with a skier in gold going down it."""
+    canvas.poly(((6, 122), (6, 112 - height), (122, 112), (122, 122)), WHITE, 0.0, 2.0)
+    slope = math.degrees(math.atan2(height, 116.0))
+    foot = (62.0, 112.0 - height * (122.0 - 62.0) / 116.0)
+
+    def at(ahead, above):
+        """Point from the feet of the skier, along the slope and above it."""
+        along = polar(foot[0], foot[1], ahead, slope)
+        return polar(along[0], along[1], above, slope - 90.0)
+
+    canvas.line((at(-24.0, 9.0), at(28.0, 9.0)), 8.0, GOLD)
+    canvas.line((at(0.0, 12.0), at(11.0, 24.0), at(-3.0, 36.0), at(10.0, 50.0)), 11.0, GOLD)
+    canvas.line((at(6.0, 44.0), at(26.0, 32.0)), 7.0, GOLD)
+    head = at(16.0, 60.0)
+    canvas.disc(head[0], head[1], 11.0, GOLD)
+
+
+def icon_grade_green(canvas):
+    """Draws a gentle slope."""
+    grade(canvas, 24.0)
+
+
+def icon_grade_blue(canvas):
+    """Draws an easy slope."""
+    grade(canvas, 50.0)
+
+
+def icon_grade_red(canvas):
+    """Draws a steep slope."""
+    grade(canvas, 78.0)
+
+
+def icon_grade_black(canvas):
+    """Draws a very steep slope."""
+    grade(canvas, 106.0)
+
+
+# --- Types of lift --------------------------------------------------------------------------------------------------
+
+def cable(canvas, y=10.0):
+    """Draws the cable of a lift across the top."""
+    canvas.line(((8, y), (120, y)), 8.0, SNOW)
+
+
+def grip(canvas, color=WHITE):
+    """Draws the grip of a carrier on the cable."""
+    canvas.box(51, 4, 77, 20, 6.0, color, 4.0)
+
+
+def icon_type_rope_tow(canvas):
+    """Draws a skier pulled by the low rope he holds."""
+    canvas.line(((8, 66), (120, 46)), 8.0, SNOW)
+    canvas.line(((14, 118), (104, 108)), 10.0, WHITE)
+    canvas.line(((50, 48), (46, 84), (58, 112)), 17.0, WHITE, 4.0)
+    canvas.line(((52, 52), (86, 53)), 11.0, WHITE, 4.0)
+    canvas.disc(54, 20, 15.0, WHITE)
+    canvas.disc(88, 53, 9.0, GOLD, 3.0)
+
+
+def icon_type_platter(canvas):
+    """Draws the pole and the round disc of a platter lift."""
+    cable(canvas)
+    canvas.line(((64, 12), (64, 96)), 10.0, WHITE)
+    grip(canvas)
+    canvas.oval(30, 92, 98, 124, WHITE)
+
+
+def icon_type_t_bar(canvas):
+    """Draws the pole and the wide bar of a T-bar."""
+    cable(canvas)
+    canvas.line(((64, 12), (64, 114)), 10.0, WHITE)
+    grip(canvas)
+    canvas.line(((12, 116), (116, 116)), 15.0, WHITE)
+
+
+def chair(canvas, seats, radius, width, bubble):
+    """Draws a chair seen from the front, a rider on each seat, under the bubble of a detachable one when asked."""
+    cable(canvas)
+    canvas.line(((64, 12), (64, 40)), 10.0, WHITE)
+    left, right = 64.0 - width / 2.0, 64.0 + width / 2.0
+    top = 93.0 - 2.0 * radius
+    if bubble:
+        grip(canvas, GOLD)
+        dome = [(64.0 + (width / 2.0 - 2.0) * math.cos(math.radians(angle)),
+                 top - 6.0 + (top - 6.0 - 34.0) * math.sin(math.radians(angle))) for angle in range(180, 361, 3)]
+        canvas.poly(dome, SNOW, 0.0, 2.0)
+    else:
+        grip(canvas)
+        canvas.line(((left + 5.0, 54.0), (left + 5.0, 40.0), (right - 5.0, 40.0), (right - 5.0, 54.0)), 9.0, WHITE)
+    canvas.box(left, 112, right, 123, 5.0, WHITE)
+    pitch = (width - 8.0) / seats
+    for seat in range(seats):
+        x = left + 4.0 + pitch * (seat + 0.5)
+        canvas.disc(x, 93.0 - radius, radius, WHITE)
+        canvas.box(x - radius, 96, x + radius, 116, radius * 0.6, WHITE)
+
+
+def icon_type_chair_2(canvas):
+    """Draws a chair of two seats."""
+    chair(canvas, 2, 17.0, 84.0, False)
+
+
+def icon_type_chair_3(canvas):
+    """Draws a chair of three seats."""
+    chair(canvas, 3, 14.0, 104.0, False)
+
+
+def icon_type_chair_4(canvas):
+    """Draws a chair of four seats."""
+    chair(canvas, 4, 11.5, 118.0, False)
+
+
+def icon_type_express_4(canvas):
+    """Draws a detachable chair of four seats under its bubble."""
+    chair(canvas, 4, 11.5, 118.0, True)
+
+
+def icon_type_express_6(canvas):
+    """Draws a detachable chair of six seats under its bubble."""
+    chair(canvas, 6, 7.5, 118.0, True)
+
+
+def icon_type_egg(canvas):
+    """Draws the round cabin of an egg lift, with its band of window."""
+    cable(canvas)
+    canvas.line(((64, 12), (64, 44)), 10.0, WHITE)
+    grip(canvas)
+    canvas.oval(24, 38, 104, 124, WHITE)
+    canvas.box(36, 58, 92, 84, 12.0, None)
+
+
+def icon_type_gondola(canvas):
+    """Draws the square cabin of a gondola, with its two windows."""
+    cable(canvas)
+    canvas.line(((64, 12), (64, 44)), 10.0, WHITE)
+    grip(canvas)
+    canvas.box(16, 40, 112, 122, 12.0, WHITE)
+    canvas.box(27, 52, 59, 86, 5.0, None)
+    canvas.box(69, 52, 101, 86, 5.0, None)
+
+
+def icon_type_cable_car(canvas):
+    """Draws the large cabin of a cable car, which rolls on two cables."""
+    cable(canvas, 8.0)
+    cable(canvas, 27.0)
+    canvas.line(((64, 18), (64, 56)), 12.0, WHITE, 4.0)
+    canvas.line(((42, 17), (86, 17)), 12.0, WHITE, 4.0)
+    canvas.line(((64, 18), (64, 56)), 12.0, WHITE)
+    canvas.box(5, 52, 123, 123, 10.0, WHITE)
+    for index in range(4):
+        canvas.box(15 + 26 * index, 63, 35 + 26 * index, 90, 4.0, None)
+
+
+# --- Cannons --------------------------------------------------------------------------------------------------------
+
+def icon_cannon_air_water_gun(canvas):
+    """Draws the long tube of an air and water gun on its tripod."""
+    canvas.line(((48, 72), (26, 117)), 10.0, WHITE)
+    canvas.line(((48, 72), (74, 117)), 10.0, WHITE)
+    canvas.line(((16, 88), (86, 44)), 20.0, WHITE, 4.0)
+    spray(canvas, ((104, 26, 8.0), (116, 10, 6.0), (116, 44, 7.0), (104, 60, 6.0), (118, 70, 5.0)))
+
+
+def icon_cannon_lance(canvas):
+    """Draws the tall thin mast of a lance, snow falling from its head."""
+    canvas.line(((30, 112), (76, 16)), 10.0, WHITE)
+    canvas.line(((76, 16), (92, 12)), 14.0, WHITE)
+    canvas.box(5, 100, 49, 123, 5.0, GOLD, 4.0)
+    spray(canvas, ((108, 28, 8.0), (94, 46, 6.0), (116, 54, 7.0), (100, 72, 6.0), (118, 82, 5.0), (106, 98, 5.0)))
+
+
+def icon_cannon_fan_gun(canvas):
+    """Draws the wide barrel of a fan gun on its two wheels."""
+    canvas.line(((50, 70), (50, 94)), 16.0, WHITE)
+    canvas.line(((24, 94), (82, 94)), 10.0, WHITE)
+    drum(canvas, 48, 46, -18.0, 66.0, 22.0, 30.0)
+    for x in (28, 78):
+        canvas.disc(x, 107, 16.0, WHITE, 4.0)
+        canvas.disc(x, 107, 6.0, None)
+    spray(canvas, ((104, 24, 8.0), (118, 42, 6.0), (106, 62, 6.0), (118, 80, 5.0)))
+
+
+def icon_cannon_fan_tower(canvas):
+    """Draws the barrel of a fan gun at the top of its mast."""
+    canvas.line(((44, 60), (44, 118)), 12.0, WHITE)
+    canvas.line(((18, 118), (70, 118)), 10.0, WHITE)
+    drum(canvas, 46, 40, -12.0, 60.0, 20.0, 27.0)
+    spray(canvas, ((98, 26, 8.0), (114, 38, 7.0), (100, 56, 6.0), (116, 70, 6.0), (102, 86, 5.0), (118, 100, 5.0)))
+
+
+def icon_cannon_snow_factory(canvas):
+    """Draws the container of a snow factory, its pipe and the heap of snow it makes."""
+    canvas.line(((34, 60), (34, 12), (98, 12), (98, 36)), 13.0, WHITE)
+    canvas.box(5, 54, 75, 118, 6.0, WHITE)
+    canvas.line(((19, 76), (61, 76)), 10.0, None)
+    canvas.line(((19, 97), (61, 97)), 10.0, None)
+    canvas.disc(98, 56, 7.0, SNOW)
+    canvas.poly(((64, 130), (98, 78), (132, 130)), SNOW, 5.0, 7.0)
+    canvas.clip(0, 0, 124, 121)
+
+
+# --- Modes of the cannons -------------------------------------------------------------------------------------------
+
+def icon_cannon_automatic(canvas):
+    """Draws two arrows which turn around a gold A."""
+    for start in (195.0, 15.0):
+        canvas.arc(64, 64, 52.0, start, start + 108.0, 12.0, WHITE)
+        end = polar(64, 64, 52.0, start + 108.0)
+        arrow_head(canvas, end[0], end[1], start + 108.0 + 90.0, 20.0, 16.0, WHITE)
+    canvas.line(((45, 88), (64, 38), (83, 88)), 12.0, GOLD)
+    canvas.line(((54, 74), (74, 74)), 9.0, GOLD)
+
+
+def icon_cannon_full(canvas):
+    """Draws a gauge, its needle at the gold end of the dial."""
+    canvas.arc(64, 72, 52.0, 140.0, 298.0, 14.0, WHITE)
+    canvas.arc(64, 72, 52.0, 324.0, 400.0, 14.0, GOLD)
+    canvas.line(((64, 72), polar(64, 72, 36.0, 330.0)), 12.0, WHITE)
+    canvas.disc(64, 72, 13.0, WHITE)
+
+
+def icon_cannon_stopped(canvas):
+    """Draws the power sign."""
+    canvas.arc(64, 68, 48.0, 307.0, 593.0, 15.0, WHITE)
+    canvas.line(((64, 12), (64, 62)), 15.0, WHITE)
+
+
+# Each icon: name of its file, function which draws it, plate of its button, what it shows.
+ICONS = (
+    ("tool-lift", icon_tool_lift, NAVY, "a chair hanging from its cable"),
+    ("tool-run", icon_tool_run, NAVY, "a winding run and a piste marker"),
+    ("tool-cannons", icon_tool_cannons, NAVY, "a snow cannon blowing snow"),
+    ("tool-visitors", icon_tool_visitors, NAVY, "two visitors"),
+    ("tool-budget", icon_tool_budget, NAVY, "the gold snowflake of the currency"),
+    ("tool-remove", icon_tool_remove, NAVY, "a bin"),
+    ("tool-undo", icon_tool_undo, NAVY, "an arrow curving back"),
+    ("tool-next", icon_tool_next, WARNING, "a mountain and an arrow to another one"),
+    ("tool-developed", icon_tool_developed, WARNING, "a mountain with a chalet"),
+    ("tool-empty", icon_tool_empty, WARNING, "a bare mountain"),
+    ("tool-exit", icon_tool_exit, WARNING, "a door and an arrow out"),
+    ("level-suggested", icon_level_suggested, NAVY, "a light bulb, the advised choice"),
+    ("grade-green", icon_grade_green, GREEN, "a gentle slope with a skier"),
+    ("grade-blue", icon_grade_blue, BLUE, "an easy slope with a skier"),
+    ("grade-red", icon_grade_red, RED, "a steep slope with a skier"),
+    ("grade-black", icon_grade_black, BLACK, "a very steep slope with a skier"),
+    ("type-rope-tow", icon_type_rope_tow, NAVY, "a skier holding a rope tow"),
+    ("type-platter", icon_type_platter, NAVY, "the pole and disc of a platter lift"),
+    ("type-t-bar", icon_type_t_bar, NAVY, "the pole and bar of a T-bar"),
+    ("type-chair-2", icon_type_chair_2, NAVY, "a chair of two seats"),
+    ("type-chair-3", icon_type_chair_3, NAVY, "a chair of three seats"),
+    ("type-chair-4", icon_type_chair_4, NAVY, "a chair of four seats"),
+    ("type-express-4", icon_type_express_4, NAVY, "a detachable chair of four seats under its bubble"),
+    ("type-express-6", icon_type_express_6, NAVY, "a detachable chair of six seats under its bubble"),
+    ("type-egg", icon_type_egg, NAVY, "the round cabin of an egg lift"),
+    ("type-gondola", icon_type_gondola, NAVY, "the square cabin of a gondola"),
+    ("type-cable-car", icon_type_cable_car, NAVY, "the large cabin of a cable car on two cables"),
+    ("cannon-air-water-gun", icon_cannon_air_water_gun, NAVY, "an air and water gun on its tripod"),
+    ("cannon-lance", icon_cannon_lance, NAVY, "a snow lance"),
+    ("cannon-fan-gun", icon_cannon_fan_gun, NAVY, "a fan gun on its trailer"),
+    ("cannon-fan-tower", icon_cannon_fan_tower, NAVY, "a fan gun on a tower"),
+    ("cannon-snow-factory", icon_cannon_snow_factory, NAVY, "a snow factory and its heap of snow"),
+    ("cannon-automatic", icon_cannon_automatic, NAVY, "turning arrows around an A, the automatic mode"),
+    ("cannon-full", icon_cannon_full, NAVY, "a gauge at its maximum, the full power"),
+    ("cannon-stopped", icon_cannon_stopped, NAVY, "the power sign, the cannons stopped"),
+)
+
+
+def provenance():
+    """Writes the provenance record of the folder."""
+    files = {}
+    for name, _, _, comment in ICONS:
+        files[name + ".png"] = {
+            "author": "Byron 3D Games Studio",
+            "source": "generated",
+            "license": "GPL-3.0-or-later",
+            "tools": ["Claude", "Pillow 13.0.0", "NumPy 2.5.3"],
+            "comment": "Icon of a button, " + comment + ", drawn by " + SCRIPT,
+        }
+    record = {"format": "game.provenance", "version": 1, "files": files}
+    with open(os.path.join(FOLDER, "provenance.json"), "w", encoding="utf-8", newline="\n") as output:
+        json.dump(record, output, indent=2, ensure_ascii=False)
+        output.write("\n")
+
+
+def reduced(image, size):
+    """Reduces an icon as the game does, the colours averaged with their alpha."""
+    return image.convert("RGBa").resize((size, size), Image.Resampling.BOX).convert("RGBA")
+
+
+def sheet(path, entries):
+    """Writes a contact sheet: each icon on its plate at 128, 30 and 24 pixels, the small ones also enlarged."""
+    zoom = 4
+    cell_w = 8 + SIZE + 8 + 30 * zoom + 8 + 24 * zoom + 8 + 30 + 8 + 24 + 8
+    cell_h = SIZE + 12
+    columns = 4
+    rows = (len(entries) + columns - 1) // columns
+    board = Image.new("RGB", (cell_w * columns, cell_h * rows), (236, 240, 246))
+    for index, (image, plate) in enumerate(entries):
+        left = (index % columns) * cell_w + 8
+        top = (index // columns) * cell_h + 6
+        for size, factor in ((SIZE, 1), (30, zoom), (24, zoom), (30, 1), (24, 1)):
+            small = image if size == SIZE else reduced(image, size)
+            tile = Image.new("RGBA", (size, size), plate + (255,))
+            tile.alpha_composite(small)
+            tile = tile.resize((size * factor, size * factor), Image.Resampling.NEAREST)
+            board.paste(tile, (left, top))
+            left += size * factor + 8
+    board.save(path, "PNG")
+
+
+def main():
+    """Writes every icon and the provenance record."""
+    arguments = sys.argv[1:]
+    only = None
+    board = None
+    while arguments:
+        option = arguments.pop(0)
+        if option == "--only" and arguments:
+            only = arguments.pop(0).split(",")
+        elif option == "--sheet" and arguments:
+            board = arguments.pop(0)
+        else:
+            print(__doc__)
+            return 2
+    os.makedirs(FOLDER, exist_ok=True)
+    entries = []
+    for name, function, plate, _ in ICONS:
+        if only is None or name in only:
+            canvas = Canvas()
+            function(canvas)
+            image = canvas.picture()
+            image.save(os.path.join(FOLDER, name + ".png"), "PNG", optimize=True)
+            entries.append((image, plate))
+    if only is None:
+        provenance()
+    if board:
+        sheet(board, entries)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -115,7 +115,7 @@ final class MapSceneTest
      */
     private MapScene start()
     {
-        final MapScene scene = new MapScene(launch.getContext(), new Workers(launch.getContext()), source);
+        final MapScene scene = new MapScene(launch.getContext(), new Workers(launch.getContext()), source, true);
         launch.start(context -> scene);
         platform.resize(WIDTH, HEIGHT);
         iterate(1);
@@ -224,7 +224,7 @@ final class MapSceneTest
     @Test
     void testUpdate()
     {
-        final MapScene scene = new MapScene(launch.getContext(), new Workers(launch.getContext()), source);
+        final MapScene scene = new MapScene(launch.getContext(), new Workers(launch.getContext()), source, true);
         scene.enter();
         assertEquals(0L, scene.getSteps());
         scene.update(STEP);
@@ -348,11 +348,47 @@ final class MapSceneTest
         assertEquals(1, seeds.size());
         press(scene, Key.M);
         assertEquals(1, seeds.size(), "Another command asks again");
-        iterate((int) (MapScene.CONFIRMATION * 1.0E9 / FRAME_NANOS) + 2);
+        iterate((int) (Confirmation.DURATION * 1.0E9 / FRAME_NANOS) + 2);
         press(scene, Key.M);
         assertEquals(1, seeds.size(), "The confirmation is forgotten");
         press(scene, Key.M);
         assertEquals(2, seeds.size());
+        launch.close();
+    }
+
+    /**
+     * Test that the game ends only when it is asked twice in a short time, even without a plan to lose.
+     */
+    @Test
+    void testEnd()
+    {
+        final MapScene scene = start();
+        iterate(5);
+
+        press(scene, Key.Q);
+        iterate((int) (Confirmation.DURATION * 1.0E9 / FRAME_NANOS) + 2);
+        press(scene, Key.Q);
+        assertTrue(launch.getContext().getWiring().getLoop().isRunning(), "The confirmation is forgotten");
+        scene.getInput().press(Key.Q);
+        iterate(1);
+        assertFalse(launch.getContext().getWiring().getLoop().isRunning());
+        launch.close();
+    }
+
+    /**
+     * Test that the game cannot be ended where an application never ends by itself.
+     */
+    @Test
+    void testNoEnd()
+    {
+        final MapScene scene = new MapScene(launch.getContext(), new Workers(launch.getContext()), source, false);
+        launch.start(context -> scene);
+        platform.resize(WIDTH, HEIGHT);
+        iterate(6);
+
+        press(scene, Key.Q);
+        press(scene, Key.Q);
+        assertTrue(launch.getContext().getWiring().getLoop().isRunning());
         launch.close();
     }
 
@@ -515,8 +551,8 @@ final class MapSceneTest
     {
         final int[] keys =
         {
-            Key.L, Key.R, Key.C, Key.V, Key.DELETE, Key.U, Key.N, Key.M, Key.DIGIT_0, Key.DIGIT_1, Key.DIGIT_2, Key.DIGIT_3,
-            Key.DIGIT_4, Key.SPACE, Key.DIGIT_5, Key.DIGIT_6, Key.DIGIT_7,
+            Key.L, Key.R, Key.C, Key.V, Key.DELETE, Key.U, Key.N, Key.M, Key.Q, Key.DIGIT_0, Key.DIGIT_1, Key.DIGIT_2,
+            Key.DIGIT_3, Key.DIGIT_4, Key.SPACE, Key.DIGIT_5, Key.DIGIT_6, Key.DIGIT_7,
             Key.EQUAL, Key.MINUS
         };
         final List<Command> commands = Arrays.stream(Command.values())

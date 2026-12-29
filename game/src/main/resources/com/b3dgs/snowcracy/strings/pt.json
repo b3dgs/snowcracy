@@ -198,6 +198,8 @@
     "tool.developed": "Estância já feita",
     "tool.empty": "Montanha vazia",
     "tool.confirm": "Perder o plano?",
+    "tool.exit": "Sair",
+    "tool.exit_confirm": "Sair mesmo?",
     "level.suggested": "Sugerido",
     "hint.start": "Coloque um teleférico e depois uma pista a descer do seu topo.",
     "hint.select": "Clique num teleférico, numa pista ou em canhões de neve para ver, alterar ou remover.",

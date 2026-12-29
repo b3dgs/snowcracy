@@ -139,7 +139,8 @@ final class VisitorCard
     }
 
     /**
-     * Set the place, without the picture when there is no room for it.
+     * Set the place: beside the tools when there is no room under them, and without the picture when it does not fit in
+     * the display.
      * 
      * @param right The column after the last one, in pixels.
      * @param top The first line, in pixels.
@@ -148,9 +149,9 @@ final class VisitorCard
      */
     void setPlace(double right, double top, double tools, double bottom)
     {
-        pictured = top + pictures.getHeight() + height <= bottom;
-        final boolean under = top + height <= bottom;
+        pictured = pictures.getHeight() + height <= bottom;
         height += pictured ? pictures.getHeight() : 0;
+        final boolean under = top + height <= bottom;
         x = Math.floor((under ? right : tools) - width);
         y = Math.floor(under ? top : Math.max(0, bottom - height));
     }

@@ -198,6 +198,8 @@
     "tool.developed": "Stazione già fatta",
     "tool.empty": "Montagna vuota",
     "tool.confirm": "Perdere il piano?",
+    "tool.exit": "Esci",
+    "tool.exit_confirm": "Uscire davvero?",
     "level.suggested": "Consigliato",
     "hint.start": "Posiziona un impianto, poi una pista che scende dalla sua cima.",
     "hint.select": "Clicca su un impianto, una pista o dei cannoni da neve per vederli, cambiarli o rimuoverli.",

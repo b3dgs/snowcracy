@@ -198,6 +198,8 @@
     "tool.developed": "Station toute faite",
     "tool.empty": "Montagne vierge",
     "tool.confirm": "Perdre le plan ?",
+    "tool.exit": "Quitter",
+    "tool.exit_confirm": "Vraiment quitter ?",
     "level.suggested": "Conseillé",
     "hint.start": "Placez une remontée, puis une piste qui descend de son sommet.",
     "hint.select": "Cliquez sur une remontée, une piste ou des canons à neige pour les voir, les changer ou les supprimer.",

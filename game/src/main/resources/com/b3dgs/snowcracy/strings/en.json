@@ -198,6 +198,8 @@
     "tool.developed": "Ready-made resort",
     "tool.empty": "Empty mountain",
     "tool.confirm": "Lose the plan?",
+    "tool.exit": "Exit",
+    "tool.exit_confirm": "Really exit?",
     "level.suggested": "Suggested",
     "hint.start": "Place a lift, then a ski run down from its top.",
     "hint.select": "Click a lift, a run or snow cannons to see, change or remove them.",

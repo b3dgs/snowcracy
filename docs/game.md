@@ -13,6 +13,9 @@ settings, so that the first map is the same everywhere. It has no lift and no ru
   `tool.developed` (key M) starts again on the same area with a generated resort, and then `tool.empty` without. The map
   shown stays until the new one is ready, and a press meanwhile does nothing. When the player changed something, both
   ask to be pressed again within 4 seconds, since the plan is lost.
+- The button `tool.exit` (key Q) ends the game: it closes the window on a computer and the activity on Android. A web
+  page goes back to the one before it, or starts again in a tab opened for the game. It always asks to be pressed again
+  within 4 seconds, since nothing is saved. An iOS application never ends by itself, so it has no such button.
 - A map that cannot be drawn leaves the text `map.failed` and the error in the log. The next press goes back to the map
   shown before, or to the next area when there is none.
 - The map keeps an aspect between 3:2 and 16:9 in the middle of the frame, the rest in plain blue. It is painted with
@@ -21,7 +24,8 @@ settings, so that the first map is the same everywhere. It has no lift and no ru
 - Another size of the display (a window, a fold, a split screen), once steady for 0.3 s, paints the same area again,
   with what the player planned.
 
-There is no audio, money or save yet: the plan and the days are lost when the game ends. The operating system controls exit.
+There is no audio, money or save yet: the plan and the days are lost when the game ends. The operating
+system can end the game too.
 Desktop covers the primary display at its current mode. Android fills the
 activity window, in landscape, hides system bars and resumes after backgrounding. iOS fills its
 window, in landscape, and resumes the same way. A web page is filled by the frame.
@@ -101,6 +105,10 @@ What the player places is a plan (REQ-21, REQ-25). It is built when the winter s
 A gamepad cannot place anything: it has no pointer. The size of the buttons follows the height of the frame, so they are
 small on a phone.
 
+Each button with a text has an icon before it, fainter when the button does nothing now. Its file is found from the key
+of the text: `tool.lift` has `images/buttons/tool-lift.png`, so a new button only needs its picture. They are square, over
+a clear ground, and drawn by `python3 -I scripts/generate-button-icons.py`: change the script, not the files.
+
 ## Types of lifts
 
 The game suggests a type from the length and the rise of a lift, and the player can ask another one (REQ-28). A lift
@@ -141,7 +149,8 @@ longest one of its type, its height difference, turn, time to the top, skiers an
 asked and nothing is drawn yet, what is not known is a dash. The size of the card never changes: it always has the same
 lines, and `CardText` measures the widest name, and the longest line and highest cost that can be drawn on the area, for
 all the lifts and snow cannons in the language of the player. The card takes no click and goes to the other side of the map
-when the pointer comes. On a small display it has no picture.
+when the pointer comes. It stands under the buttons of the tools, or beside them where the display is too low, and has no
+picture on a small display.
 
 The cost is that of the two stations, of each meter of line, and of a turn or a mid station, rounded to 1000 Flakes. The
 prices are in `economy/lift-costs.json` (P-09). Nothing is paid yet: there is no budget. The pictures

@@ -95,6 +95,7 @@ final class Controls
                                     .bind(getAction(Command.VISITORS), Key.V)
                                     .bind(getAction(Command.NEXT), Key.N, GamepadButton.Y)
                                     .bind(getAction(Command.START), Key.M)
+                                    .bind(getAction(Command.EXIT), Key.Q)
                                     .bind(getAction(Command.SUGGESTED), Key.DIGIT_0)
                                     .bind(getAction(Command.GREEN), Key.DIGIT_1)
                                     .bind(getAction(Command.BLUE), Key.DIGIT_2)
