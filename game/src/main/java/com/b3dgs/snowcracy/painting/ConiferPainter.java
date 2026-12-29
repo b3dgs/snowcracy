@@ -96,7 +96,7 @@ final class ConiferPainter
         height = size;
         width = 0.235 * (0.85 + 0.3 * look);
         variety = (int) (look * 65536);
-        tiers = Math.min(9, Math.max(3, (int) (size / 4))) - variety % 2;
+        tiers = Math.clamp((int) (size / 4), 3, 9) - variety % 2;
         snowy = inSnow;
         paintShadow(footY);
         final double top = footY - size;

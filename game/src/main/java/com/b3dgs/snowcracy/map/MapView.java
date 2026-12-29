@@ -44,7 +44,7 @@ public final class MapView
     /** The view. */
     private final Panorama panorama;
     /** The same view, closer: it gives the places between the pixels. */
-    private final Panorama close;
+    private final Panorama exact;
     /** The side of the mountain. */
     private final Exposure exposure;
     /** The painted mountain, without lift, run or text. */
@@ -67,7 +67,7 @@ public final class MapView
         this.exposure = exposure;
         this.painting = painting;
         this.parts = parts;
-        close = panorama.cut(CLOSE, 0, 0, 0, 0);
+        exact = panorama.cut(CLOSE, 0, 0, 0, 0);
     }
 
     /**
@@ -183,7 +183,7 @@ public final class MapView
      */
     public double getX(GroundPoint point)
     {
-        return close.getX(point.x() / Terrain.SIZE, point.y() / Terrain.SIZE) / CLOSE;
+        return exact.getX(point.x() / Terrain.SIZE, point.y() / Terrain.SIZE) / CLOSE;
     }
 
     /**
@@ -194,7 +194,7 @@ public final class MapView
      */
     public double getY(GroundPoint point)
     {
-        return close.getY(point.x() / Terrain.SIZE, point.y() / Terrain.SIZE) / CLOSE;
+        return exact.getY(point.x() / Terrain.SIZE, point.y() / Terrain.SIZE) / CLOSE;
     }
 
     /**
@@ -279,7 +279,7 @@ public final class MapView
      */
     private double getOffset(double x, double y, double v)
     {
-        return close.getY(close.getU(x * CLOSE, v), v) - y * CLOSE;
+        return exact.getY(exact.getU(x * CLOSE, v), v) - y * CLOSE;
     }
 
     /**

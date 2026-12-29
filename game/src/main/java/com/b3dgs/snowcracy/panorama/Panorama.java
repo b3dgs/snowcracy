@@ -56,8 +56,8 @@ public final class Panorama
 
     /** The ground. */
     private final Terrain terrain;
-    /** The whole picture at its first size, this one if it is not a part of another. */
-    private final Panorama whole;
+    /** The whole picture at its first size, <code>null</code> if it is this one. */
+    private final Panorama source;
     /** The size of the picture against the first one. */
     private final double zoom;
     /** The width of the whole picture, in pixels. */
@@ -92,7 +92,7 @@ public final class Panorama
         this.terrain = terrain;
         this.width = width;
         this.height = height;
-        whole = this;
+        source = null;
         zoom = 1;
         fullWidth = width;
         fullHeight = height;
@@ -117,7 +117,7 @@ public final class Panorama
     private Panorama(Panorama whole, double zoom, int left, int top, int width, int height)
     {
         super();
-        this.whole = whole;
+        source = whole;
         this.zoom = zoom;
         this.left = left;
         this.top = top;
@@ -144,7 +144,7 @@ public final class Panorama
      */
     public Panorama cut(double zoom, int left, int top, int width, int height)
     {
-        return new Panorama(whole, zoom, left, top, width, height);
+        return new Panorama(getWhole(), zoom, left, top, width, height);
     }
 
     /**
@@ -154,7 +154,7 @@ public final class Panorama
      */
     public Panorama getWhole()
     {
-        return whole;
+        return source == null ? this : source;
     }
 
     /**
@@ -338,6 +338,7 @@ public final class Panorama
      */
     public boolean isVisible(double u, double v)
     {
+        final Panorama whole = getWhole();
         final int x = (int) whole.getX(u, v);
         final int y = (int) whole.getY(u, v) + 1;
         final boolean inside = x >= 0 && x < whole.width && y >= 0 && y < whole.height;

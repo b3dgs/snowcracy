@@ -126,6 +126,7 @@ final class GroundTile
         {
             work.cancel();
         }
+        painting = null;
         if (texture != null)
         {
             textures.release(texture.intValue());
@@ -181,7 +182,7 @@ final class GroundTile
      */
     boolean isOld(SnowLines today)
     {
-        return texture != null && snow != today;
+        return texture != null && !today.equals(snow);
     }
 
     /**

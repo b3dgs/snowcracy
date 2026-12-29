@@ -337,7 +337,7 @@ final class GroundLayer
                 old.add(tile);
             }
         }
-        if (wholeSnow != snow || !old.isEmpty())
+        if (!snow.equals(wholeSnow) || !old.isEmpty())
         {
             final MapView shown = view;
             final SnowLines today = snow;
@@ -347,7 +347,7 @@ final class GroundLayer
                 setWhole(pictures[old.size()], today);
                 for (int i = 0; i < paintings.length; i++)
                 {
-                    if (tiles.contains(old.get(i)))
+                    if (old.get(i).getPainting() != null)
                     {
                         old.get(i).setPicture(pictures[i], today);
                     }
@@ -419,16 +419,13 @@ final class GroundLayer
             for (int column = area.getFirstColumn(); column <= area.getLastColumn(); column++)
             {
                 final double distance = area.getDistance(column, row);
-                if (distance < best)
+                final GroundTile tile = find(level, column, row);
+                if (distance < best && isMissing(tile))
                 {
-                    final GroundTile tile = find(level, column, row);
-                    if (tile == null || tile.isOld(snow) && tile.getPainting() == null && !tile.isPending())
-                    {
-                        best = distance;
-                        found = tile;
-                        foundColumn = column;
-                        foundRow = row;
-                    }
+                    best = distance;
+                    found = tile;
+                    foundColumn = column;
+                    foundRow = row;
                 }
             }
         }
@@ -439,6 +436,17 @@ final class GroundLayer
             tiles.add(found);
         }
         return found;
+    }
+
+    /**
+     * Tell whether a tile has to be painted.
+     * 
+     * @param tile The tile, <code>null</code> if there is none.
+     * @return <code>true</code> if it has to be.
+     */
+    private boolean isMissing(GroundTile tile)
+    {
+        return tile == null || tile.isOld(snow) && tile.getPainting() == null && !tile.isPending();
     }
 
     /**

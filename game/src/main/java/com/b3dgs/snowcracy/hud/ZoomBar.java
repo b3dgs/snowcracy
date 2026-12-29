@@ -25,10 +25,17 @@ import com.b3dgs.lionengine.render.Shapes;
 final class ZoomBar
 {
     // CHECKSTYLE OFF: MagicNumber (the shapes of the signs, in shares of the size of a button)
-    /** The color of a sign. */
-    private static final int SIGN = 0xFFFFFFFF;
     /** The color of the sign of a button that does nothing now. */
     private static final int OFF = 0xFF7288B0;
+    /** Half of a button. */
+    private static final double HALF = 0.5;
+    /** The length of the lines of the signs, in shares of a button. */
+    private static final double LENGTH = 0.5;
+    /** Their thickness. */
+    private static final double THICKNESS = 0.12;
+
+    /** Draws the signs. */
+    private final Sign sign = new Sign();
     /** The first column, in pixels. */
     private double left;
     /** The first line, in pixels. */
@@ -96,16 +103,20 @@ final class ZoomBar
      */
     void draw(CommandBuffer commands, Shapes shapes, boolean closer, boolean farther)
     {
-        final float size = (float) side;
-        final float x = (float) left;
-        final float first = (float) top;
-        final float second = (float) (top + side + space);
-        shapes.color(Hud.PLATE).fillRectangle(commands, x, first, size, size);
-        shapes.fillRectangle(commands, x, second, size, size);
-        shapes.color(closer ? SIGN : OFF);
-        shapes.fillRectangle(commands, x + 0.25F * size, first + 0.44F * size, 0.5F * size, 0.12F * size);
-        shapes.fillRectangle(commands, x + 0.44F * size, first + 0.25F * size, 0.12F * size, 0.5F * size);
-        shapes.color(farther ? SIGN : OFF);
-        shapes.fillRectangle(commands, x + 0.25F * size, second + 0.44F * size, 0.5F * size, 0.12F * size);
+        final double x = left + side / 2;
+        final double first = top + side / 2;
+        final double second = first + side + space;
+        sign.open(commands, shapes);
+        sign.start(x, first, side);
+        sign.color(Hud.PLATE);
+        sign.rectangle(-HALF, -HALF, 1, 1);
+        sign.color(closer ? Sign.WHITE : OFF);
+        sign.rectangle(-LENGTH / 2, -THICKNESS / 2, LENGTH, THICKNESS);
+        sign.rectangle(-THICKNESS / 2, -LENGTH / 2, THICKNESS, LENGTH);
+        sign.start(x, second, side);
+        sign.color(Hud.PLATE);
+        sign.rectangle(-HALF, -HALF, 1, 1);
+        sign.color(farther ? Sign.WHITE : OFF);
+        sign.rectangle(-LENGTH / 2, -THICKNESS / 2, LENGTH, THICKNESS);
     }
 }

@@ -370,9 +370,10 @@ final class Spot
         double sum = noise.get(x / width + variety, y / height);
         double share = 0.5;
         double size = 0.5;
-        for (double finer = detail; finer > 0; finer--)
+        for (int i = 0; i < detail; i++)
         {
-            sum += share * Math.min(1, finer) * noise.get(x / (width * size) + variety + 11, y / (height * size) + 5);
+            final double seen = share * Math.min(1, detail - i);
+            sum += seen * noise.get(x / (width * size) + variety + 11, y / (height * size) + 5);
             share *= 0.6;
             size *= 0.5;
         }

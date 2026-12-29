@@ -34,7 +34,7 @@ final class Brush
     /** The pixels between two grains of a stroke. */
     private static final double STEP = 1.3;
     /** Values in the range of an integer. */
-    private static final double RANGE = 1L << 32;
+    private static final double RANGE = 4294967296.0;
 
     /**
      * Get the grain of a pixel of an endless paper.

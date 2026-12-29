@@ -17,6 +17,7 @@
 package com.b3dgs.snowcracy.viewer;
 
 import java.util.List;
+import java.util.Objects;
 
 import com.b3dgs.lionengine.AsyncHandle;
 import com.b3dgs.lionengine.AsyncState;
@@ -158,7 +159,7 @@ final class ResortLayer
         if (!camera.isMoving() && !isBusy())
         {
             area.set(camera, true);
-            if (drawing.getResort() != resort || drawing.getLevel() != camera.getLevel())
+            if (!Objects.equals(drawing.getResort(), resort) || drawing.getLevel() != camera.getLevel())
             {
                 replace(camera);
             }

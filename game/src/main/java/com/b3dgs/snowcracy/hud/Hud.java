@@ -64,7 +64,7 @@ public final class Hud
     /** The day. */
     private final SeasonPanel day;
     /** The buttons of the zoom. */
-    private final ZoomBar zoom = new ZoomBar();
+    private final ZoomBar zoomBar = new ZoomBar();
     /** The buttons of the tools. */
     private final List<Button> tools = new ArrayList<>();
     /** The buttons of the levels. */
@@ -188,7 +188,7 @@ public final class Hud
         }
         if (found == null)
         {
-            found = zoom.find(x, y);
+            found = zoomBar.find(x, y);
         }
         return found == null && levelsShown ? find(levels, x, y) : found;
     }
@@ -217,7 +217,7 @@ public final class Hud
     {
         draw(tools, commands, shapes);
         day.draw(commands, shapes);
-        zoom.draw(commands, shapes, closer, farther);
+        zoomBar.draw(commands, shapes, closer, farther);
         panel.draw(commands, (float) panelX, (float) panelY);
         if (levelsShown)
         {
@@ -276,7 +276,7 @@ public final class Hud
             button.setPlace((double) width - widest - size, y, widest);
             y += button.getLabel().getHeight() + getSpace();
         }
-        zoom.setPlace((double) width - size, y + getSpace(), ZOOM * size, getSpace());
+        zoomBar.setPlace((double) width - size, y + getSpace(), ZOOM * size, getSpace());
     }
 
     /**

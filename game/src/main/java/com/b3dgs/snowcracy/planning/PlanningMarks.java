@@ -146,22 +146,22 @@ public final class PlanningMarks
     {
         if (view != null)
         {
-            final float left = (float) camera.getLeft();
-            final float top = (float) camera.getTop();
-            final float scale = (float) camera.getScale();
+            final double left = camera.getLeft();
+            final double top = camera.getTop();
+            final double scale = camera.getScale();
             final double growth = MapOverlay.getGrowth(camera.getCloseness()) / camera.getCloseness();
-            final float unit = (float) (view.getUnit() * scale * growth);
+            final double unit = view.getUnit() * scale * growth;
             for (int i = 0; i < strokes.size(); i++)
             {
                 final Stroke stroke = strokes.get(i);
-                shapes.color(stroke.color).width(stroke.width * unit);
+                shapes.color(stroke.color).width((float) (stroke.width * unit));
                 for (int j = 1; j < stroke.xs.length; j++)
                 {
                     shapes.line(commands,
-                                left + stroke.xs[j - 1] * scale,
-                                top + stroke.ys[j - 1] * scale,
-                                left + stroke.xs[j] * scale,
-                                top + stroke.ys[j] * scale);
+                                (float) (left + stroke.xs[j - 1] * scale),
+                                (float) (top + stroke.ys[j - 1] * scale),
+                                (float) (left + stroke.xs[j] * scale),
+                                (float) (top + stroke.ys[j] * scale));
                 }
             }
             for (int i = 0; i < dots.size(); i++)
@@ -182,16 +182,23 @@ public final class PlanningMarks
      * @param y The line of its middle on the display.
      * @param unit The pixels of the display for a unit.
      */
-    private static void drawDot(CommandBuffer commands, Shapes shapes, Dot dot, float x, float y, float unit)
+    private static void drawDot(CommandBuffer commands, Shapes shapes, Dot dot, double x, double y, double unit)
     {
-        final float radius = dot.radius * unit;
-        shapes.color(EDGE).fillCircle(commands, x, y, radius + MARK_EDGE * unit);
-        shapes.color(dot.color).fillCircle(commands, x, y, radius);
+        final float middleX = (float) x;
+        final float middleY = (float) y;
+        final double radius = dot.radius * unit;
+        shapes.color(EDGE).fillCircle(commands, middleX, middleY, (float) (radius + MARK_EDGE * unit));
+        shapes.color(dot.color).fillCircle(commands, middleX, middleY, (float) radius);
         if (dot.color == CLOSED)
         {
-            final float width = (float) (BAR_WIDTH * radius);
-            final float height = (float) (BAR_HEIGHT * radius);
-            shapes.color(EDGE).fillRectangle(commands, x - width, y - height, 2 * width, 2 * height);
+            final double width = BAR_WIDTH * radius;
+            final double height = BAR_HEIGHT * radius;
+            shapes.color(EDGE)
+                  .fillRectangle(commands,
+                                 (float) (x - width),
+                                 (float) (y - height),
+                                 (float) (2 * width),
+                                 (float) (2 * height));
         }
     }
 
@@ -335,14 +342,14 @@ public final class PlanningMarks
      */
     private void addLine(List<GroundPoint> points, int color, double width)
     {
-        final float[] xs = new float[points.size()];
-        final float[] ys = new float[points.size()];
+        final double[] xs = new double[points.size()];
+        final double[] ys = new double[points.size()];
         for (int i = 0; i < xs.length; i++)
         {
-            xs[i] = (float) view.getX(points.get(i));
-            ys[i] = (float) view.getY(points.get(i));
+            xs[i] = view.getX(points.get(i));
+            ys[i] = view.getY(points.get(i));
         }
-        strokes.add(new Stroke(color, (float) width, xs, ys));
+        strokes.add(new Stroke(color, width, xs, ys));
     }
 
     /**
@@ -367,7 +374,7 @@ public final class PlanningMarks
      */
     private void addDot(double x, double y, int color, double radius)
     {
-        dots.add(new Dot(color, (float) x, (float) y, (float) radius));
+        dots.add(new Dot(color, x, y, radius));
     }
 
     /**
@@ -378,11 +385,11 @@ public final class PlanningMarks
         /** The color. */
         private final int color;
         /** The width, in pixels. */
-        private final float width;
+        private final double width;
         /** The columns of the points, in pixels. */
-        private final float[] xs;
+        private final double[] xs;
         /** The lines of the points, in pixels. */
-        private final float[] ys;
+        private final double[] ys;
 
         /**
          * Create the line.
@@ -392,7 +399,7 @@ public final class PlanningMarks
          * @param xs The columns of the points, in pixels.
          * @param ys The lines of the points, in pixels.
          */
-        private Stroke(int color, float width, float[] xs, float[] ys)
+        private Stroke(int color, double width, double[] xs, double[] ys)
         {
             super();
             this.color = color;
@@ -410,7 +417,7 @@ public final class PlanningMarks
      * @param y The line of its middle, in pixels.
      * @param radius The radius, in pixels.
      */
-    private record Dot(int color, float x, float y, float radius)
+    private record Dot(int color, double x, double y, double radius)
     {
         // Values only.
     }

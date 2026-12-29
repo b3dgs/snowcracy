@@ -87,7 +87,7 @@ final class Grooming
      */
     double getMark(int index)
     {
-        final double pass = Math.abs(away[index] * 5 % 2 - 1);
+        final double pass = Math.abs((double) away[index] * 5 % 2 - 1);
         return away[index] < 1 ? clear * get(index) * Maths.smooth(0.78, 1, 1 - pass) : 0;
     }
 
