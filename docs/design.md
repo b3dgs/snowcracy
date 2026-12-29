@@ -22,6 +22,11 @@ holidays and attendance, what is open or closed, available workers, the layout a
 
 ## Decided
 
+### First playable version
+
+- **REQ-02 One winter.** One random map, where the player places lifts and slopes, then one winter with snow, visitors
+  and a simple budget. The works are done before the winter starts (REQ-25). The town comes next.
+
 ### Starting a game
 
 - **REQ-10 Sandbox.** The game is a sandbox. There are no hand-written scenarios for now; they may come later.
@@ -46,6 +51,8 @@ holidays and attendance, what is open or closed, available workers, the layout a
 - **REQ-24 Consistent slopes.** Slopes follow the shape of the mountain, and can merge and split on the way.
 - **REQ-25 Works in summer.** The player can plan lifts and slopes at any time of the year. The works are done in
   summer.
+- **REQ-26 Slope level.** The game suggests a level from the steepness of the slope, and the player can change it. A
+  level that does not fit costs satisfaction and safety.
 
 ### The town
 
@@ -64,11 +71,14 @@ holidays and attendance, what is open or closed, available workers, the layout a
   speeds are data, never values spread in the code.
 - **REQ-44 Two kinds of players.** The game is fun with 10 to 15 minutes to play, and does not become too repetitive
   over hours.
+- **REQ-45 Pause and speeds.** The player can pause and choose between several speeds.
 
 ### Skiers
 
 - **REQ-50 Live information.** The player sees live information on the skiers: satisfaction, money, ski level, rented
   or own equipment, family size.
+- **REQ-51 Detail by speed.** At high speed the player sees totals and averages. At low speed or in pause, the player
+  can follow individual skiers.
 
 ### Management
 
@@ -77,6 +87,7 @@ holidays and attendance, what is open or closed, available workers, the layout a
 - **REQ-61 Manual control on request.** The player can untick each automation later, to control it by hand.
 - **REQ-62 Growing beyond the resort.** Depending on the map, the resort grows by linking to another existing resort,
   bought or merged, or into a free area.
+- **REQ-63 Game currency.** Money is a fictional currency of the game, as in The Sims, never a real one.
 
 ### Texts and technology
 
@@ -108,17 +119,6 @@ holidays and attendance, what is open or closed, available workers, the layout a
 - **Q-02 What does the quiet phase allow?** The owner's note reads "nothing special to plan, expected the town". It is
   understood here as "except the town": the town can still be developed.
   *Recommended:* confirm this reading.
-- **Q-03 How are skiers followed at high speed?** At the speed of P-01 a whole day lasts under 9 seconds, too short to
-  follow one skier.
-  Options: a slower speed the player can choose, and a pause; only totals and averages; a detailed day from time to time.
-  *Recommended:* pause and several speeds, with totals at high speed and individual skiers at low speed.
-- **Q-04 What if the level does not fit the slope?** The player sets the level (REQ-21), but the ground has a real
-  steepness.
-  Options: refuse a wrong level; accept it with consequences; suggest a level and let the player change it.
-  *Recommended:* suggest, let the player change it, and make a wrong level cost satisfaction and safety.
-- **Q-05 What is in the first playable version?**
-  *Recommended:* one random map, placing lifts and slopes, one winter with snow and visitors, and a simple budget. Then
-  the town, the automations, and the links to other resorts.
 
 ### Needed later
 
@@ -143,6 +143,7 @@ holidays and attendance, what is open or closed, available workers, the layout a
   below is possible.
 - **Q-16 Who are the neighboring resorts?** They may compete for skiers, or only wait to be bought or merged.
 - **Q-17 Sound and music.** Nothing is defined.
+- **Q-18 What is the currency called?** The owner's first idea is "Snowflouz", or a name like it.
 
 ## Not now
 
