@@ -147,6 +147,17 @@ public final class MapView
         }
         final double v = panorama.getDepth((int) y * width + (int) x);
         final double u = panorama.getU(x, v);
-        return v >= 0 && v <= 1 && u >= 0 && u <= 1 ? new GroundPoint(u * Terrain.SIZE, v * Terrain.SIZE) : null;
+        return isShare(u) && isShare(v) ? new GroundPoint(u * Terrain.SIZE, v * Terrain.SIZE) : null;
+    }
+
+    /**
+     * Tell whether a value is a share of the area.
+     * 
+     * @param value The value.
+     * @return <code>true</code> if it is from 0 to 1.
+     */
+    private static boolean isShare(double value)
+    {
+        return value >= 0 && value <= 1;
     }
 }

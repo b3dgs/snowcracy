@@ -18,6 +18,7 @@ package com.b3dgs.snowcracy.resort;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -120,7 +121,7 @@ final class ResortEditorTest
         final Problem problem = editor.draftLift(new GroundPoint(x - dx, y - dy), new GroundPoint(x + dx, y + dy))
                                       .problem();
 
-        assertTrue(problem != Problem.NONE);
+        assertNotSame(Problem.NONE, problem);
 
         final long others = DEVELOPED.lifts()
                                      .stream()

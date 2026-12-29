@@ -289,8 +289,8 @@ public final class PlanningMarks
         final float[] ys = new float[points.size()];
         for (int i = 0; i < xs.length; i++)
         {
-            xs[i] = getX(points.get(i));
-            ys[i] = getY(points.get(i));
+            xs[i] = (float) getX(points.get(i));
+            ys[i] = (float) getY(points.get(i));
         }
         strokes.add(new Stroke(color, getSize(width), xs, ys));
     }
@@ -315,9 +315,9 @@ public final class PlanningMarks
      * @param color The color.
      * @param radius The radius, in units of the marks of the map.
      */
-    private void addDot(float x, float y, int color, double radius)
+    private void addDot(double x, double y, int color, double radius)
     {
-        dots.add(new Dot(color, x, y, getSize(radius), getSize(radius + MARK_EDGE)));
+        dots.add(new Dot(color, (float) x, (float) y, getSize(radius), getSize(radius + MARK_EDGE)));
     }
 
     /**
@@ -326,9 +326,9 @@ public final class PlanningMarks
      * @param point The point.
      * @return The column, in pixels of the frame.
      */
-    private float getX(GroundPoint point)
+    private double getX(GroundPoint point)
     {
-        return (float) (left + view.getX(point) * scale);
+        return left + view.getX(point) * scale;
     }
 
     /**
@@ -337,9 +337,9 @@ public final class PlanningMarks
      * @param point The point.
      * @return The line, in pixels of the frame.
      */
-    private float getY(GroundPoint point)
+    private double getY(GroundPoint point)
     {
-        return (float) (top + view.getY(point) * scale);
+        return top + view.getY(point) * scale;
     }
 
     /**

@@ -20,7 +20,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.b3dgs.snowcracy.map.MapView;
-import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.resort.GroundPoint;
 import com.b3dgs.snowcracy.resort.Lift;
 import com.b3dgs.snowcracy.resort.Path;
@@ -39,7 +38,7 @@ final class Picker
     private static final double TOWN_REACH = 45;
 
     /** The reach, in pixels. */
-    private final double reach;
+    private final double thingReach;
     /** The reach of the station of the town, in pixels. */
     private final double townReach;
     /** The stations. */
@@ -58,12 +57,12 @@ final class Picker
     Picker(MapView view, Resort resort)
     {
         super();
-        reach = REACH * view.getUnit();
+        thingReach = REACH * view.getUnit();
         townReach = TOWN_REACH * view.getUnit();
         stations = new Trace(view, resort.stations().stream().map(Station::getPoint).toArray(GroundPoint[]::new));
         for (final Lift lift : resort.lifts())
         {
-            lifts.add(new Trace(view, stations.points[lift.from()], stations.points[lift.to()]));
+            lifts.add(new Trace(view, stations.getPoint(lift.from()), stations.getPoint(lift.to())));
         }
         for (final Run run : resort.runs())
         {
@@ -87,8 +86,8 @@ final class Picker
     GroundPoint findStation(double x, double y)
     {
         final int index = stations.getNearest(x, y);
-        final double limit = index == 0 ? townReach : reach;
-        return stations.getDistance(index, x, y) <= limit ? stations.points[index] : null;
+        final double limit = index == 0 ? townReach : thingReach;
+        return stations.getDistance(index, x, y) <= limit ? stations.getPoint(index) : null;
     }
 
     /**
@@ -101,15 +100,15 @@ final class Picker
     GroundPoint findRunPoint(double x, double y)
     {
         GroundPoint found = null;
-        double best = reach;
+        double best = thingReach;
         for (final Trace run : runs)
         {
             final int index = run.getNearest(x, y);
             final double distance = run.getDistance(index, x, y);
-            if (distance <= best && run.visible[index])
+            if (distance <= best && run.isVisible(index))
             {
                 best = distance;
-                found = run.points[index];
+                found = run.getPoint(index);
             }
         }
         return found;
@@ -125,7 +124,7 @@ final class Picker
     Selection find(double x, double y)
     {
         Selection found = null;
-        double best = reach;
+        double best = thingReach;
         for (int i = 0; i < lifts.size(); i++)
         {
             final double distance = lifts.get(i).getLineDistance(x, y);
@@ -145,95 +144,5 @@ final class Picker
             }
         }
         return found;
-    }
-
-    /**
-     * Points with their places on the picture.
-     */
-    private static final class Trace
-    {
-        /** The points. */
-        private final GroundPoint[] points;
-        /** Their columns, in pixels. */
-        private final double[] xs;
-        /** Their lines, in pixels. */
-        private final double[] ys;
-        /** Whether nothing hides them. */
-        private final boolean[] visible;
-
-        /**
-         * Create the trace.
-         * 
-         * @param view The view of the area.
-         * @param points The points, one at least.
-         */
-        private Trace(MapView view, GroundPoint... points)
-        {
-            super();
-            this.points = points;
-            xs = new double[points.length];
-            ys = new double[points.length];
-            visible = new boolean[points.length];
-            for (int i = 0; i < points.length; i++)
-            {
-                xs[i] = view.getX(points[i]);
-                ys[i] = view.getY(points[i]);
-                visible[i] = view.isVisible(points[i]);
-            }
-        }
-
-        /**
-         * Get the nearest point.
-         * 
-         * @param x The column, in pixels.
-         * @param y The line, in pixels.
-         * @return Its index.
-         */
-        private int getNearest(double x, double y)
-        {
-            int nearest = 0;
-            for (int i = 1; i < points.length; i++)
-            {
-                if (getDistance(i, x, y) < getDistance(nearest, x, y))
-                {
-                    nearest = i;
-                }
-            }
-            return nearest;
-        }
-
-        /**
-         * Get the distance to a point.
-         * 
-         * @param index Its index.
-         * @param x The column, in pixels.
-         * @param y The line, in pixels.
-         * @return The distance, in pixels.
-         */
-        private double getDistance(int index, double x, double y)
-        {
-            return Maths.length(xs[index] - x, ys[index] - y);
-        }
-
-        /**
-         * Get the distance to the line through the points.
-         * 
-         * @param x The column, in pixels.
-         * @param y The line, in pixels.
-         * @return The distance, in pixels.
-         */
-        private double getLineDistance(double x, double y)
-        {
-            double best = Double.MAX_VALUE;
-            for (int i = 1; i < points.length; i++)
-            {
-                final double dx = xs[i] - xs[i - 1];
-                final double dy = ys[i] - ys[i - 1];
-                final double square = Math.max(Double.MIN_NORMAL, dx * dx + dy * dy);
-                final double share = Maths.clamp(((x - xs[i - 1]) * dx + (y - ys[i - 1]) * dy) / square, 0, 1);
-                best = Math.min(best, Maths.length(xs[i - 1] + share * dx - x, ys[i - 1] + share * dy - y));
-            }
-            return best;
-        }
     }
 }

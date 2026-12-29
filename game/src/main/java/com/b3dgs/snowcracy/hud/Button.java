@@ -38,11 +38,11 @@ final class Button
     /** Whether it is the one in use. */
     private boolean used;
     /** The first column, in pixels. */
-    private float x;
+    private double x;
     /** The first line, in pixels. */
-    private float y;
+    private double y;
     /** The width, in pixels. */
-    private float width;
+    private double width;
 
     /**
      * Create the button.
@@ -96,7 +96,7 @@ final class Button
      * @param top The first line, in pixels.
      * @param plate The width, in pixels.
      */
-    void setPlace(float left, float top, float plate)
+    void setPlace(double left, double top, double plate)
     {
         x = left;
         y = top;
@@ -123,11 +123,14 @@ final class Button
      */
     void draw(CommandBuffer commands, Shapes shapes)
     {
-        shapes.color(ground).fillRectangle(commands, x, y, width, label.getHeight());
-        label.draw(commands, x, y);
+        final float left = (float) x;
+        final float top = (float) y;
+        final float height = (float) label.getHeight();
+        shapes.color(ground).fillRectangle(commands, left, top, (float) width, height);
+        label.draw(commands, left, top);
         if (used)
         {
-            shapes.color(FRAME).width(FRAME_WIDTH).rectangle(commands, x, y, width, label.getHeight());
+            shapes.color(FRAME).width(FRAME_WIDTH).rectangle(commands, left, top, (float) width, height);
         }
     }
 }

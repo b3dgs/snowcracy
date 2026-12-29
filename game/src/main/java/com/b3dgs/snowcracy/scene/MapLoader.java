@@ -16,6 +16,8 @@
  */
 package com.b3dgs.snowcracy.scene;
 
+import java.util.function.Consumer;
+
 import com.b3dgs.lionengine.AsyncHandle;
 import com.b3dgs.lionengine.AsyncLoading;
 import com.b3dgs.lionengine.AsyncState;
@@ -283,7 +285,7 @@ final class MapLoader
      * @param completion What is done with its result, on the thread of the game.
      * @return Its handle.
      */
-    private AsyncHandle<MapView> submit(AsyncWork<Picture> work, Completion completion)
+    private AsyncHandle<MapView> submit(AsyncWork<Picture> work, Consumer<Picture> completion)
     {
         return AsyncLoading.submit(context.getPlatform().getWorkerPool(),
                                    context.getWiring().getInbox(),
@@ -313,20 +315,6 @@ final class MapLoader
             context.getOptions().log().log(LogLevel.ERROR, "The map could not be painted", exception);
             throw exception;
         }
-    }
-
-    /**
-     * What is done with a picture.
-     */
-    @FunctionalInterface
-    private interface Completion
-    {
-        /**
-         * Take the picture.
-         * 
-         * @param picture The picture.
-         */
-        void accept(Picture picture);
     }
 
     /**

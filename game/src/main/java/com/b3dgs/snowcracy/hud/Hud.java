@@ -54,7 +54,7 @@ public final class Hud
     /** The texts. */
     private final StringTable strings;
     /** The text of the panel. */
-    private final PlanningText text;
+    private final PlanningText lines;
     /** The panel. */
     private final Label panel;
     /** The buttons of the tools. */
@@ -66,9 +66,9 @@ public final class Hud
     /** The size of the letters, in pixels. */
     private int size = MIN_LETTER;
     /** The first column of the panel, in pixels. */
-    private float panelX;
+    private double panelX;
     /** The first line of the panel, in pixels. */
-    private float panelY;
+    private double panelY;
     /** Whether the buttons of the levels are there. */
     private boolean levelsShown;
 
@@ -83,7 +83,7 @@ public final class Hud
     {
         super();
         this.strings = strings;
-        text = new PlanningText(strings);
+        lines = new PlanningText(strings);
         panel = new Label(textures, fonts);
         Command.TOOLS.forEach(command -> tools.add(new Button(command, new Label(textures, fonts))));
         Command.LEVELS.forEach(command -> levels.add(new Button(command, new Label(textures, fonts))));
@@ -97,7 +97,7 @@ public final class Hud
      * @param x The first column of the panel, in pixels.
      * @param y The first line of the panel, in pixels.
      */
-    public void setPlace(int frameWidth, int frameHeight, float x, float y)
+    public void setPlace(int frameWidth, int frameHeight, double x, double y)
     {
         width = frameWidth;
         size = Math.max(MIN_LETTER, frameHeight / LETTERS);
@@ -127,7 +127,7 @@ public final class Hud
             button.setLook(ground, command == getUsed(planning.getTool()));
         }
         place(tools);
-        panel.show(text.getLines(planning), size, PLATE, TEXT);
+        panel.show(lines.getLines(planning), size, PLATE, TEXT);
         showLevels(planning);
     }
 
@@ -167,7 +167,7 @@ public final class Hud
     public void draw(CommandBuffer commands, Shapes shapes)
     {
         draw(tools, commands, shapes);
-        panel.draw(commands, panelX, panelY);
+        panel.draw(commands, (float) panelX, (float) panelY);
         if (levelsShown)
         {
             draw(levels, commands, shapes);
@@ -197,7 +197,7 @@ public final class Hud
         if (levelsShown)
         {
             final Grade grade = drawn ? planning.getWished() : selected.grade();
-            float x = panelX;
+            double x = panelX;
             for (final Button button : levels)
             {
                 final Command command = button.getCommand();
@@ -217,15 +217,11 @@ public final class Hud
      */
     private void place(List<Button> buttons)
     {
-        int widest = 0;
+        final int widest = buttons.stream().mapToInt(button -> button.getLabel().getWidth()).max().orElse(0);
+        double y = size;
         for (final Button button : buttons)
         {
-            widest = Math.max(widest, button.getLabel().getWidth());
-        }
-        float y = size;
-        for (final Button button : buttons)
-        {
-            button.setPlace((float) width - widest - size, y, widest);
+            button.setPlace(width - widest - size, y, widest);
             y += button.getLabel().getHeight() + getSpace();
         }
     }
@@ -235,9 +231,9 @@ public final class Hud
      * 
      * @return The space, in pixels.
      */
-    private float getSpace()
+    private double getSpace()
     {
-        return (float) Math.ceil(SPACE * size);
+        return Math.ceil(SPACE * size);
     }
 
     /**

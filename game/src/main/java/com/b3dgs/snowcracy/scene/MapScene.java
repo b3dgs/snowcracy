@@ -357,8 +357,8 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         marks.setPlace(frame.x(), frame.y(), frame.scale());
         hud.setPlace(context.getPlatform().getLogicalWidth(),
                      context.getPlatform().getLogicalHeight(),
-                     (float) (frame.x() + PANEL_X * unit),
-                     (float) (frame.y() + PANEL_Y * unit));
+                     frame.x() + PANEL_X * unit,
+                     frame.y() + PANEL_Y * unit);
         confirmed = null;
         show();
     }
