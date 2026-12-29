@@ -1,0 +1,171 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.snowcracy.overlay;
+
+import com.b3dgs.snowcracy.panorama.Panorama;
+import com.b3dgs.snowcracy.resort.Lift;
+import com.b3dgs.snowcracy.resort.Resort;
+import com.b3dgs.snowcracy.resort.Station;
+import com.b3dgs.snowcracy.terrain.Terrain;
+
+/**
+ * What every part of the map is drawn with.
+ * 
+ * @param pen Draws the shapes.
+ * @param fonts The fonts.
+ * @param words The texts.
+ * @param room The places taken.
+ * @param unit The pixels of the picture for a pixel of the drawing of the symbols and of the size of the texts.
+ * @param panorama The view.
+ * @param resort The resort.
+ */
+record Sheet(Pen pen, Fonts fonts, Words words, Room room, double unit, Panorama panorama, Resort resort)
+{
+    /** The color of the lines and of the names. */
+    static final int BLACK = 0xFF14161E;
+    /** The color of the titles. */
+    static final int NAVY = 0xFF122C5C;
+    /** The color of what is over a dark ground. */
+    static final int WHITE = 0xFFFFFFFF;
+    /** The color around the names. */
+    static final int HALO = 0xEBFFFFFF;
+    /** The width of the line around the letters, in units. */
+    private static final double EDGE = 2.8;
+
+    /**
+     * Get the column of a place.
+     * 
+     * @param x The place from left to right, in meters.
+     * @param y The place from front to back, in meters.
+     * @return The column, in pixels.
+     */
+    double getX(double x, double y)
+    {
+        return panorama.getX(x / Terrain.SIZE, y / Terrain.SIZE);
+    }
+
+    /**
+     * Get the line of a place.
+     * 
+     * @param x The place from left to right, in meters.
+     * @param y The place from front to back, in meters.
+     * @return The line, in pixels.
+     */
+    double getY(double x, double y)
+    {
+        return panorama.getY(x / Terrain.SIZE, y / Terrain.SIZE);
+    }
+
+    /**
+     * Get the line of a lift.
+     * 
+     * @param lift The lift.
+     * @return The line, from its bottom station.
+     */
+    Route getRoute(Lift lift)
+    {
+        final Station from = resort.stations().get(lift.from());
+        final Station to = resort.stations().get(lift.to());
+        final double[] xs =
+        {
+            getX(from.x(), from.y()), getX(to.x(), to.y())
+        };
+        final double[] ys =
+        {
+            getY(from.x(), from.y()), getY(to.x(), to.y())
+        };
+        return new Route(xs, ys, new boolean[]
+        {
+            true, true
+        });
+    }
+
+    /**
+     * Tell whether a lift passes on a place.
+     * 
+     * @param box The place.
+     * @return <code>true</code> if one does.
+     */
+    boolean isUnderLift(Box box)
+    {
+        for (final Lift lift : resort.lifts())
+        {
+            final Route route = getRoute(lift);
+            if (box.isCrossed(route.getX(0), route.getY(0), route.getX(1), route.getY(1)))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Write a text.
+     * 
+     * @param text The text.
+     * @param font The font.
+     * @param size The size of the letters, in units.
+     * @param color The color.
+     * @param x The column of its start, in pixels.
+     * @param y The line under the letters, in pixels.
+     */
+    void write(String text, OutlineFont font, double size, int color, double x, double y)
+    {
+        double column = x;
+        for (int i = 0; i < text.length(); i++)
+        {
+            pen.fill(font.getOutline(text.charAt(i)), Placement.at(column, y, size * unit), color);
+            column += font.getWidth(text.substring(i, i + 1), size * unit);
+        }
+    }
+
+    /**
+     * Write a name with a light line around its letters.
+     * 
+     * @param text The name.
+     * @param size The size of the letters, in units.
+     * @param x The column of its middle, in pixels.
+     * @param y The line under the letters, in pixels.
+     */
+    void writeName(String text, double size, double x, double y)
+    {
+        final OutlineFont font = fonts.italic();
+        final double start = x - font.getWidth(text, size * unit) / 2;
+        writeEdge(text, font, size, HALO, start, y);
+        write(text, font, size, BLACK, start, y);
+    }
+
+    /**
+     * Draw a line around the letters of a text.
+     * 
+     * @param text The text.
+     * @param font The font.
+     * @param size The size of the letters, in units.
+     * @param color The color.
+     * @param x The column of its start, in pixels.
+     * @param y The line under the letters, in pixels.
+     */
+    void writeEdge(String text, OutlineFont font, double size, int color, double x, double y)
+    {
+        double column = x;
+        for (int i = 0; i < text.length(); i++)
+        {
+            pen.draw(font.getOutline(text.charAt(i)), Placement.at(column, y, size * unit), EDGE * unit, color);
+            column += font.getWidth(text.substring(i, i + 1), size * unit);
+        }
+    }
+}

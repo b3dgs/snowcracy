@@ -1,0 +1,107 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.snowcracy.resort;
+
+import com.b3dgs.lionengine.RandomSource;
+import com.b3dgs.snowcracy.numeric.Maths;
+import com.b3dgs.snowcracy.panorama.Panorama;
+import com.b3dgs.snowcracy.terrain.Terrain;
+
+/**
+ * Lays a resort on the ground: the town, lifts between real knolls and benches, runs found on the real slopes, roads,
+ * buildings and names. Every station is linked both ways with the town.
+ */
+public final class ResortPlanner // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|TrailingComment
+{
+    // CHECKSTYLE OFF: MagicNumber (the seeds and the ground of the town, each read once beside what it is)
+
+    /** The ground. */
+    private final Survey survey;
+    /** The seed of the area. */
+    private final long seed;
+    /** The plan. */
+    private final Network network;
+
+    /**
+     * Create the planner.
+     * 
+     * @param terrain The ground.
+     * @param panorama The view of the map: the resort is planned to be read on it.
+     */
+    public ResortPlanner(Terrain terrain, Panorama panorama)
+    {
+        super();
+        survey = new Survey(terrain, panorama);
+        seed = terrain.getSettings().seed();
+        network = new Network(findTown());
+    }
+
+    /**
+     * Plan the resort.
+     * 
+     * @return The resort.
+     */
+    public Resort plan()
+    {
+        final RandomSource random = new RandomSource(seed * 104_729 + 0x77AA);
+        final RouteFinder finder = new RouteFinder();
+        final RunPlanner runs = new RunPlanner(survey, network, finder);
+        final LiftPlanner lifts = new LiftPlanner(survey, network, runs, random);
+        lifts.plan();
+        lifts.planBeginners();
+        new SectorLinks(survey, network, runs, random).plan();
+        final Settlement settlement = new Settlement(survey, network, random);
+        new RoadPlanner(survey, network, finder, random).plan(settlement);
+        new TownPlanner(settlement, random).plan();
+        final Names names = new Names(new RandomSource(seed * 15_485_863 + 5));
+        return new Publisher(survey, network, names).publish(settlement.getResult());
+    }
+
+    /**
+     * Get the plan of the lifts and runs.
+     * 
+     * @return The plan, empty before {@link #plan()}.
+     */
+    Network getNetwork()
+    {
+        return network;
+    }
+
+    /**
+     * Find the cell of the town: flat ground near the place the terrain keeps for it.
+     * 
+     * @return The cell.
+     */
+    private int findTown()
+    {
+        final double u = survey.getTerrain().getVillageU();
+        final double v = survey.getTerrain().getVillageV();
+        int town = Survey.getCell(u, v);
+        double best = -Double.MAX_VALUE;
+        for (int cell = 0; cell < Survey.COUNT; cell++)
+        {
+            final double distance = Maths.length((Survey.getU(cell) - u) / 0.03, (Survey.getV(cell) - v) / 0.012);
+            final double score = -distance - survey.getSlope(cell) * 4;
+            if (distance < 1 && score > best && survey.isUsable(cell) && survey.getSlope(cell) < 0.15)
+            {
+                best = score;
+                town = cell;
+            }
+        }
+        return town;
+    }
+}

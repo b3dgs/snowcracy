@@ -17,6 +17,8 @@ from PIL import Image
 
 CHECK = Path("game/src/test/resources/first-scene-check.json")
 BUILD = Path("android/build.gradle.kts")
+# About one per second: the game paints its first map meanwhile.
+TRIES = 120
 
 
 def adb(*args):
@@ -67,7 +69,7 @@ def passes(shares):
 
 def check_frame(application, check):
     text = "none"
-    for _ in range(30):
+    for _ in range(TRIES):
         time.sleep(1)
         if f"{application}/".encode() not in adb("shell", "dumpsys", "window", "windows").split(
                 b"mCurrentFocus=")[-1].splitlines()[0]:

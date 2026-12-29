@@ -1,0 +1,47 @@
+{
+  "format": "game.provenance",
+  "version": 1,
+  "files": {
+    "inter-bold.glyphs": {
+      "author": "The Inter Project Authors",
+      "source": "third-party",
+      "license": "OFL-1.1",
+      "tools": [
+        "fontTools",
+        "scripts/export-font.py"
+      ],
+      "url": "https://github.com/rsms/inter",
+      "comment": "The letters of the texts of the game, as outlines, from Inter-Bold.otf 4.0"
+    },
+    "inter-bold-italic.glyphs": {
+      "author": "The Inter Project Authors",
+      "source": "third-party",
+      "license": "OFL-1.1",
+      "tools": [
+        "fontTools",
+        "scripts/export-font.py"
+      ],
+      "url": "https://github.com/rsms/inter",
+      "comment": "The letters of the texts of the game, as outlines, from Inter-BoldItalic.otf 4.0"
+    },
+    "inter-regular.glyphs": {
+      "author": "The Inter Project Authors",
+      "source": "third-party",
+      "license": "OFL-1.1",
+      "tools": [
+        "fontTools",
+        "scripts/export-font.py"
+      ],
+      "url": "https://github.com/rsms/inter",
+      "comment": "The letters of the texts of the game, as outlines, from Inter-Regular.otf 4.0"
+    },
+    "inter-license.txt": {
+      "author": "The Inter Project Authors",
+      "source": "third-party",
+      "license": "OFL-1.1",
+      "tools": [],
+      "url": "https://github.com/rsms/inter",
+      "comment": "The license of the font"
+    }
+  }
+}

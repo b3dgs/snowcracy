@@ -1,0 +1,153 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.snowcracy.overlay;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+
+import com.b3dgs.snowcracy.resort.Lift;
+import com.b3dgs.snowcracy.resort.LiftType;
+
+/**
+ * Draws the lifts: their cables, stations, symbols and names.
+ */
+final class LiftLayer
+{
+    // CHECKSTYLE OFF: MagicNumber (the shape of the lines, each read once beside what it does)
+
+    /** A station. */
+    private static final Outline STATION = Outline.box(-4.2, -3.2, 4.2, 3.2);
+    /** The places tried for the symbol, in shares of the cable. */
+    private static final double[] SYMBOL_PLACES =
+    {
+        0.42, 0.55, 0.3, 0.66
+    };
+    /** The places tried for the middle of the name, in shares of the cable. */
+    private static final double[] NAME_PLACES =
+    {
+        0.7, 0.27, 0.6, 0.78, 0.2, 0.5
+    };
+
+    /** What it is drawn with. */
+    private final Sheet sheet;
+    /** Draws the symbols. */
+    private final LiftSymbol symbol;
+    /** The lifts. */
+    private final List<Lift> lifts;
+
+    /**
+     * Create the layer.
+     * 
+     * @param sheet What it is drawn with.
+     */
+    LiftLayer(Sheet sheet)
+    {
+        super();
+        this.sheet = sheet;
+        symbol = new LiftSymbol(sheet.pen());
+        lifts = sheet.resort().lifts();
+    }
+
+    /**
+     * Draw the cables.
+     */
+    void drawLines()
+    {
+        final double unit = sheet.unit();
+        for (final Lift lift : lifts)
+        {
+            sheet.pen().draw(sheet.getRoute(lift).getPart(0, 1), Placement.NONE, 3.8 * unit, 0xC8FFFFFF);
+        }
+        for (final Lift lift : lifts)
+        {
+            sheet.pen().draw(sheet.getRoute(lift).getPart(0, 1),
+                             Placement.NONE,
+                             (lift.type() == LiftType.DRAG ? 1.3 : 1.9) * unit,
+                             Sheet.BLACK);
+        }
+    }
+
+    /**
+     * Draw the stations, then the symbol of each kind of lift on its cable.
+     */
+    void drawStations()
+    {
+        final double unit = sheet.unit();
+        for (final Lift lift : lifts)
+        {
+            final Route route = sheet.getRoute(lift);
+            for (int i = 0; i < route.size(); i++)
+            {
+                final Placement placement = Placement.turned(route.getX(i),
+                                                             route.getY(i),
+                                                             unit,
+                                                             route.getMark(0).angle());
+                sheet.pen().draw(STATION, placement, 2.2 * unit, Sheet.WHITE);
+                sheet.pen().fill(STATION, placement, Sheet.BLACK);
+                sheet.room().take(Box.around(route.getX(i), route.getY(i), 6 * unit));
+            }
+        }
+        for (final Lift lift : lifts)
+        {
+            if (sheet.getRoute(lift).getLength() >= 46 * unit)
+            {
+                drawSymbol(lift);
+            }
+        }
+    }
+
+    /**
+     * Write the names, the longest lifts first.
+     */
+    void drawNames()
+    {
+        final LineLabel label = new LineLabel(sheet, sheet.fonts().bold(), Sheet.BLACK, 4.5);
+        final List<Lift> longest = new ArrayList<>(lifts);
+        longest.sort(Comparator.comparingDouble(Lift::length).reversed());
+        for (final Lift lift : longest)
+        {
+            final Route route = sheet.getRoute(lift);
+            final String name = sheet.words().getUpper(lift.name());
+            if (!label.write(route, name, 10.5, NAME_PLACES))
+            {
+                label.write(route, name, 9.5, NAME_PLACES);
+            }
+        }
+    }
+
+    /**
+     * Draw the symbol of a lift at the first free place of its cable.
+     * 
+     * @param lift The lift.
+     */
+    private void drawSymbol(Lift lift)
+    {
+        final Route route = sheet.getRoute(lift);
+        for (final double place : SYMBOL_PLACES)
+        {
+            final Route.Mark mark = route.getMark(place * route.getLength());
+            final Box box = Box.around(mark.x(), mark.y(), 9 * sheet.unit());
+            if (sheet.room().isFree(box))
+            {
+                symbol.draw(lift.type(), Placement.at(mark.x(), mark.y(), sheet.unit()));
+                sheet.room().take(box);
+                return;
+            }
+        }
+    }
+}

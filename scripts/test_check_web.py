@@ -3,6 +3,7 @@ import base64
 import importlib.util
 from io import BytesIO
 from pathlib import Path
+import queue
 import tempfile
 import unittest
 import zipfile
@@ -46,6 +47,21 @@ class CheckWebTest(unittest.TestCase):
     def test_wrong_scene(self):
         problems = check_web.judge(result(picture=picture("red")), CHECK)
         self.assertEqual(["first scene check sky failed: A blue sky. Coverage display 0.000"], problems)
+
+    def test_wait(self):
+        """The first result that passes or tells an error, else the last one."""
+        def wait(*results):
+            waiting = queue.Queue()
+            for one in results:
+                waiting.put(one)
+            return check_web.wait(waiting, CHECK, 0.01)
+
+        loading, lost = result(picture=picture("red")), result(errors=["lost"])
+        self.assertIsNone(wait())
+        self.assertEqual(loading, wait(loading))
+        self.assertEqual(result(), wait(loading, result(), lost))
+        self.assertEqual(lost, wait(loading, lost, result()))
+        self.assertFalse(wait(result(started=False), result())["started"])
 
     def test_development_files(self):
         with tempfile.TemporaryDirectory() as folder:

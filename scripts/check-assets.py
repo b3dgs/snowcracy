@@ -34,6 +34,8 @@ LIMITS = {
     ".ico": 256 * KIB,
     ".icns": MIB,
     ".fnt": 256 * KIB,
+    ".glyphs": 256 * KIB,
+    ".txt": 64 * KIB,
     ".wav": 8 * MIB,
     ".ogg": 8 * MIB,
     ".tmj": MIB,

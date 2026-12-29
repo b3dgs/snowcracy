@@ -17,6 +17,7 @@
 package com.b3dgs.snowcracy;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -24,7 +25,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
-import java.util.List;
 import java.util.Locale;
 
 import org.junit.jupiter.api.Test;
@@ -38,7 +38,7 @@ import com.b3dgs.lionengine.runtime.LoopConfig;
 import com.b3dgs.lionengine.runtime.LoopState;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
-import com.b3dgs.snowcracy.scene.FirstScene;
+import com.b3dgs.snowcracy.scene.MapScene;
 import com.b3dgs.snowcracy.strings.Strings;
 
 /**
@@ -78,7 +78,7 @@ final class GameTest
         final HeadlessPlatform platform = new HeadlessPlatform(options.size().width(), options.size().height());
         try (GameLaunch launch = new GameLaunch(options, platform, new RecordingBackend(), () -> nanos))
         {
-            final FirstScene scene = new FirstScene(launch.getContext());
+            final MapScene scene = new MapScene(launch.getContext());
             launch.start(context -> scene);
             platform.iterate();
             final long end = nanos + Math.round(RUN_SECONDS * 1.0E9);
@@ -147,7 +147,7 @@ final class GameTest
     }
 
     /**
-     * Test that the launched game presents its first scene, an empty frame, until its window is closed.
+     * Test that the launched game presents its first scene, a notice while it paints a map, until its window is closed.
      */
     @Test
     void testLaunchUntilClosed()
@@ -161,7 +161,7 @@ final class GameTest
             platform.iterate();
 
             assertEquals(1, renderer.getFrameCount());
-            assertEquals(List.of(), renderer.getLastFrame());
+            assertFalse(renderer.getLastFrame().isEmpty());
             assertTrue(launch.getContext().getWiring().getLoop().isRunning());
 
             platform.post(PlatformEvent.Kind.CLOSE_REQUESTED);

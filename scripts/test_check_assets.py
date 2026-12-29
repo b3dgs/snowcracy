@@ -83,10 +83,10 @@ class CheckAssetsTest(unittest.TestCase):
 
     def test_type_and_size(self):
         """A type without limit, or a file over the limit of its type, fails."""
-        self.write("notes.txt", "x")
+        self.write("notes.doc", "x")
         self.write("big.json", "x" * (ASSETS.LIMITS[".json"] + 1))
-        self.provenance({name: dict(ENTRY) for name in ("en.json", "notes.txt", "big.json")})
-        self.assert_problem("type .txt not allowed")
+        self.provenance({name: dict(ENTRY) for name in ("en.json", "notes.doc", "big.json")})
+        self.assert_problem("type .doc not allowed")
         self.assert_problem("over the")
 
     def test_entry_fields(self):

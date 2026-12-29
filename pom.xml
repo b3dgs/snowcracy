@@ -29,12 +29,30 @@
              e1, S4032: asks to remove a package holding only package-info.java; a package of a module may be
              declared with its package-info.java before the change that fills it (AGENTS.md, "Layout and style").
              e2, S1312: asks for a private static final logger; the engine Log is an instance passed explicitly or
-             held by the platform object, never static (the same rule of lionengine, ADR-0031 of the engine). -->
-        <sonar.issue.ignore.multicriteria>e1,e2</sonar.issue.ignore.multicriteria>
+             held by the platform object, never static (the same rule of lionengine, ADR-0031 of the engine).
+             e3 to e7, S109: asks for a constant for each number; the numbers of the piste map generator are tuning
+             values that shape the relief, the snow, the trees and the runs, each read once inside its formula, where a
+             name far from it says less. Only the packages of the generator are concerned. -->
+        <sonar.issue.ignore.multicriteria>e1,e2,e3,e4,e5,e6,e7</sonar.issue.ignore.multicriteria>
         <sonar.issue.ignore.multicriteria.e1.ruleKey>java:S4032</sonar.issue.ignore.multicriteria.e1.ruleKey>
         <sonar.issue.ignore.multicriteria.e1.resourceKey>**/*</sonar.issue.ignore.multicriteria.e1.resourceKey>
         <sonar.issue.ignore.multicriteria.e2.ruleKey>java:S1312</sonar.issue.ignore.multicriteria.e2.ruleKey>
         <sonar.issue.ignore.multicriteria.e2.resourceKey>**/*.java</sonar.issue.ignore.multicriteria.e2.resourceKey>
+        <sonar.issue.ignore.multicriteria.e3.ruleKey>java:S109</sonar.issue.ignore.multicriteria.e3.ruleKey>
+        <sonar.issue.ignore.multicriteria.e3.resourceKey
+        >**/src/main/java/**/terrain/*.java</sonar.issue.ignore.multicriteria.e3.resourceKey>
+        <sonar.issue.ignore.multicriteria.e4.ruleKey>java:S109</sonar.issue.ignore.multicriteria.e4.ruleKey>
+        <sonar.issue.ignore.multicriteria.e4.resourceKey
+        >**/src/main/java/**/panorama/*.java</sonar.issue.ignore.multicriteria.e4.resourceKey>
+        <sonar.issue.ignore.multicriteria.e5.ruleKey>java:S109</sonar.issue.ignore.multicriteria.e5.ruleKey>
+        <sonar.issue.ignore.multicriteria.e5.resourceKey
+        >**/src/main/java/**/resort/*.java</sonar.issue.ignore.multicriteria.e5.resourceKey>
+        <sonar.issue.ignore.multicriteria.e6.ruleKey>java:S109</sonar.issue.ignore.multicriteria.e6.ruleKey>
+        <sonar.issue.ignore.multicriteria.e6.resourceKey
+        >**/src/main/java/**/painting/*.java</sonar.issue.ignore.multicriteria.e6.resourceKey>
+        <sonar.issue.ignore.multicriteria.e7.ruleKey>java:S109</sonar.issue.ignore.multicriteria.e7.ruleKey>
+        <sonar.issue.ignore.multicriteria.e7.resourceKey
+        >**/src/main/java/**/overlay/*.java</sonar.issue.ignore.multicriteria.e7.resourceKey>
     </properties>
     <dependencyManagement>
         <dependencies>

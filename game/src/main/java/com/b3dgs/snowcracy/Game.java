@@ -26,7 +26,7 @@ import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.resources.ClassPathProvider;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.runtime.Scene;
-import com.b3dgs.snowcracy.scene.FirstScene;
+import com.b3dgs.snowcracy.scene.MapScene;
 import com.b3dgs.snowcracy.strings.Strings;
 
 /**
@@ -44,9 +44,9 @@ public final class Game
     public static final String RESOURCES = Game.class.getName()
                                                      .substring(0, Game.class.getName().lastIndexOf('.'))
                                                      .replace('.', '/');
-    /** Width of the frame until {@link FirstScene} gives it the size of the display, in pixels. */
+    /** Width of the frame until {@link MapScene} gives it the size of the display, in pixels. */
     private static final int WIDTH = 320;
-    /** Height of the frame until {@link FirstScene} gives it the size of the display, in pixels. */
+    /** Height of the frame until {@link MapScene} gives it the size of the display, in pixels. */
     private static final int HEIGHT = 180;
 
     /**
@@ -96,7 +96,7 @@ public final class Game
      */
     public static Scene create(GameContext context)
     {
-        return new FirstScene(context);
+        return new MapScene(context);
     }
 
     /**
