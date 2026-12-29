@@ -29,6 +29,7 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.snowcracy.map.Start;
 import com.b3dgs.snowcracy.map.TestArea;
+import com.b3dgs.snowcracy.panorama.Panorama;
 
 /**
  * Test {@link ResortEditor}, {@link Access} and {@link ResortBuilder}.
@@ -411,5 +412,29 @@ final class ResortEditorTest
         final LiftDraft refused = editor.redraftLift(0, LiftType.ROPE_TOW, null);
         assertThrows(IllegalArgumentException.class, () -> editor.setLift(0, refused));
         assertEquals(LiftType.EGG, editor.getResort().lifts().get(0).type());
+    }
+
+    /**
+     * Test that a lift that crosses another one already, as in a generated resort, still takes another type.
+     */
+    @Test
+    void testOtherTypeAcross()
+    {
+        editor.add(editor.draftLift(List.of(town, top), null));
+        final Resort one = editor.getResort();
+        final Lift lift = one.lifts().get(0);
+        final Resort two = new Resort(one.name(),
+                                      one.stations(),
+                                      List.of(lift, lift),
+                                      one.runs(),
+                                      one.services(),
+                                      one.town(),
+                                      one.peaks());
+        final Panorama panorama = new Panorama(TestArea.TERRAIN, 640, 400);
+        final ResortEditor other = new ResortPlanner(TestArea.TERRAIN, panorama).createEditor(two);
+
+        assertEquals(Problem.NONE, other.redraftLift(0, LiftType.EGG, null).problem());
+        final GroundPoint middle = new GroundPoint((town.x() + top.x()) / 2, (town.y() + top.y()) / 2);
+        assertEquals(Problem.CROSSING, other.redraftLift(0, LiftType.EXPRESS_6, middle).problem());
     }
 }

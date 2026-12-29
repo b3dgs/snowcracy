@@ -155,13 +155,13 @@ final class MapOverlayTest
     void testTurningLift()
     {
         final GroundPoint town = RESORT.stations().get(0).getPoint();
-        final ResortEditor editor = new ResortEditor(TERRAIN, createTown());
+        final ResortEditor editor = new ResortPlanner(TERRAIN, PANORAMA).createEditor(createTown());
         final LiftDraft draft = editor.draftLift(List.of(town,
                                                          new GroundPoint(town.x(), town.y() + 700),
                                                          new GroundPoint(town.x() + 700, town.y() + 1100)),
                                                  LiftType.PLATTER);
         final int[] before = draw(createTown(), "en");
-        editor.addLift(draft);
+        editor.add(draft);
         final int[] after = draw(editor.getResort(), "en");
         final List<GroundPoint> line = draft.getLine();
         for (int i = 1; i < line.size(); i++)
