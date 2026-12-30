@@ -59,11 +59,14 @@ holidays and attendance, what is open or closed, available workers, the layout a
   lift, T-bar for two, chairlifts with 2 seats in wood, 3 and 4 seats, detachable chairlifts with 4 and 6 seats, egg
   gondola with about 6 places, modern gondola with 12, and cable car with two cabins that go opposite ways. While a lift
   is drawn, the game shows a nice picture of it with all its data: length, height difference, cost. This box has one
-  size, with room for the longest texts, length and cost.
+  size, with room for the longest texts, length and cost. The speeds and the times to the top are those of real lifts.
+  The longest section between two stations is about 2000 m for a ski lift, 1500 m for fixed chairs with 4 seats, 2500 m
+  and 3000 m for detachable ones with 4 and 6 seats, 2000 m for an egg gondola and 5000 m for a modern one.
+  The rope tow is the shortest type, because it is uncomfortable and not for a technical reason.
 - **REQ-29 Lines of the lifts.** A ski lift can turn by 30° to 90°. A chairlift can have an old-style mid station.
-  Both are drawn with the lift, not as a mode apart: a click elsewhere goes on, with a pillar for the angle if it is
-  allowed, and a second click on the same place plans the lift. A point placed stays there and is the start of the next
-  part, for a lift as for a run.
+  A mid station starts a new section, so that a lift covers more. Both are drawn with the lift, not as a mode apart: a
+  click elsewhere goes on, with a pillar for the angle if it is allowed, and a second click on the same place
+  plans the lift. A point placed stays there and is the start of the next part, for a lift as for a run.
 
 - **REQ-31 Zoom of the map.** The player zooms into the map as into an online map. It is painted again at each level, with
   more detail when closer: it is never an enlarged picture. It feels immediate.
@@ -163,9 +166,10 @@ holidays and attendance, what is open or closed, available workers, the layout a
 - **P-06 Automatic opening** for REQ-60: a run opens with 20 cm of snow, a drag lift with 10 cm, and each type of lift
   stops in its own wind, from 55 to 90 km/h.
 - **P-07 Forecast.** The player knows the weather of the three next days, and it is always right.
-- **P-08 Figures of the lifts** for REQ-28: the lengths, slopes, speeds and capacities of
-  [the game](game.md#types-of-lifts) are orders of magnitude of real lifts, and the game suggests a type as it suggests
-  the level of a slope. All the types are available from the start.
+- **P-08 Figures of the lifts** for REQ-28: the slopes and the capacities of
+  [the game](game.md#types-of-lifts), and the longest section of the types REQ-28 does not give, are orders of magnitude
+  of real lifts. A lift has one mid station at most, cabins can have one as chairs, and the game
+  suggests a type as it suggests the level of a slope. All the types are available from the start.
 - **P-09 First costs of the lifts** for REQ-28: one Flake is about one euro, and the prices
   are orders of magnitude of real lifts, from about 30 000 for a rope tow to about 24 million for a long cable car.
 - **P-10 Snow cannons** for REQ-64: five models, from an old air-water gun to a snow factory that works in any weather,

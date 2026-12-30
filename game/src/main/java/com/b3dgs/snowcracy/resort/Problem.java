@@ -29,6 +29,8 @@ public enum Problem
     SHORT("problem.short"),
     /** Its ends are too far. */
     LONG("problem.long"),
+    /** Two stations of the lift are too far: it needs one more on the way. */
+    SECTION("problem.section"),
     /** The lift does not go up enough. */
     FLAT("problem.flat"),
     /** The lift is too steep. */

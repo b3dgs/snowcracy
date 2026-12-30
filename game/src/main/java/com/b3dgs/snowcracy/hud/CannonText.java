@@ -62,7 +62,7 @@ final class CannonText extends CardText
      */
     CannonText(StringTable strings, CannonCosts costs, SnowmakingRules rules)
     {
-        super(strings, COUNT, COVERED, START, SNOW, POWER, GUSTS);
+        super(strings, COUNT, COVERED, START, SNOW, POWER, GUSTS, BLANK);
         this.costs = costs;
         this.rules = rules;
     }

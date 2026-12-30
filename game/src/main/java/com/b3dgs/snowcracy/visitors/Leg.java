@@ -61,6 +61,16 @@ public record Leg(Kind kind, int index, int from, int to, Path path, int first, 
     }
 
     /**
+     * Tell whether it goes down in a cabin.
+     * 
+     * @return <code>true</code> if it does.
+     */
+    public boolean isRideDown()
+    {
+        return kind == Kind.DOWN || kind == Kind.DOWN_LOWER || kind == Kind.DOWN_UPPER;
+    }
+
+    /**
      * Tell whether another leg goes along the same way, even when the nodes have other numbers.
      * 
      * @param other The other leg.
@@ -89,7 +99,11 @@ public record Leg(Kind kind, int index, int from, int to, Path path, int first, 
         LOWER,
         /** A ride from the mid station to the top. */
         UPPER,
-        /** A ride down in a cabin. */
-        DOWN
+        /** A ride down in a cabin, from the top to the bottom. */
+        DOWN,
+        /** A ride down in a cabin, from the mid station to the bottom. */
+        DOWN_LOWER,
+        /** A ride down in a cabin, from the top to the mid station. */
+        DOWN_UPPER
     }
 }
