@@ -22,6 +22,7 @@ import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.Parameter;
 import com.b3dgs.lionengine.Schema;
 import com.b3dgs.snowcracy.calendar.GameDate;
+import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.weather.Sky;
 
 /**
@@ -36,6 +37,7 @@ import com.b3dgs.snowcracy.weather.Sky;
  * @param sunday The share of the day visitors on a Sunday.
  * @param holiday The share of the day visitors on a working day of the holidays.
  * @param lowSeason The share of the stays out of the holidays.
+ * @param priceEffect What the price of the lifts does to who comes: 0 for nothing, 1 to halve it at a double price.
  * @param skies The share of the day visitors under each sky.
  */
 public record Market(double dayVisitors,
@@ -47,12 +49,15 @@ public record Market(double dayVisitors,
                      double sunday,
                      double holiday,
                      double lowSeason,
+                     double priceEffect,
                      Map<Sky, Double> skies)
 {
     /** The members of the file. */
     static final Schema SCHEMA = new Schema();
     /** The least of a divider. */
     private static final double LEAST = 0.1;
+    /** The most a low price multiplies the people by. */
+    private static final double RUSH = 1.5;
     /** The people who may come for the day. */
     private static final Parameter<Double> DAY_VISITORS_KEY = SCHEMA.real("dayVisitors")
                                                                     .description("People who may come for a day.")
@@ -103,6 +108,11 @@ public record Market(double dayVisitors,
                                                                   .min(0.0)
                                                                   .max(1.0)
                                                                   .required();
+    /** How much the price of the lifts changes who comes. */
+    private static final Parameter<Double> PRICE_EFFECT_KEY = SCHEMA.real("priceEffect")
+                                                                    .description("Effect of the price on who comes.")
+                                                                    .min(0.0)
+                                                                    .required();
     /** The numbers of the member below. */
     private static final EnumTable<Sky> SKIES_TABLE = new EnumTable<>(Sky.class,
                                                                       "Share of the day visitors under this sky.");
@@ -136,6 +146,7 @@ public record Market(double dayVisitors,
                           SUNDAY_KEY.readDouble(file),
                           HOLIDAY_KEY.readDouble(file),
                           LOW_SEASON_KEY.readDouble(file),
+                          PRICE_EFFECT_KEY.readDouble(file),
                           SKIES_TABLE.read(SKIES_KEY.read(file)));
     }
 
@@ -156,6 +167,17 @@ public record Market(double dayVisitors,
             default -> holidays ? holiday : weekday;
         };
         return dayVisitors * share * skies.get(sky).doubleValue();
+    }
+
+    /**
+     * Get what the price of the lifts does to the people who come.
+     * 
+     * @param price The price against the one that suits what is open, 1 for the same.
+     * @return What the people are multiplied by, 1 for the same price.
+     */
+    double getAppeal(double price)
+    {
+        return Math.min(RUSH, Maths.pow(Math.max(LEAST, price), -priceEffect));
     }
 
     /**

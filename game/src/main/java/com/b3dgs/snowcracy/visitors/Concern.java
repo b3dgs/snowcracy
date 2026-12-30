@@ -30,5 +30,7 @@ public enum Concern
     /** The snow is good. */
     SNOW,
     /** The weather is fine. */
-    WEATHER
+    WEATHER,
+    /** The lifts are not too dear for what is open. */
+    PRICE
 }

@@ -63,6 +63,17 @@ final class Icons
     }
 
     /**
+     * Get the name of the icon of a box to tick.
+     * 
+     * @param ticked Whether it is ticked.
+     * @return The name.
+     */
+    static String getBox(boolean ticked)
+    {
+        return ticked ? "rule.on" : "rule.off";
+    }
+
+    /**
      * Get an icon.
      * 
      * @param key The key of the text of the button.

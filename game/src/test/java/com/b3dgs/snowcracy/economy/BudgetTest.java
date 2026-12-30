@@ -17,6 +17,7 @@
 package com.b3dgs.snowcracy.economy;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -26,9 +27,11 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.snowcracy.Game;
+import com.b3dgs.snowcracy.calendar.GameDate;
 import com.b3dgs.snowcracy.map.PisteMap;
 import com.b3dgs.snowcracy.map.Start;
 import com.b3dgs.snowcracy.map.TestArea;
+import com.b3dgs.snowcracy.operation.Automation;
 import com.b3dgs.snowcracy.resort.GroundPoint;
 import com.b3dgs.snowcracy.resort.Lift;
 import com.b3dgs.snowcracy.resort.LiftDraft;
@@ -183,5 +186,106 @@ final class BudgetTest
             assertTrue(year.get(entry) > 0, entry.name());
         }
         assertTrue(year.getResult() > 0, () -> "Result: " + year.getResult());
+    }
+
+    /**
+     * Test that the bank lends up to its limit, that the loan costs interest and ends, and that the accounts match.
+     */
+    @Test
+    void testLoan()
+    {
+        final PisteMap map = TestArea.create(Start.EMPTY);
+        final Resort resort = map.getEditor().getResort();
+        final Season season = TestArea.createSeason(map, false);
+        final Budget budget = season.getBudget();
+        final Loan loan = budget.getLoan();
+        final long start = budget.getCash();
+        assertFalse(budget.canRepay());
+        budget.repay();
+        assertEquals(start, budget.getCash());
+
+        while (budget.canBorrow(resort))
+        {
+            budget.borrow(resort);
+        }
+        final long borrowed = loan.getOwed();
+        assertEquals(budget.getCredit(resort), borrowed);
+        budget.borrow(resort);
+        assertEquals(borrowed, loan.getOwed());
+        assertEquals(start + borrowed, budget.getCash());
+
+        run(season);
+        final Ledger ledger = budget.getCurrent();
+        assertTrue(ledger.get(Entry.INTEREST) > 0);
+        assertEquals(borrowed - ledger.get(Entry.REPAID), loan.getOwed());
+        assertEquals(start + ledger.getResult(), budget.getCash());
+        assertEquals(loan.getDay(), loan.getInterest() + loan.getPart());
+
+        while (budget.canRepay())
+        {
+            budget.repay();
+        }
+        assertEquals(0, loan.getOwed());
+        assertEquals(0, loan.getDay());
+    }
+
+    /**
+     * Test that a loan is paid back after its years.
+     */
+    @Test
+    void testLoanEnd()
+    {
+        final LoanRules rules = new LoanRules(1000, 5000, 0.5, 0.05, 2);
+        final Loan loan = new Loan(rules);
+        assertEquals(6000, loan.getMost(2000));
+        loan.add(1000);
+        loan.add(500);
+        int days = 0;
+        while (loan.getOwed() > 0)
+        {
+            loan.remove(loan.getPart());
+            days++;
+        }
+        assertTrue(days <= 730 && days > 365, "Days: " + days);
+    }
+
+    /**
+     * Test that the player starts from the price of the game, and changes it for the next day.
+     */
+    @Test
+    void testFare()
+    {
+        final PisteMap map = TestArea.create(Start.DEVELOPED);
+        final Resort resort = map.getEditor().getResort();
+        final Season season = TestArea.createSeason(map, true);
+        final Budget budget = season.getBudget();
+        run(season);
+        season.togglePause();
+        for (int i = 0; i < LIMIT && season.getOperation().countRuns() == 0; i++)
+        {
+            season.update(STEP, false);
+        }
+        final int usual = budget.getPass(season.getOperation(), resort);
+        assertTrue(usual > 0);
+        season.toggle(Automation.PRICE);
+        assertEquals(usual, budget.getPass(season.getOperation(), resort));
+        budget.changeFare(5);
+        assertEquals(usual + 10, budget.getFare());
+        assertEquals(usual, budget.getPass(season.getOperation(), resort), "The visitors of today know the price");
+
+        final GameDate today = season.getDate();
+        while (season.getDate().equals(today))
+        {
+            season.update(STEP, true);
+        }
+        assertEquals(season.getOperation().countRuns() == 0 ? 0 : usual + 10,
+                     budget.getPass(season.getOperation(), resort));
+        budget.changeFare(-1000);
+        assertTrue(budget.getFare() > 0);
+        budget.changeFare(1000);
+        assertEquals(prices.budget().fare().highest(), budget.getFare());
+        season.toggle(Automation.PRICE);
+        assertEquals(budget.getUsualPass(season.getOperation(), resort),
+                     budget.getPass(season.getOperation(), resort));
     }
 }

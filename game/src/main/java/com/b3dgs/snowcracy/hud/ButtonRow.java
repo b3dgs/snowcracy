@@ -96,8 +96,13 @@ final class ButtonRow
     {
         double x = left;
         double y = top;
+        bottom = top;
         for (final Button button : buttons)
         {
+            if (!button.isPresent())
+            {
+                continue;
+            }
             final int width = button.getLabel().getWidth();
             if (x > left && x + width > right)
             {
@@ -144,7 +149,10 @@ final class ButtonRow
         {
             for (int i = 0; i < buttons.size(); i++)
             {
-                buttons.get(i).draw(commands, shapes);
+                if (buttons.get(i).isPresent())
+                {
+                    buttons.get(i).draw(commands, shapes);
+                }
             }
         }
     }

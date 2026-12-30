@@ -27,6 +27,7 @@ import com.b3dgs.lionengine.StringTable;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 import com.b3dgs.snowcracy.Game;
+import com.b3dgs.snowcracy.economy.Entry;
 import com.b3dgs.snowcracy.map.PisteMap;
 import com.b3dgs.snowcracy.map.Start;
 import com.b3dgs.snowcracy.map.TestArea;
@@ -118,7 +119,7 @@ final class BudgetCardTest
         assertEquals(figures, text.getCurrent().size());
         assertEquals(figures, text.getLast().size());
         assertTrue(text.getToday().get(0).startsWith("-"));
-        assertTrue(text.getCurrent().get(figures - 2).startsWith("-"));
+        assertTrue(text.getCurrent().get(Entry.WORKS.ordinal() + 1).startsWith("-"));
         assertEquals("-123 456", CardText.group(-123_456));
         assertEquals("-1 234 567", CardText.group(-1_234_567));
     }
