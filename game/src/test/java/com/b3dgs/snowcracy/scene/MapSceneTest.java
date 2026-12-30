@@ -827,7 +827,7 @@ final class MapSceneTest
         final Budget budget = scene.getSeason().getBudget();
         final int fare = budget.getFare();
         final long cash = budget.getCash();
-        for (int x = 0; x < WIDTH / 2; x += 8)
+        for (int x = 0; x < WIDTH * 3 / 4; x += 8)
         {
             for (int y = 0; y < HEIGHT / 2; y += 8)
             {
@@ -877,6 +877,9 @@ final class MapSceneTest
         ManualControl.execute(Command.CHEAPER, planning, season);
         assertEquals(fare, budget.getFare());
         assertTrue(ManualControl.execute(Command.ORDER_CLOSED, planning, season), "Nothing is selected");
+        assertTrue(ManualControl.execute(Command.EVENT_ACT, planning, season), "Nothing happens");
+        assertTrue(ManualControl.execute(Command.EVENT_LEAVE, planning, season), "Nothing happens");
+        assertEquals(cash, budget.getCash());
         launch.close();
     }
 
@@ -1210,7 +1213,7 @@ final class MapSceneTest
 
         final Season opened = scene.getSeason();
         assertNotSame(home, opened, "Money: " + cash);
-        assertEquals(cash - opened.getPrice(), home.getBudget().getCash());
+        assertEquals(cash - opened.getBudget().getPrice(), home.getBudget().getCash());
         assertTrue(getResort(scene).lifts().isEmpty());
         press(scene, Key.L);
         iterate(5);
@@ -1330,7 +1333,7 @@ final class MapSceneTest
         final Season bought = scene.getSeason();
         assertNotSame(home, bought, "Money: " + cash);
         assertTrue(home.isOwned(bought));
-        assertEquals(cash - bought.getPrice(), bought.getBudget().getCash());
+        assertEquals(cash - bought.getBudget().getPrice(), bought.getBudget().getCash());
 
         press(scene, Key.T);
         iterate(20);

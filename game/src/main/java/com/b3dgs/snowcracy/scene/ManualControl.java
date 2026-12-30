@@ -42,10 +42,15 @@ final class ManualControl
     {
         final boolean asking = command == Command.GROOMED || command == Command.OVERHAULED
                                || command.getOrder() != null;
-        final boolean done = asking || command.getAutomation() != null || command.isMoney();
-        if (command.getAutomation() != null)
+        final boolean given = command.getAutomation() != null;
+        final boolean done = asking || given || command.isMoney() || command.isAnswer();
+        if (given)
         {
             season.toggle(command.getAutomation());
+        }
+        else if (command.isAnswer())
+        {
+            answer(command, season);
         }
         else if (asking)
         {
@@ -58,6 +63,25 @@ final class ManualControl
             season.refresh();
         }
         return done;
+    }
+
+    /**
+     * Answer to what happens. The lifts, the runs and the visitors follow at once.
+     * 
+     * @param command The answer.
+     * @param season The days, changed.
+     */
+    private static void answer(Command command, Season season)
+    {
+        if (command == Command.EVENT_ACT)
+        {
+            season.getEvents().act();
+        }
+        else
+        {
+            season.getEvents().leave();
+        }
+        season.refresh();
     }
 
     /**

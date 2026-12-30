@@ -20,6 +20,7 @@ import com.b3dgs.snowcracy.calendar.Calendar;
 import com.b3dgs.snowcracy.calendar.GameDate;
 import com.b3dgs.snowcracy.calendar.Rhythm;
 import com.b3dgs.snowcracy.economy.Budget;
+import com.b3dgs.snowcracy.events.Events;
 import com.b3dgs.snowcracy.operation.Automation;
 import com.b3dgs.snowcracy.operation.Operation;
 import com.b3dgs.snowcracy.resort.ResortEditor;
@@ -105,16 +106,6 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
     public ResortLink getLink()
     {
         return days.getLink();
-    }
-
-    /**
-     * Get what the resort costs to the player who buys it.
-     * 
-     * @return The price, in Flakes.
-     */
-    public long getPrice()
-    {
-        return getBudget().getPrice();
     }
 
     /**
@@ -330,6 +321,17 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
     public Notice getNotice()
     {
         return country.getNotice();
+    }
+
+    /**
+     * Get what happens to the resorts of the player. After an answer, {@link #refresh()} lets the lifts, the runs and
+     * the visitors follow at once.
+     * 
+     * @return The events.
+     */
+    public Events getEvents()
+    {
+        return country.getEvents();
     }
 
     /**

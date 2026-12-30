@@ -105,7 +105,7 @@ public final class Caption
     {
         super();
         width = measure(font, lines, size);
-        height = (int) Math.ceil((tallness + LINE * (lines.size() - 1)) * size);
+        height = getHeight(tallness, lines.size(), size);
         pixels = new int[width * height];
         Arrays.fill(pixels, colors.ground);
         final Pen pen = new Pen(width, height, pixels);
@@ -131,6 +131,31 @@ public final class Caption
     public static double getBase(double size)
     {
         return PLAIN_BASE * size;
+    }
+
+    /**
+     * Get the height of a text in the middle of the height, without making its picture.
+     * 
+     * @param lines The lines of the text.
+     * @param size The size of the letters, in pixels.
+     * @return The height, in pixels.
+     */
+    public static int getHeight(int lines, double size)
+    {
+        return getHeight(PLAIN, lines, size);
+    }
+
+    /**
+     * Get the height of a text.
+     * 
+     * @param tallness The height of one line, in shares of the size of the letters.
+     * @param lines The lines of the text.
+     * @param size The size of the letters, in pixels.
+     * @return The height, in pixels.
+     */
+    private static int getHeight(double tallness, int lines, double size)
+    {
+        return (int) Math.ceil((tallness + LINE * (lines - 1)) * size);
     }
 
     /**

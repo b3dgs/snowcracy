@@ -44,6 +44,10 @@ final class ZoomBar
     private double side = 1;
     /** The space between the buttons, in pixels. */
     private double space;
+    /** Whether the map can be looked at closer. */
+    private boolean closer = true;
+    /** Whether the map can be looked at from farther. */
+    private boolean farther;
 
     /**
      * Create the buttons.
@@ -114,15 +118,25 @@ final class ZoomBar
     }
 
     /**
+     * Tell how the map or the town can be looked at.
+     * 
+     * @param nearer Whether it can be looked at closer.
+     * @param away Whether it can be looked at from farther.
+     */
+    void setZoom(boolean nearer, boolean away)
+    {
+        closer = nearer;
+        farther = away;
+    }
+
+    /**
      * Draw the buttons.
      * 
      * @param commands The frame.
      * @param shapes Draws the shapes.
-     * @param closer Whether the map can be looked at closer.
-     * @param farther Whether the map can be looked at from farther.
      * @param hover The light under the pointer.
      */
-    void draw(CommandBuffer commands, Shapes shapes, boolean closer, boolean farther, Hover hover)
+    void draw(CommandBuffer commands, Shapes shapes, Hover hover)
     {
         final double x = left + side / 2;
         final double first = top + side / 2;

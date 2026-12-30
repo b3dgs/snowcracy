@@ -51,6 +51,8 @@ public final class TownHud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupli
     private final TownCard card;
     /** The card of the budget. */
     private final BudgetCard budget;
+    /** What happens to the resort. */
+    private final Postcard postcard;
     /** The buttons of the zoom. */
     private final ZoomBar zoomBar = new ZoomBar();
     /** The buttons of the tools. */
@@ -67,10 +69,6 @@ public final class TownHud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupli
     private int size = 1;
     /** The most height the panel took, in pixels: the buttons under it do not move under the pointer. */
     private double tallest;
-    /** Whether the town can be looked at closer. */
-    private boolean closer = true;
-    /** Whether the town can be looked at from farther. */
-    private boolean farther;
 
     /**
      * Create the buttons and the panels.
@@ -91,6 +89,7 @@ public final class TownHud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupli
         day = new SeasonPanel(textures, fonts, strings);
         card = new TownCard(textures, fonts, strings);
         budget = new BudgetCard(textures, fonts, strings);
+        postcard = new Postcard(resources, textures, fonts, strings, icons);
         tools = ButtonRow.createButtons(textures, fonts, Command.getTownTools(exit));
         buildings = new ButtonRow(textures, fonts, Command.BUILDINGS);
         buildings.setShown(true);
@@ -132,8 +131,7 @@ public final class TownHud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupli
      */
     public void setZoom(boolean nearer, boolean away)
     {
-        closer = nearer;
-        farther = away;
+        zoomBar.setZoom(nearer, away);
     }
 
     /**
@@ -142,6 +140,14 @@ public final class TownHud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupli
     public void toggleBudget()
     {
         budget.ask(!budget.isAsked());
+    }
+
+    /**
+     * Fold the card of what happens, or open it.
+     */
+    public void foldEvent()
+    {
+        postcard.toggle();
     }
 
     /**
@@ -179,6 +185,9 @@ public final class TownHud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupli
         tallest = Math.max(tallest, panel.getHeight());
         buildings.place(margin, margin + tallest + space, left - size, space);
         day.show(season, resort, size);
+        postcard.show(season.getEvents(), size);
+        postcard.setPlace(new Postcard.Room(margin, buildings.getBottom(), left - space, day.getTop() - space, height),
+                          !planning.isPlacing());
         final double right = width - (1 + Hud.ZOOM) * size - 2 * space;
         if (budget.isAsked())
         {
@@ -240,7 +249,12 @@ public final class TownHud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupli
      */
     public Command find(double x, double y)
     {
-        Command found = Button.find(tools, x, y);
+        // The card can be over the others.
+        Command found = postcard.find(x, y);
+        if (found == null)
+        {
+            found = Button.find(tools, x, y);
+        }
         if (found == null)
         {
             found = day.find(x, y);
@@ -301,7 +315,7 @@ public final class TownHud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupli
             tools.get(i).draw(commands, shapes, hover);
         }
         day.draw(commands, shapes, hover);
-        zoomBar.draw(commands, shapes, closer, farther, hover);
+        zoomBar.draw(commands, shapes, hover);
         panel.draw(commands, (float) getMargin(), (float) getMargin());
         buildings.draw(commands, shapes, hover);
         if (budget.isAsked())
@@ -312,6 +326,7 @@ public final class TownHud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupli
         {
             card.draw(commands, shapes);
         }
+        postcard.draw(commands, shapes, hover);
     }
 
     /**
@@ -325,5 +340,6 @@ public final class TownHud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupli
         buildings.close();
         card.close();
         budget.close();
+        postcard.close();
     }
 }

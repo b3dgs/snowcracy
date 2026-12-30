@@ -1,0 +1,136 @@
+{
+  "format": "game.provenance",
+  "version": 1,
+  "files": {
+    "rockfall.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0"
+      ],
+      "comment": "Picture of the random event rockfall shown on its postcard, drawn by scripts/generate-event-pictures.py"
+    },
+    "avalanche.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0"
+      ],
+      "comment": "Picture of the random event avalanche shown on its postcard, drawn by scripts/generate-event-pictures.py"
+    },
+    "power-cut.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0"
+      ],
+      "comment": "Picture of the random event power-cut shown on its postcard, drawn by scripts/generate-event-pictures.py"
+    },
+    "strike.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0"
+      ],
+      "comment": "Picture of the random event strike shown on its postcard, drawn by scripts/generate-event-pictures.py"
+    },
+    "flu.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0"
+      ],
+      "comment": "Picture of the random event flu shown on its postcard, drawn by scripts/generate-event-pictures.py"
+    },
+    "energy.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0"
+      ],
+      "comment": "Picture of the random event energy shown on its postcard, drawn by scripts/generate-event-pictures.py"
+    },
+    "video.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0"
+      ],
+      "comment": "Picture of the random event video shown on its postcard, drawn by scripts/generate-event-pictures.py"
+    },
+    "grant.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0"
+      ],
+      "comment": "Picture of the random event grant shown on its postcard, drawn by scripts/generate-event-pictures.py"
+    },
+    "press.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0"
+      ],
+      "comment": "Picture of the random event press shown on its postcard, drawn by scripts/generate-event-pictures.py"
+    },
+    "race.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0"
+      ],
+      "comment": "Picture of the random event race shown on its postcard, drawn by scripts/generate-event-pictures.py"
+    },
+    "film.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0"
+      ],
+      "comment": "Picture of the random event film shown on its postcard, drawn by scripts/generate-event-pictures.py"
+    },
+    "concert.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0"
+      ],
+      "comment": "Picture of the random event concert shown on its postcard, drawn by scripts/generate-event-pictures.py"
+    },
+    "classes.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0"
+      ],
+      "comment": "Picture of the random event classes shown on its postcard, drawn by scripts/generate-event-pictures.py"
+    }
+  }
+}

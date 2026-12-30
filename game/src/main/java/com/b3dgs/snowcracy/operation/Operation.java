@@ -69,6 +69,14 @@ public final class Operation
     private Status[] lifts = NOTHING;
     /** The status of the runs. */
     private Status[] runs = NOTHING;
+    /** Whether there is no electricity for the lifts. */
+    private boolean dark;
+    /** Whether avalanches threaten the steep runs. */
+    private boolean unstable;
+    /** The slope of the steep runs, in percent. */
+    private double steepest = Double.MAX_VALUE;
+    /** The steep runs that could open. */
+    private int steep;
     /** The snow of the runs, in centimeters. */
     private double[] depths = {};
 
@@ -96,6 +104,30 @@ public final class Operation
     }
 
     /**
+     * Tell what happens to the resort.
+     * 
+     * @param powerCut Whether there is no electricity for the lifts.
+     * @param avalanches Whether avalanches threaten the steep runs.
+     * @param slope The slope of the steep runs, in percent.
+     */
+    public void setTroubles(boolean powerCut, boolean avalanches, double slope)
+    {
+        dark = powerCut;
+        unstable = avalanches;
+        steepest = slope;
+    }
+
+    /**
+     * Get the steep runs that could open.
+     * 
+     * @return The count of runs with enough snow and no order against it, avalanches aside.
+     */
+    public int countSteep()
+    {
+        return steep;
+    }
+
+    /**
      * Open and close the lifts and runs for a day.
      * 
      * @param current The resort.
@@ -109,6 +141,7 @@ public final class Operation
         lifts = new Status[resort.lifts().size()];
         runs = new Status[resort.runs().size()];
         depths = new double[runs.length];
+        steep = 0;
         for (int i = 0; i < lifts.length; i++)
         {
             final Lift lift = resort.lifts().get(i);
@@ -128,6 +161,11 @@ public final class Operation
             if (runs[i] == Status.OPEN)
             {
                 runs[i] = getStatus(orders.getRun(run), depths[i]);
+            }
+            if (runs[i] == Status.OPEN && run.profile().steepestSlope() >= steepest)
+            {
+                steep++;
+                runs[i] = unstable ? Status.AVALANCHE : Status.OPEN;
             }
         }
         link();
@@ -350,6 +388,10 @@ public final class Operation
         if (maintenance.getRepair(resort, lift) > 0)
         {
             status = Status.BROKEN;
+        }
+        else if (dark)
+        {
+            status = Status.POWER;
         }
         else if (orders.getLift(resort, lift) == Order.CLOSED)
         {

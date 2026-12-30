@@ -117,7 +117,7 @@ final class Label
         {
             close();
             final Caption caption = next.draw(fonts);
-            final int added = next.icon == null ? 0 : (int) Math.round(ADDED * next.size);
+            final int added = next.icon == null ? 0 : getIconWidth(next.size);
             width = caption.getWidth() + added;
             height = caption.getHeight();
             final int[] pixels = next.icon == null ? caption.getPixels() : draw(next.icon, caption, added, next);
@@ -183,6 +183,17 @@ final class Label
             commands.add(texture.intValue(), size, top, width - 2 * size, rows)
                     .position((float) Math.floor(x), (float) y);
         }
+    }
+
+    /**
+     * Get the width an icon adds to a text.
+     * 
+     * @param size The size of the letters, in pixels.
+     * @return The width, in pixels.
+     */
+    static int getIconWidth(int size)
+    {
+        return (int) Math.round(ADDED * size);
     }
 
     /**

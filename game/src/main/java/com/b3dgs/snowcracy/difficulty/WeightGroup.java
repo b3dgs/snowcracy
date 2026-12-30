@@ -28,5 +28,7 @@ public enum WeightGroup
     /** Who comes, and what they think. */
     VISITORS,
     /** The lifts: their wear, their breakdowns and what they cost. */
-    LIFTS
+    LIFTS,
+    /** What happens by chance. */
+    EVENTS
 }

@@ -159,7 +159,7 @@ holidays and attendance, what is open or closed, available workers, the layout a
   | Money | Money at the start, building prices, running costs, spending of the visitors, loan interest | |
   | Lifts | Wear, breakdowns, prices of the repairs and overhauls | |
   | People | Number of visitors, how hard they are to please, how much the lift price matters, accidents | How easy it is to hire |
-  | Random events | | How often they happen, how serious they are |
+  | Random events | How often they happen, how long the troubles last and cost | |
 
 - **P-03 Presets.** Three presets, Relaxed, Balanced and Realistic, set all the sliders at once. Each slider can still
   be changed afterwards. Their values are a first try, to adjust after playing: Balanced is the usual game, and on
@@ -278,6 +278,13 @@ holidays and attendance, what is open or closed, available workers, the layout a
   village, which the player opens for 3 million Flakes and builds from nothing. Left as it is, it costs 0.6 million a
   year. Building there costs the whole price of the lifts, where a resort is bought for 30 % of it: it is the way to grow
   step by step, and to choose where the lifts go.
+- **P-68 Events** for REQ-14: thirteen things can happen in winter, one at a time, 6 to 7 a winter: six troubles, two good
+  surprises, and five proposals with a chance of failure. Each one has a real reason, such as a thaw, a storm or the school
+  holidays. Never answering costs about 10 % of the money over four winters, answering well earns about 2 %
+  ([Events](game.md#events)).
+- **P-69 A postcard, never an order** for REQ-60: an event comes as a postcard on the map, with a picture and two
+  answers. The time goes on and no answer is needed: a trouble ends by itself, and a proposal goes elsewhere. A box of the
+  automatic rules makes the time stop at each event, for those who want to decide.
 
 ## Open questions
 
@@ -292,8 +299,8 @@ None of them blocks the first playable version (REQ-02).
   The game counts the lifts with their runs, and the town (P-31, P-42).
 - **Q-09 How many ready-made ski areas, and are they invented?** *Recommended:* invented areas, since the name or plan
   of a real resort may need permission.
-- **Q-10 Which automations exist besides opening, grooming, the price of the lifts (P-22), snow making (P-10)
-  and the overhauls of the lifts (P-50)?** Candidate: hiring.
+- **Q-10 Which automations exist besides opening, grooming, the price of the lifts (P-22), snow making (P-10),
+  the overhauls of the lifts (P-50) and the time that goes on during the events (P-69)?** Candidate: hiring.
 - **Q-12 Does the player choose the calendar?** School holidays and the season depend on the country and the hemisphere.
   *Recommended:* one invented northern calendar first (P-04).
 - **Q-13 Which platform comes first?** The repository builds for desktop, Android, iOS and web. Drawing slopes with a

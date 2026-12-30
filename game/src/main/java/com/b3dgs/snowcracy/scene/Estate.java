@@ -173,7 +173,7 @@ final class Estate
             final Resort resort = partner.map().getEditor().getResort();
             final Season own = getSeason();
             sale = new Sale(resort,
-                            partner.season().getPrice(),
+                            partner.season().getBudget().getPrice(),
                             own.getFree(),
                             own.getFame(),
                             own.getRules().prices().budget().merger());

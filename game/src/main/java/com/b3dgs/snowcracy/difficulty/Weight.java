@@ -58,7 +58,11 @@ public enum Weight
     /** How often the lifts break down. */
     BREAKDOWNS(WeightGroup.LIFTS, Percent.NONE, Percent.TRIPLE, 50, 150),
     /** What the repairs and the overhauls cost. */
-    REPAIRS(WeightGroup.LIFTS, Percent.HALF, Percent.TRIPLE, 70, 130);
+    REPAIRS(WeightGroup.LIFTS, Percent.HALF, Percent.TRIPLE, 70, 130),
+    /** How often something happens. */
+    EVENTS(WeightGroup.EVENTS, Percent.NONE, Percent.TRIPLE, 80, 120),
+    /** How long the troubles last, and what it costs to end them. */
+    TROUBLES(WeightGroup.EVENTS, Percent.HALF, Percent.TRIPLE, 70, 130);
     // CHECKSTYLE ON: MagicNumber
 
     /** What each weight is changed by, in percent. */

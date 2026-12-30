@@ -72,6 +72,8 @@ public final class Budget
     private int posted;
     /** Whether the resort was merged: its owners then keep a share of what it earns. */
     private boolean merged;
+    /** What the price of the electricity is multiplied by. */
+    private double energyPrice = 1;
 
     /**
      * Create the budget.
@@ -271,6 +273,33 @@ public final class Budget
     }
 
     /**
+     * Receive or pay what an event brings or costs.
+     * 
+     * @param amount The money, in Flakes, negative when it is paid.
+     */
+    public void happen(long amount)
+    {
+        if (amount > 0)
+        {
+            earn(Entry.GAINS, amount);
+        }
+        else if (amount < 0)
+        {
+            spend(Entry.EVENTS, -amount);
+        }
+    }
+
+    /**
+     * Change the price of the electricity.
+     * 
+     * @param factor What it is multiplied by, 1 for the usual one.
+     */
+    public void setEnergy(double factor)
+    {
+        energyPrice = factor;
+    }
+
+    /**
      * Tell whether something more can be planned.
      * 
      * @param plan The plan as it is.
@@ -346,16 +375,16 @@ public final class Budget
         {
             if (operation.getLift(i) == Status.OPEN)
             {
-                lifts += running.lift() + running.power() * prices.getCost(resort.lifts().get(i));
+                lifts += running.lift() + energyPrice * running.power() * prices.getCost(resort.lifts().get(i));
             }
         }
         if (link.isRunning())
         {
-            lifts += running.lift() + running.power() * link.getValue();
+            lifts += running.lift() + energyPrice * running.power() * link.getValue();
         }
         spend(Entry.LIFTS, Math.round(lifts));
         spend(Entry.RUNS, Math.round(running.run() * getOpen(operation, resort, operation.getOrders()::isGroomed)));
-        spend(Entry.SNOW, Math.round(running.water() * water + running.energy() * energy));
+        spend(Entry.SNOW, Math.round(running.water() * water + energyPrice * running.energy() * energy));
         final long built = getCost(resort, true) + town.getValue() + link.getValue();
         spend(Entry.UPKEEP, Math.round(running.upkeep() * built / GameDate.YEAR));
         spend(Entry.OFFICES, Math.round(running.office()));

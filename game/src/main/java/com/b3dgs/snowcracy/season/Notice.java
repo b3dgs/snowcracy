@@ -26,5 +26,7 @@ public enum Notice
     /** The works are over: what was planned is built, and the winter starts. */
     WINTER_STARTS,
     /** The winter is over: there is a report. */
-    WINTER_ENDS
+    WINTER_ENDS,
+    /** Something happens, and the player wants the time to wait. */
+    EVENT
 }
