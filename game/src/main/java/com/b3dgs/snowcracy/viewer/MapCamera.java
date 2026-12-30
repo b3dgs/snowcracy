@@ -22,7 +22,7 @@ import com.b3dgs.snowcracy.numeric.Maths;
  * Where the map is on the display and how close it is looked at. It rests at one of a few closenesses only, for which
  * the map is painted, and glides from one to another around the point the player looks at.
  */
-public final class MapCamera
+public final class MapCamera implements Movable
 {
     /** The number of closenesses. */
     public static final int LEVELS = 7;
@@ -105,13 +105,7 @@ public final class MapCamera
         clamp();
     }
 
-    /**
-     * Look closer or from farther.
-     * 
-     * @param steps The levels, negative to look from farther.
-     * @param x The column of the display that keeps its place on the map.
-     * @param y The line of the display that keeps its place on the map.
-     */
+    @Override
     public void zoom(int steps, double x, double y)
     {
         level = Maths.clamp(level + steps, 0, LEVELS - 1);
@@ -119,25 +113,14 @@ public final class MapCamera
         anchorY = y;
     }
 
-    /**
-     * Take the point the player looks at: the next zoom is likely to be around it.
-     * 
-     * @param x The column of the display.
-     * @param y The line of the display.
-     */
+    @Override
     public void look(double x, double y)
     {
         focusX = x;
         focusY = y;
     }
 
-    /**
-     * Follow two fingers.
-     * 
-     * @param factor The change of the distance between them.
-     * @param x The column of their middle.
-     * @param y The line of their middle.
-     */
+    @Override
     public void pinch(double factor, double x, double y)
     {
         held = true;
@@ -147,9 +130,7 @@ public final class MapCamera
         level = (int) Math.round(place);
     }
 
-    /**
-     * Let the map go to the nearest level when the fingers leave it.
-     */
+    @Override
     public void release()
     {
         held = false;
@@ -168,12 +149,7 @@ public final class MapCamera
         clamp();
     }
 
-    /**
-     * Move the map.
-     * 
-     * @param right The columns to the right.
-     * @param down The lines down.
-     */
+    @Override
     public void drag(double right, double down)
     {
         left += right;
@@ -341,21 +317,13 @@ public final class MapCamera
         return rest == level ? end : getRest(end, focusY, rest, height - frame.height() * getScale(rest));
     }
 
-    /**
-     * Get the column of the display the player looks at.
-     * 
-     * @return The column, in pixels.
-     */
+    @Override
     public double getFocusX()
     {
         return focusX;
     }
 
-    /**
-     * Get the line of the display the player looks at.
-     * 
-     * @return The line, in pixels.
-     */
+    @Override
     public double getFocusY()
     {
         return focusY;

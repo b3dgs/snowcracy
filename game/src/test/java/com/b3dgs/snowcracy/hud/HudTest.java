@@ -240,14 +240,15 @@ final class HudTest
         hud.setPlace(640, 360, 0, 0);
         hud.show(planning, season, null, null);
         final Set<Command> found = EnumSet.noneOf(Command.class);
-        for (int y = 0; y < 360; y++)
+        for (int i = 0; i < 640 / 5 * 360; i++)
         {
-            final Command command = hud.find(640 - 15.0, y);
+            final Command command = hud.find(i % (640 / 5) * 5.0, i / (640.0 / 5));
             if (command != null)
             {
                 found.add(command);
             }
         }
+        found.removeAll(Command.SPEEDS);
         final Set<Command> expected = EnumSet.copyOf(Command.TOOLS);
         expected.addAll(EnumSet.of(Command.CLOSER, Command.FARTHER));
         assertEquals(expected, found);

@@ -51,6 +51,46 @@ final class Button
     private double width;
 
     /**
+     * Place buttons one under the other at the right of the frame, all as wide as the widest one.
+     * 
+     * @param buttons The buttons.
+     * @param right The width of the frame, in pixels.
+     * @param size The size of the letters, which is the space around the buttons, in pixels.
+     * @param space The space between two buttons, in pixels.
+     * @return The first column of the buttons, in pixels.
+     */
+    static double stack(List<Button> buttons, int right, int size, double space)
+    {
+        final int widest = buttons.stream().mapToInt(button -> button.getLabel().getWidth()).max().orElse(0);
+        final double left = (double) right - widest - size;
+        double top = size;
+        for (final Button button : buttons)
+        {
+            button.setPlace(left, top, widest);
+            top += button.getLabel().getHeight() + space;
+        }
+        return left;
+    }
+
+    /**
+     * Get the line under buttons one under the other.
+     * 
+     * @param buttons The buttons.
+     * @param size The size of the letters, which is the space over the buttons, in pixels.
+     * @param space The space under each button, in pixels.
+     * @return The line, in pixels.
+     */
+    static double getBottom(List<Button> buttons, int size, double space)
+    {
+        double bottom = size;
+        for (final Button button : buttons)
+        {
+            bottom += button.getLabel().getHeight() + space;
+        }
+        return bottom;
+    }
+
+    /**
      * Find the button at a point.
      * 
      * @param buttons The buttons.

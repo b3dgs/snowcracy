@@ -28,6 +28,8 @@ import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.save.StateReader;
 import com.b3dgs.snowcracy.save.StateWriter;
 import com.b3dgs.snowcracy.terrain.Terrain;
+import com.b3dgs.snowcracy.town.Amenities;
+import com.b3dgs.snowcracy.town.Service;
 import com.b3dgs.snowcracy.weather.Snowpack;
 import com.b3dgs.snowcracy.weather.Weather;
 
@@ -35,7 +37,7 @@ import com.b3dgs.snowcracy.weather.Weather;
  * The visitors of the resort, day after day: who comes according to the snow, the weather, the holidays and what is
  * told of the resort, and what they think when they go home. The same area always has the same visitors.
  */
-public final class Visitors
+public final class Visitors // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|TrailingComment
 {
     /** The name of the reputation in a saved game. */
     private static final String REPUTATION_KEY = "reputation";
@@ -92,6 +94,10 @@ public final class Visitors
     private Traffic traffic;
     /** What they think of the day. */
     private DayJudge judge;
+    /** What the town can offer. */
+    private Amenities amenities = Amenities.ENDLESS;
+    /** What it offers today, <code>null</code> before the first day. */
+    private TownDay town;
     /** The visitors in a few numbers. */
     private Summary summary = new Summary(parties);
     /** The visitors of the winter. */
@@ -118,6 +124,16 @@ public final class Visitors
     }
 
     /**
+     * Set what the town offers. Without it, nobody ever misses anything.
+     * 
+     * @param offered What it offers.
+     */
+    public void setAmenities(Amenities offered)
+    {
+        amenities = offered;
+    }
+
+    /**
      * Send the visitors on what is open.
      * 
      * @param resort The resort.
@@ -139,7 +155,8 @@ public final class Visitors
             people[party.getLevel().ordinal()] += party.getSize();
         }
         traffic = new Traffic(trails, people);
-        judge = new DayJudge(rules.opinion(), traffic, terrain, snowpack, weather, offer);
+        town = new TownDay(amenities, new Summary(parties), weather.sky().isWet());
+        judge = new DayJudge(rules.opinion(), traffic, terrain, snowpack, weather, offer, town);
         parties.forEach(judge::judge);
         summary = new Summary(parties);
     }
@@ -234,10 +251,12 @@ public final class Visitors
                 staying += party.getSize();
             }
             final boolean change = date.getWeekday() == GameDate.SATURDAY;
-            final double wanted = Math.min(market.beds(), market.getStayVisitors(holidays) * draw);
+            final int beds = amenities.getCapacity(Service.BEDS);
+            final double wanted = Math.min(beds, market.getStayVisitors(holidays) * draw);
             final double missing = (wanted - staying) * (change ? CHANGE : SMALL_CHANGE);
             add(missing, shares, () -> drawDays(change));
-            add(market.getDayVisitors(date, holidays, weather.sky()) * draw, shares, () -> 1);
+            final double days = market.getDayVisitors(date, holidays, weather.sky()) * draw;
+            add(Math.min(amenities.getCapacity(Service.PLACES), days), shares, () -> 1);
         }
     }
 
@@ -287,6 +306,16 @@ public final class Visitors
     public Traffic getTraffic()
     {
         return traffic;
+    }
+
+    /**
+     * Get what the visitors find in the town today.
+     * 
+     * @return What they find, <code>null</code> before the first day.
+     */
+    public TownDay getTown()
+    {
+        return town;
     }
 
     /**

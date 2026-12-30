@@ -25,7 +25,7 @@ holidays and attendance, what is open or closed, available workers, the layout a
 ### First playable version
 
 - **REQ-02 One winter.** One random map, where the player places lifts and slopes, then one winter with snow, visitors
-  and a simple budget. The works are done before the winter starts (REQ-25). The town comes next.
+  and a simple budget. The works are done before the winter starts (REQ-25). The town (REQ-30) is not part of it.
 
 ### Starting a game
 
@@ -188,8 +188,8 @@ holidays and attendance, what is open or closed, available workers, the layout a
 
 - **P-30 Start of a new game** for REQ-11 to REQ-14: one screen with all the sliders, opened by one button. The sliders
   hold for the whole game (Q-07). The very first game opens on an empty mountain without asking anything.
-- **P-31 Share already built** for REQ-11: the share of the lifts of the generated resort, with their runs. The town does
-  not change with it (Q-08).
+- **P-31 Share already built** for REQ-11: the share of the lifts of the generated resort, with their runs. The town
+  grows with it, from the village to the whole town (P-42).
 
 - **P-22 Manual control** for REQ-61: three boxes, all ticked at the start: opening, grooming and the price of the lifts.
   A run can be opened by hand from 5 cm of snow. A run opened early or not groomed keeps 60 % of the opinion of its snow
@@ -199,6 +199,13 @@ holidays and attendance, what is open or closed, available workers, the layout a
 - **P-24 Loans** for REQ-14: 1 million at a time, up to 5 million and 30 % of what is built, at 5 % a year over 10 years.
 - **P-25 Night at the resort** for REQ-48: the lifts run from 9:00 to 17:00, and the skiers go down and leave the map in between.
   It is only seen when the player lives the day, and changes no figure. The weather and the visitors change at 9:00.
+- **P-40 Look of the town** for REQ-30: seen from above at an angle (isometric), apart from the piste map, with the snow,
+  the weather and the light of the same day. The player opens it with a button, and the time goes on.
+- **P-41 What the town gives** for REQ-30, REQ-42 and REQ-60: 13 buildings with seven services. Beds and places to park
+  limit how many visitors come, the others change their satisfaction and what they spend. Buildings are planned at any
+  time and built when the winter starts, as lifts are, beside a road. Nothing has to be managed after that.
+- **P-42 Town at the start** for REQ-11: a village of about 1100 beds on an empty mountain, a town of about 4100 beds
+  with a whole resort, and in between for the shares in between (P-31). With the village only, a large mountain has about half of the visitors it could have.
 
 ## Open questions
 
@@ -210,7 +217,7 @@ None of them blocks the first playable version (REQ-02).
   the start, such as starting cash. None changes during a game now (P-30).
 - **Q-08 What does "developed to a chosen percentage" measure?** Options: share of the possible lifts and slopes; also
   the town and the equipment. *Recommended:* lifts, slopes and town together, with matching running costs and debt.
-  The game counts the lifts and their runs (P-31).
+  The game counts the lifts with their runs, and the town (P-31, P-42).
 - **Q-09 How many ready-made ski areas, and are they invented?** *Recommended:* invented areas, since the name or plan
   of a real resort may need permission.
 - **Q-10 Which automations exist besides opening, grooming, the price of the lifts (P-22) and snow making (P-10)?**
@@ -222,14 +229,12 @@ None of them blocks the first playable version (REQ-02).
 - **Q-14 Can the player keep several resorts?** The game saves by itself, one resort only (P-21). Options: one resort;
   a few places to choose from at the start. *Recommended:* one for now; the screen of a new game (P-30)
   could show the places.
-- **Q-15 How does the town look?** Options: the style of the piste map, or another flat view, until the isometric view
-  below is possible.
+- **Q-24 Does the piste map show the town as it is built?** The town painted at the bottom of the map is the same for
+  all the resorts of an area. *Recommended:* paint more or fewer houses there, from the number of beds.
 - **Q-16 Who are the neighboring resorts?** They may compete for skiers, or only wait to be bought or merged.
 - **Q-17 Sound and music.** Nothing is defined.
 - **Q-19 Where does the water of the snow cannons come from?** Options: it never lacks; the river and the lake give a
   limited amount; the player builds reservoirs. *Recommended:* it never lacks until the budget is there, then reservoirs.
-- **Q-20 Where do the visitors sleep and park?** Options: beds and car parks have no limit but a number in a data file;
-  the player builds them in the town. *Recommended:* the number until the town is there.
 - **Q-21 What do visitors pay for?** Options: the ski pass alone; also rentals, lessons, food and beds. *Recommended:*
   the ski pass first, with a price the player can change (P-23).
 - **Q-22 Does fog close lifts or keep skiers away?** Real fog does both. Options: it is only seen (P-16); it makes the
@@ -238,4 +243,3 @@ None of them blocks the first playable version (REQ-02).
 ## Not now
 
 - Hand-written scenarios (REQ-10).
-- An isometric view of the inside of the resort. The engine must be extended first.

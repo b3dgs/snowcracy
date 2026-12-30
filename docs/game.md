@@ -76,7 +76,8 @@ there, with the time stopped. The changes made before cannot be undone any more.
   browser on the web), with the copy before it in `resort.json.bak`. It holds at most 4 MB, and about 400 kB on a busy
   winter day.
 - [SavedGame](../game/src/main/java/com/b3dgs/snowcracy/scene/SavedGame.java) puts together the settings of the area,
-  how much was built at the start, the difficulty, the resort of the player and the days. The mountain, the town and the summits are not in
+  how much was built at the start, the difficulty, the resort of the player, its town and the days. The mountain and the
+  summits are not in
   the file: they are generated again. Each class that keeps a state writes it and reads it back beside its fields, with
   `StateWriter` and `StateReader`: the date and the hour, the works, the orders of the player, the weather, the snow, the snow
   made, the money and the visitors. What follows from these (what is open, the queues, the opinions of the day) is computed again.
@@ -111,7 +112,8 @@ The screen opens with the settings of the game being played, on the mountain wit
   with lifts, Start asks to be pressed again within 4 seconds, since the resort is lost.
 - **Already built.** [Growth](../game/src/main/java/com/b3dgs/snowcracy/resort/Growth.java) keeps a share of the lifts of
   the generated resort, those built first, with the runs that go with them: each lift is reached from the town and has a
-  way down. The town is the same at every share. The money at the start goes from the one of an empty mountain to the
+  way down. The town grows with it, from the village to the
+  whole town ([Town](#town)). The money at the start goes from the one of an empty mountain to the
   one of a whole resort ([Budget](#budget)).
 - **Difficulty.** Each slider is a [Weight](../game/src/main/java/com/b3dgs/snowcracy/difficulty/Weight.java), a
   percentage of the usual game: 100 % changes nothing. It multiplies values of the rules once, when a game opens, in the
@@ -167,7 +169,7 @@ a clear ground, and drawn by `python3 -I scripts/generate-button-icons.py`: chan
 
 The button under the pointer lights up in 0.1 s (`Hover`), with or without a text, unless it does nothing now or the map
 is being moved. Each button draws this light over its plate, so a new kind of button does it too.
-The screen of a new game lights its buttons the same way, with the - and + of each slider.
+The view of the town and the screen of a new game light their buttons the same way, with the - and + of each slider.
 
 ## Types of lifts
 
@@ -381,15 +383,16 @@ has a ski level, a size, a budget a day, its own skis or rented ones, a stay and
 (P-12, P-14).
 
 - **Who comes.** Some come for the day, mostly on Saturday, on Sunday and in the holidays, and fewer when the sky is
-  bad. The others stay, most of them for a week from Saturday to Saturday, as long as there are beds. Nobody new comes
-  on a day when no run is open. More kilometers of open runs draw more people. Each level counts the runs it likes, so a
-  resort of black runs draws few beginners.
+  bad. The others stay, most of them for a week from Saturday to Saturday. The places to park and the beds of the
+  [town](#town) limit both. Nobody new comes on a day when no run is open. More kilometers of open runs draw more
+  people. Each level counts the runs it likes, so a resort of black runs draws few beginners.
 - **Where they ski.** `Trails` is the network of what is open and `Traffic` sends each level on it. Skiers choose what
   fits them and avoid the long queues. A lift never carries more than its skiers an hour: beyond, the queue grows, up
   to 40 minutes.
-- **What they think.** `DayJudge` gives each party an opinion of its day, from six things: the level of the runs, their
-  variety, the queues, the snow, the weather, and the price of the lifts when it is too high. One bad thing is enough to spoil a day, and a day when all is closed
-  is a very bad one. The satisfaction of a party is the mean of its days.
+- **What they think.** `DayJudge` gives each party an opinion of its day, from seven things: the level of the runs,
+  their variety, the queues, the snow, the weather, the price of the lifts and the services of the town. One bad thing
+  is enough to spoil a day, and a day when all is closed is a very bad one. The satisfaction of a party is the mean of
+  its days.
 - **A wrong level** (REQ-26). Skiers choose a run by the level the player gave, then ski the real one. A run harder than
   it says costs satisfaction and brings more accidents, as icy snow does.
 - **Reputation.** The satisfaction of those who go home changes the reputation of the resort, from 0 to 100 %, and the
@@ -415,13 +418,14 @@ The parties pay for the lifts and in the shops ([Budget](#budget)). The pictures
 `economy/` of the resources, which the editor checks: `lift-costs.json`, `cannon-costs.json`, and `budget.json` for the
 rest (P-17 to P-19).
 
-- **Plan.** Each lift, run and line of snow cannons has a price. What is planned is not paid yet, but its cost is set
+- **Plan.** Each lift, run, line of snow cannons, building and road has a price. What is planned is not paid yet, but its cost is set
   aside: what costs more than the money left cannot be planned, and the panel says so. Removing it or undoing it gives the
   cost back. A change that makes the plan cheaper is always allowed.
 - **Works.** The plan is paid when it is built, at the start of the winter. What is built and then removed gives nothing.
-- **Income.** Each day, each visitor pays the lifts, with a discount for small budgets, and leaves a part of the rest of
-  the budget in the shops. The price of the lifts follows the kilometers of open runs, unless the player chooses it
-  ([Automatic rules](#automatic-rules)), and nobody pays with all closed.
+- **Income.** Each day, each visitor pays the lifts, with a discount for small budgets, and leaves a part of the rest
+  of the budget in the shops, less when the town lacks services. Those who stay pay a rent for their bed. The price of
+  the lifts follows the kilometers of open runs, unless the player chooses it ([Automatic rules](#automatic-rules)), and
+  nobody pays with all closed.
 - **Costs.** Each day has the staff and the power of the open lifts, the grooming of the open runs, the water and the
   electricity of the snow cannons, the upkeep of all that is built, and the offices, in summer too.
 - **Debt.** The money can go under 0. The resort goes on, but nothing more can be planned until it is over 0 again.
@@ -435,6 +439,43 @@ The panel of the day ends with the money, and with the cost of the works planned
 with the price of the lifts, and the accounts of this season beside those of the season before: a season goes from the
 end of a winter to the end of the next one. The result is what the money changed by, loans included. While the card is
 open, the buttons to borrow, to pay back and to choose the price of the lifts are under the panel. The report of the winter has what came, what went and the result.
+
+## Town
+
+The button `tool.town` (key T) shows the town in place of the mountain (REQ-30), from above at an angle, and
+`tool.mountain` goes back. The days go on meanwhile, with the same panel, speeds, weather and light of the hour. The
+rules are in `TownEditor`, in the update step, and their values in `town/town.json`, which the editor checks (P-40 to
+P-42).
+
+- **Ground.** 60 by 60 cells, made from the seed of the area: a road that crosses the valley, trees and rocks. An empty
+  mountain has a village, with 1140 beds. A resort built at the start has a town that grows with the share built,
+  up to 4140 beds. The slider of the building prices changes the prices here too.
+- **Buildings.** 13 types, each with one service: chalets, flats and hotel (beds), car park, garage and bus station
+  (places for the visitors of the day), restaurant and bar (meals), food shop, ski rental, ski school, ice rink and
+  swimming pool (leisure). A building stands on free ground beside a road, and trees are cut for it. The church and the
+  station of the lifts are always there.
+- **Roads.** A click starts a road and each next click ends a part of it, with one corner. It must join another road.
+  A road that something needs cannot be removed.
+- **Works.** They follow those of the mountain: what is planned is seen through, its cost is set aside, and it is paid
+  and built when the winter starts. It can be removed or undone before. What is built can be removed in the works season
+  only, and gives nothing back.
+- **What it changes.** Nobody stays without a bed and nobody comes for the day without a place to park or a bus. The
+  other services are enough for a share of those who want them: this share changes the satisfaction, with the complaint
+  `reason.services`, and a part of what the visitors leave in the shops. The beds pay a rent for each night, and all
+  the buildings have an upkeep. Nothing has to be managed day after day (REQ-60).
+
+The card at the right has the use of each service today and what is missing most, or the figures of the building chosen
+or selected. It has one size. The button of the budget shows the accounts there; loans are asked on the mountain.
+`TownPlanning` holds what the player does, `TownScreen` shows it.
+
+`TownView` draws the town with the isometric layout of the engine. The ground is a tile map. The buildings and the trees
+are cut into strips half a cell wide, drawn from the back to the front, since some buildings take several cells.
+`TownSheet` makes their pictures again on a loading worker for each of the zooms and for seven depths of snow, from files
+drawn at the closest zoom: they are never enlarged on a display up to 1080 lines high. At night the pictures `*-night.png`
+add the lamps and the windows. The pictures `images/town/*.png` are drawn by
+`python3 -I scripts/generate-town-pictures.py`: change the script, not the files.
+
+The town painted at the bottom of the piste map is a drawing of its own: it does not follow what is built.
 
 ## Piste map
 
@@ -496,13 +537,15 @@ the class it tests. The shared logic of the `game` module:
 | Package | Role | May call |
 |---|---|---|
 | `com.b3dgs.snowcracy` | `Game`, what the launchers and the editor call: update rate, resources, launch options, first scene. It holds no rule of the game | All the packages below |
-| `com.b3dgs.snowcracy.scene` | The scenes: their state and the frame they draw. `MapScene`, `SetupScreen` | `atmosphere`, `daylight`, `hud`, `setup`, `difficulty`, `planning`, `crowd`, `visitors`, `season`, `viewer`, `map`, `overlay`, `resort`, `save`, `strings`, `terrain`, the engine |
-| `com.b3dgs.snowcracy.hud` | The buttons, the panel, the cards of a lift, of snow cannons, of the visitors and of the budget, the day over the map, and the panel of a new game: `Hud`, `SeasonPanel`, `DataCard`, `VisitorCard`, `BudgetCard`, `SetupPanel` | `setup`, `planning`, `season`, `visitors`, `economy`, `snowmaking`, `operation`, `weather`, `calendar`, `map`, `overlay`, `resort`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.scene` | The scenes: their state and the frame they draw. `MapScene`, `TownScreen`, `SetupScreen` | `atmosphere`, `daylight`, `hud`, `setup`, `difficulty`, `planning`, `town`, `townview`, `crowd`, `visitors`, `season`, `viewer`, `map`, `overlay`, `resort`, `save`, `strings`, `terrain`, the engine |
+| `com.b3dgs.snowcracy.hud` | The buttons, the panel, the cards of a lift, of snow cannons, of the visitors and of the budget, the day over the map, those of the town, and the panel of a new game: `Hud`, `TownHud`, `SeasonPanel`, `DataCard`, `VisitorCard`, `BudgetCard`, `TownCard`, `SetupPanel` | `setup`, `planning`, `town`, `season`, `visitors`, `economy`, `snowmaking`, `operation`, `weather`, `calendar`, `map`, `overlay`, `resort`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.setup` | The settings the player chooses for a new game: `NewGame`, `Setting`, `Section` | `difficulty`, `map`, `terrain`, `numeric` |
 | `com.b3dgs.snowcracy.planning` | What the player does on the map, and its marks: `Planning`, `PlanningMarks` | `viewer`, `map`, `overlay`, `operation`, `resort`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.townview` | The picture of the town and how close it is seen: `TownView`, `TownCamera`, `TownSheet` | `town`, `viewer`, `daylight`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.crowd` | The skiers who move on the map: `Crowd`, `CrowdPainter` | `visitors`, `viewer`, `map`, `overlay`, `resort`, `numeric`, the engine |
-| `com.b3dgs.snowcracy.season` | The days of an area, and what they change: `Season`, `SeasonRules` | `difficulty`, `economy`, `visitors`, `calendar`, `weather`, `operation`, `snowmaking`, `resort`, `terrain`, `save`, `numeric`, the engine |
-| `com.b3dgs.snowcracy.visitors` | Who comes, where they ski and what they think: `Visitors`, `Traffic`, `DayJudge`, `VisitorRules` | `difficulty`, `operation`, `weather`, `calendar`, `resort`, `terrain`, `save`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.season` | The days of an area, and what they change: `Season`, `SeasonRules` | `difficulty`, `town`, `economy`, `visitors`, `calendar`, `weather`, `operation`, `snowmaking`, `resort`, `terrain`, `save`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.visitors` | Who comes, where they ski and what they think: `Visitors`, `Traffic`, `DayJudge`, `VisitorRules` | `difficulty`, `town`, `operation`, `weather`, `calendar`, `resort`, `terrain`, `save`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.town` | The town, its buildings, roads and services, and what the player does there: `TownEditor`, `TownPlanning`, `TownRules`, `Amenities` | `difficulty`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.operation` | What is built, what is open and what the player asks: `Works`, `Operation`, `Orders`, `OperationRules` | `snowmaking`, `weather`, `resort`, `terrain`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.snowmaking` | The snow cannons at work and their snow: `Snowmaking`, `SnowmakingRules` | `weather`, `calendar`, `resort`, `terrain`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.economy` | What things cost, and the money of the resort: `Prices`, `Budget`, `Loan`, `BudgetRules` | `difficulty`, `visitors`, `operation`, `calendar`, `resort`, `save`, `numeric`, the engine |
@@ -524,7 +567,7 @@ the class it tests. The shared logic of the `game` module:
 
 Add a package for each new subject (for example `world`, `audio`) with its row here; no package calls the root
 one. The resources are in the folder of the root package (`Game.RESOURCES`), the strings files in
-its folder `strings/`, and what the days follow in `season/`.
+its folder `strings/`, what the days follow in `season/`, and the values of the town in `town/`.
 The other modules have one or two classes and one package each, `desktop`,
 `editor`, `android`, `ios` and `web`: split one by the same rule when it grows, for example
 the playtest hooks of `editor` from its actions and trait factories.

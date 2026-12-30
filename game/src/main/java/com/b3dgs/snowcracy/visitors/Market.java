@@ -32,7 +32,6 @@ import com.b3dgs.snowcracy.weather.Sky;
  * 
  * @param dayVisitors The people who may come for the day.
  * @param stayVisitors The people who may stay at the same time.
- * @param beds The beds of the town.
  * @param kilometers The runs that bring half of the people, in kilometers.
  * @param weekday The share of the day visitors on a working day.
  * @param saturday The share of the day visitors on a Saturday.
@@ -44,7 +43,6 @@ import com.b3dgs.snowcracy.weather.Sky;
  */
 public record Market(double dayVisitors,
                      double stayVisitors,
-                     double beds,
                      double kilometers,
                      double weekday,
                      double saturday,
@@ -70,11 +68,6 @@ public record Market(double dayVisitors,
                                                                      .description("People who may stay at once.")
                                                                      .min(0.0)
                                                                      .required();
-    /** The beds of the town. */
-    private static final Parameter<Double> BEDS_KEY = SCHEMA.real("beds")
-                                                            .description("Beds of the town.")
-                                                            .min(0.0)
-                                                            .required();
     /** The runs that bring half of the people, in kilometers. */
     private static final Parameter<Double> KILOMETERS_KEY = SCHEMA.real("kilometers")
                                                                   .description("Runs that bring half of them, in km.")
@@ -141,7 +134,6 @@ public record Market(double dayVisitors,
     {
         return new Market(DAY_VISITORS_KEY.readDouble(file),
                           STAY_VISITORS_KEY.readDouble(file),
-                          BEDS_KEY.readDouble(file),
                           KILOMETERS_KEY.readDouble(file),
                           WEEKDAY_KEY.readDouble(file),
                           SATURDAY_KEY.readDouble(file),
@@ -197,14 +189,13 @@ public record Market(double dayVisitors,
      * Get the market of a difficulty.
      * 
      * @param difficulty How heavily each thing weighs.
-     * @return The market, with more or fewer people, beds for them, and more or less care for the price.
+     * @return The market, with more or fewer people, and more or less care for the price.
      */
     Market weigh(Difficulty difficulty)
     {
         final double factor = difficulty.getFactor(Weight.CROWDS);
         return new Market(dayVisitors * factor,
                           stayVisitors * factor,
-                          beds * factor,
                           kilometers,
                           weekday,
                           saturday,

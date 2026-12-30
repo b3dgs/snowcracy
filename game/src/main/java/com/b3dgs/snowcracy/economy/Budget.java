@@ -60,6 +60,8 @@ public final class Budget
     private final Works works;
     /** What is owed to the bank. */
     private final Loan loan;
+    /** The town. */
+    private TownAccount town = TownAccount.NONE;
     /** The money, in Flakes. */
     private long cash;
     /** The price of the lifts the player chose, in Flakes. */
@@ -88,6 +90,28 @@ public final class Budget
     }
 
     /**
+     * Set the town. Without it, there is none.
+     * 
+     * @param account The town.
+     */
+    public void setTown(TownAccount account)
+    {
+        town = account;
+    }
+
+    /**
+     * Tell whether something more can be planned.
+     * 
+     * @param plan The plan as it is.
+     * @param cost What it would cost more, in Flakes.
+     * @return <code>true</code> if it can be paid too.
+     */
+    public boolean isPayable(Resort plan, long cost)
+    {
+        return getPlanned(plan) + cost <= cash;
+    }
+
+    /**
      * Tell whether a plan can be paid. One that costs no more than the plan before always can, even in debt.
      * 
      * @param plan The plan as it is.
@@ -101,14 +125,14 @@ public final class Budget
     }
 
     /**
-     * Get what the works will cost.
+     * Get what the works will cost, on the mountain and in the town.
      * 
-     * @param plan The plan.
+     * @param plan The plan of the mountain.
      * @return The cost of what is not built yet, in Flakes.
      */
     public long getPlanned(Resort plan)
     {
-        return getCost(plan, false);
+        return getCost(plan, false) + town.getPlanned();
     }
 
     /**
@@ -145,7 +169,7 @@ public final class Budget
         spend(Entry.LIFTS, Math.round(lifts));
         spend(Entry.RUNS, Math.round(running.run() * getOpen(operation, resort, operation.getOrders()::isGroomed)));
         spend(Entry.SNOW, Math.round(running.water() * water + running.energy() * energy));
-        spend(Entry.UPKEEP, Math.round(running.upkeep() * getCost(resort, true) / GameDate.YEAR));
+        spend(Entry.UPKEEP, Math.round(running.upkeep() * (getCost(resort, true) + town.getValue()) / GameDate.YEAR));
         spend(Entry.OFFICES, Math.round(running.office()));
         final long part = loan.getPart();
         spend(Entry.INTEREST, loan.getInterest());
@@ -392,14 +416,17 @@ public final class Budget
         final Income income = prices.budget().income();
         double passes = 0;
         double shops = 0;
+        double nights = 0;
         for (final Party party : parties)
         {
             final double paid = income.getPaid(pass, party.getBudget());
             passes += paid * party.getSize();
-            shops += income.getShops(party.getBudget() - paid) * party.getSize();
+            shops += income.getShops(party.getBudget() - paid, town.getServices()) * party.getSize();
+            nights += party.getDays() > 1 ? party.getSize() : 0;
         }
         earn(Entry.PASSES, Math.round(passes));
         earn(Entry.SHOPS, Math.round(shops));
+        earn(Entry.RENTS, Math.round(nights * town.getRent()));
     }
 
     /**

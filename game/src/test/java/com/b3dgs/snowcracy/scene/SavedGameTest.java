@@ -56,6 +56,8 @@ import com.b3dgs.snowcracy.season.Season;
 import com.b3dgs.snowcracy.season.SeasonRules;
 import com.b3dgs.snowcracy.terrain.MapSettings;
 import com.b3dgs.snowcracy.terrain.Terrain;
+import com.b3dgs.snowcracy.town.TownEditor;
+import com.b3dgs.snowcracy.town.TownProblem;
 
 /**
  * Test {@link SavedGame}, with all that an area keeps.
@@ -196,6 +198,8 @@ final class SavedGameTest
             }
         }
         editor.removeRun(editor.getResort().runs().size() - 1);
+        final TownEditor built = season.getTownEditor();
+        built.remove(built.getGround().getRoad() + 1, findBuilding(built), true);
         season.refresh();
         check(map, Start.DEVELOPED, season, 30);
 
@@ -203,8 +207,26 @@ final class SavedGameTest
         final PisteMap other = request.createMap(SOURCE);
         assertEquals(editor.getResort().lifts(), other.getEditor().getResort().lifts());
         assertEquals(editor.getResort().services(), other.getEditor().getResort().services());
+        assertEquals(built.getPlan().getStructures(),
+                     request.createSeason(other, RULES).getTownEditor().getPlan().getStructures());
         assertTrue(other.getEditor().isChanged());
         assertFalse(other.getEditor().isUndoable());
+    }
+
+    /**
+     * Find a building beside the road of the valley.
+     * 
+     * @param town The town.
+     * @return Its row.
+     */
+    private static int findBuilding(TownEditor town)
+    {
+        int ty = 0;
+        while (town.checkRemoval(town.getGround().getRoad() + 1, ty, true) != TownProblem.NONE)
+        {
+            ty++;
+        }
+        return ty;
     }
 
     /**

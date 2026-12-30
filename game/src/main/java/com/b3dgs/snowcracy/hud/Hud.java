@@ -47,13 +47,13 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
     /** The color of the money in debt. */
     static final int DEBT = 0xFFFF9A8C;
     /** The color of the plate of a button to press again. */
-    private static final int WARNING = 0xFFB4281E;
+    static final int WARNING = 0xFFB4281E;
     /** The height of the frame for a letter. */
     private static final int LETTERS = 64;
     /** The smallest size of the letters, in pixels. */
     private static final int MIN_LETTER = 13;
     /** The side of a button of the zoom, in letters. */
-    private static final double ZOOM = 2.2;
+    static final double ZOOM = 2.2;
     /** The height of a small frame for a letter: it is then under the smallest one, so that the buttons leave room. */
     private static final int SMALL_LETTERS = 40;
     /** The space between two buttons, in letters. */
@@ -129,6 +129,28 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
     }
 
     /**
+     * Get the size of the letters.
+     * 
+     * @param frameHeight The height of the frame, in pixels.
+     * @return The size, in pixels.
+     */
+    static int getLetter(int frameHeight)
+    {
+        return Maths.clamp(MIN_LETTER, frameHeight / LETTERS, frameHeight / SMALL_LETTERS);
+    }
+
+    /**
+     * Get the space between two buttons.
+     * 
+     * @param letter The size of the letters, in pixels.
+     * @return The space, in pixels.
+     */
+    static double getSpace(int letter)
+    {
+        return Math.ceil(SPACE * letter);
+    }
+
+    /**
      * Take the size of the frame, before {@link #show(Planning, Season, Command, String)}.
      * 
      * @param frameWidth The width of the frame, in pixels.
@@ -140,7 +162,7 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
     {
         width = frameWidth;
         height = frameHeight;
-        size = Maths.clamp(MIN_LETTER, frameHeight / LETTERS, frameHeight / SMALL_LETTERS);
+        size = getLetter(frameHeight);
         panelX = x;
         panelY = y;
         day.setDisplay(frameHeight);
@@ -420,22 +442,19 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
     }
 
     /**
-     * Place the buttons of the tools, all as wide as the widest one.
+     * Place the buttons of the tools, all as wide as the widest one, and those of the zoom under them, or beside them
+     * on a low display.
      * 
      * @param buttons The buttons.
      */
     private void place(List<Button> buttons)
     {
-        final int widest = buttons.stream().mapToInt(button -> button.getLabel().getWidth()).max().orElse(0);
-        double y = size;
-        toolsX = (double) width - widest - size;
-        for (final Button button : buttons)
-        {
-            button.setPlace(toolsX, y, widest);
-            y += button.getLabel().getHeight() + getSpace();
-        }
-        toolsY = y;
-        zoomBar.setPlace((double) width - size, y + getSpace(), ZOOM * size, getSpace());
+        toolsX = Button.stack(buttons, width, size, getSpace());
+        toolsY = Button.getBottom(buttons, size, getSpace());
+        final double space = getSpace();
+        final boolean under = toolsY + 2 * (ZOOM * size + space) <= height;
+        final double right = under ? (double) width - size : toolsX - space;
+        zoomBar.setPlace(right, under ? toolsY + space : size, ZOOM * size, space);
     }
 
     /**
@@ -445,7 +464,7 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
      */
     private double getSpace()
     {
-        return Math.ceil(SPACE * size);
+        return getSpace(size);
     }
 
     /**
@@ -454,7 +473,7 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
      * @param command What it asks.
      * @return The key.
      */
-    private static String getQuestion(Command command)
+    static String getQuestion(Command command)
     {
         return command == Command.EXIT ? "tool.exit_confirm" : "tool.confirm";
     }
