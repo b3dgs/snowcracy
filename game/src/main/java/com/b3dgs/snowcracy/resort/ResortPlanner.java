@@ -16,7 +16,7 @@
  */
 package com.b3dgs.snowcracy.resort;
 
-import java.util.List;
+import java.util.Collection;
 
 import com.b3dgs.lionengine.RandomSource;
 import com.b3dgs.snowcracy.numeric.Maths;
@@ -51,7 +51,7 @@ public final class ResortPlanner // CHECKSTYLE IGNORE LINE: ClassDataAbstraction
      * @param taken The names of the other resorts of the map.
      * @return The name.
      */
-    public static Text getName(long seed, List<Text> taken)
+    public static Text getName(long seed, Collection<Text> taken)
     {
         final Names names = createNames(seed);
         Text name = names.drawTown();

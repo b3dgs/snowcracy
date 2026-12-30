@@ -36,7 +36,12 @@ import com.b3dgs.snowcracy.terrain.MapSettings;
  */
 public record Neighbor(int side, boolean far, MapSettings settings, Text name, double share)
 {
-    // CHECKSTYLE OFF: MagicNumber (chances and sizes of the neighbors, each read once beside what it is)
+    /** The chance to have a neighbor on the other side as well. */
+    private static final double SECOND = 0.6;
+    /** The smallest share of the area of a neighbor that has lifts. */
+    private static final double SMALL = 0.45;
+    /** What a neighbor may have more. */
+    private static final double MORE = 0.4;
 
     /**
      * Create the neighbors of an area. The same area always has the same ones.
@@ -52,7 +57,7 @@ public record Neighbor(int side, boolean far, MapSettings settings, Text name, d
         final boolean far = random.nextDouble() < 0.5;
         final List<Neighbor> neighbors = new ArrayList<>();
         neighbors.add(create(area, random, side, far, List.of(home)));
-        if (random.nextDouble() < 0.6)
+        if (random.nextDouble() < SECOND)
         {
             // Both ways to a neighbor are then on the map.
             neighbors.add(create(area, random, -side, !far, List.of(home, neighbors.get(0).name)));
@@ -84,6 +89,6 @@ public record Neighbor(int side, boolean far, MapSettings settings, Text name, d
                             far,
                             settings,
                             ResortPlanner.getName(seed, taken),
-                            0.45 + 0.4 * random.nextDouble());
+                            SMALL + MORE * random.nextDouble());
     }
 }

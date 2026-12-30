@@ -320,8 +320,16 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
      */
     private boolean isShown(PanelSign sign)
     {
-        return sign.isShown() && (sign == leftSign ? choices.getBottom() <= sign.getTop()
-                                                   : !card.isShown() && !visitors.isShown() && !budget.isShown());
+        final boolean free;
+        if (sign == leftSign)
+        {
+            free = choices.getBottom() <= sign.getTop();
+        }
+        else
+        {
+            free = !card.isShown() && !visitors.isShown() && !budget.isShown();
+        }
+        return free && sign.isShown();
     }
 
     /**

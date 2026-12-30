@@ -120,7 +120,7 @@ public final class Terrain
         treeLine = first == null ? line : first.treeLine;
         massif = new Massif(settings, shape, random, rise, fold);
         ranges = first == null ? new FarRanges(noise, random, rise, pause) : first.ranges;
-        sun = first == null ? Sun.of(settings.exposure(), random.nextDouble() < 0.5 ? 1 : -1) : first.sun;
+        sun = first == null ? createSun(random) : first.sun;
         far = createFar(getMapRise() * 0.16);
         final RiverErosion rivers = new RiverErosion(massif, far, shape, pause);
         flow = rivers.getFlow().resize(GRID);
@@ -129,6 +129,17 @@ public final class Terrain
         pause.take();
         shape(ground.blur(1), shape, random);
         highest = Math.max(getHighest(near), getHighest(far));
+    }
+
+    /**
+     * Create the sun.
+     * 
+     * @param random The random numbers of the area.
+     * @return The sun, on one side or the other of the main face.
+     */
+    private Sun createSun(RandomSource random)
+    {
+        return Sun.of(settings.exposure(), random.nextDouble() < 0.5 ? 1 : -1);
     }
 
     /**

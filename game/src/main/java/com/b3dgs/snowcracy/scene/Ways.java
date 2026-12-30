@@ -42,6 +42,8 @@ final class Ways
     private final Words words;
     /** What the signs show, <code>NONE</code> to show them again. */
     private int shown = NONE;
+    /** Whether the player had a tool. */
+    private boolean placing;
 
     /**
      * Create the ways.
@@ -86,11 +88,18 @@ final class Ways
 
     /**
      * Show the signs of what is shown, only when it changes. They are for the whole map: closer, the player moves it.
+     * The map goes back to the area of the player when a tool is taken: it is of no use elsewhere.
      * 
      * @param hud Shows the signs.
+     * @param tool Whether the player has a tool.
      */
-    void show(Hud hud)
+    void show(Hud hud, boolean tool)
     {
+        if (tool && !placing && loader.getViewer().getCamera().getPanel() != 0)
+        {
+            loader.getViewer().getCamera().slide(0);
+        }
+        placing = tool;
         final MapCamera camera = loader.getViewer().getCamera();
         final int panel = camera.getPanel();
         final int whole = camera.isWhole() ? 1 : 0;

@@ -57,6 +57,8 @@ final class MapLoader
     private final MapViewer viewer;
     /** Unfolds the map on the neighbors. */
     private final PanelLoader panels;
+    /** The ways to the neighbors. */
+    private final Ways ways;
     /** Takes the pictures of any area, before the first one. */
     private final Consumer<FirstPictures> starter;
     /** Told when an area or a view is ready. */
@@ -109,6 +111,17 @@ final class MapLoader
         rules = SeasonRules.load(resources);
         viewer = new MapViewer(context, workers, overlay);
         panels = new PanelLoader(workers, source, viewer, overlay.fade());
+        ways = new Ways(this, strings);
+    }
+
+    /**
+     * Get the ways to the neighbors.
+     * 
+     * @return The signs at the edges of the map, and where they go.
+     */
+    Ways getWays()
+    {
+        return ways;
     }
 
     /**

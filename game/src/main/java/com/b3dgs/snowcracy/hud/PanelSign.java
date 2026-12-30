@@ -38,6 +38,8 @@ final class PanelSign
     private static final int INK = 0xFF122C5C;
     /** The length of its tip, in shares of its height. */
     private static final double TIP = 0.42;
+    /** The numbers of the corners of the tip: a column and a line for each one. */
+    private static final int POINTS = 6;
 
     /** The text. */
     private final Label label;
@@ -46,11 +48,11 @@ final class PanelSign
     /** Its side: -1 at the left, 1 at the right. */
     private final int side;
     /** The points of the tip, in pixels. */
-    private final float[] tip = new float[6];
+    private final float[] points = new float[POINTS];
     /** Whether there is a resort on this side. */
     private boolean shown;
     /** The color. */
-    private int color = COLOR;
+    private int ground = COLOR;
     /** The first column, in pixels. */
     private double left;
     /** The first line, in pixels. */
@@ -82,8 +84,8 @@ final class PanelSign
         shown = way != null;
         if (shown)
         {
-            color = way.busy() ? BUSY : COLOR;
-            label.show(List.of(way.name(), way.note()), size, color, INK);
+            ground = way.busy() ? BUSY : COLOR;
+            label.show(List.of(way.name(), way.note()), size, ground, INK);
         }
     }
 
@@ -158,7 +160,22 @@ final class PanelSign
      */
     Command find(double x, double y)
     {
-        return x >= left && x < left + getWidth() && y >= top && y < top + getHeight() ? command : null;
+        final boolean across = x >= left && x < left + getWidth();
+        final boolean down = y >= top && y < top + getHeight();
+        return across && down ? command : null;
+    }
+
+    /**
+     * Place a corner of the tip.
+     * 
+     * @param index The number of the corner.
+     * @param x The column, in pixels.
+     * @param y The line, in pixels.
+     */
+    private void setPoint(int index, double x, double y)
+    {
+        points[2 * index] = (float) x;
+        points[2 * index + 1] = (float) y;
     }
 
     /**
@@ -172,13 +189,10 @@ final class PanelSign
     {
         final double start = side < 0 ? left + getTip() : left;
         final double base = side < 0 ? start : start + label.getWidth();
-        tip[0] = (float) base;
-        tip[1] = (float) top;
-        tip[2] = (float) (base + side * getTip());
-        tip[3] = (float) (top + getHeight() / 2.0);
-        tip[4] = (float) base;
-        tip[5] = (float) (top + getHeight());
-        shapes.color(color).fillPolygon(commands, tip);
+        setPoint(0, base, top);
+        setPoint(1, base + side * getTip(), top + getHeight() / 2.0);
+        setPoint(2, base, top + getHeight());
+        shapes.color(ground).fillPolygon(commands, points);
         label.draw(commands, (float) start, (float) top);
         hover.draw(commands, shapes, start, top, label.getWidth(), getHeight());
     }

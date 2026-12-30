@@ -88,8 +88,6 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     private final MapHand hand;
     /** Prepares the maps. */
     private final MapLoader loader;
-    /** The ways to the neighbors. */
-    private final Ways ways;
     /** Saves the game. */
     private final AutoSave save;
     /** The marks over the map. */
@@ -173,7 +171,6 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
             surroundings.unfold(ground, getViewer().getCamera(panel), panel);
             getViewer().getCamera().slide(panel);
         });
-        ways = new Ways(loader, strings);
         save = new AutoSave(context, loader);
         viewer = loader.getViewer();
         hand = new MapHand(viewer.getCamera(), this::isFree);
@@ -540,7 +537,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
                        context.getPlatform().getLogicalHeight());
         save.save();
         show();
-        ways.forget();
+        loader.getWays().forget();
     }
 
     /**
@@ -849,7 +846,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     {
         clock.update(stepSeconds);
         hud.setTime(getSeason().getMinute(), clock.getMinute());
-        ways.show(hud);
+        loader.getWays().show(hud, planning.getTool() != Tool.SELECT);
         hud.setZoom(!viewer.getCamera().isClosest(), !viewer.getCamera().isWhole());
         if (confirmation.isOver(time))
         {
@@ -894,9 +891,9 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     {
         switch (command)
         {
-            case LIFT -> take(Tool.LIFT);
-            case RUN -> take(Tool.RUN);
-            case CANNONS -> take(Tool.CANNONS);
+            case LIFT -> planning.choose(Tool.LIFT);
+            case RUN -> planning.choose(Tool.RUN);
+            case CANNONS -> planning.choose(Tool.CANNONS);
             case REMOVE -> planning.remove(getSeason()::isLiftRemovable,
                                             getSeason()::isRunRemovable,
                                             getSeason()::isCannonRemovable);
@@ -906,20 +903,6 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
             case CLOSER, FARTHER, LEFTWARD, RIGHTWARD -> look(command);
             case DAY, SEASON, SLOW, MEDIUM, FAST, FASTEST -> run(command);
             default -> shape(command);
-        }
-    }
-
-    /**
-     * Take a tool, on the area of the player.
-     * 
-     * @param tool The tool.
-     */
-    private void take(Tool tool)
-    {
-        planning.choose(tool);
-        if (viewer.getCamera().getPanel() != 0)
-        {
-            viewer.getCamera().slide(0);
         }
     }
 
@@ -994,8 +977,8 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         {
             case CLOSER -> hand.zoom(1);
             case FARTHER -> hand.zoom(-1);
-            case LEFTWARD -> ways.go(-1);
-            default -> ways.go(1);
+            case LEFTWARD -> loader.getWays().go(-1);
+            default -> loader.getWays().go(1);
         }
     }
 

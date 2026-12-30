@@ -61,7 +61,7 @@ public final class Fold
     /** The side of the new panel: 1 at the right of the first one, -1 at its left. */
     private final int side;
     /** Whether a deep valley lies between both. */
-    private final boolean gap;
+    private final boolean valley;
 
     /**
      * Create the fold.
@@ -75,7 +75,7 @@ public final class Fold
         super();
         this.first = first;
         this.side = side;
-        this.gap = gap;
+        valley = gap;
     }
 
     /**
@@ -105,7 +105,7 @@ public final class Fold
      */
     boolean hasGap()
     {
-        return gap;
+        return valley;
     }
 
     /**

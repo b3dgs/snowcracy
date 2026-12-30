@@ -232,8 +232,12 @@ final class Massif
      */
     double getFloor(double u)
     {
-        // The same river runs through all the panels.
-        return fold == null ? 70 * (flowLeft ? u : 1 - u) : fold.getFirst().getFloor(fold.getFirstU(u, 0.172));
+        if (fold != null)
+        {
+            // The same river runs through all the panels.
+            return fold.getFirst().getFloor(fold.getFirstU(u, 0.172));
+        }
+        return 70 * (flowLeft ? u : 1 - u);
     }
 
     /**

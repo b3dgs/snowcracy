@@ -17,6 +17,7 @@
 package com.b3dgs.snowcracy.map;
 
 import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
 
 import com.b3dgs.snowcracy.painting.MapPainter;
 import com.b3dgs.snowcracy.panorama.Panorama;
@@ -46,7 +47,7 @@ public final class PisteMap
     /** The area this one goes on from, <code>null</code> for the one of the player. */
     private final PisteMap first;
     /** The painter of the last view, which the views of the neighbors go on from. */
-    private volatile MapPainter painter;
+    private final AtomicReference<MapPainter> last = new AtomicReference<>();
 
     /**
      * Create a ski area. The same ground and start always give the same one.
@@ -134,7 +135,9 @@ public final class PisteMap
     public MapView createView(int width, int height)
     {
         final Panorama panorama = new Panorama(terrain, width, height);
-        painter = new MapPainter(terrain, panorama, built, first == null ? null : first.painter);
+        final MapPainter beside = first == null ? null : first.last.get();
+        final MapPainter painter = new MapPainter(terrain, panorama, built, beside);
+        last.set(painter);
         return new MapView(panorama, terrain.getSettings().exposure(), painter.paint(), painter::paint);
     }
 }
