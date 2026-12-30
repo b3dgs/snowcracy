@@ -10,9 +10,11 @@
     {"name": "holiday.spring", "period": {"from": "04-05", "to": "04-20"}},
     {"name": "holiday.summer", "period": {"from": "07-05", "to": "08-31"}}
   ],
+  "closingHour": 17.0,
   "pace": {
     "daySeconds": 8.5,
     "speeds": [1.0, 3.0, 10.0],
-    "quietDaysPerSecond": 5.0
+    "quietDaysPerSecond": 5.0,
+    "dayMinutes": [24.0, 12.0, 6.0, 3.0]
   }
 }

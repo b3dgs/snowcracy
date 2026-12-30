@@ -20,6 +20,7 @@ import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.snowcracy.calendar.Rhythm;
 import com.b3dgs.snowcracy.crowd.Crowd;
 import com.b3dgs.snowcracy.crowd.CrowdPainter;
 import com.b3dgs.snowcracy.map.MapView;
@@ -32,6 +33,12 @@ import com.b3dgs.snowcracy.visitors.Party;
  */
 final class CrowdLayer
 {
+    /** How many times faster the skiers move at each speed of the season, 0 when it is too fast to see them. */
+    private static final double[] HASTE =
+    {
+        1, 2, 0
+    };
+
     /** The skiers. */
     private final Crowd crowd = new Crowd();
     /** Draws them. */
@@ -69,6 +76,8 @@ final class CrowdLayer
         }
         season = days;
         view = shown;
+        // A game may go on in the middle of a night.
+        crowd.setNight(days.isNight());
         crowd.show(shown, days.getVisitors());
     }
 
@@ -79,7 +88,11 @@ final class CrowdLayer
      */
     void update(double stepSeconds)
     {
-        crowd.update(stepSeconds, season.getSpeed(), season.isPaused());
+        final int speed = season.getSpeed();
+        final double haste = season.getRhythm() == Rhythm.DAY ? season.getCalendar().pace().getHaste(speed)
+                                                              : HASTE[speed];
+        crowd.setNight(season.isNight());
+        crowd.update(stepSeconds, haste, season.isPaused());
     }
 
     /**

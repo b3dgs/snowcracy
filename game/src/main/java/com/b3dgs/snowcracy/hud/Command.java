@@ -138,6 +138,12 @@ public enum Command
     MEDIUM(""),
     /** Lets the time run at the last speed. */
     FAST(""),
+    /** Lets the time run at the fourth speed, which only a day has. */
+    FASTEST(""),
+    /** Lives a day at the resort, hour by hour. */
+    DAY(""),
+    /** Lives the season, where the days fly by. */
+    SEASON(""),
     /** Looks closer. */
     CLOSER(""),
     /** Looks from farther. */
@@ -178,8 +184,10 @@ public enum Command
     static final List<Command> AUTOMATIONS = List.of(OPENING, GROOMING, PRICE, CHEAPER, DEARER);
     /** The buttons of the money, from left to right. */
     static final List<Command> MONEY = List.of(BORROW, REPAY, PRICE, CHEAPER, DEARER);
-    /** The buttons of the time, from left to right: they have a sign and no text. */
-    static final List<Command> SPEEDS = List.of(PAUSE, SLOW, MEDIUM, FAST);
+    /** The buttons of what the player lives, from left to right: they have a sign and no text. */
+    static final List<Command> RHYTHMS = List.of(DAY, SEASON);
+    /** The buttons of the speeds, from left to right: they have a sign and no text. */
+    static final List<Command> SPEEDS = List.of(PAUSE, SLOW, MEDIUM, FAST, FASTEST);
 
     /** The key of its text. */
     private final String key;

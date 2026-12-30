@@ -31,6 +31,7 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.StringTable;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 import com.b3dgs.snowcracy.Game;
+import com.b3dgs.snowcracy.calendar.Rhythm;
 import com.b3dgs.snowcracy.map.MapView;
 import com.b3dgs.snowcracy.map.PisteMap;
 import com.b3dgs.snowcracy.map.Start;
@@ -115,7 +116,16 @@ final class HudTest
     {
         hud.show(planning, season, null, null);
         final Set<Command> expected = EnumSet.copyOf(Command.TOOLS);
+        expected.addAll(Command.RHYTHMS);
         expected.addAll(Command.SPEEDS);
+        season.setRhythm(Rhythm.DAY);
+        hud.show(planning, season, null, null);
+        final Set<Command> lived = EnumSet.copyOf(expected);
+        lived.addAll(EnumSet.of(Command.CLOSER, Command.FARTHER));
+        assertEquals(lived, findAll());
+        expected.remove(Command.FASTEST);
+        season.setRhythm(Rhythm.SEASON);
+        hud.show(planning, season, null, null);
         expected.addAll(EnumSet.of(Command.CLOSER, Command.FARTHER));
         assertEquals(expected, findAll());
         assertTrue(hud.contains(PANEL + 1, PANEL + 1));
@@ -246,6 +256,55 @@ final class HudTest
     }
 
     /**
+     * Find a line of a button.
+     * 
+     * @param command What it asks.
+     * @return The line, 0 without this button.
+     */
+    private int findLine(Command command)
+    {
+        for (int y = 0; y < HEIGHT; y += 10)
+        {
+            for (int x = 0; x < WIDTH; x += 10)
+            {
+                if (hud.find(x, y) == command)
+                {
+                    return y;
+                }
+            }
+        }
+        return 0;
+    }
+
+    /**
+     * Test that the clocks are over the day, on both sides of the map, and change without another picture.
+     */
+    @Test
+    void testClocks()
+    {
+        for (final boolean right : new boolean[]
+        {
+            false, true
+        })
+        {
+            hud.setDayPlace(right ? WIDTH : 0, right, HEIGHT, HEIGHT);
+            season.setRhythm(right ? Rhythm.DAY : Rhythm.SEASON);
+            hud.show(planning, season, null, null);
+            int buttons = 0;
+            int plates = 0;
+            final int y = findLine(Command.DAY);
+            for (int x = 0; x < WIDTH; x++)
+            {
+                buttons += hud.find(x, y) == null ? 0 : 1;
+                plates += hud.contains(x, y) && hud.find(x, y) == null ? 1 : 0;
+            }
+            assertTrue(buttons > 0);
+            assertTrue(plates > 100, "The clocks stop the clicks");
+        }
+        hud.close();
+    }
+
+    /**
      * Test that the panel tells about the rules, the loans and the price the player chooses, in each language.
      */
     @Test
@@ -307,7 +366,7 @@ final class HudTest
             for (int x = 0; x < WIDTH * 3 / 4; x += 8)
             {
                 final Command command = hud.find(x, y);
-                if (command != null && !Command.SPEEDS.contains(command))
+                if (command != null && !Command.SPEEDS.contains(command) && !Command.RHYTHMS.contains(command))
                 {
                     found.add(command);
                 }

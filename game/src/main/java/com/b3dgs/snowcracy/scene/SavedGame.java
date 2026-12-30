@@ -67,10 +67,10 @@ final class SavedGame
         file.put(VERSION_KEY, VERSION);
         file.putPart(SETTINGS_KEY, settings::write);
         start.write(file);
-        file.putPart(DIFFICULTY_KEY, season.getDifficulty()::write);
+        file.putPart(DIFFICULTY_KEY, season.getRules().difficulty()::write);
         file.putPart(RESORT, map.getEditor()::write);
         file.putPart(SEASON, season::write);
-        return new SavedGame(file.end(), new AreaRequest(settings, start, season.getDifficulty(), null));
+        return new SavedGame(file.end(), new AreaRequest(settings, start, season.getRules().difficulty(), null));
     }
 
     /** The content of the file. */

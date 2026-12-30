@@ -27,6 +27,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.snowcracy.calendar.GameDate;
+import com.b3dgs.snowcracy.calendar.Rhythm;
 import com.b3dgs.snowcracy.map.PisteMap;
 import com.b3dgs.snowcracy.map.Start;
 import com.b3dgs.snowcracy.map.TestArea;
@@ -194,4 +195,57 @@ final class SeasonTest
         assertEquals(season.getSnow(), other.getSnow());
         assertEquals(season.getWeather(0), other.getWeather(0));
     }
+
+    /**
+     * Test a day lived from hour to hour: its own speeds, never faster by itself, the lifts closed in the night, the
+     * next date after midnight, and the weather that stays until the morning.
+     */
+    @Test
+    void testDay()
+    {
+        final GameDate first = season.getDate();
+        season.setRhythm(Rhythm.DAY);
+        assertTrue(season.isPaused(), "The time stays stopped");
+        assertEquals(9 * 60, season.getMinute());
+        season.setSpeed(99);
+        assertEquals(3, season.getSpeed());
+        assertFalse(season.isNight());
+
+        // Three minutes for a day.
+        season.update(60, false);
+        assertFalse(season.isQuiet());
+        assertEquals(first, season.getDate());
+        int revision = season.getRevision();
+        while (!season.isNight())
+        {
+            season.update(STEP, false);
+        }
+        assertEquals(17 * 60.0, season.getMinute(), 10.0);
+        assertTrue(season.getRevision() > revision, "It is shown");
+        assertEquals(first, season.getClockDate());
+
+        revision = season.getRevision();
+        while (season.getClockDate().equals(first))
+        {
+            season.update(STEP, false);
+        }
+        assertEquals(0.0, season.getMinute(), 10.0);
+        assertTrue(season.getRevision() > revision);
+        assertTrue(season.isNight());
+        assertEquals(first, season.getDate(), "The weather and the visitors wait for the morning");
+
+        season.setRhythm(Rhythm.SEASON);
+        assertFalse(season.isNight());
+        assertEquals(0, season.getSpeed());
+        assertEquals(0, season.getMinute() % 60, "Only the hours are told when the days fly by");
+        season.setRhythm(Rhythm.DAY);
+        season.setSpeed(3);
+        while (season.isNight())
+        {
+            season.update(STEP, false);
+        }
+        assertEquals(first.plus(1), season.getDate());
+        assertEquals(first.plus(1), season.getClockDate());
+    }
+
 }

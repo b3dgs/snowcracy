@@ -32,8 +32,9 @@
              held by the platform object, never static (the same rule of lionengine, ADR-0031 of the engine).
              e3 to e7, S109: asks for a constant for each number; the numbers of the piste map generator are tuning
              values that shape the relief, the snow, the trees and the runs, each read once inside its formula, where a
-             name far from it says less. Only the packages of the generator are concerned. -->
-        <sonar.issue.ignore.multicriteria>e1,e2,e3,e4,e5,e6,e7</sonar.issue.ignore.multicriteria>
+             name far from it says less. Only the packages of the generator are concerned.
+             e8, S2143: asks for java.time, which the iOS runtime lacks; only the clock of the player reads the time. -->
+        <sonar.issue.ignore.multicriteria>e1,e2,e3,e4,e5,e6,e7,e8</sonar.issue.ignore.multicriteria>
         <sonar.issue.ignore.multicriteria.e1.ruleKey>java:S4032</sonar.issue.ignore.multicriteria.e1.ruleKey>
         <sonar.issue.ignore.multicriteria.e1.resourceKey>**/*</sonar.issue.ignore.multicriteria.e1.resourceKey>
         <sonar.issue.ignore.multicriteria.e2.ruleKey>java:S1312</sonar.issue.ignore.multicriteria.e2.ruleKey>
@@ -53,6 +54,9 @@
         <sonar.issue.ignore.multicriteria.e7.ruleKey>java:S109</sonar.issue.ignore.multicriteria.e7.ruleKey>
         <sonar.issue.ignore.multicriteria.e7.resourceKey
         >**/src/main/java/**/overlay/*.java</sonar.issue.ignore.multicriteria.e7.resourceKey>
+        <sonar.issue.ignore.multicriteria.e8.ruleKey>java:S2143</sonar.issue.ignore.multicriteria.e8.ruleKey>
+        <sonar.issue.ignore.multicriteria.e8.resourceKey
+        >**/src/main/java/**/scene/WallClock.java</sonar.issue.ignore.multicriteria.e8.resourceKey>
     </properties>
     <dependencyManagement>
         <dependencies>

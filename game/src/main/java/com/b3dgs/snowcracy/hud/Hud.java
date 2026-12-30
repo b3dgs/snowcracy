@@ -168,6 +168,17 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|T
     }
 
     /**
+     * Give the hours to show.
+     * 
+     * @param resort The time at the resort, in minutes since midnight.
+     * @param real The time of the player, in minutes since midnight.
+     */
+    public void setTime(int resort, int real)
+    {
+        day.setTime(resort, real);
+    }
+
+    /**
      * Tell how the map can be looked at.
      * 
      * @param nearer Whether it can be looked at closer.

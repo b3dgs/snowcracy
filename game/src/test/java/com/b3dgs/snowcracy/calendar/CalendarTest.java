@@ -117,6 +117,17 @@ final class CalendarTest
         for (int i = 0; i < Pace.COUNT; i++)
         {
             assertTrue(pace.getQuietDays(i) > pace.getDays(2));
+            assertEquals(pace.getDays(i), pace.getDays(Rhythm.SEASON, i));
         }
+        assertEquals(Pace.COUNT, Pace.getCount(Rhythm.SEASON));
+        assertEquals(Pace.DAY_COUNT, Pace.getCount(Rhythm.DAY));
+        assertEquals(1, pace.getHaste(0));
+        assertEquals(24 * 60, 1 / pace.getDays(Rhythm.DAY, 0), 0.001, "A day lasts 24 minutes");
+        for (int i = 1; i < Pace.DAY_COUNT; i++)
+        {
+            assertEquals(2 * pace.getDays(Rhythm.DAY, i - 1), pace.getDays(Rhythm.DAY, i), 1e-9);
+            assertEquals(2 * pace.getHaste(i - 1), pace.getHaste(i), 1e-9);
+        }
+        assertTrue(pace.getDays(Rhythm.DAY, Pace.DAY_COUNT - 1) < pace.getDays(0), "A day is slower than a season");
     }
 }

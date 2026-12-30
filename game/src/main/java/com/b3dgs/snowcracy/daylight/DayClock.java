@@ -16,11 +16,11 @@
  */
 package com.b3dgs.snowcracy.daylight;
 
-import com.b3dgs.snowcracy.numeric.Maths;
+import com.b3dgs.snowcracy.calendar.DayHours;
 
 /**
- * The hour the sky shows. A day of the game goes from nine in the morning to the next one, and its night passes faster.
- * When the days pass faster than the eye can follow, the sky turns at its own pace and joins the days again later.
+ * The hour the sky shows, the one of {@link DayHours}. When the days pass faster than the eye can follow, the
+ * sky turns at its own pace and joins the days again later.
  */
 final class DayClock
 {
@@ -28,12 +28,6 @@ final class DayClock
     static final double FASTEST = 1.2;
     /** The most days in a second with whole nights. */
     static final double CALM = 0.13;
-    /** The hour of the middle of the day, in days: half past twelve. */
-    private static final double NOON = 12.5 / 24;
-    /** How much faster the night passes than the day. */
-    private static final double HURRY = 0.6;
-    /** What is passed of a day of the clock at nine in the morning, against the middle of the day. */
-    private static final double MORNING = -0.2415;
     /** How fast the pace is followed, in shares of what is left per second. */
     private static final double SPEED = 4;
 
@@ -87,9 +81,7 @@ final class DayClock
      */
     double getTime()
     {
-        final double day = Math.floor(shown);
-        final double turn = MORNING + shown - day;
-        return day + NOON + turn - HURRY * Maths.sin(2 * Math.PI * turn) / (2 * Math.PI);
+        return DayHours.getTime(shown);
     }
 
     /**
