@@ -32,6 +32,8 @@ final class TownScenery
 {
     /** The strip of what is drawn whole. */
     static final int WHOLE = -1;
+    /** The cells where a building is near a street. */
+    private static final int AROUND = 5;
 
     /** What stands there. */
     private final List<Item> items = new ArrayList<>();
@@ -55,16 +57,81 @@ final class TownScenery
                 {
                     add(structure, tx, ty, !town.isBuilt(structure));
                 }
+                else if (hasLamp(town, tx, ty))
+                {
+                    items.add(new Item(TownPictures.getLamp(plan.isRoad(tx, ty + 1)),
+                                       WHOLE,
+                                       tx + ty,
+                                       tx + 1 - ty,
+                                       depth,
+                                       false));
+                }
                 else if (plan.isFree(tx, ty) && town.getGround().getNature(tx, ty) > 0)
                 {
                     items.add(new Item(TownPictures.getNature(town.getGround().getNature(tx, ty)),
                                        WHOLE,
                                        tx + ty,
                                        tx + 1 - ty,
+                                       depth,
                                        false));
                 }
             }
         }
+    }
+
+    /**
+     * Tell whether a street has a lamp: one cell out of two, where it goes straight on near a building.
+     * 
+     * @param town The town.
+     * @param tx The column.
+     * @param ty The row.
+     * @return <code>true</code> if it has.
+     */
+    private static boolean hasLamp(TownEditor town, int tx, int ty)
+    {
+        final TownPlan plan = town.getPlan();
+        if (!plan.isRoad(tx, ty) || !town.isRoadBuilt(tx, ty) || (tx + ty) % 2 != 0)
+        {
+            return false;
+        }
+        final int along = count(plan, tx - 1, ty, tx + 1, ty);
+        final int across = count(plan, tx, ty - 1, tx, ty + 1);
+        return Math.max(along, across) == 2 && Math.min(along, across) == 0 && isNear(plan, tx, ty);
+    }
+
+    /**
+     * Count the streets on both sides of a cell.
+     * 
+     * @param plan The town.
+     * @param beforeX The column of the cell before it.
+     * @param beforeY The row of the cell before it.
+     * @param afterX The column of the cell after it.
+     * @param afterY The row of the cell after it.
+     * @return From 0 to 2.
+     */
+    private static int count(TownPlan plan, int beforeX, int beforeY, int afterX, int afterY)
+    {
+        return (plan.isRoad(beforeX, beforeY) ? 1 : 0) + (plan.isRoad(afterX, afterY) ? 1 : 0);
+    }
+
+    /**
+     * Tell whether a building is near.
+     * 
+     * @param plan The town.
+     * @param tx The column.
+     * @param ty The row.
+     * @return <code>true</code> if there is one.
+     */
+    private static boolean isNear(TownPlan plan, int tx, int ty)
+    {
+        for (int i = 0; i < AROUND * AROUND; i++)
+        {
+            if (plan.getStructure(tx + i % AROUND - AROUND / 2, ty + i / AROUND - AROUND / 2) != null)
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -98,10 +165,12 @@ final class TownScenery
      */
     static Item createStrip(Structure structure, int strip, boolean planned)
     {
+        final int width = structure.type().getWidth();
         return new Item(structure.type().ordinal(),
                         strip,
                         structure.tx() + structure.ty() + strip,
-                        structure.tx() + structure.type().getWidth() - structure.ty(),
+                        structure.tx() + width - structure.ty(),
+                        structure.tx() - structure.ty() + (strip < width ? strip : 2 * width - 1 - strip),
                         planned);
     }
 
@@ -122,9 +191,10 @@ final class TownScenery
      * @param strip The index of the strip of the picture, {@link TownScenery#WHOLE} for all of it.
      * @param across The place of its left side, in half cells.
      * @param down The place of its foot, in half cells.
+     * @param depth The depth of its cell, the farthest first.
      * @param planned Whether it is only planned.
      */
-    record Item(int thing, int strip, int across, int down, boolean planned)
+    record Item(int thing, int strip, int across, int down, int depth, boolean planned)
     {
         // Values only.
     }

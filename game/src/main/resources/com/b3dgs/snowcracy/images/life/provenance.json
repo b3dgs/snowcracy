@@ -1,0 +1,61 @@
+{
+  "format": "game.provenance",
+  "version": 1,
+  "files": {
+    "cars.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Six cars, a delivery van and a cyclist seen at 16 headings in isometric view, cells of 80 by 64 pixels, drawn by scripts/generate-town-life-pictures.py"
+    },
+    "large.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "A shuttle bus, a coach, a snow plough truck, a sleigh drawn by a horse and a tractor with its trailer of hay, seen at 16 headings in isometric view, cells of 144 by 128 pixels, drawn by scripts/generate-town-life-pictures.py"
+    },
+    "people.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Walkers, children, skiers, skaters, a dog, a sledge and people who stand or sit, 4 headings of 4 frames in isometric view, cells of 40 by 48 pixels, drawn by scripts/generate-town-life-pictures.py"
+    },
+    "lights.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "The beams of headlamps and the rear lamps of a vehicle for 16 headings, a beacon flash, a lantern halo, a puff of steam and a sparkle, cells of 192 by 128 pixels, drawn by scripts/generate-town-life-pictures.py"
+    },
+    "birds.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "An alpine chough which flies, four frames in cells of 24 by 16 pixels, drawn by scripts/generate-town-life-pictures.py"
+    }
+  }
+}

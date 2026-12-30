@@ -1186,8 +1186,8 @@ final class MapSceneTest
     }
 
     /**
-     * Test that a neighbor is bought with the money of the first resort, that the player then builds there and in the
-     * first resort by turns, and that both are in the saved game.
+     * Test that a neighbor is bought with the money of the first resort, that its town is alive, that the player then
+     * builds there and in the first resort by turns, and that both are in the saved game.
      */
     @Test
     void testBuy()
@@ -1212,6 +1212,13 @@ final class MapSceneTest
         assertNotSame(home, bought, "Money: " + cash);
         assertTrue(home.isOwned(bought));
         assertEquals(cash - bought.getPrice(), bought.getBudget().getCash());
+
+        press(scene, Key.T);
+        iterate(20);
+        assertSame(bought.getTownEditor(), scene.getTown().getPlanning().getTown());
+        assertFalse(scene.getTown().getView().getLife().getVehicles().isEmpty(), "Its town is alive too");
+        press(scene, Key.T);
+        iterate(5);
 
         final int lifts = getResort(scene).lifts().size();
         assertTrue(lifts > 0);

@@ -240,6 +240,9 @@ holidays and attendance, what is open or closed, available workers, the layout a
 - **P-43 Town on the piste map** for REQ-22 and REQ-30: the town painted at the bottom of the map has more or fewer
   houses with the beds that are built, from the church and the station of the lifts alone to about 12000 beds. It shows
   how large the town is, not the place of each building of the town view.
+- **P-44 Life in the town** for REQ-30: cars, buses, a snow plough, a sleigh, people with a reason to go somewhere,
+  skaters, smoke and birds, by day and by night. It follows the hour, the season, the weather, the visitors and what is
+  built. It is only a picture: it costs nothing, gives nothing and cannot be clicked.
 - **P-50 Wear and breakdowns** for REQ-14 and REQ-60: a lift lasts about 3 to 5 winters between two overhauls, which are done
   in summer by themselves. Short repairs take 1 or 2 days, long ones 4 to 10. A worn lift breaks down about five times more
   than a new one, and one that is never overhauled goes on but breaks down more and more. A repair always takes whole days.

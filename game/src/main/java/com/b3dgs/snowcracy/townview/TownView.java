@@ -41,6 +41,8 @@ import com.b3dgs.snowcracy.town.TownGround;
 import com.b3dgs.snowcracy.town.TownPlan;
 import com.b3dgs.snowcracy.town.TownPlanning;
 import com.b3dgs.snowcracy.town.TownProblem;
+import com.b3dgs.snowcracy.townlife.Moment;
+import com.b3dgs.snowcracy.townlife.TownLife;
 import com.b3dgs.snowcracy.viewer.Workers;
 
 /**
@@ -108,6 +110,8 @@ public final class TownView // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
     private final Workers workers;
     /** How it is seen. */
     private final TownCamera camera = new TownCamera();
+    /** Draws what lives there. */
+    private final LifePainter life = new LifePainter(camera);
     /** The corners of a shape. */
     private final float[] corners = new float[COORDINATES];
     /** The files, <code>null</code> before the first time the town is seen. */
@@ -192,6 +196,26 @@ public final class TownView // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
     }
 
     /**
+     * Read the moment the town lives.
+     * 
+     * @return The moment, to be read before the life goes on.
+     */
+    public Moment getMoment()
+    {
+        return life.getMoment();
+    }
+
+    /**
+     * Get who goes through the streets.
+     * 
+     * @return The life of the town.
+     */
+    public TownLife getLife()
+    {
+        return life.getLife();
+    }
+
+    /**
      * Make the pictures, on a worker.
      * 
      * @param cell The width of a cell, in pixels.
@@ -219,6 +243,7 @@ public final class TownView // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
         next = null;
         sheet = made;
         texture = textures.create(made.getWidth(), made.getHeight(), made.getPixels());
+        life.setSheet(made, texture);
         tiles = new SheetGroup(new ImageCache(resources, textures));
         tiles.add(GROUND_NAME, "town", made.getGround(), new SheetGrid(made.getCell(), made.getCell() / 2));
         camera.setCell(made.getCell());
@@ -305,10 +330,13 @@ public final class TownView // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
         drawPlanned(commands, shapes);
         drawDraft(commands, shapes, planning);
         final List<TownScenery.Item> items = scenery.getItems();
+        life.start(town, tint, lamps);
         for (int i = 0; i < items.size(); i++)
         {
+            life.draw(commands, items.get(i).depth());
             draw(commands, items.get(i));
         }
+        life.drawAir(commands, town);
         drawSelected(commands, shapes, planning);
         drawGhost(commands, planning);
     }
@@ -343,7 +371,7 @@ public final class TownView // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
             final TownSheet.Region lights = sheet.getLights(item.thing());
             if (lamps > 0 && !item.planned() && lights != null && draw(commands, item, lights))
             {
-                commands.alpha((float) lamps);
+                commands.alpha((float) life.getLamps(item));
             }
         }
     }

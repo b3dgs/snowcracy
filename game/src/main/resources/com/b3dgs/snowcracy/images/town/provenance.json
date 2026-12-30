@@ -374,7 +374,7 @@
         "Pillow 13.0.0",
         "NumPy 2.5.3"
       ],
-      "comment": "An outdoor ice rink with its boards, skaters and a hut, on a footprint of 2 by 2 cells in isometric view, drawn by scripts/generate-town-pictures.py"
+      "comment": "An outdoor ice rink with its boards and a hut, on a footprint of 2 by 2 cells in isometric view, drawn by scripts/generate-town-pictures.py"
     },
     "ice-rink-snow.png": {
       "author": "Byron 3D Games Studio",
@@ -385,7 +385,7 @@
         "Pillow 13.0.0",
         "NumPy 2.5.3"
       ],
-      "comment": "An outdoor ice rink with its boards, skaters and a hut under fresh snow, on a footprint of 2 by 2 cells in isometric view, drawn by scripts/generate-town-pictures.py"
+      "comment": "An outdoor ice rink with its boards and a hut under fresh snow, on a footprint of 2 by 2 cells in isometric view, drawn by scripts/generate-town-pictures.py"
     },
     "ice-rink-night.png": {
       "author": "Byron 3D Games Studio",
@@ -396,7 +396,7 @@
         "Pillow 13.0.0",
         "NumPy 2.5.3"
       ],
-      "comment": "An outdoor ice rink with its boards, skaters and a hut, its lights of the night, on a footprint of 2 by 2 cells in isometric view, drawn by scripts/generate-town-pictures.py"
+      "comment": "An outdoor ice rink with its boards and a hut, its lights of the night, on a footprint of 2 by 2 cells in isometric view, drawn by scripts/generate-town-pictures.py"
     },
     "pool.png": {
       "author": "Byron 3D Games Studio",
@@ -606,6 +606,72 @@
         "NumPy 2.5.3"
       ],
       "comment": "Boulders under fresh snow, on a footprint of 1 by 1 cells in isometric view, drawn by scripts/generate-town-pictures.py"
+    },
+    "street-lamp-1.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "A street lamp of dark iron with a hanging lantern, beside a road along the columns, on a footprint of 1 by 1 cells in isometric view, drawn by scripts/generate-town-pictures.py"
+    },
+    "street-lamp-1-snow.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "A street lamp of dark iron with a hanging lantern, beside a road along the columns under fresh snow, on a footprint of 1 by 1 cells in isometric view, drawn by scripts/generate-town-pictures.py"
+    },
+    "street-lamp-1-night.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "A street lamp of dark iron with a hanging lantern, beside a road along the columns, its lights of the night, on a footprint of 1 by 1 cells in isometric view, drawn by scripts/generate-town-pictures.py"
+    },
+    "street-lamp-2.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "A street lamp of dark iron with a hanging lantern, beside a road along the rows, on a footprint of 1 by 1 cells in isometric view, drawn by scripts/generate-town-pictures.py"
+    },
+    "street-lamp-2-snow.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "A street lamp of dark iron with a hanging lantern, beside a road along the rows under fresh snow, on a footprint of 1 by 1 cells in isometric view, drawn by scripts/generate-town-pictures.py"
+    },
+    "street-lamp-2-night.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "A street lamp of dark iron with a hanging lantern, beside a road along the rows, its lights of the night, on a footprint of 1 by 1 cells in isometric view, drawn by scripts/generate-town-pictures.py"
     },
     "ground.png": {
       "author": "Byron 3D Games Studio",

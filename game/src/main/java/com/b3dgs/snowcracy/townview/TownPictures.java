@@ -27,7 +27,7 @@ import com.b3dgs.snowcracy.town.TownGround;
 
 /**
  * The pictures of the town as they are in their files: each building without snow, under the snow, and its lights of
- * the night, then the trees and the rock, and the ground.
+ * the night, then the trees and the rock, the lamps of the streets, what lives there, and the ground.
  */
 final class TownPictures
 {
@@ -46,14 +46,18 @@ final class TownPictures
     /** The buildings. */
     private static final StructureType[] TYPES = StructureType.values();
     /** The number of buildings, trees and rocks. */
-    static final int COUNT = TYPES.length + TownGround.ROCK;
+    private static final int BUILDINGS = TYPES.length + TownGround.ROCK;
+    /** The number of buildings, trees, rocks and lamps of the streets. */
+    static final int COUNT = BUILDINGS + 2;
 
     /** Each thing without snow. */
     private final List<Bitmap> plain = new ArrayList<>();
     /** Each thing under the snow. */
     private final List<Bitmap> snowy = new ArrayList<>();
-    /** The lights of each building. */
+    /** The lights of each building, <code>null</code> for what has none. */
     private final List<Bitmap> lights = new ArrayList<>();
+    /** What lives there. */
+    private final LifePictures life;
     /** The ground without snow. */
     private final Bitmap ground;
     /** The ground under the snow. */
@@ -72,11 +76,10 @@ final class TownPictures
         {
             plain.add(Bitmap.read(resources, getFile(i, EXTENSION), pause));
             snowy.add(Bitmap.read(resources, getFile(i, COVERED), pause));
-            if (i < TYPES.length)
-            {
-                lights.add(Bitmap.read(resources, getFile(i, NIGHT), pause));
-            }
+            final boolean lit = i < TYPES.length || i >= BUILDINGS;
+            lights.add(lit ? Bitmap.read(resources, getFile(i, NIGHT), pause) : null);
         }
+        life = new LifePictures(resources, pause);
         ground = Bitmap.read(resources, GROUND_FILE, pause);
         snow = Bitmap.read(resources, GROUND_SNOW, pause);
     }
@@ -84,7 +87,7 @@ final class TownPictures
     /**
      * Get a file.
      * 
-     * @param index The index of the thing: the buildings, then the trees and the rock.
+     * @param index The index of the thing: the buildings, the trees, the rock, then the lamps.
      * @param end The end of its name.
      * @return The file.
      */
@@ -95,6 +98,10 @@ final class TownPictures
         if (nature <= 0)
         {
             name = TYPES[index].getName().replace('_', '-');
+        }
+        else if (index >= BUILDINGS)
+        {
+            name = "street-lamp-" + (index - BUILDINGS + 1);
         }
         else
         {
@@ -134,7 +141,28 @@ final class TownPictures
      */
     Bitmap getLights(int index)
     {
-        return index < lights.size() ? lights.get(index) : null;
+        return lights.get(index);
+    }
+
+    /**
+     * Get the index of the lamp of a street.
+     * 
+     * @param across Whether the street goes along the rows, and not along the columns.
+     * @return The index of its picture.
+     */
+    static int getLamp(boolean across)
+    {
+        return across ? BUILDINGS + 1 : BUILDINGS;
+    }
+
+    /**
+     * Get what lives in the town.
+     * 
+     * @return The pictures.
+     */
+    LifePictures getLife()
+    {
+        return life;
     }
 
     /**

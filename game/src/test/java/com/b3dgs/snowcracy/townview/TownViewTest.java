@@ -29,6 +29,8 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.composition.GameContext;
 import com.b3dgs.lionengine.composition.GameLaunch;
+import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 import com.b3dgs.snowcracy.Game;
@@ -36,7 +38,10 @@ import com.b3dgs.snowcracy.daylight.Light;
 import com.b3dgs.snowcracy.numeric.Pause;
 import com.b3dgs.snowcracy.town.StructureType;
 import com.b3dgs.snowcracy.town.TownEditor;
+import com.b3dgs.snowcracy.town.TownPlanning;
 import com.b3dgs.snowcracy.town.TownRules;
+import com.b3dgs.snowcracy.townlife.Moment;
+import com.b3dgs.snowcracy.townlife.TownLife;
 import com.b3dgs.snowcracy.viewer.Workers;
 
 /**
@@ -166,6 +171,118 @@ final class TownViewTest
             sum += (color >> 16 & 0xFF) + (color >> 8 & 0xFF) + (color & 0xFF);
         }
         return sum;
+    }
+
+    /**
+     * Open the town.
+     * 
+     * @return The view, with its pictures.
+     */
+    private TownView open()
+    {
+        final TownView view = new TownView(Game.createResources(), renderer.getTextureStore(), new Workers(context));
+        view.getCamera().setFrame(1280, 720);
+        view.update(town, 0, new Light());
+        finish();
+        view.update(town, 0, new Light());
+        return view;
+    }
+
+    /**
+     * Get what is drawn.
+     * 
+     * @param view The view.
+     * @return The number of pictures.
+     */
+    private int draw(TownView view)
+    {
+        final CommandBuffer commands = new CommandBuffer(1280, 720, 4096);
+        view.draw(commands, new Shapes(renderer.getTextureStore()), new TownPlanning(town));
+        return commands.size();
+    }
+
+    /**
+     * Test that who goes through the streets is drawn with the town.
+     */
+    @Test
+    void testLife()
+    {
+        final TownView view = open();
+        final int empty = draw(view);
+        view.getLife().update(town, view.getMoment(), 1);
+        final int count = view.getLife().getWalkers().size() + view.getLife().getVehicles().size();
+        assertTrue(count > 0);
+        assertTrue(draw(view) > empty);
+        view.close();
+    }
+
+    /**
+     * Test that those who are alive are sorted from the farthest to the nearest, with a picture for each of them.
+     */
+    @Test
+    void testStage()
+    {
+        final TownLife life = new TownLife();
+        final Moment moment = new Moment();
+        life.update(town, moment, 1);
+        final LifeStage stage = new LifeStage();
+        stage.collect(town, life, moment);
+        assertTrue(stage.getCount() > life.getWalkers().size() + life.getVehicles().size());
+        for (int i = 0; i < stage.getCount(); i++)
+        {
+            final Figure figure = stage.get(i);
+            assertTrue(figure.getFrame() >= 0 && figure.getFrame() < LifePictures.BEAMS);
+            assertTrue(i == 0 || !stage.get(i - 1).isAfter(figure));
+        }
+    }
+
+    /**
+     * Test the pictures of what lives there: all of them are in the sheet, larger on a closer view, and the sheet can
+     * be a texture of any device.
+     */
+    @Test
+    void testFrames()
+    {
+        final TownPictures pictures = new TownPictures(Game.createResources(), Pause.NONE);
+        final TownSheet far = new TownSheet(pictures, 60, 0, Pause.NONE);
+        final TownSheet near = new TownSheet(pictures, TownCamera.FULL, 0, Pause.NONE);
+        assertTrue(near.getWidth() <= 4096 && near.getHeight() <= 4096, () -> near.getHeight() + " lines");
+        for (int i = 0; i < LifePictures.COUNT; i++)
+        {
+            final TownSheet.Region place = near.getFrame(i);
+            assertTrue(place.x() + place.width() <= near.getWidth() && place.y() + place.height() <= near.getHeight());
+            assertTrue(far.getFrame(i).width() <= place.width());
+        }
+        // Somebody stands on the ground.
+        assertTrue(near.getTop(LifePictures.PEOPLE) < -10);
+        assertEquals(33 * 16, LifePictures.BEAMS - LifePictures.PEOPLE);
+    }
+
+    /**
+     * Test that the houses go dark one after the other in the night, and the lamps of the streets do not.
+     */
+    @Test
+    void testLamps()
+    {
+        final LifePainter painter = new LifePainter(new TownCamera());
+        painter.start(town, -1, 1);
+        double houses = 0;
+        double lamps = 0;
+        int count = 0;
+        for (final TownScenery.Item item : new TownScenery(town).getItems())
+        {
+            if (item.thing() == StructureType.CHALETS.ordinal())
+            {
+                houses += painter.getLamps(item);
+                count++;
+            }
+            else if (item.thing() >= TownPictures.getLamp(false))
+            {
+                lamps += painter.getLamps(item);
+            }
+        }
+        assertEquals(count, houses, 0.001);
+        assertTrue(lamps > 5, "There are lamps in the streets");
     }
 
     /**

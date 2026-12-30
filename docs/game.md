@@ -589,6 +589,26 @@ drawn at the closest zoom: they are never enlarged on a display up to 1080 lines
 add the lamps and the windows. The pictures `images/town/*.png` are drawn by
 `python3 -I scripts/generate-town-pictures.py`: change the script, not the files.
 
+**Life in the town.** `TownLife` moves the traffic and the people, and changes no rule: nothing of it is saved (P-44).
+
+- People walk from a building to another one for a reason that has its hours (`Errand`): skiers go to the lifts in the
+  morning and come back in the afternoon, a class follows its instructor, others shop, skate, dine or come home late.
+  `Wardrobe` dresses them for the weather: umbrellas under the rain, sledges on the snow, light clothes when it is warm.
+- Cars and vans come in and leave by the road of the valley, a shuttle stops at the lifts, and a coach lets its passengers off
+  at the bus station (`Garage`). A plough clears the snow, a horse pulls a sleigh; without snow there are bikes and a
+  tractor. Vehicles stay on the right, wait behind each other and for those who cross (`Highway`).
+- How many are seen follows the beds, the visitors, the weather and the hour (`Agenda`), up to 85 groups on foot and
+  32 vehicles. A few stay at night. Beside the buildings people sit and stand, the ice rink has skaters from 9:30 to
+  22:00, chimneys smoke when it is cold, and choughs fly over the roofs in the day.
+- At night the vehicles have their lights, the streets their lamps, and the windows of the houses go dark one by one.
+- All move at a pace the eye can follow: up to 2.8 times faster at the fastest day, 2 times in a season, where the
+  hours are too short and the same crowd is seen all day. They stop with the time.
+
+`LifeStage` sorts them with the buildings from the back to the front, and `LifePainter` draws them from the same texture, so
+that they cost little. Their pictures `images/life/*.png` are drawn by `python3 -I scripts/generate-town-life-pictures.py`.
+The places where people rest and where smoke rises are in `Corner` and `Chimney`: a building whose picture changes needs
+new ones.
+
 The town painted at the bottom of the piste map follows the number of beds built, not the place of each building (P-43).
 `TownPlanner` gives each house of an area the number of beds from which it is there, from the station of the lifts to the
 outskirts. The houses that stand with 4140 beds are those of a whole resort, and blocks of flats come between and around
@@ -659,7 +679,8 @@ the class it tests. The shared logic of the `game` module:
 | `com.b3dgs.snowcracy.hud` | The buttons, the panel, the cards of a lift, of snow cannons, of the visitors and of the budget, the day over the map, those of the town, and the panel of a new game: `Hud`, `TownHud`, `SeasonPanel`, `PriceTag`, `DataCard`, `VisitorCard`, `BudgetCard`, `TownCard`, `SetupPanel` | `setup`, `difficulty`, `planning`, `town`, `season`, `visitors`, `economy`, `snowmaking`, `operation`, `maintenance`, `weather`, `calendar`, `map`, `terrain`, `overlay`, `resort`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.setup` | The settings the player chooses for a new game: `NewGame`, `Setting`, `Section` | `difficulty`, `map`, `terrain`, `numeric` |
 | `com.b3dgs.snowcracy.planning` | What the player does on the map, and its marks: `Planning`, `PlanningMarks` | `viewer`, `map`, `overlay`, `operation`, `maintenance`, `resort`, `numeric`, the engine |
-| `com.b3dgs.snowcracy.townview` | The picture of the town and how close it is seen: `TownView`, `TownCamera`, `TownSheet` | `town`, `viewer`, `daylight`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.townlife` | Who goes through the streets of the town, why and when: `TownLife`, `Moment`, `Errand` | `season`, `town`, `calendar`, `weather`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.townview` | The picture of the town and how close it is seen: `TownView`, `TownCamera`, `TownSheet`, `LifePainter` | `town`, `townlife`, `viewer`, `daylight`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.crowd` | The skiers who move on the map: `Crowd`, `CrowdPainter` | `visitors`, `viewer`, `map`, `overlay`, `resort`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.season` | The days of a resort, and what they change: `Season`, `SeasonRules`. What the resorts of the player share, the time, the weather and the snow, is in `Country`, and what the days change in one of them in `ResortDays` | `difficulty`, `town`, `economy`, `visitors`, `calendar`, `weather`, `operation`, `maintenance`, `snowmaking`, `resort`, `terrain`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.visitors` | Who comes, where they ski and what they think: `Visitors`, `Traffic`, `DayJudge`, `VisitorRules` | `difficulty`, `town`, `operation`, `weather`, `calendar`, `resort`, `terrain`, `save`, `numeric`, the engine |

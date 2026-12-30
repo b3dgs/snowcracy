@@ -16,6 +16,8 @@
  */
 package com.b3dgs.snowcracy.townview;
 
+import java.util.List;
+
 import com.b3dgs.lionengine.graphics.PixelBuffer;
 import com.b3dgs.snowcracy.numeric.Pause;
 
@@ -33,6 +35,8 @@ final class TownSheet
     static final int ROWS = 3;
     /** The width of the picture of the things, in cells. */
     private static final int ATLAS = 10;
+    /** The first picture of what lives there. */
+    private static final int FIRST_LIFE = TownPictures.COUNT * 2;
 
     /** The width of a cell, in pixels. */
     private final int cell;
@@ -40,8 +44,10 @@ final class TownSheet
     private final int snow;
     /** The ground. */
     private final PixelBuffer ground;
-    /** The things, with their lights after each. */
-    private final Region[] regions = new Region[TownPictures.COUNT * 2];
+    /** The things, with their lights after each, then what lives there. */
+    private final Region[] regions = new Region[FIRST_LIFE + LifePictures.COUNT];
+    /** What lives there, with its place on the ground. */
+    private final List<LifePictures.Frame> life;
     /** The width of the picture of the things, in pixels. */
     private final int width;
     /** The height of the picture of the things, in pixels. */
@@ -63,6 +69,7 @@ final class TownSheet
         this.cell = cell;
         this.snow = snow;
         ground = createGround(pictures, pause);
+        life = pictures.getLife().get(cell, pause);
         final Bitmap[] things = new Bitmap[regions.length];
         width = ATLAS * cell;
         int x = 0;
@@ -70,7 +77,7 @@ final class TownSheet
         int row = 0;
         for (int i = 0; i < things.length; i++)
         {
-            things[i] = create(pictures, i, pause);
+            things[i] = i < FIRST_LIFE ? create(pictures, i, pause) : life.get(i - FIRST_LIFE).picture();
             if (things[i] != null)
             {
                 if (x + things[i].getWidth() > width)
@@ -244,6 +251,39 @@ final class TownSheet
     Region getLights(int index)
     {
         return regions[index * 2 + 1];
+    }
+
+    /**
+     * Get where a picture of what lives there is.
+     * 
+     * @param index Its index in {@link LifePictures}.
+     * @return Its place in the picture.
+     */
+    Region getFrame(int index)
+    {
+        return regions[FIRST_LIFE + index];
+    }
+
+    /**
+     * Get where a picture of what lives there starts.
+     * 
+     * @param index Its index in {@link LifePictures}.
+     * @return The columns from its place on the ground, in pixels.
+     */
+    int getLeft(int index)
+    {
+        return life.get(index).left();
+    }
+
+    /**
+     * Get where a picture of what lives there starts.
+     * 
+     * @param index Its index in {@link LifePictures}.
+     * @return The lines from its place on the ground, in pixels.
+     */
+    int getTop(int index)
+    {
+        return life.get(index).top();
     }
 
     /**
