@@ -126,6 +126,7 @@ final class TownScreen
             view.getCamera().reset();
         }
         changes = town.getChanges();
+        view.getLife().clear();
         shown = STALE;
     }
 
@@ -176,6 +177,8 @@ final class TownScreen
      */
     Command update(double stepSeconds, Command pressed)
     {
+        view.getMoment().read(season);
+        view.getLife().update(planning.getTown(), view.getMoment(), stepSeconds);
         hand.update(input, stepSeconds, context.getPlatform().getLogicalHeight());
         hand.look(input, context.getPlatform());
         final double x = input.getPointerX(0);

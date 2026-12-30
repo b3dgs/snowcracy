@@ -14,7 +14,7 @@ covers some columns and rows, its footprint:
 
     chalets 1x1, residence 3x2, hotel 2x2, restaurant 1x1, bar 1x1, food-shop 2x1, ski-rental 1x1, ski-school 1x1,
     car-park 2x2, garage 2x2, bus-station 2x1, ice-rink 2x2, pool 2x2, church 1x1, lift-station 3x2,
-    and the objects of one cell tree-1 to tree-4 and rock.
+    and the objects of one cell tree-1 to tree-4, rock, street-lamp-1 and street-lamp-2.
 
 The picture of a footprint of W columns and H rows is (W + H) * 96 pixels wide. The left corner of the footprint is
 at the left edge, its right corner at the right edge, and its nearest corner at the bottom edge, W * 96 pixels from
@@ -27,13 +27,18 @@ Each name gives three files of the same size:
     NAME.png        without snow;
     NAME-snow.png   the same under fresh snow: thick rounded snow on the roofs with a few icicles, snow on the ground
                     parts, on the cars and on the trees, the walls unchanged;
-    NAME-night.png  for the buildings only, transparent but for what gives light at night: lit windows, lamps, string
-                    lights and their soft glow. The game draws it over the darkened picture.
+    NAME-night.png  for the buildings and the street lamps only, transparent but for what gives light at night: lit
+                    windows, lamps, string lights and their soft glow. The game draws it over the darkened picture.
 
 Each building is modelled in metres as boxes, roofs, cylinders and flat details on its walls, then projected: the
 perspective, the light and the shadows agree in every picture. The light comes from the upper left: a wall which
 faces the lower left is lit, one which faces the lower right is in the shade, and a short soft shadow falls on the
-ground to the right. Both visible sides have a door, since a road may run along either. No picture holds a letter.
+ground to the right. Both visible sides have a door, since a road may run along either. No picture holds a letter,
+and none holds a person: the game draws the people, who move, over the buildings.
+
+A street lamp stands at the edge of its cell, 4.6 metres high, its lantern hung over the road: street-lamp-1 at x 5.0
+and y 8.7 metres for a road along the columns, street-lamp-2 at x 1.3 and y 5.0 for a road along the rows. Its night
+picture holds the lit lantern, its halo and a pool of warm light on the road, which fades inside the diamond.
 
 ground.png and ground-snow.png are two sheets of the same layout, cells of 192 by 96 pixels, eight in a row. Each
 cell is painted over its whole rectangle, not only its diamond: the game cuts the exact diamond, and what crosses an
@@ -116,12 +121,11 @@ STATION_RED = (194, 46, 44)
 STATION_GLASS = (74, 122, 156)
 STATION_ROOF = (150, 154, 160)
 STATION_PANEL = (206, 210, 216)
-# The cars of the map, and the clothes of the visitors.
+# The cars of the map, and the bright colours of the skis, the flags and the goods.
 CARS = ((196, 44, 42), (42, 74, 140), (240, 240, 240), (52, 54, 62), (150, 158, 168), (222, 170, 60),
         (64, 132, 96), (232, 232, 226))
 CLOTHES = ((214, 52, 48), (40, 104, 190), (246, 190, 40), (60, 160, 96), (150, 70, 170), (240, 120, 40),
            (36, 170, 180), (236, 236, 240))
-SKIN = (240, 200, 168)
 # The ground under the buildings.
 ASPHALT = (112, 112, 118)
 PAVING = (198, 190, 176)
@@ -232,6 +236,7 @@ class Scene:
         self.shadow = Image.new("L", size, 0)
         self.shadow_draw = ImageDraw.Draw(self.shadow)
         self.glows = []
+        self.spots = []
         self.target = "main"
         self.base = 0.0
 
@@ -395,6 +400,11 @@ class Scene:
             px, py = self.at(x, y)
             self.glows.append((px / SCALE, py / SCALE, radius * PX * 1.3, color, strength, 0.5))
 
+    def spot(self, x, y, radius, color=WARM, strength=0.4):
+        """Adds at night a round pool of light on the ground, in metres, which fades before the edges of the cell."""
+        if self.night:
+            self.spots.append((x, y, radius, color, strength))
+
     def diamond(self):
         """The mask of the footprint on the larger drawing."""
         mask = Image.new("L", self.shadow.size, 0)
@@ -433,6 +443,20 @@ class Scene:
                 spot[..., :3] = color
                 spot[..., 3] = level * 255.0
                 halo = over(spot, halo)
+            if self.spots:
+                across = (xs + 0.5) / PX
+                down = (ys + 0.5 - self.height + self.cols * CELL_H / 2.0) / PY
+                gx = (across + down) / 2.0
+                gy = (across - down) / 2.0
+                edge = numpy.minimum(numpy.minimum(gx, self.cols * METRES - gx),
+                                     numpy.minimum(gy, self.rows * METRES - gy))
+                for x, y, radius, color, strength in self.spots:
+                    distance = numpy.hypot(gx - x, gy - y) / radius
+                    level = strength * numpy.exp(-2.5 * distance * distance) * smooth(0.15, 1.6, edge)
+                    spot = numpy.empty(halo.shape)
+                    spot[..., :3] = color
+                    spot[..., 3] = level * 255.0
+                    halo = over(spot, halo)
             return over(lights, halo)
         blurred = self.shadow.filter(ImageFilter.GaussianBlur(1.6 * SCALE))
         dark = numpy.asarray(blurred, dtype=float) / 255.0 * clip
@@ -736,37 +760,6 @@ def bush(scene, x, y, size, key, color=(72, 120, 70)):
                    dx=-r * size * PX * 0.25, dy=-r * size * PX * 0.25)
 
 
-def person(scene, x, y, z, key, jacket=None, seated=False, size=1.0):
-    """Paints a visitor who stands or sits, facing the viewer."""
-    jacket = jacket or pick(CLOTHES, "jacket", key)
-    legs = pick(((50, 54, 70), (36, 40, 52), (80, 70, 64), (40, 70, 120)), "legs", key)
-    hat = pick(CLOTHES, "hat", key)
-    tall = 1.72 * PZ * size
-    base = (x, y, z)
-    lean = between(-0.6, 0.6, "lean", key)
-    if seated:
-        tall *= 0.78
-        scene.trace(base, ((-1.0, 0.0), (-1.2, -tall * 0.3), (0.0, -tall * 0.34)), 2.0 * size, legs)
-        scene.trace(base, ((1.6, 0.4), (1.2, -tall * 0.3), (0.0, -tall * 0.34)), 2.0 * size, legs)
-    else:
-        scene.trace(base, ((-1.1 * size, 0.0), (-0.8 * size, -tall * 0.46)), 2.1 * size, legs)
-        scene.trace(base, ((1.1 * size, 0.0), (0.8 * size, -tall * 0.46)), 2.1 * size, legs)
-    scene.trace(base, ((0.0, -tall * 0.44), (lean * 0.3, -tall * 0.76)), 4.6 * size, jacket)
-    scene.trace(base, ((-2.6 * size, -tall * 0.72), (-3.0 * size - lean, -tall * 0.46)), 1.7 * size,
-                shade(jacket, 0.86))
-    scene.trace(base, ((2.6 * size, -tall * 0.72), (3.0 * size - lean, -tall * 0.46)), 1.7 * size,
-                shade(jacket, 0.8))
-    scene.dot((x, y, z), 2.0 * size, SKIN)
-    head = scene.at(x, y, z)
-    cx = head[0] + lean * 0.3 * SCALE
-    cy = head[1] - tall * 0.9 * SCALE
-    r = 2.05 * size * SCALE
-    scene.flat([(cx + r * math.cos(a / 10.0 * math.tau), cy + r * math.sin(a / 10.0 * math.tau)) for a in range(10)],
-               SKIN)
-    scene.flat([(cx + r * 1.08 * math.cos(math.pi + a / 8.0 * math.pi), cy - r * 0.2 + r * 1.08
-                 * math.sin(math.pi + a / 8.0 * math.pi)) for a in range(9)], hat)
-
-
 def car(scene, x, y, key, along="x", color=None):
     """Paints a small parked car, its middle at x and y, lying along the columns or the rows."""
     color = color or pick(CARS, "car", key)
@@ -819,6 +812,50 @@ def lamp_post(scene, x, y, height=4.2, color=WARM, strength=0.7):
     scene.dot((x, y, height + 0.42), 2.0, IRON if not scene.snow else SNOW)
     scene.glow((x, y, height + 0.15), 22.0, color, strength)
     scene.pool(x, y, 3.4, color, 0.34)
+
+
+def street_lamp(scene, x, y, dx, dy):
+    """Paints an alpine street lamp of dark iron: a post, a swan neck toward the road and a hanging warm lantern.
+
+    The lantern hangs 0.8 metre from the post in the direction given. At night it is lit, in its halo, over a pool
+    of light on the road.
+    """
+    tall = 4.0
+    reach = 0.8
+    scene.cast_round(x, y, 0.2, 2.2)
+    scene.cylinder(x, y, 0.0, 0.5, 0.17, IRON, radius_top=0.11, steps=8)
+    scene.cylinder(x, y, 0.5, 0.62, 0.15, IRON, steps=8)
+    scene.line([(x, y, 0.5), (x, y, tall)], 1.3, IRON)
+    scene.dot((x, y, 2.3), 1.0, shade(IRON, 1.25))
+    # The swan neck rises over the post and comes down to the lantern, with a small scroll under it.
+    neck = []
+    for i in range(13):
+        angle = math.pi * i / 12.0
+        neck.append((x + dx * reach / 2.0 * (1.0 - math.cos(angle)), y + dy * reach / 2.0 * (1.0 - math.cos(angle)),
+                     tall + 0.5 * math.sin(angle)))
+    scene.line(neck, 1.1, IRON)
+    scene.line([(x, y, tall - 0.75), (x + dx * 0.3, y + dy * 0.3, tall - 0.3), (x + dx * 0.12, y + dy * 0.12,
+                                                                               tall - 0.08)], 0.8, IRON)
+    lx, ly = x + dx * reach, y + dy * reach
+    scene.line([(lx, ly, tall), (lx, ly, tall - 0.12)], 0.9, IRON)
+    scene.cylinder(lx, ly, tall - 0.2, tall - 0.08, 0.27, IRON, radius_top=0.05, steps=8,
+                   top=SNOW if scene.snow else None)
+    if scene.snow:
+        scene.oval((lx, ly, tall - 0.12), 2.7, 1.5, SNOW)
+        scene.oval((x + dx * reach / 2.0, y + dy * reach / 2.0, tall + 0.5), 2.4, 1.0, SNOW, dy=-0.7)
+    glass = (250, 236, 190)
+    scene.cylinder(lx, ly, tall - 0.62, tall - 0.2, 0.12, glass, radius_top=0.21, steps=8, top=glass,
+                   emit=(255, 238, 190))
+    scene.line([(lx, ly, tall - 0.62), (lx, ly, tall - 0.7)], 1.0, IRON)
+    scene.glow((lx, ly, tall - 0.4), 20.0, WARM, 0.75)
+    scene.spot(lx + dx * 1.5, ly + dy * 1.5, 3.3, WARM, 0.5)
+
+
+def scene_street_lamp(x, y, dx, dy):
+    """The scene of a street lamp alone on its cell, at a place and turned toward the road."""
+    def build(scene):
+        street_lamp(scene, x, y, dx, dy)
+    return build
 
 
 def boulder(scene, x, y, rx, ry, height, key):
@@ -1016,24 +1053,20 @@ def parasol(scene, x, y, colors=((214, 52, 48), (250, 246, 238))):
     scene.dot((x, y, tip + 0.05), 0.9, (120, 100, 84))
 
 
-def table(scene, x, y, key, guests=2):
-    """Paints a round table, its seats and its guests."""
+def table(scene, x, y):
+    """Paints a round table and its seats."""
     scene.cast_round(x, y, 0.7, 1.0)
     places = ((-0.95, 0.35), (0.95, -0.35), (0.3, 1.0), (-0.3, -1.0))
     order = sorted(range(4), key=lambda i: places[i][0] - places[i][1])
     for i in order[:2]:
         dx, dy = places[i]
         scene.box(x + dx - 0.22, y + dy - 0.22, 0.0, x + dx + 0.22, y + dy + 0.22, 0.45, (150, 110, 76))
-        if i < guests and not scene.snow:
-            person(scene, x + dx, y + dy, 0.3, ("guest", key, i), seated=True)
     scene.line([(x, y, 0.0), (x, y, 0.72)], 1.3, (110, 90, 76))
     scene.disc(x, y, 0.74, 0.62, SNOW if scene.snow else (226, 214, 196))
     for i in order[2:]:
         dx, dy = places[i]
         scene.box(x + dx - 0.22, y + dy - 0.22, 0.0, x + dx + 0.22, y + dy + 0.22, 0.45, (150, 110, 76),
                   top=SNOW if scene.snow else None)
-        if i < guests and not scene.snow:
-            person(scene, x + dx, y + dy, 0.3, ("guest", key, i), seated=True)
 
 
 def barrel(scene, x, y, height=1.0, radius=0.42):
@@ -1448,7 +1481,7 @@ def scene_hotel(scene):
         scene.line([(cx + (radius + 0.45) * math.cos(math.radians(a)), cy + (radius + 0.45) * math.sin(math.radians(a)),
                      tall + 0.35) for a in range(-135, 46, 15)], 2.2, SNOW)
     flag(scene, cx, cy, tall + 5.5, tall + 8.6, ((214, 52, 48), (250, 250, 250), (214, 52, 48)), 15.0, 9.5)
-    # Flags over the entrance, lanterns, clipped bushes and guests.
+    # Flags over the entrance, lanterns and clipped bushes.
     for _, (u, bands) in enumerate(((2.6, ((40, 104, 190), (246, 204, 60))), (4.8, ((250, 250, 250), (214, 52, 48))),
                                     (7.0, ((60, 160, 96), (250, 250, 250), (214, 52, 48))))):
         spot = south.at(u, base + 0.9, 1.0)
@@ -1460,14 +1493,12 @@ def scene_hotel(scene):
     lamp_post(scene, 5.4, 1.2, 3.6)
     lamp_post(scene, 10.6, 1.2, 3.6)
     lamp_post(scene, 18.6, 8.8, 3.6)
-    person(scene, 8.6, 2.2, 0.0, "hotel-guest-a")
-    person(scene, 17.6, 11.0, 0.0, "hotel-guest-b")
     bush(scene, 17.4, 15.0, 0.9, "hotel-bush")
     bush(scene, 12.6, 2.4, 0.8, "hotel-bush-b")
 
 
 def scene_restaurant(scene):
-    """A mountain restaurant and its sunny terrace: tables, parasols, guests."""
+    """A mountain restaurant and its sunny terrace: tables and parasols."""
     x0, y0, x1, y1 = 2.6, 5.4, 9.0, 9.5
     eave = 3.3
     wood = WOOD[1]
@@ -1507,7 +1538,7 @@ def scene_restaurant(scene):
             ((255, 214, 120),))
     for index, (x, y) in enumerate(sorted(((2.4, 3.6), (5.0, 2.4), (7.6, 3.7), (2.6, 1.6), (7.6, 1.5)),
                                           key=lambda t: t[0] - t[1])):
-        table(scene, x, y, ("table", index), 2 if index != 3 else 1)
+        table(scene, x, y)
         if index in (0, 2, 3):
             parasol(scene, x, y, ((214, 52, 48), (250, 246, 238)) if index != 2
                     else ((246, 190, 40), (250, 246, 238)))
@@ -1573,21 +1604,15 @@ def scene_bar(scene):
             scene.dot((fx + 0.8 * math.cos(angle), fy + 0.8 * math.sin(angle), 0.12), 2.2, (176, 170, 164))
     scene.glow((fx, fy, 0.9), 30.0, FIRE, 0.75)
     scene.pool(fx, fy, 4.4, FIRE, 0.5)
-    # Barrels as tables, and the guests around them.
+    # Barrels as tables.
     poles = ((0.9, 0.9), (9.1, 0.9), (0.9, 5.4))
     scene.line([(0.9, 5.4, 0.0), (0.9, 5.4, 3.2)], 1.2, (120, 96, 76))
     garland(scene, (0.9, 5.4, 3.2), (x0 + 0.2, y0 - 0.6, eave - 0.2), 0.3, 5)
-    items = [("barrel", 5.6, 3.9), ("barrel", 7.9, 2.4), ("barrel", 5.0, 1.5), ("person", 6.5, 4.0),
-             ("person", 5.0, 4.6), ("person", 8.7, 2.9), ("person", 7.1, 2.0), ("person", 4.2, 1.6),
-             ("person", 5.8, 1.0), ("person", 1.5, 3.2), ("person", 3.3, 1.5)]
-    for index, (kind, x, y) in enumerate(sorted(items, key=lambda t: t[1] - t[2])):
-        if kind == "barrel":
-            barrel(scene, x, y, 1.1)
-            if not scene.night:
-                scene.dot((x - 0.12, y, 1.28), 1.0, (250, 220, 120))
-                scene.dot((x + 0.15, y + 0.1, 1.28), 1.0, (240, 240, 240))
-        else:
-            person(scene, x, y, 0.0, ("bar", index))
+    for x, y in sorted(((5.6, 3.9), (7.9, 2.4), (5.0, 1.5)), key=lambda t: t[0] - t[1]):
+        barrel(scene, x, y, 1.1)
+        if not scene.night:
+            scene.dot((x - 0.12, y, 1.28), 1.0, (250, 220, 120))
+            scene.dot((x + 0.15, y + 0.1, 1.28), 1.0, (240, 240, 240))
     for x, y in poles[:2]:
         scene.line([(x, y, 0.0), (x, y, 3.2)], 1.2, (120, 96, 76))
     garland(scene, (0.9, 5.4, 3.2), (0.9, 0.9, 3.2), 0.45, 8)
@@ -1651,9 +1676,6 @@ def scene_food_shop(scene):
         x = 3.0 + i * 0.45
         scene.box(x, 1.2, 0.35, x + 0.35, 2.0, 0.95, (176, 182, 190), top=SNOW if scene.snow else (140, 146, 156))
         scene.line([(x, 1.2, 0.95), (x - 0.1, 1.0, 1.15)], 0.8, (214, 52, 48))
-    person(scene, 9.6, 2.4, 0.0, "shop-a")
-    person(scene, 12.6, 1.4, 0.0, "shop-b")
-    person(scene, 16.6, 1.6, 0.0, "shop-c")
     lamp_post(scene, 1.6, 1.0, 3.8)
     lamp_post(scene, 18.4, 1.0, 3.8)
     bush(scene, 18.9, 6.4, 0.7, "shop-bush")
@@ -1704,13 +1726,11 @@ def scene_ski_rental(scene):
             scene.line([(px, y, 0.03), (px, y + 0.4, tall)], 2.7 if boards else 1.2, color)
             if scene.snow:
                 scene.dot((px, y + 0.4, tall + 0.03), 1.3 if boards else 0.8, SNOW)
-    person(scene, 6.2, 1.4, 0.0, "rental-a")
-    person(scene, 3.6, 3.3, 0.0, "rental-b")
     lamp_post(scene, 1.4, 1.4, 3.4)
 
 
 def scene_ski_school(scene):
-    """A ski school: a small house under strings of flags, a practice carpet, children, a snowman under the snow."""
+    """A ski school: a small house under strings of flags, a practice carpet, a snowman under the snow."""
     x0, y0, x1, y1 = 4.6, 5.2, 9.0, 9.3
     eave = 3.0
     wall = PLASTER[2]
@@ -1723,8 +1743,6 @@ def scene_ski_school(scene):
         for i in range(12):
             scene.line([(1.2, 2.5 + i * 0.52, 0.29), (2.0, 2.5 + i * 0.52, 0.29)], 0.5, (120, 126, 136))
     scene.box(0.95, 8.6, 0.0, 2.25, 9.1, 0.55, (246, 190, 40))
-    person(scene, 1.6, 6.8, 0.28, "kid-carpet-a", size=0.72)
-    person(scene, 1.6, 4.6, 0.28, "kid-carpet-b", size=0.72)
     scene.line([(2.9, 9.0, 0.0), (2.9, 9.0, 3.3)], 1.2, (120, 96, 76))
     scene.box(x0, y0, 0.0, x1, y1, eave, wall)
     scene.box(x0, y0, 2.2, x1, y1, eave, WOOD[0])
@@ -1755,7 +1773,6 @@ def scene_ski_school(scene):
         scene.line(arch, 2.0, color)
     for _, (x, y) in enumerate(((7.6, 3.6), (8.2, 2.6), (7.0, 1.9), (8.4, 1.4))):
         scene.cylinder(x, y, 0.0, 0.55, 0.22, (240, 120, 40), radius_top=0.04)
-    kids = [(4.6, 3.4, 0.72), (5.4, 2.2, 0.72), (6.6, 4.3, 0.72), (3.0, 1.2, 0.72), (6.4, 1.2, 1.0)]
     if scene.snow:
         sx, sy = 8.6, 4.2
         scene.cast_round(sx, sy, 0.5, 1.0)
@@ -1768,8 +1785,6 @@ def scene_ski_school(scene):
         scene.trace((sx, sy, 2.0), ((-2.4, 0.0), (2.4, 0.0)), 1.4, (50, 50, 60))
         scene.sprite((sx, sy, 2.0), ((-1.6, 0.0), (1.6, 0.0), (1.6, -2.6), (-1.6, -2.6)), (50, 50, 60))
         scene.trace((sx, sy, 1.38), ((-2.4, 0.0), (2.4, 0.0)), 1.3, red)
-    for index, (x, y, size) in enumerate(sorted(kids, key=lambda t: t[0] - t[1])):
-        person(scene, x, y, 0.0, ("school-kid", index), jacket=red if size > 0.9 else None, size=size)
     for x, y in ((0.8, 0.8), (9.2, 0.8)):
         scene.line([(x, y, 0.0), (x, y, 3.3)], 1.2, (120, 96, 76))
     bunting(scene, (0.8, 0.8, 3.3), (9.2, 0.8, 3.3), "school-b", 0.5, 12)
@@ -1812,14 +1827,12 @@ def scene_car_park(scene):
                 items.append(("car", 2.5 + i * 2.5 + between(-0.12, 0.12, "px", row, i),
                               (y0 + y1) / 2.0 + between(-0.15, 0.15, "py", row, i), (row, i)))
     items += [("lamp", 0.9, 14.6, 0), ("lamp", 19.1, 14.6, 0), ("lamp", 0.9, 0.9, 0), ("lamp", 19.1, 0.9, 0),
-              ("person", 8.6, 7.0, 0), ("person", 15.4, 8.8, 1), ("meter", 19.2, 7.9, 0)]
+              ("meter", 19.2, 7.9, 0)]
     for kind, x, y, key in sorted(items, key=lambda t: t[1] - t[2]):
         if kind == "car":
             car(scene, x, y, ("park", key), "y")
         elif kind == "lamp":
             lamp_post(scene, x, y, 5.0, COOL_LIGHT, 0.8)
-        elif kind == "person":
-            person(scene, x, y, 0.0, ("park-person", key))
         else:
             scene.box(x - 0.25, y - 0.25, 0.0, x + 0.25, y + 0.25, 1.5, (60, 110, 190), top=SNOW if scene.snow
                       else None)
@@ -1926,7 +1939,7 @@ def scene_garage(scene):
 
 
 def scene_bus_station(scene):
-    """A bus station: a shelter under a glass roof, benches, travellers, and two coaches behind it."""
+    """A bus station: a shelter under a glass roof, benches, and two coaches behind it."""
     floor(scene, [(0.0, 0.0), (20.0, 0.0), (20.0, 10.0), (0.0, 10.0)], PAVING)
     floor(scene, [(0.0, 5.0), (20.0, 5.0), (20.0, 10.0), (0.0, 10.0)], ASPHALT)
     floor(scene, [(0.0, 4.75), (20.0, 4.75), (20.0, 5.0), (0.0, 5.0)], (236, 232, 222))
@@ -1950,11 +1963,6 @@ def scene_bus_station(scene):
                 (x0 + 0.2, y1 - 0.2, 2.5)], (170, 214, 236), 0.3)
     for x in (4.2, 9.4, 13.4):
         scene.box(x, 2.15, 0.0, x + 2.2, 2.6, 0.45, (150, 104, 66), top=SNOW if scene.snow else None)
-    for index, (x, y, seated) in enumerate(((5.0, 2.3, True), (10.2, 2.3, True), (11.0, 2.3, True), (7.4, 1.8, False),
-                                            (12.6, 1.5, False), (14.8, 2.3, True), (8.2, 1.3, False))):
-        person(scene, x, y, 0.35 if seated else 0.0, ("traveller", index), seated=seated)
-        if not seated and not scene.night:
-            scene.box(x + 0.4, y - 0.15, 0.0, x + 0.75, y + 0.15, 0.6, pick(CLOTHES, "bag", index))
     for i in range(6):
         x = x0 + 0.2 + i * (x1 - x0 - 0.4) / 5.0
         scene.line([(x, y0 + 0.2, 0.0), (x, y0 + 0.2, tall)], 1.4, steel)
@@ -1986,7 +1994,7 @@ def scene_bus_station(scene):
 
 
 def scene_ice_rink(scene):
-    """An outdoor ice rink: ice inside white boards, skaters, floodlights and a small hut."""
+    """An outdoor ice rink: ice inside white boards, floodlights and a small hut."""
     outline = rounded(1.4, 1.4, 18.6, 13.6, 3.0)
     ice = (216, 236, 248)
     floor(scene, rounded(0.9, 0.9, 19.1, 14.1, 3.4), (240, 245, 252) if scene.snow else PAVING)
@@ -2030,7 +2038,7 @@ def scene_ice_rink(scene):
         scene.box(x, 15.0, 0.0, x + 1.8, 15.45, 0.45, (150, 104, 66), top=SNOW if scene.snow else None)
     fir(scene, 17.6, 17.2, 6.0, "rink-fir")
     fir(scene, 15.6, 18.2, 4.4, "rink-fir-b")
-    # The masts at the back, the boards, the skaters, then the boards in front.
+    # The masts at the back, the boards, then the boards in front.
     white = (244, 244, 246)
 
     def boards(front):
@@ -2050,13 +2058,6 @@ def scene_ice_rink(scene):
     boards(False)
     for x, y in ((6.0, 7.6), (14.0, 7.6), (10.0, 4.4), (10.0, 10.6)):
         scene.pool(x, y, 5.6, COOL_LIGHT, 0.3)
-    skaters = [(4.0, 9.6), (6.4, 6.2), (8.0, 11.4), (9.4, 4.0), (11.2, 8.2), (12.6, 11.6), (13.6, 5.0), (15.6, 8.8),
-               (16.6, 4.6), (5.2, 3.6), (7.4, 8.8), (14.6, 11.0), (3.2, 6.4)]
-    for index, (x, y) in enumerate(sorted(skaters, key=lambda t: t[0] - t[1])):
-        scene.target = "ground"
-        scene.disc(x + 0.25, y + 0.25, 0.0, 0.42, (120, 160, 200), 0.3, squash=0.8)
-        scene.target = "main"
-        person(scene, x, y, 0.0, ("skater", index), size=1.0 if chance("grown", index) < 0.7 else 0.74)
     boards(True)
     mast(1.0, 0.9)
     mast(19.0, 0.9)
@@ -2112,9 +2113,6 @@ def scene_pool(scene):
         scene.poly([vault_point(x0, y0, y1, low, rise, a0), vault_point(x1, y0, y1, low, rise, a0),
                     vault_point(x1, y0, y1, low, rise, a1), vault_point(x0, y0, y1, low, rise, a1)],
                    (150, 196, 220), 0.5)
-    for index, (x, y) in enumerate(((5.0, 10.2), (8.4, 12.6), (11.6, 9.8), (13.0, 13.4), (6.6, 13.0))):
-        scene.dot((x, y, 0.5), 1.9, SKIN)
-        scene.dot((x, y, 0.62), 1.5, pick(CLOTHES, "swimmer", index))
     for x, y in ((3.2, 15.8), (4.6, 15.8), (13.6, 15.8), (15.0, 15.8)):
         scene.box(x, y, 0.3, x + 0.8, y + 1.5, 0.6, (250, 246, 236))
     palm = (60, 130, 80)
@@ -2170,10 +2168,7 @@ def scene_pool(scene):
         scene.line([vault_point(x, y0, y1, low, rise, math.pi * i / 24.0) for i in range(15)], 1.1, steel)
     scene.glow((9.4, 11.6, 4.0), 60.0, aqua, 0.34)
     steam(scene, 9.4, 11.6, low + rise, "hall", 6, 1.4, 3.4, 8.0)
-    # Around the warm pool: bathers, loungers, steam.
-    for index, (x, y) in enumerate(((4.2, 3.4), (6.0, 2.6), (8.6, 3.6), (9.4, 2.4))):
-        scene.dot((x, y, 0.16), 2.0, SKIN)
-        scene.dot((x, y, 0.3), 1.6, pick(CLOTHES, "bather", index))
+    # Around the warm pool: loungers, steam.
     steam(scene, 4.6, 3.2, 0.3, "bath-a", 6, 1.0, 2.8, 6.5)
     steam(scene, 8.4, 3.0, 0.3, "bath-b", 6, 1.0, 3.0, 6.5)
     for x in (11.4, 12.4):
@@ -2243,7 +2238,7 @@ def scene_lift_station(scene):
             scene.trace(spot, ((-3.4, -3.0), (3.4, -4.0)), 0.7, STATION_RED)
     gable(scene, x0, y0, x1, y1, band_top, 1.5, "x", wall=STATION_PANEL, key="station", over=0.9, tile=STATION_ROOF,
           edge=(226, 228, 232), boards=False)
-    # The forecourt: racks of skis, the gates, visitors with their skis.
+    # The forecourt: racks of skis, the gates.
     for x, key, boards in ((4.0, "station-a", False), (7.2, "station-b", False), (16.4, "station-c", True),
                            (19.6, "station-d", False)):
         y = 3.6
@@ -2259,12 +2254,6 @@ def scene_lift_station(scene):
         x = 11.2 + i * 0.9
         scene.box(x, 3.0, 0.0, x + 0.2, 4.4, 1.0, (150, 154, 160), top=SNOW if scene.snow else None)
         scene.dot((x + 0.1, 3.0, 1.1), 1.0, (60, 200, 110), emit=(90, 240, 140))
-    people = [(12.2, 2.2), (13.4, 1.6), (10.4, 1.8), (22.6, 2.6), (2.4, 2.6), (26.8, 8.0), (27.4, 12.6), (14.6, 2.6),
-              (18.2, 1.8), (6.0, 1.9)]
-    for index, (x, y) in enumerate(sorted(people, key=lambda t: t[0] - t[1])):
-        person(scene, x, y, 0.0, ("station-person", index))
-        if index % 2 == 0 and not scene.night:
-            scene.line([(x + 0.42, y, 0.0), (x + 0.5, y, 1.8)], 1.1, pick(CLOTHES, "carried", index))
     lamp_post(scene, 1.6, 1.4, 4.4, COOL_LIGHT, 0.7)
     lamp_post(scene, 28.2, 1.4, 4.4, COOL_LIGHT, 0.7)
     lamp_post(scene, 28.2, 16.2, 4.4, COOL_LIGHT, 0.7)
@@ -2564,7 +2553,7 @@ BUILDINGS = (
     ("car-park", 2, 2, scene_car_park, True, "An open air car park with marked bays and cars"),
     ("garage", 2, 2, scene_garage, True, "A car park of four open decks"),
     ("bus-station", 2, 1, scene_bus_station, True, "A bus station, a shelter under a glass roof and two coaches"),
-    ("ice-rink", 2, 2, scene_ice_rink, True, "An outdoor ice rink with its boards, skaters and a hut"),
+    ("ice-rink", 2, 2, scene_ice_rink, True, "An outdoor ice rink with its boards and a hut"),
     ("pool", 2, 2, scene_pool, True, "A spa and swimming pool under a large glass vault"),
     ("church", 1, 1, scene_church, True, "The church, a white nave and a tall grey steeple"),
     ("lift-station", 3, 2, scene_lift_station, True, "The valley station of the lifts, a red band over glass"),
@@ -2573,6 +2562,10 @@ BUILDINGS = (
     ("tree-3", 1, 1, scene_trees(3), False, "Three firs"),
     ("tree-4", 1, 1, scene_trees(4), False, "Two young firs"),
     ("rock", 1, 1, scene_rock, False, "Boulders"),
+    ("street-lamp-1", 1, 1, scene_street_lamp(5.0, 8.7, 0.0, -1.0), True,
+     "A street lamp of dark iron with a hanging lantern, beside a road along the columns"),
+    ("street-lamp-2", 1, 1, scene_street_lamp(1.3, 5.0, 1.0, 0.0), True,
+     "A street lamp of dark iron with a hanging lantern, beside a road along the rows"),
 )
 GROUNDS = (
     ("ground", False, "The ground of the town, cells of 192 by 96 pixels: meadow, road by its sides, paving, piste"),
