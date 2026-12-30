@@ -413,7 +413,7 @@ final class HudTest
             final PlanningText text = new PlanningText(Strings.load(Game.createResources(), language));
             assertEquals(1, text.getLines(planning, days, Page.RULES, null).size());
             assertEquals(1, text.getLines(planning, days, Page.MONEY, null).size());
-            days.getBudget().borrow(map.getEditor().getResort());
+            days.getBudget().getTreasury().borrow();
             assertEquals(2, text.getLines(planning, days, Page.MONEY, null).size());
             for (final Automation automation : Automation.values())
             {

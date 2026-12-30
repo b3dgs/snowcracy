@@ -16,29 +16,18 @@
  */
 package com.b3dgs.snowcracy.season;
 
-import java.util.List;
-
 import com.b3dgs.snowcracy.calendar.Calendar;
-import com.b3dgs.snowcracy.calendar.DayHours;
 import com.b3dgs.snowcracy.calendar.GameDate;
-import com.b3dgs.snowcracy.calendar.Pace;
 import com.b3dgs.snowcracy.calendar.Rhythm;
 import com.b3dgs.snowcracy.economy.Budget;
-import com.b3dgs.snowcracy.maintenance.Maintenance;
-import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.operation.Automation;
 import com.b3dgs.snowcracy.operation.Operation;
-import com.b3dgs.snowcracy.operation.Works;
-import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.resort.ResortEditor;
-import com.b3dgs.snowcracy.resort.Station;
 import com.b3dgs.snowcracy.save.StateReader;
 import com.b3dgs.snowcracy.save.StateWriter;
 import com.b3dgs.snowcracy.snowmaking.Snowmaking;
 import com.b3dgs.snowcracy.terrain.Terrain;
 import com.b3dgs.snowcracy.town.TownEditor;
-import com.b3dgs.snowcracy.visitors.Offer;
-import com.b3dgs.snowcracy.visitors.Party;
 import com.b3dgs.snowcracy.visitors.Visitors;
 import com.b3dgs.snowcracy.weather.SnowDay;
 import com.b3dgs.snowcracy.weather.Snowpack;
@@ -46,98 +35,21 @@ import com.b3dgs.snowcracy.weather.Weather;
 import com.b3dgs.snowcracy.weather.WeatherSource;
 
 /**
- * Lets the days pass on an area. The time is stopped at the start, and stops by itself when a winter starts or ends. It
- * runs fast when there is nothing to do.
+ * Lets the days pass on a resort of the player. The time is stopped at the start, and stops by itself when a winter
+ * starts or ends. It runs fast when there is nothing to do. The resorts of the player share the time, the weather, the
+ * snow and the money.
  */
 public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|ClassFanOut|TrailingComment
 {
-    /** The name of the date in a saved game. */
-    private static final String DATE_KEY = "date";
-    /** The name of the share of the day that passed in a saved game. */
-    private static final String PASSED_KEY = "passed";
-    /** The name of the rhythm in a saved game. */
-    private static final String RHYTHM_KEY = "rhythm";
-    /** The name of the speed in a saved game. */
-    private static final String SPEED_KEY = "speed";
-    /** The name of the news in a saved game. */
-    private static final String NOTICE_KEY = "notice";
-    /** The name of the report of the winter in a saved game. */
-    private static final String REPORT_KEY = "report";
-    /** The name of what is built in a saved game. */
-    private static final String WORKS_KEY = "works";
-    /** The name of the weather in a saved game. */
-    private static final String WEATHER_KEY = "weather";
-    /** The name of the snow in a saved game. */
-    private static final String SNOW_KEY = "snow";
-    /** The name of the snow made in a saved game. */
-    private static final String SNOWMAKING_KEY = "snowmaking";
-    /** The name of the money in a saved game. */
-    private static final String BUDGET_KEY = "budget";
-    /** The name of the state of the lifts. */
-    private static final String MAINTENANCE_KEY = "maintenance";
-    /** The name of the orders. */
-    private static final String ORDERS_KEY = "orders";
-    /** The name of the town in a saved game. */
-    private static final String TOWN_KEY = "town";
-    /** The name of the visitors in a saved game. */
-    private static final String VISITORS_KEY = "visitors";
-
-    /** The days of weather before the first one of the game: the first snow is already there. */
-    private static final int BEFORE = 75;
-
-    /** The ground. */
-    private final Terrain terrain;
-    /** What the player plans. */
-    private final ResortEditor editor;
     /** What the days follow. */
     private final SeasonRules rules;
-    /** The calendar. */
-    private final Calendar calendar;
-    /** The weather. */
-    private final WeatherSource weather;
-    /** The snow. */
-    private final Snowpack snowpack;
-    /** The snow of the current day, hour by hour. */
-    private SnowDay snowDay;
-    /** The snow made by the cannons. */
-    private final Snowmaking snowmaking;
-    /** What is built. */
-    private final Works works = new Works();
-    /** The state of the lifts. */
-    private final Maintenance maintenance;
-    /** What is open. */
-    private final Operation operation;
-    /** The wear, the repairs and the works of the lifts. */
-    private final LiftCare lifts;
-    /** The money. */
-    private final Budget budget;
-    /** The town. */
-    private final TownEditor town;
-    /** The visitors. */
-    private final Visitors visitors;
-    /** The current day. */
-    private GameDate date;
-    /** The part of the day that passed, from 0 to 1. */
-    private double passed;
-    /** Whether the time is stopped. */
-    private boolean paused = true;
-    /** What the player lives. */
-    private Rhythm rhythm = Rhythm.SEASON;
-    /** The index of the speed. */
-    private int speed;
-    /** The hour at the last step: the lifts close, the date changes and the snow turns at a full one. */
-    private int hour = SnowDay.FIRST;
-    /** Whether the time runs fast, with nothing to do. */
-    private boolean quiet;
-    /** Why the time stopped by itself, <code>null</code> once it runs again. */
-    private Notice notice = Notice.START;
-    /** The report of the current winter or of the last one. */
-    private WinterReport report;
-    /** Counts what the player sees change. */
-    private int revision;
+    /** What the resorts of the player share: the days, the weather and the snow. */
+    private final Country country;
+    /** What the days change in the resort. */
+    private final ResortDays days;
 
     /**
-     * Create the days of an area, from the first one of the calendar.
+     * Create the days of the area of the player, from the first one of the calendar.
      * 
      * @param rules What the days follow.
      * @param terrain The ground.
@@ -147,40 +59,89 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
     public Season(SeasonRules rules, Terrain terrain, ResortEditor editor, double development)
     {
         super();
-        this.terrain = terrain;
-        this.editor = editor;
         this.rules = rules;
-        calendar = rules.calendar();
-        snowmaking = rules.snowmaking().create(terrain);
-        maintenance = new Maintenance(rules.maintenance(),
-                                      terrain.getSettings().seed(),
-                                      calendar.winter().getLength());
-        operation = new Operation(terrain, rules.operation(), works, snowmaking, maintenance);
-        visitors = rules.visitors().create(terrain);
-        budget = rules.prices().create(works, development);
-        editor.setPurse(budget::isAffordable);
-        town = new TownEditor(terrain.getSettings().seed(), rules.town(), development);
-        town.setPurse(cost -> budget.isPayable(editor.getResort(), cost));
-        lifts = new LiftCare(editor, works, operation, budget, rules.prices());
-        budget.setOverhauls(lifts::getOverhaulCost);
-        budget.setTown(new TownBooks(town, visitors));
-        report = new WinterReport(visitors.getAttendance());
-        snowpack = new Snowpack(terrain.getBase(), terrain.getSettings().maxHeight());
-        // One year later, so that there are days before the first one.
-        final int before = calendar.start().number() + GameDate.YEAR - BEFORE;
-        weather = new WeatherSource(rules.climate(), terrain.getSettings().seed(), new GameDate(before));
-        for (int i = 0; i < BEFORE; i++)
+        country = new Country(rules, terrain);
+        days = new ResortDays(rules, terrain, editor, development, country, null);
+        country.add(days);
+        days.refresh();
+    }
+
+    /**
+     * Create the days of a resort.
+     * 
+     * @param rules What the days follow.
+     * @param country What it shares with the other resorts of the player.
+     * @param days What the days change in the resort.
+     */
+    private Season(SeasonRules rules, Country country, ResortDays days)
+    {
+        super();
+        this.rules = rules;
+        this.country = country;
+        this.days = days;
+    }
+
+    /**
+     * Prepare the days of another resort, which is not one of the player yet: nothing happens in it before it
+     * {@link #join joins}.
+     * 
+     * @param ground The ground of the resort.
+     * @param plan What is built, which the player changes later.
+     * @param development How much of a whole resort it is, from 0 to 1.
+     * @return The days of the resort.
+     */
+    public Season prepare(Terrain ground, ResortEditor plan, double development)
+    {
+        return new Season(rules, country, new ResortDays(rules, ground, plan, development, country, getBudget()));
+    }
+
+    /**
+     * Get what the resort costs to the player who buys it.
+     * 
+     * @return The price, in Flakes.
+     */
+    public long getPrice()
+    {
+        return getBudget().getPrice();
+    }
+
+    /**
+     * Buy a resort: from now on it lives with this one, with the same money, the same days and the same weather.
+     * 
+     * @param other The resort, prepared by this one.
+     * @return <code>true</code> if it was bought, <code>false</code> if there is not enough money.
+     */
+    public boolean buy(Season other)
+    {
+        final boolean bought = !isOwned(other) && getBudget().buy(other.getBudget());
+        if (bought)
         {
-            snowpack.update(weather.get(0));
-            weather.advance();
+            join(other);
         }
-        date = calendar.start();
-        if (development > 0)
-        {
-            works.build(editor.getResort());
-            maintenance.age(editor.getResort());
-        }
-        refresh();
+        return bought;
+    }
+
+    /**
+     * Tell whether a resort is one of the player.
+     * 
+     * @param other The resort.
+     * @return <code>true</code> if it is.
+     */
+    public boolean isOwned(Season other)
+    {
+        return country.isOwned(other.days);
+    }
+
+    /**
+     * Add a resort to those of the player.
+     * 
+     * @param other The resort, prepared by this one.
+     */
+    public void join(Season other)
+    {
+        country.add(other.days);
+        getBudget().join(other.getBudget());
+        other.refresh();
     }
 
     /**
@@ -191,24 +152,7 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
      */
     public void update(double seconds, boolean busy)
     {
-        if (paused)
-        {
-            return;
-        }
-        // The player who lives a day wants to see it, even when nothing is open.
-        setQuiet(rhythm == Rhythm.SEASON && !busy && isCalm());
-        final Pace pace = calendar.pace();
-        passed += seconds * (quiet ? pace.getQuietDays(speed) : pace.getDays(rhythm, speed));
-        while (passed >= 1 && !paused)
-        {
-            passed -= 1;
-            pass();
-        }
-        if (rhythm == Rhythm.DAY && hour != DayHours.getHour(getTime()))
-        {
-            hour = DayHours.getHour(getTime());
-            revision++;
-        }
+        country.update(seconds, busy);
     }
 
     /**
@@ -218,25 +162,7 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
      */
     public void write(StateWriter file)
     {
-        final Resort resort = editor.getResort();
-        file.put(DATE_KEY, date.number());
-        file.put(PASSED_KEY, passed);
-        file.put(RHYTHM_KEY, rhythm);
-        file.put(SPEED_KEY, speed);
-        if (notice != null)
-        {
-            file.put(NOTICE_KEY, notice);
-        }
-        file.putPart(REPORT_KEY, report::write);
-        file.putPart(WORKS_KEY, part -> works.write(resort, part));
-        file.putPart(MAINTENANCE_KEY, part -> maintenance.write(resort, part));
-        file.putPart(ORDERS_KEY, part -> operation.getOrders().write(resort, part));
-        file.putPart(WEATHER_KEY, weather::write);
-        file.putPart(SNOW_KEY, snowpack::write);
-        file.putPart(SNOWMAKING_KEY, part -> snowmaking.write(resort, part));
-        file.putPart(BUDGET_KEY, budget::write);
-        file.putPart(TOWN_KEY, town::write);
-        file.putPart(VISITORS_KEY, visitors::write);
+        days.write(file);
     }
 
     /**
@@ -248,34 +174,7 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
      */
     public void read(StateReader file)
     {
-        final Resort resort = editor.getResort();
-        date = new GameDate(file.getInt(DATE_KEY, date.number()));
-        passed = Maths.clamp(file.getDouble(PASSED_KEY, 0), 0, 1);
-        rhythm = file.getEnum(RHYTHM_KEY, Rhythm.SEASON);
-        speed = Maths.clamp(file.getInt(SPEED_KEY, 0), 0, Pace.getCount(rhythm) - 1);
-        notice = file.has(NOTICE_KEY) ? file.getEnum(NOTICE_KEY, Notice.START) : null;
-        paused = true;
-        quiet = false;
-        works.read(resort, file.getPart(WORKS_KEY));
-        maintenance.read(resort, file.getPart(MAINTENANCE_KEY));
-        operation.getOrders().read(resort, file.getPart(ORDERS_KEY));
-        weather.read(file.getPart(WEATHER_KEY));
-        snowpack.read(file.getPart(SNOW_KEY));
-        snowmaking.read(resort, file.getPart(SNOWMAKING_KEY));
-        budget.read(file.getPart(BUDGET_KEY));
-        if (file.has(TOWN_KEY))
-        {
-            town.read(file.getPart(TOWN_KEY));
-        }
-        else
-        {
-            // A game saved before the town could be changed: its visitors need a town.
-            town.found(works.isEmpty() ? 0 : 1);
-        }
-        visitors.read(file.getPart(VISITORS_KEY));
-        report = new WinterReport(visitors.getAttendance());
-        report.read(file.getPart(REPORT_KEY));
-        refresh();
+        days.read(file);
     }
 
     /**
@@ -285,7 +184,7 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
      */
     public boolean isStarted()
     {
-        return getTime() > calendar.start().number();
+        return getTime() > rules.calendar().start().number();
     }
 
     /**
@@ -293,10 +192,7 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
      */
     public void refresh()
     {
-        open();
-        visitors.setAmenities(town.getAmenities());
-        ski();
-        revision++;
+        days.refresh();
     }
 
     /**
@@ -306,12 +202,7 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
      */
     public void toggle(Automation automation)
     {
-        operation.getOrders().toggle(automation);
-        if (automation == Automation.PRICE && !operation.getOrders().isAutomatic(automation))
-        {
-            budget.startFare(operation, editor.getResort());
-        }
-        refresh();
+        days.toggle(automation);
     }
 
     /**
@@ -319,7 +210,7 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
      */
     public void togglePause()
     {
-        setPaused(!paused);
+        country.togglePause();
     }
 
     /**
@@ -329,13 +220,7 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
      */
     public void setRhythm(Rhythm next)
     {
-        if (rhythm != next)
-        {
-            rhythm = next;
-            speed = 0;
-            quiet = false;
-            revision++;
-        }
+        country.setRhythm(next);
     }
 
     /**
@@ -345,7 +230,7 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
      */
     public Rhythm getRhythm()
     {
-        return rhythm;
+        return country.getRhythm();
     }
 
     /**
@@ -355,8 +240,7 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
      */
     public void setSpeed(int index)
     {
-        speed = Maths.clamp(index, 0, Pace.getCount(rhythm) - 1);
-        setPaused(false);
+        country.setSpeed(index);
     }
 
     /**
@@ -366,7 +250,7 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
      */
     public int getSpeed()
     {
-        return speed;
+        return country.getSpeed();
     }
 
     /**
@@ -376,7 +260,7 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
      */
     public boolean isPaused()
     {
-        return paused;
+        return country.isPaused();
     }
 
     /**
@@ -386,7 +270,7 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
      */
     public boolean isQuiet()
     {
-        return quiet && !paused;
+        return country.isQuiet();
     }
 
     /**
@@ -396,7 +280,7 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
      */
     public Notice getNotice()
     {
-        return notice;
+        return country.getNotice();
     }
 
     /**
@@ -406,7 +290,7 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
      */
     public WinterReport getReport()
     {
-        return report;
+        return days.getReport();
     }
 
     /**
@@ -416,7 +300,7 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
      */
     public GameDate getDate()
     {
-        return date;
+        return country.getDate();
     }
 
     /**
@@ -427,7 +311,7 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
      */
     public GameDate getClockDate()
     {
-        return isLate() ? date.plus(1) : date;
+        return country.getClockDate();
     }
 
     /**
@@ -437,8 +321,7 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
      */
     public int getMinute()
     {
-        final int minute = DayHours.getMinute(getTime());
-        return paused || rhythm == Rhythm.DAY ? minute : minute - minute % DayHours.MINUTES;
+        return country.getMinute();
     }
 
     /**
@@ -448,8 +331,7 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
      */
     public boolean isNight()
     {
-        return rhythm == Rhythm.DAY
-               && DayHours.getTime(getTime()) - date.number() >= calendar.closing() / DayHours.HOURS;
+        return country.isNight();
     }
 
     /**
@@ -459,7 +341,7 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
      */
     public double getTime()
     {
-        return date.number() + passed;
+        return country.getTime();
     }
 
     /**
@@ -473,13 +355,13 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
     }
 
     /**
-     * Get the calendar.
+     * Get the rules.calendar().
      * 
-     * @return The calendar.
+     * @return The rules.calendar().
      */
     public Calendar getCalendar()
     {
-        return calendar;
+        return rules.calendar();
     }
 
     /**
@@ -490,7 +372,7 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
      */
     public Weather getWeather(int ahead)
     {
-        return weather.get(ahead);
+        return country.getWeather(ahead);
     }
 
     /**
@@ -500,7 +382,7 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
      */
     public Snowpack getSnowpack()
     {
-        return snowpack;
+        return country.getSnowpack();
     }
 
     /**
@@ -510,7 +392,7 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
      */
     public SnowDay getSnowDay()
     {
-        return snowDay;
+        return days.getSnowDay();
     }
 
     /**
@@ -520,7 +402,7 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
      */
     public Visitors getVisitors()
     {
-        return visitors;
+        return days.getVisitors();
     }
 
     /**
@@ -530,7 +412,7 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
      */
     public TownEditor getTownEditor()
     {
-        return town;
+        return days.getTownEditor();
     }
 
     /**
@@ -540,7 +422,7 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
      */
     public boolean isWorksSeason()
     {
-        return calendar.works().contains(date);
+        return rules.calendar().works().contains(getDate());
     }
 
     /**
@@ -550,7 +432,7 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
      */
     public Budget getBudget()
     {
-        return budget;
+        return days.getBudget();
     }
 
     /**
@@ -560,7 +442,7 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
      */
     public Operation getOperation()
     {
-        return operation;
+        return days.getOperation();
     }
 
     /**
@@ -570,7 +452,7 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
      */
     public boolean isWinter()
     {
-        return calendar.winter().contains(date);
+        return rules.calendar().winter().contains(getDate());
     }
 
     /**
@@ -581,8 +463,7 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
      */
     public boolean isLiftRemovable(int index)
     {
-        final Resort resort = editor.getResort();
-        return calendar.works().contains(date) || !works.isBuilt(resort, resort.lifts().get(index));
+        return days.isLiftRemovable(index);
     }
 
     /**
@@ -593,7 +474,7 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
      */
     public boolean isCannonRemovable(int index)
     {
-        return calendar.works().contains(date) || !works.isBuilt(editor.getResort().cannons().get(index));
+        return days.isCannonRemovable(index);
     }
 
     /**
@@ -604,7 +485,7 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
      */
     public double getCannonDepth(int index)
     {
-        return snowmaking.getDepth(editor.getResort().cannons().get(index), snowpack);
+        return days.getCannonDepth(index);
     }
 
     /**
@@ -614,17 +495,7 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
      */
     public Snowmaking getSnowmaking()
     {
-        return snowmaking;
-    }
-
-    /**
-     * Get the day for the cannons.
-     * 
-     * @return The day.
-     */
-    private Snowmaking.Day getDay()
-    {
-        return Snowmaking.Day.of(date, weather.get(0), snowpack);
+        return days.getSnowmaking();
     }
 
     /**
@@ -635,7 +506,7 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
      */
     public boolean isRunRemovable(int index)
     {
-        return calendar.works().contains(date) || !works.isBuilt(editor.getResort().runs().get(index));
+        return days.isRunRemovable(index);
     }
 
     /**
@@ -645,7 +516,7 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
      */
     public Site getTown()
     {
-        return Site.of(editor.getResort().stations().get(0), terrain);
+        return days.getTown();
     }
 
     /**
@@ -655,20 +526,7 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
      */
     public Site getTop()
     {
-        final Resort resort = editor.getResort();
-        if (resort.lifts().isEmpty())
-        {
-            return new Site(terrain.getBase() + terrain.getRise(), terrain.getSettings().exposure());
-        }
-        Station top = resort.stations().get(0);
-        for (final Station station : resort.stations())
-        {
-            if (station.altitude() > top.altitude())
-            {
-                top = station;
-            }
-        }
-        return Site.of(top, terrain);
+        return days.getTop();
     }
 
     /**
@@ -678,167 +536,6 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
      */
     public int getRevision()
     {
-        return revision;
-    }
-
-    /**
-     * Tell whether midnight is passed.
-     * 
-     * @return <code>true</code> between midnight and the morning.
-     */
-    private boolean isLate()
-    {
-        return DayHours.getTime(getTime()) >= date.number() + 1.0;
-    }
-
-    /**
-     * Stop the time, or let it run.
-     * 
-     * @param stopped Whether it is stopped.
-     */
-    private void setPaused(boolean stopped)
-    {
-        paused = stopped;
-        if (!stopped)
-        {
-            notice = null;
-        }
-        revision++;
-    }
-
-    /**
-     * Let the time run fast or not.
-     * 
-     * @param fast Whether it runs fast.
-     */
-    private void setQuiet(boolean fast)
-    {
-        if (quiet != fast)
-        {
-            quiet = fast;
-            revision++;
-        }
-    }
-
-    /**
-     * Tell whether there is nothing to do: no run is open, and no snow comes in the winter.
-     * 
-     * @return <code>true</code> if there is nothing.
-     */
-    private boolean isCalm()
-    {
-        final boolean waiting = isWinter() && !works.isEmpty()
-                                && (weather.get(0).sky().isWet() || weather.get(1).sky().isWet());
-        return operation.countRuns() == 0 && !waiting;
-    }
-
-    /**
-     * Open and close the lifts and runs, and let the snow cannons work.
-     */
-    private void open()
-    {
-        snowDay = new SnowDay(snowpack, weather.get(0), date, calendar.closing());
-        operation.update(editor.getResort(), isWinter(), weather.get(0), snowpack);
-        snowmaking.plan(editor.getResort().cannons(), works::isBuilt, getDay());
-    }
-
-    /**
-     * Send the visitors on what is open.
-     */
-    private void ski()
-    {
-        visitors.ski(editor.getResort(),
-                     operation,
-                     snowDay,
-                     Offer.of(operation, budget.getDearness(operation, editor.getResort())));
-    }
-
-    /**
-     * Go to the next day.
-     */
-    private void pass()
-    {
-        lifts.wear(visitors.getTraffic(), this::refresh);
-        // Those who go home tonight pay this day too.
-        final List<Party> parties = List.copyOf(visitors.getParties());
-        if (isWinter())
-        {
-            visitors.end(date);
-        }
-        final double water = snowmaking.getWater();
-        final double energy = snowmaking.getEnergy();
-        snowpack.update(weather.get(0));
-        snowmaking.pass(editor.getResort().cannons(), works::isBuilt, getDay());
-        budget.pass(editor.getResort(),
-                    operation,
-                    parties,
-                    snowmaking.getWater() - water,
-                    snowmaking.getEnergy() - energy);
-        weather.advance();
-        date = date.plus(1);
-        if (calendar.winter().isStart(date))
-        {
-            lifts.build();
-            town.build();
-            visitors.setAmenities(town.getAmenities());
-            visitors.start();
-            report = new WinterReport(visitors.getAttendance());
-            stop(Notice.WINTER_STARTS);
-        }
-        else if (calendar.winter().isOver(date))
-        {
-            endWinter();
-        }
-        open();
-        if (lifts.breakDown(date))
-        {
-            open();
-        }
-        if (isWinter())
-        {
-            lifts.count(report);
-            final boolean holidays = calendar.getHoliday(date) != null;
-            visitors.come(editor.getResort(),
-                          operation,
-                          date,
-                          holidays,
-                          weather.get(0),
-                          budget.getDearness(operation, editor.getResort()));
-        }
-        ski();
-        revision++;
-        if (isWinter())
-        {
-            final Site low = getTown();
-            final Site top = getTop();
-            report.add(operation.countRuns() > 0,
-                       snowpack.getDepth(low.altitude(), low.exposure()),
-                       snowpack.getDepth(top.altitude(), top.exposure()));
-        }
-    }
-
-    /**
-     * Send the visitors home and count the winter.
-     */
-    private void endWinter()
-    {
-        report.setSnowmaking(snowmaking.getWater(), snowmaking.getEnergy());
-        snowmaking.report();
-        visitors.leave();
-        budget.close();
-        report.setAccounts(budget.getLast());
-        stop(Notice.WINTER_ENDS);
-    }
-
-    /**
-     * Stop the time by itself.
-     * 
-     * @param reason Why.
-     */
-    private void stop(Notice reason)
-    {
-        notice = reason;
-        paused = true;
-        passed = 0;
+        return country.getRevision();
     }
 }

@@ -18,6 +18,7 @@ package com.b3dgs.snowcracy.economy;
 
 import java.util.List;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 import java.util.function.ToLongFunction;
 
 import com.b3dgs.snowcracy.calendar.GameDate;
@@ -34,20 +35,12 @@ import com.b3dgs.snowcracy.save.StateWriter;
 import com.b3dgs.snowcracy.visitors.Party;
 
 /**
- * The money of the resort. The visitors pay each day, and what is open and what is built costs. What is planned is paid
- * when it is built, and until then its cost is set aside: the plan never costs more than the money there is. The money
- * can go under 0, then nothing more can be planned.
+ * The money of a resort, shared with the other resorts of the player. The visitors pay each day, and what is open and
+ * what is built costs. What is planned is paid when it is built, and until then its cost is set aside: the plans never
+ * cost more than the money there is. The money can go under 0, then nothing more can be planned.
  */
 public final class Budget
 {
-    /** The name of the money in a saved game. */
-    private static final String CASH_KEY = "cash";
-    /** The name of the accounts of the season in a saved game. */
-    private static final String CURRENT_KEY = "current";
-    /** The name of the accounts of the season before in a saved game. */
-    private static final String LAST_KEY = "last";
-    /** The name of the loan in a saved game. */
-    private static final String LOAN_KEY = "loan";
     /** The name of the price the player chose in a saved game. */
     private static final String FARE_KEY = "fare";
     /** The name of the price the visitors of the day pay in a saved game. */
@@ -59,25 +52,36 @@ public final class Budget
     private final Prices prices;
     /** What is built. */
     private final Works works;
-    /** What is owed to the bank. */
-    private final Loan loan;
+    /** The money of all the resorts of the player. */
+    private final Treasury treasury;
+    /** The resort as the player plans it. */
+    private Supplier<Resort> plan;
     /** The town. */
     private TownAccount town = TownAccount.NONE;
     /** What the overhauls planned in a resort cost. */
-    private ToLongFunction<Resort> overhauls = plan -> 0;
-    /** The money, in Flakes. */
-    private long cash;
+    private ToLongFunction<Resort> overhauls = resort -> 0;
     /** The price of the lifts the player chose, in Flakes. */
     private int fare;
     /** The price the visitors of the day pay when the player chooses it, in Flakes. */
     private int posted;
-    /** What came and went since the last winter. */
-    private Ledger current = new Ledger();
-    /** What came and went in the season before, <code>null</code> in the first one. */
-    private Ledger last;
 
     /**
      * Create the budget.
+     * 
+     * @param prices What things cost.
+     * @param works What is built.
+     * @param treasury The money.
+     */
+    private Budget(Prices prices, Works works, Treasury treasury)
+    {
+        super();
+        this.prices = prices;
+        this.works = works;
+        this.treasury = treasury;
+    }
+
+    /**
+     * Create the budget of the first resort of the player.
      * 
      * @param prices What things cost.
      * @param works What is built.
@@ -85,11 +89,106 @@ public final class Budget
      */
     Budget(Prices prices, Works works, double development)
     {
-        super();
-        this.prices = prices;
-        this.works = works;
-        loan = new Loan(prices.budget().loan());
-        cash = Math.round(prices.budget().getCash(development));
+        this(prices, works, new Treasury(prices.budget(), development));
+    }
+
+    /**
+     * Create the budget of another resort, which shares the money of this one once it {@link #join joins}.
+     * 
+     * @param others What is built in the other resort.
+     * @return The budget.
+     */
+    public Budget create(Works others)
+    {
+        return new Budget(prices, others, treasury);
+    }
+
+    /**
+     * Set the resort.
+     * 
+     * @param planned Gives the resort as the player plans it.
+     */
+    public void setPlan(Supplier<Resort> planned)
+    {
+        plan = planned;
+    }
+
+    /**
+     * Get the price of the resort for another one: a share of what its lifts, its runs, its snow cannons and its town
+     * cost.
+     * 
+     * @return The price, in Flakes, rounded to thousands.
+     */
+    public long getPrice()
+    {
+        return Math.round(prices.budget().resort() * getValue() / KILOMETER) * (long) KILOMETER;
+    }
+
+    /**
+     * Pay another resort.
+     * 
+     * @param other Its budget.
+     * @return <code>true</code> if it was paid, <code>false</code> if the money left by the plans is not enough.
+     */
+    public boolean buy(Budget other)
+    {
+        final long price = other.getPrice();
+        final boolean payable = isPayable(plan.get(), price);
+        if (payable)
+        {
+            spend(Entry.RESORTS, price);
+        }
+        return payable;
+    }
+
+    /**
+     * Share the money with another resort.
+     * 
+     * @param other Its budget, created by this one.
+     */
+    public void join(Budget other)
+    {
+        treasury.add(other);
+    }
+
+    /**
+     * Get the money of all the resorts of the player.
+     * 
+     * @return The money.
+     */
+    public Treasury getTreasury()
+    {
+        return treasury;
+    }
+
+    /**
+     * Get what all that is built cost, the town included.
+     * 
+     * @return The cost, in Flakes.
+     */
+    private long getValue()
+    {
+        return getBuilt() + town.getValue();
+    }
+
+    /**
+     * Get what the lifts, the runs and the snow cannons that are built cost.
+     * 
+     * @return The cost, in Flakes.
+     */
+    long getBuilt()
+    {
+        return getCost(plan.get(), true);
+    }
+
+    /**
+     * Get what is planned in the resort costs.
+     * 
+     * @return The cost, in Flakes.
+     */
+    long getPlanned()
+    {
+        return getOwn(plan.get());
     }
 
     /**
@@ -131,7 +230,7 @@ public final class Budget
      */
     public boolean isPayable(Resort plan, long cost)
     {
-        return getPlanned(plan) + cost <= cash;
+        return getPlanned(plan) + cost <= getCash();
     }
 
     /**
@@ -144,7 +243,7 @@ public final class Budget
     public boolean isAffordable(Resort plan, Resort next)
     {
         final long cost = getPlanned(next);
-        return cost <= cash || cost <= getPlanned(plan);
+        return cost <= getCash() || cost <= getPlanned(plan);
     }
 
     /**
@@ -154,6 +253,17 @@ public final class Budget
      * @return The cost of what is not built yet, in Flakes.
      */
     public long getPlanned(Resort plan)
+    {
+        return getOwn(plan) + treasury.getPlanned(this);
+    }
+
+    /**
+     * Get what a plan of this resort alone costs.
+     * 
+     * @param plan The plan.
+     * @return The cost, in Flakes.
+     */
+    private long getOwn(Resort plan)
     {
         return getCost(plan, false) + town.getPlanned() + overhauls.applyAsLong(plan);
     }
@@ -195,70 +305,7 @@ public final class Budget
         spend(Entry.SNOW, Math.round(running.water() * water + running.energy() * energy));
         spend(Entry.UPKEEP, Math.round(running.upkeep() * (getCost(resort, true) + town.getValue()) / GameDate.YEAR));
         spend(Entry.OFFICES, Math.round(running.office()));
-        final long part = loan.getPart();
-        spend(Entry.INTEREST, loan.getInterest());
-        spend(Entry.REPAID, part);
-        loan.remove(part);
         posted = fare;
-    }
-
-    /**
-     * Get the most the bank lends now.
-     * 
-     * @param resort The resort.
-     * @return The amount, with what is already owed, in Flakes.
-     */
-    public long getCredit(Resort resort)
-    {
-        return loan.getMost(getCost(resort, true));
-    }
-
-    /**
-     * Tell whether the bank lends more.
-     * 
-     * @param resort The resort.
-     * @return <code>true</code> if it does.
-     */
-    public boolean canBorrow(Resort resort)
-    {
-        return loan.getOwed() + loan.getStep() <= getCredit(resort);
-    }
-
-    /**
-     * Borrow a step, if the bank lends it.
-     * 
-     * @param resort The resort.
-     */
-    public void borrow(Resort resort)
-    {
-        if (canBorrow(resort))
-        {
-            loan.add(loan.getStep());
-            earn(Entry.BORROWED, loan.getStep());
-        }
-    }
-
-    /**
-     * Tell whether a step of the loan can be paid back.
-     * 
-     * @return <code>true</code> if there is a loan, and the money for it.
-     */
-    public boolean canRepay()
-    {
-        return loan.getOwed() > 0 && cash >= loan.getReturn();
-    }
-
-    /**
-     * Pay back a step of the loan, or what is left of it, if there is the money.
-     */
-    public void repay()
-    {
-        if (canRepay())
-        {
-            final long amount = loan.getReturn();
-            spend(Entry.REPAID, amount);
-            loan.remove(amount);
-        }
     }
 
     /**
@@ -268,7 +315,7 @@ public final class Budget
      */
     public Loan getLoan()
     {
-        return loan;
+        return treasury.getLoan();
     }
 
     /**
@@ -307,15 +354,6 @@ public final class Budget
     public int getFare()
     {
         return fare;
-    }
-
-    /**
-     * Close the accounts, at the end of a winter.
-     */
-    public void close()
-    {
-        last = current;
-        current = new Ledger();
     }
 
     /**
@@ -362,15 +400,12 @@ public final class Budget
      */
     public void write(StateWriter file)
     {
-        file.put(CASH_KEY, cash);
+        if (treasury.isFirst(this))
+        {
+            treasury.write(file);
+        }
         file.put(FARE_KEY, fare);
         file.put(POSTED_KEY, posted);
-        file.putPart(LOAN_KEY, loan::write);
-        file.putPart(CURRENT_KEY, current::write);
-        if (last != null)
-        {
-            file.putPart(LAST_KEY, last::write);
-        }
     }
 
     /**
@@ -381,12 +416,12 @@ public final class Budget
      */
     public void read(StateReader file)
     {
-        cash = file.getLong(CASH_KEY, cash);
+        if (treasury.isFirst(this))
+        {
+            treasury.read(file);
+        }
         fare = file.getInt(FARE_KEY, 0);
         posted = file.getInt(POSTED_KEY, fare);
-        loan.read(file.getPart(LOAN_KEY));
-        current = Ledger.read(file.getPart(CURRENT_KEY));
-        last = file.has(LAST_KEY) ? Ledger.read(file.getPart(LAST_KEY)) : null;
     }
 
     /**
@@ -406,7 +441,7 @@ public final class Budget
      */
     public long getCash()
     {
-        return cash;
+        return treasury.getCash();
     }
 
     /**
@@ -416,7 +451,7 @@ public final class Budget
      */
     public Ledger getCurrent()
     {
-        return current;
+        return treasury.getCurrent();
     }
 
     /**
@@ -426,7 +461,7 @@ public final class Budget
      */
     public Ledger getLast()
     {
-        return last;
+        return treasury.getLast();
     }
 
     /**
@@ -461,8 +496,7 @@ public final class Budget
      */
     private void earn(Entry entry, long amount)
     {
-        cash += amount;
-        current.add(entry, amount);
+        treasury.earn(entry, amount);
     }
 
     /**
@@ -473,8 +507,7 @@ public final class Budget
      */
     private void spend(Entry entry, long amount)
     {
-        cash -= amount;
-        current.add(entry, amount);
+        treasury.spend(entry, amount);
     }
 
     /**

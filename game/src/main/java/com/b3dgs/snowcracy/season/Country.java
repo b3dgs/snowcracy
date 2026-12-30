@@ -1,0 +1,474 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.snowcracy.season;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import com.b3dgs.snowcracy.calendar.Calendar;
+import com.b3dgs.snowcracy.calendar.DayHours;
+import com.b3dgs.snowcracy.calendar.GameDate;
+import com.b3dgs.snowcracy.calendar.Pace;
+import com.b3dgs.snowcracy.calendar.Rhythm;
+import com.b3dgs.snowcracy.numeric.Maths;
+import com.b3dgs.snowcracy.save.StateReader;
+import com.b3dgs.snowcracy.save.StateWriter;
+import com.b3dgs.snowcracy.terrain.Terrain;
+import com.b3dgs.snowcracy.weather.SnowDay;
+import com.b3dgs.snowcracy.weather.Snowpack;
+import com.b3dgs.snowcracy.weather.Weather;
+import com.b3dgs.snowcracy.weather.WeatherSource;
+
+/**
+ * What the resorts of the player share: the time, the weather and the snow. It lets the days pass on all of them.
+ */
+final class Country
+{
+    /** The name of the date in a saved game. */
+    private static final String DATE_KEY = "date";
+    /** The name of the part of the day that passed. */
+    private static final String PASSED_KEY = "passed";
+    /** The name of what the player lives. */
+    private static final String RHYTHM_KEY = "rhythm";
+    /** The name of the speed. */
+    private static final String SPEED_KEY = "speed";
+    /** The name of the notice. */
+    private static final String NOTICE_KEY = "notice";
+    /** The name of the weather. */
+    private static final String WEATHER_KEY = "weather";
+    /** The name of the snow. */
+    private static final String SNOW_KEY = "snow";
+    /** The days before the first one, whose snow is on the ground at the start. */
+    private static final int BEFORE = 75;
+
+    /** The resorts of the player, the first one of the game first. */
+    private final List<ResortDays> resorts = new ArrayList<>();
+    /** The calendar. */
+    private final Calendar calendar;
+    /** The weather. */
+    private final WeatherSource weather;
+    /** The snow. */
+    private final Snowpack snowpack;
+    /** The current day. */
+    private GameDate date;
+    /** The part of the day that passed, from 0 to 1. */
+    private double passed;
+    /** Whether the time is stopped. */
+    private boolean paused = true;
+    /** What the player lives. */
+    private Rhythm rhythm = Rhythm.SEASON;
+    /** The index of the speed. */
+    private int speed;
+    /** The hour at the last step: the lifts close, the date changes and the snow turns at a full one. */
+    private int hour = SnowDay.FIRST;
+    /** Whether the time runs fast, with nothing to do. */
+    private boolean quiet;
+    /** Why the time stopped by itself, <code>null</code> once it runs again. */
+    private Notice notice = Notice.START;
+    /** Counts what the player sees change. */
+    private int revision;
+
+    /**
+     * Create the days, from the first one of the calendar.
+     * 
+     * @param rules What the days follow.
+     * @param terrain The ground of the first resort.
+     */
+    Country(SeasonRules rules, Terrain terrain)
+    {
+        super();
+        calendar = rules.calendar();
+        snowpack = new Snowpack(terrain.getBase(), terrain.getSettings().maxHeight());
+        // One year later, so that there are days before the first one.
+        final int before = calendar.start().number() + GameDate.YEAR - BEFORE;
+        weather = new WeatherSource(rules.climate(), terrain.getSettings().seed(), new GameDate(before));
+        for (int i = 0; i < BEFORE; i++)
+        {
+            snowpack.update(weather.get(0));
+            weather.advance();
+        }
+        date = calendar.start();
+    }
+
+    /**
+     * Add a resort of the player.
+     * 
+     * @param resort The resort.
+     */
+    void add(ResortDays resort)
+    {
+        resorts.add(resort);
+    }
+
+    /**
+     * Tell whether a resort is the first one of the player.
+     * 
+     * @param resort The resort.
+     * @return <code>true</code> if it is.
+     */
+    boolean isFirst(ResortDays resort)
+    {
+        return resorts.get(0) == resort;
+    }
+
+    /**
+     * Tell whether a resort is one of the player.
+     * 
+     * @param resort The resort.
+     * @return <code>true</code> if it is.
+     */
+    boolean isOwned(ResortDays resort)
+    {
+        return resorts.stream().anyMatch(owned -> owned == resort);
+    }
+
+    /**
+     * Take a change the player sees.
+     */
+    void change()
+    {
+        revision++;
+    }
+
+    /**
+     * Let the time pass.
+     * 
+     * @param seconds The time of the player, in seconds.
+     * @param busy Whether the player is placing something: the time then never runs fast by itself.
+     */
+    void update(double seconds, boolean busy)
+    {
+        if (paused)
+        {
+            return;
+        }
+        // The player who lives a day wants to see it, even when nothing is open.
+        setQuiet(rhythm == Rhythm.SEASON && !busy && isCalm());
+        final Pace pace = calendar.pace();
+        passed += seconds * (quiet ? pace.getQuietDays(speed) : pace.getDays(rhythm, speed));
+        while (passed >= 1 && !paused)
+        {
+            passed -= 1;
+            pass();
+        }
+        if (rhythm == Rhythm.DAY && hour != DayHours.getHour(getTime()))
+        {
+            hour = DayHours.getHour(getTime());
+            revision++;
+        }
+    }
+
+    /**
+     * Write the days for a saved game.
+     * 
+     * @param file Where to write.
+     */
+    void write(StateWriter file)
+    {
+        file.put(DATE_KEY, date.number());
+        file.put(PASSED_KEY, passed);
+        file.put(RHYTHM_KEY, rhythm);
+        file.put(SPEED_KEY, speed);
+        if (notice != null)
+        {
+            file.put(NOTICE_KEY, notice);
+        }
+        file.putPart(WEATHER_KEY, weather::write);
+        file.putPart(SNOW_KEY, snowpack::write);
+    }
+
+    /**
+     * Read the days again from a saved game, with the time stopped.
+     * 
+     * @param file What was written.
+     * @throws IllegalArgumentException If it does not fit the area.
+     */
+    void read(StateReader file)
+    {
+        date = new GameDate(file.getInt(DATE_KEY, date.number()));
+        passed = Maths.clamp(file.getDouble(PASSED_KEY, 0), 0, 1);
+        rhythm = file.getEnum(RHYTHM_KEY, Rhythm.SEASON);
+        speed = Maths.clamp(file.getInt(SPEED_KEY, 0), 0, Pace.getCount(rhythm) - 1);
+        notice = file.has(NOTICE_KEY) ? file.getEnum(NOTICE_KEY, Notice.START) : null;
+        paused = true;
+        quiet = false;
+        weather.read(file.getPart(WEATHER_KEY));
+        snowpack.read(file.getPart(SNOW_KEY));
+    }
+
+    /**
+     * Stop the time, or let it run again.
+     */
+    void togglePause()
+    {
+        setPaused(!paused);
+    }
+
+    /**
+     * Live the season or the day, from its first speed. The time stays stopped if it was.
+     * 
+     * @param next What the player lives.
+     */
+    void setRhythm(Rhythm next)
+    {
+        if (rhythm != next)
+        {
+            rhythm = next;
+            speed = 0;
+            quiet = false;
+            revision++;
+        }
+    }
+
+    /**
+     * Get what the player lives.
+     * 
+     * @return The rhythm.
+     */
+    Rhythm getRhythm()
+    {
+        return rhythm;
+    }
+
+    /**
+     * Let the time run at a speed.
+     * 
+     * @param index The index of the speed, brought back in the ones of the rhythm.
+     */
+    void setSpeed(int index)
+    {
+        speed = Maths.clamp(index, 0, Pace.getCount(rhythm) - 1);
+        setPaused(false);
+    }
+
+    /**
+     * Get the speed.
+     * 
+     * @return The index of the speed.
+     */
+    int getSpeed()
+    {
+        return speed;
+    }
+
+    /**
+     * Tell whether the time is stopped.
+     * 
+     * @return <code>true</code> if it is.
+     */
+    boolean isPaused()
+    {
+        return paused;
+    }
+
+    /**
+     * Tell whether the time runs fast by itself, with nothing to do.
+     * 
+     * @return <code>true</code> if it does.
+     */
+    boolean isQuiet()
+    {
+        return quiet && !paused;
+    }
+
+    /**
+     * Get why the time stopped by itself.
+     * 
+     * @return The reason, <code>null</code> once it runs again.
+     */
+    Notice getNotice()
+    {
+        return notice;
+    }
+
+    /**
+     * Get the current day.
+     * 
+     * @return The day.
+     */
+    GameDate getDate()
+    {
+        return date;
+    }
+
+    /**
+     * Get the day the clock is in: the next one after midnight, while the weather and the visitors stay the ones of
+     * the current day until the morning.
+     * 
+     * @return The day.
+     */
+    GameDate getClockDate()
+    {
+        return isLate() ? date.plus(1) : date;
+    }
+
+    /**
+     * Get the minute the clock shows. When the days fly by only the hours can be read.
+     * 
+     * @return The minutes since midnight.
+     */
+    int getMinute()
+    {
+        final int minute = DayHours.getMinute(getTime());
+        return paused || rhythm == Rhythm.DAY ? minute : minute - minute % DayHours.MINUTES;
+    }
+
+    /**
+     * Tell whether the lifts are closed until the morning. It is only so while the player lives the day.
+     * 
+     * @return <code>true</code> if they are.
+     */
+    boolean isNight()
+    {
+        return rhythm == Rhythm.DAY
+               && DayHours.getTime(getTime()) - date.number() >= calendar.closing() / DayHours.HOURS;
+    }
+
+    /**
+     * Get the time.
+     * 
+     * @return The days since the first one of the first year, with what is passed of this one.
+     */
+    double getTime()
+    {
+        return date.number() + passed;
+    }
+
+    /**
+     * Get the weather of the current day or of one of the next ones.
+     * 
+     * @param ahead The days after the current one, from 0 to {@link WeatherSource#FORECAST}.
+     * @return The weather.
+     */
+    Weather getWeather(int ahead)
+    {
+        return weather.get(ahead);
+    }
+
+    /**
+     * Get the snow.
+     * 
+     * @return The snow.
+     */
+    Snowpack getSnowpack()
+    {
+        return snowpack;
+    }
+
+    /**
+     * Get the count of what the player saw change, to show it again only then.
+     * 
+     * @return The count.
+     */
+    int getRevision()
+    {
+        return revision;
+    }
+
+    /**
+     * Tell whether midnight is passed.
+     * 
+     * @return <code>true</code> between midnight and the morning.
+     */
+    private boolean isLate()
+    {
+        return DayHours.getTime(getTime()) >= date.number() + 1.0;
+    }
+
+    /**
+     * Stop the time, or let it run.
+     * 
+     * @param stopped Whether it is stopped.
+     */
+    private void setPaused(boolean stopped)
+    {
+        paused = stopped;
+        if (!stopped)
+        {
+            notice = null;
+        }
+        revision++;
+    }
+
+    /**
+     * Let the time run fast or not.
+     * 
+     * @param fast Whether it runs fast.
+     */
+    private void setQuiet(boolean fast)
+    {
+        if (quiet != fast)
+        {
+            quiet = fast;
+            revision++;
+        }
+    }
+
+    /**
+     * Stop the time by itself.
+     * 
+     * @param reason Why.
+     */
+    private void stop(Notice reason)
+    {
+        notice = reason;
+        paused = true;
+        passed = 0;
+    }
+
+    /**
+     * Tell whether there is nothing to do and nothing to wait for in all the resorts.
+     * 
+     * @return <code>true</code> if so.
+     */
+    private boolean isCalm()
+    {
+        boolean calm = true;
+        for (final ResortDays resort : resorts)
+        {
+            calm = calm && resort.isCalm();
+        }
+        return calm;
+    }
+
+    /**
+     * Go to the next day.
+     */
+    private void pass()
+    {
+        resorts.forEach(ResortDays::endDay);
+        snowpack.update(weather.get(0));
+        resorts.forEach(ResortDays::settle);
+        resorts.get(0).getBudget().getTreasury().pass();
+        weather.advance();
+        date = date.plus(1);
+        if (calendar.winter().isStart(date))
+        {
+            resorts.forEach(ResortDays::startWinter);
+            stop(Notice.WINTER_STARTS);
+        }
+        else if (calendar.winter().isOver(date))
+        {
+            resorts.forEach(ResortDays::endWinter);
+            resorts.get(0).getBudget().getTreasury().close();
+            resorts.forEach(ResortDays::report);
+            stop(Notice.WINTER_ENDS);
+        }
+        resorts.forEach(ResortDays::startDay);
+        revision++;
+    }
+}

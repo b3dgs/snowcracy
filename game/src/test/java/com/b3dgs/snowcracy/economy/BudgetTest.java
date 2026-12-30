@@ -196,22 +196,21 @@ final class BudgetTest
     void testLoan()
     {
         final PisteMap map = TestArea.create(Start.EMPTY);
-        final Resort resort = map.getEditor().getResort();
         final Season season = TestArea.createSeason(map, false);
         final Budget budget = season.getBudget();
         final Loan loan = budget.getLoan();
         final long start = budget.getCash();
-        assertFalse(budget.canRepay());
-        budget.repay();
+        assertFalse(budget.getTreasury().canRepay());
+        budget.getTreasury().repay();
         assertEquals(start, budget.getCash());
 
-        while (budget.canBorrow(resort))
+        while (budget.getTreasury().canBorrow())
         {
-            budget.borrow(resort);
+            budget.getTreasury().borrow();
         }
         final long borrowed = loan.getOwed();
-        assertEquals(budget.getCredit(resort), borrowed);
-        budget.borrow(resort);
+        assertEquals(budget.getTreasury().getCredit(), borrowed);
+        budget.getTreasury().borrow();
         assertEquals(borrowed, loan.getOwed());
         assertEquals(start + borrowed, budget.getCash());
 
@@ -222,9 +221,9 @@ final class BudgetTest
         assertEquals(start + ledger.getResult(), budget.getCash());
         assertEquals(loan.getDay(), loan.getInterest() + loan.getPart());
 
-        while (budget.canRepay())
+        while (budget.getTreasury().canRepay())
         {
-            budget.repay();
+            budget.getTreasury().repay();
         }
         assertEquals(0, loan.getOwed());
         assertEquals(0, loan.getDay());

@@ -21,7 +21,6 @@ import com.b3dgs.snowcracy.hud.Command;
 import com.b3dgs.snowcracy.operation.Orders;
 import com.b3dgs.snowcracy.planning.Planning;
 import com.b3dgs.snowcracy.resort.Lift;
-import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.resort.Run;
 import com.b3dgs.snowcracy.season.Season;
 
@@ -54,7 +53,7 @@ final class ManualControl
         }
         else if (done)
         {
-            pay(command, planning.getEditor().getResort(), season.getBudget());
+            pay(command, season.getBudget());
             season.refresh();
         }
         return done;
@@ -64,17 +63,16 @@ final class ManualControl
      * Change the price of the lifts or the loan.
      * 
      * @param command The command.
-     * @param resort The resort.
      * @param budget The money, changed.
      */
-    private static void pay(Command command, Resort resort, Budget budget)
+    private static void pay(Command command, Budget budget)
     {
         switch (command)
         {
             case CHEAPER -> budget.changeFare(-1);
             case DEARER -> budget.changeFare(1);
-            case BORROW -> budget.borrow(resort);
-            default -> budget.repay();
+            case BORROW -> budget.getTreasury().borrow();
+            default -> budget.getTreasury().repay();
         }
     }
 

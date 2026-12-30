@@ -31,6 +31,7 @@ import com.b3dgs.snowcracy.numeric.Maths;
  * @param empty The money at the start on an empty mountain.
  * @param developed The money at the start with a resort already built.
  * @param runMeter The price of a meter of run.
+ * @param resort The price of a resort for another one, in shares of what it cost to build.
  * @param income What the visitors pay.
  * @param fare The prices of the lifts the player can choose.
  * @param loan What the bank lends.
@@ -40,6 +41,7 @@ import com.b3dgs.snowcracy.numeric.Maths;
 public record BudgetRules(double empty,
                           double developed,
                           double runMeter,
+                          double resort,
                           Income income,
                           FareRules fare,
                           LoanRules loan,
@@ -67,6 +69,11 @@ public record BudgetRules(double empty,
                                                            .description("Price of a meter of run.")
                                                            .min(0.0)
                                                            .required();
+    /** Price of a resort. */
+    private static final Parameter<Double> RESORT_KEY = SCHEMA.real("resort")
+                                                              .description("Price of a resort, in shares of its cost.")
+                                                              .min(0.0)
+                                                              .required();
     /** What the visitors pay. */
     private static final Parameter<Configuration> INCOME_KEY = SCHEMA.object("income", Income.SCHEMA)
                                                                      .description("What the visitors pay.")
@@ -102,6 +109,7 @@ public record BudgetRules(double empty,
         final BudgetRules rules = new BudgetRules(EMPTY_KEY.readDouble(file),
                                                   DEVELOPED_KEY.readDouble(file),
                                                   RUN_KEY.readDouble(file),
+                                                  RESORT_KEY.readDouble(file),
                                                   Income.read(INCOME_KEY.read(file)),
                                                   FareRules.read(FARE_KEY.read(file)),
                                                   LoanRules.read(LOAN_KEY.read(file)),
@@ -123,6 +131,7 @@ public record BudgetRules(double empty,
         return new BudgetRules(empty * cash,
                                developed * cash,
                                runMeter * difficulty.getFactor(Weight.BUILDING),
+                               resort,
                                income,
                                fare,
                                loan.weigh(difficulty),

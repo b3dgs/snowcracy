@@ -335,7 +335,7 @@ final class SavedGameTest
             season.toggle(automation);
         }
         season.getBudget().changeFare(3);
-        season.getBudget().borrow(resort);
+        season.getBudget().getTreasury().borrow();
         season.refresh();
         check(map, Start.DEVELOPED, season, 60);
         assertTrue(season.getBudget().getLoan().getOwed() > 0);

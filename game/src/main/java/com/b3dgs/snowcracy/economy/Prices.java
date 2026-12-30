@@ -73,7 +73,9 @@ public record Prices(LiftCosts lifts, CannonCosts cannons, BudgetRules budget)
      */
     public Budget create(Works works, double development)
     {
-        return new Budget(this, works, development);
+        final Budget budget = new Budget(this, works, development);
+        budget.join(budget);
+        return budget;
     }
 
     /**
