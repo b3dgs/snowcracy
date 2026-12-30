@@ -39,6 +39,8 @@ final class Button
     private int ground;
     /** Whether it is the one in use. */
     private boolean used;
+    /** Whether it does something now. */
+    private boolean on = true;
     /** Whether it is there. */
     private boolean present = true;
     /** The first column, in pixels. */
@@ -114,6 +116,16 @@ final class Button
     }
 
     /**
+     * Tell whether it does something now: the light of the pointer is only on such a button.
+     * 
+     * @param active <code>true</code> if it does.
+     */
+    void setOn(boolean active)
+    {
+        on = active;
+    }
+
+    /**
      * Show or hide it.
      * 
      * @param there <code>true</code> to show it.
@@ -165,14 +177,19 @@ final class Button
      * 
      * @param commands The frame.
      * @param shapes Draws the plate.
+     * @param hover The light under the pointer.
      */
-    void draw(CommandBuffer commands, Shapes shapes)
+    void draw(CommandBuffer commands, Shapes shapes, Hover hover)
     {
         final float left = (float) x;
         final float top = (float) y;
         final float height = (float) label.getHeight();
         shapes.color(ground).fillRectangle(commands, left, top, (float) width, height);
         label.draw(commands, left, top);
+        if (on)
+        {
+            hover.draw(commands, shapes, x, y, width, height);
+        }
         if (used)
         {
             shapes.color(FRAME).width(FRAME_WIDTH).rectangle(commands, left, top, (float) width, height);

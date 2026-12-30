@@ -74,7 +74,7 @@ final class SeasonPanelTest
         panel.setPlace(new SeasonPanel.Place(0, false, HEIGHT, HEIGHT));
         panel.show(season, map.getEditor().getResort(), SIZE);
         final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 64);
-        panel.draw(commands, new Shapes(renderer.getTextureStore()));
+        panel.draw(commands, new Shapes(renderer.getTextureStore()), new Hover());
         renderer.present(commands);
 
         double top = Double.NaN;
