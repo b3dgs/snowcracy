@@ -79,8 +79,8 @@ final class MapSceneTest
     private static final int HEIGHT = 800;
     /** Duration of a step, in seconds. */
     private static final double STEP = 0.5;
-    /** The setting of the resort at the start, after those of the mountain. */
-    private static final int DEVELOPMENT = 7;
+    /** The setting of the resort at the start, after the presets and the mountain. */
+    private static final int DEVELOPMENT = 2;
     /** Duration of a frame of the clock, in nanoseconds. */
     private static final long FRAME_NANOS = 20_000_000L;
 

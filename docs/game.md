@@ -98,6 +98,11 @@ there, with the time stopped. The changes made before cannot be undone any more.
 The player chooses the mountain, how much of a resort stands on it, and how hard the game is (REQ-11, REQ-13, REQ-14).
 The screen opens with the settings of the game being played, on the mountain with the next number.
 
+It has two pages. The first one is enough to start: three presets, the number of the mountain with a line that describes
+it, and how much of a resort is already built. The second one shows all the settings below, with the same presets above
+them. The buttons All settings and Fewer settings, the key N and the button Y go from one to the other, and nothing
+chosen is lost.
+
 | Section | Settings |
 |---|---|
 | Mountain | Number of the mountain (the seed), highest summit from 1500 to 4500 m, steepest slope from 45 to 130 %, flat ground, forest, how hard it is to reach, side the main face looks to |
@@ -107,9 +112,15 @@ The screen opens with the settings of the game being played, on the mountain wit
 | Money | Money at the start, building prices, running costs, spending of the visitors, interest of the loans |
 | Visitors | Number of visitors, how hard they are to please, how much a high lift price keeps them away, accidents |
 
+- **Presets.** [Preset](../game/src/main/java/com/b3dgs/snowcracy/difficulty/Preset.java) gives a value to every slider
+  of the difficulty and leaves the mountain and the resort alone. Relaxed has steadier winters, more money and kinder
+  visitors. Balanced is the usual game, 100 % everywhere. Realistic has uneven winters, tight money, demanding visitors
+  and lifts that wear out: a whole resort left to itself then makes much less money. The one in use
+  has a yellow edge, and a sentence explains the one under the pointer. After a slider is changed none is in use, and
+  left or right goes back to the last one.
 - **Sliders.** A click or a drag on the line sets a value, the buttons - and + change it by one step and go on while
-  they are held. A mark shows the usual value, a changed one is in yellow, and a line under the sliders explains the one
-  under the pointer. The arrows, or the pad of a gamepad, choose a slider and change it.
+  they are held. A mark shows the value of the preset, a changed one is in yellow, and a line under the sliders explains
+  the one under the pointer. The arrows, or the pad of a gamepad, choose the presets or a slider and change it.
 - **Buttons.** Start (Enter, button A), a random mountain, the usual settings, and back (Escape, button B). A random
   mountain changes the settings of the mountain only. When the player changed something, or when time passed on a resort
   with lifts, Start asks to be pressed again within 4 seconds, since the resort is lost.
@@ -121,9 +132,9 @@ The screen opens with the settings of the game being played, on the mountain wit
 - **Difficulty.** Each slider is a [Weight](../game/src/main/java/com/b3dgs/snowcracy/difficulty/Weight.java), a
   percentage of the usual game: 100 % changes nothing. It multiplies values of the rules once, when a game opens, in the
   method `weigh` of the rules. The sliders stay as they are for the whole game, and are in the saved game.
-- **To add a slider**, add a constant to `Weight` with its group and its bounds, use it in the `weigh` of the rule, and
-  write the texts `weight.<name>` and `weight.<name>.help`. The screen and the saved game follow by themselves.
-  Only a rule that exists has a slider.
+- **To add a slider**, add a constant to `Weight` with its group, its bounds and its values in Relaxed and in Realistic,
+  use it in the `weigh` of the rule, and write the texts `weight.<name>` and `weight.<name>.help`. The screen and the
+  saved game follow by themselves. Only a rule that exists has a slider.
 
 ## Lifts and runs of the player
 
@@ -588,7 +599,7 @@ the class it tests. The shared logic of the `game` module:
 |---|---|---|
 | `com.b3dgs.snowcracy` | `Game`, what the launchers and the editor call: update rate, resources, launch options, first scene. It holds no rule of the game | All the packages below |
 | `com.b3dgs.snowcracy.scene` | The scenes: their state and the frame they draw. `MapScene`, `TownScreen`, `SetupScreen` | `atmosphere`, `daylight`, `hud`, `setup`, `difficulty`, `planning`, `town`, `townview`, `crowd`, `visitors`, `season`, `viewer`, `map`, `overlay`, `resort`, `save`, `strings`, `terrain`, the engine |
-| `com.b3dgs.snowcracy.hud` | The buttons, the panel, the cards of a lift, of snow cannons, of the visitors and of the budget, the day over the map, those of the town, and the panel of a new game: `Hud`, `TownHud`, `SeasonPanel`, `PriceTag`, `DataCard`, `VisitorCard`, `BudgetCard`, `TownCard`, `SetupPanel` | `setup`, `planning`, `town`, `season`, `visitors`, `economy`, `snowmaking`, `operation`, `maintenance`, `weather`, `calendar`, `map`, `overlay`, `resort`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.hud` | The buttons, the panel, the cards of a lift, of snow cannons, of the visitors and of the budget, the day over the map, those of the town, and the panel of a new game: `Hud`, `TownHud`, `SeasonPanel`, `PriceTag`, `DataCard`, `VisitorCard`, `BudgetCard`, `TownCard`, `SetupPanel` | `setup`, `difficulty`, `planning`, `town`, `season`, `visitors`, `economy`, `snowmaking`, `operation`, `maintenance`, `weather`, `calendar`, `map`, `terrain`, `overlay`, `resort`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.setup` | The settings the player chooses for a new game: `NewGame`, `Setting`, `Section` | `difficulty`, `map`, `terrain`, `numeric` |
 | `com.b3dgs.snowcracy.planning` | What the player does on the map, and its marks: `Planning`, `PlanningMarks` | `viewer`, `map`, `overlay`, `operation`, `maintenance`, `resort`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.townview` | The picture of the town and how close it is seen: `TownView`, `TownCamera`, `TownSheet` | `town`, `viewer`, `daylight`, `numeric`, the engine |
@@ -601,7 +612,7 @@ the class it tests. The shared logic of the `game` module:
 | `com.b3dgs.snowcracy.snowmaking` | The snow cannons at work and their snow: `Snowmaking`, `SnowmakingRules` | `weather`, `calendar`, `resort`, `terrain`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.economy` | What things cost, and the money of the resort: `Prices`, `Budget`, `Loan`, `BudgetRules` | `difficulty`, `visitors`, `operation`, `maintenance`, `calendar`, `resort`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.weather` | The weather and the snow: `WeatherSource`, `Snowpack`, `Climate` | `difficulty`, `calendar`, `terrain`, `save`, `numeric`, the engine |
-| `com.b3dgs.snowcracy.difficulty` | How heavily each thing weighs on the game: `Difficulty`, `Weight` | `save` |
+| `com.b3dgs.snowcracy.difficulty` | How heavily each thing weighs on the game: `Difficulty`, `Weight`, `Preset` | `save` |
 | `com.b3dgs.snowcracy.calendar` | The dates, the seasons, the holidays, the hours and the speeds: `GameDate`, `Calendar`, `DayHours`, `Pace` | `numeric`, the engine |
 | `com.b3dgs.snowcracy.atmosphere` | The weather over the map: `WeatherEffects`, `Air` | `daylight`, `viewer`, `map`, `weather`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.daylight` | The sun, the moon and the light of the hour over the map: `DayEffects`, `Heavens`, `Light` | `calendar`, `viewer`, `map`, `terrain`, `numeric`, the engine |

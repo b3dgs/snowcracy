@@ -145,6 +145,61 @@
       ],
       "comment": "Icon of a button, a cross, close without starting, drawn by scripts/generate-button-icons.py"
     },
+    "setup-relaxed.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a smiling sun rising behind a soft hill, the relaxed settings, drawn by scripts/generate-button-icons.py"
+    },
+    "setup-balanced.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a balance with two level pans, the balanced settings, drawn by scripts/generate-button-icons.py"
+    },
+    "setup-realistic.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a jagged peak under a storm cloud, the realistic settings, drawn by scripts/generate-button-icons.py"
+    },
+    "setup-more.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, three sliders, all the settings, drawn by scripts/generate-button-icons.py"
+    },
+    "setup-fewer.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, one slider between folding chevrons, fewer settings, drawn by scripts/generate-button-icons.py"
+    },
     "level-suggested.png": {
       "author": "Byron 3D Games Studio",
       "source": "generated",
