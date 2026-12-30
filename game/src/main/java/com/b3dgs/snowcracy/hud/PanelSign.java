@@ -47,8 +47,8 @@ final class PanelSign
     private final Command command;
     /** Its side: -1 at the left, 1 at the right. */
     private final int side;
-    /** The points of the tip, in pixels. */
-    private final float[] points = new float[POINTS];
+    /** The corners of the tip, in pixels. */
+    private final float[] corners = new float[POINTS];
     /** Whether there is a resort on this side. */
     private boolean shown;
     /** The color. */
@@ -174,8 +174,8 @@ final class PanelSign
      */
     private void setPoint(int index, double x, double y)
     {
-        points[2 * index] = (float) x;
-        points[2 * index + 1] = (float) y;
+        corners[2 * index] = (float) x;
+        corners[2 * index + 1] = (float) y;
     }
 
     /**
@@ -192,7 +192,7 @@ final class PanelSign
         setPoint(0, base, top);
         setPoint(1, base + side * getTip(), top + getHeight() / 2.0);
         setPoint(2, base, top + getHeight());
-        shapes.color(ground).fillPolygon(commands, points);
+        shapes.color(ground).fillPolygon(commands, corners);
         label.draw(commands, (float) start, (float) top);
         hover.draw(commands, shapes, start, top, label.getWidth(), getHeight());
     }
