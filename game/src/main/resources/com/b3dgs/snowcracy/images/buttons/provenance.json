@@ -563,6 +563,17 @@
       ],
       "comment": "Icon of a button, an arrow entering a bank, money paid back, drawn by scripts/generate-button-icons.py"
     },
+    "sale-buy.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a mountain and a key, a neighboring resort bought, drawn by scripts/generate-button-icons.py"
+    },
     "tool-town.png": {
       "author": "Byron 3D Games Studio",
       "source": "generated",

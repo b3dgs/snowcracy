@@ -16,6 +16,7 @@
  */
 package com.b3dgs.snowcracy.scene;
 
+import com.b3dgs.snowcracy.calendar.Rhythm;
 import com.b3dgs.snowcracy.economy.Budget;
 import com.b3dgs.snowcracy.hud.Command;
 import com.b3dgs.snowcracy.operation.Orders;
@@ -57,6 +58,22 @@ final class ManualControl
             season.refresh();
         }
         return done;
+    }
+
+    /**
+     * Change how fast the days pass.
+     * 
+     * @param command The rhythm or the speed.
+     * @param season The days.
+     */
+    static void pace(Command command, Season season)
+    {
+        switch (command)
+        {
+            case DAY -> season.setRhythm(Rhythm.DAY);
+            case SEASON -> season.setRhythm(Rhythm.SEASON);
+            default -> season.setSpeed(command.getSpeed());
+        }
     }
 
     /**

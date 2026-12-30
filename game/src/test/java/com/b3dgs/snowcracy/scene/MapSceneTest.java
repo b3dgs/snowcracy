@@ -20,6 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -1166,5 +1167,81 @@ final class MapSceneTest
         assertTrue(getResort(scene).lifts().isEmpty());
         assertEquals(1, neighbors, "It is created only once");
         launch.close();
+    }
+
+    /**
+     * Press twice the button that buys the resort shown, under the lines of the panel.
+     * 
+     * @param scene The scene.
+     */
+    private void buy(MapScene scene)
+    {
+        final Season home = scene.getSeason();
+        for (double y = 100; y < HEIGHT / 2.0 && scene.getSeason() == home; y += 15)
+        {
+            scene.getInput().setPointer(0, 60, y, true);
+            press(scene, PointerButton.LEFT);
+            press(scene, PointerButton.LEFT);
+        }
+    }
+
+    /**
+     * Test that a neighbor is bought with the money of the first resort, that the player then builds there and in the
+     * first resort by turns, and that both are in the saved game.
+     */
+    @Test
+    void testBuy()
+    {
+        final GameLaunch first = open(store);
+        final MapScene scene = start(first);
+        iterate(5);
+        startDeveloped(scene);
+        iterate(20);
+        final int own = getResort(scene).lifts().size();
+        final Season home = scene.getSeason();
+        press(scene, Key.X);
+        iterate(150);
+        assertSame(home, scene.getSeason(), "It is not bought yet");
+        while (home.getBudget().getTreasury().canBorrow())
+        {
+            home.getBudget().getTreasury().borrow();
+        }
+        final long cash = home.getBudget().getCash();
+        buy(scene);
+        final Season bought = scene.getSeason();
+        assertNotSame(home, bought, "Money: " + cash);
+        assertTrue(home.isOwned(bought));
+        assertEquals(cash - bought.getPrice(), bought.getBudget().getCash());
+
+        final int lifts = getResort(scene).lifts().size();
+        assertTrue(lifts > 0);
+        press(scene, Key.L);
+        iterate(150);
+        assertTrue(scene.getViewer().isTurned(), "The player builds there");
+        assertEquals(Tool.LIFT, scene.getPlanning().getTool());
+        press(scene, Key.X);
+        iterate(150);
+        assertSame(home, scene.getSeason());
+        assertEquals(Tool.LIFT, scene.getPlanning().getTool(), "The tool stays in hand");
+        assertEquals(own, getResort(scene).lifts().size());
+        press(scene, Key.L);
+        press(scene, Key.X);
+        iterate(150);
+        assertSame(bought, scene.getSeason());
+        assertEquals(lifts, getResort(scene).lifts().size());
+        platform.resize(WIDTH + 100, HEIGHT);
+        iterate(200);
+        assertSame(bought, scene.getSeason(), "The same resort is used at another size");
+        first.close();
+
+        final MapScene again = start(open(store));
+        iterate(5);
+        assertEquals(own, getResort(again).lifts().size());
+        final Season saved = again.getSeason();
+        press(again, Key.X);
+        iterate(150);
+        assertNotSame(saved, again.getSeason(), "It is still a resort of the player");
+        assertEquals(lifts, getResort(again).lifts().size());
+        assertEquals(saved.getBudget().getCash(), again.getSeason().getBudget().getCash());
     }
 }

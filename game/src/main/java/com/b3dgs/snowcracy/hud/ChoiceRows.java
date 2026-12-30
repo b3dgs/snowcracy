@@ -61,6 +61,8 @@ final class ChoiceRows
     private final ButtonRow automations;
     /** The buttons of the money. */
     private final ButtonRow money;
+    /** What buys the resort shown. */
+    private final ButtonRow sales;
     /** All of them. */
     private final List<ButtonRow> rows;
     /** Their place. */
@@ -89,7 +91,8 @@ final class ChoiceRows
         orders = new ButtonRow(textures, fonts, Command.ORDERS);
         automations = new ButtonRow(textures, fonts, Command.AUTOMATIONS);
         money = new ButtonRow(textures, fonts, Command.MONEY);
-        rows = List.of(levels, types, cannons, orders, automations, money);
+        sales = new ButtonRow(textures, fonts, Command.SALES);
+        rows = List.of(levels, types, cannons, orders, automations, money, sales);
     }
 
     /**
@@ -124,6 +127,32 @@ final class ChoiceRows
         final boolean free = planning.getTool() == Tool.SELECT && planning.getSelection() == null;
         showPage(automations, free && page == Page.RULES, season);
         showPage(money, free && page == Page.MONEY, season);
+        sales.setShown(false);
+    }
+
+    /**
+     * Show the button of a resort for sale, under the other rows.
+     * 
+     * @param on Whether the player has enough money.
+     * @param asked Whether the player pressed it once, which must be confirmed.
+     */
+    void showSale(boolean on, boolean asked)
+    {
+        sales.setShown(true);
+        for (final Button button : sales.getButtons())
+        {
+            final int ground = asked ? Hud.WARNING : Hud.PLATE;
+            final String key = button.getCommand().getKey();
+            button.setOn(on);
+            button.getLabel()
+                  .show(icons.get(key, on),
+                        List.of(strings.get(asked ? "sale.confirm" : key)),
+                        size,
+                        ground,
+                        on ? Hud.TEXT : Hud.OFF);
+            button.setLook(ground, false);
+        }
+        placeRow(sales);
     }
 
     /**

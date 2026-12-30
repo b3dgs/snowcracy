@@ -47,7 +47,7 @@ final class ResortLayer
     /** The workers. */
     private final Workers workers;
     /** Draws the runs, the lifts and the names. */
-    private final MapOverlay overlay;
+    private MapOverlay overlay;
     /** The tiles on the display and around it. */
     private final TileArea area = new TileArea();
     /** The title. */
@@ -58,6 +58,8 @@ final class ResortLayer
     private MapView view;
     /** The resort of today. */
     private Resort resort;
+    /** Whether the resort is to be drawn another way. */
+    private boolean other;
     /** The drawing shown. */
     private Drawing drawing;
     /** The one it replaces, <code>null</code> if there is none. */
@@ -72,14 +74,12 @@ final class ResortLayer
      * 
      * @param textures The textures of the renderer.
      * @param workers The workers.
-     * @param overlay Draws the runs, the lifts and the names.
      */
-    ResortLayer(TextureStore textures, Workers workers, MapOverlay overlay)
+    ResortLayer(TextureStore textures, Workers workers)
     {
         super();
         this.textures = textures;
         this.workers = workers;
-        this.overlay = overlay;
         title = new PlateView(textures);
         legend = new PlateView(textures);
     }
@@ -109,6 +109,8 @@ final class ResortLayer
         close();
         view = opened;
         resort = drawn.drawing.getResort();
+        overlay = drawn.overlay;
+        other = false;
         show(drawn);
         age = FADE;
     }
@@ -131,6 +133,17 @@ final class ResortLayer
         }
         title.close();
         legend.close();
+    }
+
+    /**
+     * Draw the resort another way.
+     * 
+     * @param pen Draws the runs, the lifts and the names.
+     */
+    void setOverlay(MapOverlay pen)
+    {
+        overlay = pen;
+        other = true;
     }
 
     /**
@@ -159,7 +172,7 @@ final class ResortLayer
         if (!isBusy() && !(camera.isMoving() && workers.isSingle()))
         {
             area.set(camera, camera.getLevel(), true);
-            if (!Objects.equals(drawing.getResort(), resort) || drawing.getLevel() != camera.getLevel())
+            if (other || !Objects.equals(drawing.getResort(), resort) || drawing.getLevel() != camera.getLevel())
             {
                 replace(camera);
             }
@@ -256,8 +269,10 @@ final class ResortLayer
         final Resort today = resort;
         final int level = camera.getLevel();
         final TileArea place = new TileArea(area);
-        final PictureFrame plates = drawing.getResort() == today ? null : camera.getFrame();
-        work = workers.submit(() -> draw(shown, today, overlay, level, place, plates), this::show);
+        final PictureFrame plates = drawing.getResort() == today && !other ? null : camera.getFrame();
+        final MapOverlay pen = overlay;
+        other = false;
+        work = workers.submit(() -> draw(shown, today, pen, level, place, plates), this::show);
     }
 
     /**
@@ -302,7 +317,8 @@ final class ResortLayer
         final Drawing drawing = new Drawing(resort, level, sketch);
         final List<Drawing.Tile> tiles = drawing.getMissing(area);
         drawing.paint(tiles, view.getPause());
-        return new Drawn(drawing,
+        return new Drawn(overlay,
+                         drawing,
                          tiles,
                          plates == null ? null : view.drawTitle(resort, overlay, plates.scale()),
                          plates == null ? null : view.drawLegend(resort, overlay, plates.scale()));
@@ -352,12 +368,13 @@ final class ResortLayer
     /**
      * A resort just drawn.
      * 
+     * @param overlay Drew the runs, the lifts and the names.
      * @param drawing The drawing.
      * @param tiles Its tiles.
      * @param title The title, <code>null</code> if it did not change.
      * @param legend The legend, <code>null</code> if it did not change.
      */
-    record Drawn(Drawing drawing, List<Drawing.Tile> tiles, Plate title, Plate legend)
+    record Drawn(MapOverlay overlay, Drawing drawing, List<Drawing.Tile> tiles, Plate title, Plate legend)
     {
         // Values only.
     }

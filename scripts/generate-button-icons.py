@@ -754,6 +754,17 @@ def icon_loan_repay(canvas):
     canvas.line(((12, 77), (66, 77)), 15.0, GOLD)
 
 
+def icon_sale_buy(canvas):
+    """Draws the mountain with a gold key standing beside it: the neighboring resort is bought."""
+    mountain(canvas)
+    for halo in (6.0, 0.0):
+        canvas.disc(98, 36, 22.0, GOLD, halo)
+        canvas.line(((98, 56), (98, 112)), 14.0, GOLD, halo)
+        canvas.line(((98, 88), (116, 88)), 12.0, GOLD, halo)
+        canvas.line(((98, 111), (116, 111)), 12.0, GOLD, halo)
+    canvas.disc(98, 33, 9.0, None)
+
+
 # --- Town -----------------------------------------------------------------------------------------------------------
 
 def house(canvas, left, right, eave, base, rise, color, halo=0.0):
@@ -1006,6 +1017,7 @@ ICONS = (
     ("price-higher", icon_price_higher, NAVY, "a price tag and an arrow up"),
     ("loan-borrow", icon_loan_borrow, NAVY, "a bank and an arrow leaving it, money borrowed"),
     ("loan-repay", icon_loan_repay, NAVY, "an arrow entering a bank, money paid back"),
+    ("sale-buy", icon_sale_buy, NAVY, "a mountain and a key, a neighboring resort bought"),
     ("tool-town", icon_tool_town, NAVY, "the houses and the church of the town"),
     ("tool-road", icon_tool_road, NAVY, "a road with its middle line"),
     ("tool-mountain", icon_tool_mountain, NAVY, "the mountain and an arrow back to it"),

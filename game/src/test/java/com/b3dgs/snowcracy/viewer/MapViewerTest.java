@@ -98,7 +98,7 @@ final class MapViewerTest
     private void open(int workers)
     {
         pool = new FakeWorkerPool(workers);
-        viewer = new MapViewer(context, new Workers(context, pool, SPARE), overlay);
+        viewer = new MapViewer(context, new Workers(context, pool, SPARE));
         camera = viewer.getCamera();
         final PictureFrame frame = PictureFrame.of(WIDTH, HEIGHT);
         viewer.setFrame(WIDTH, HEIGHT);
@@ -244,7 +244,7 @@ final class MapViewerTest
 
         camera.zoom(-4, 0, 0);
         update(60);
-        viewer.setLook(new Look(SnowSamples.even(20, 0), 0));
+        viewer.setLook(0, new Look(SnowSamples.even(20, 0), 0));
         update(3);
         assertEquals(0, viewer.getTiles(), "What shows an old snow is not kept");
         viewer.close();
@@ -259,7 +259,7 @@ final class MapViewerTest
         update(60);
         final int count = viewer.getTiles();
         final int painted = paintings;
-        viewer.setLook(new Look(SnowSamples.even(20, 0), 0));
+        viewer.setLook(0, new Look(SnowSamples.even(20, 0), 0));
         update(100);
         assertEquals(count, viewer.getTiles());
         assertEquals(painted, paintings);
@@ -322,13 +322,13 @@ final class MapViewerTest
         camera.zoom(4, 600, 400);
         update(100);
         final int first = draw().get(0).getTexture();
-        viewer.setLook(new Look(SnowSamples.even(20, 0), 0));
+        viewer.setLook(0, new Look(SnowSamples.even(20, 0), 0));
         update(3);
         assertFalse(renderer.isAlive(first));
         assertTrue(viewer.isSharp());
         final int second = draw().get(0).getTexture();
         assertNotEquals(first, second);
-        viewer.setLook(new Look(SnowSamples.even(20.5, 0.01), 0));
+        viewer.setLook(0, new Look(SnowSamples.even(20.5, 0.01), 0));
         update(3);
         assertEquals(second, draw().get(0).getTexture(), "This is the same snow for the eye");
         viewer.close();
@@ -345,10 +345,10 @@ final class MapViewerTest
         update(100);
         final int painted = paintings;
         final int first = draw().get(0).getTexture();
-        viewer.setLook(new Look(SnowDepths.DEEP, 0));
+        viewer.setLook(0, new Look(SnowDepths.DEEP, 0));
         update(3);
         assertEquals(first, draw().get(0).getTexture(), "The town is the same");
-        viewer.setLook(new Look(SnowDepths.DEEP, 2000));
+        viewer.setLook(0, new Look(SnowDepths.DEEP, 2000));
         update(3);
         assertFalse(renderer.isAlive(first));
         assertTrue(viewer.isSharp());
@@ -366,7 +366,7 @@ final class MapViewerTest
         final List<RenderCommand> before = draw();
         final int ground = before.get(0).getTexture();
         final int over = before.get(before.size() - 1).getTexture();
-        viewer.setResort(TestArea.create(Start.EMPTY).getEditor().getResort());
+        viewer.setResort(0, TestArea.create(Start.EMPTY).getEditor().getResort());
         update(3);
         assertEquals(ground, draw().get(0).getTexture());
         assertFalse(renderer.isAlive(over));
@@ -398,7 +398,7 @@ final class MapViewerTest
         camera.zoom(3, WIDTH / 2.0, HEIGHT / 2.0);
         update(60);
         assertTrue(viewer.isSharp());
-        viewer.setLook(new Look(SnowSamples.even(20, 0), 0));
+        viewer.setLook(0, new Look(SnowSamples.even(20, 0), 0));
         update(3);
         assertTrue(viewer.isSharp());
 

@@ -26,7 +26,7 @@ import com.b3dgs.snowcracy.map.MapView;
 import com.b3dgs.snowcracy.map.Neighbor;
 import com.b3dgs.snowcracy.map.PisteMap;
 import com.b3dgs.snowcracy.overlay.MapOverlay;
-import com.b3dgs.snowcracy.painting.Look;
+import com.b3dgs.snowcracy.season.Season;
 import com.b3dgs.snowcracy.terrain.SnowDepths;
 import com.b3dgs.snowcracy.viewer.MapViewer;
 import com.b3dgs.snowcracy.viewer.Opening;
@@ -39,19 +39,18 @@ import com.b3dgs.snowcracy.viewer.Workers;
  */
 final class PanelLoader
 {
-    /** The number of panels of a map: beside the first one, this one, and on the other side. */
-    private static final int PANELS = 4;
-
     /** The workers. */
     private final Workers workers;
     /** Gives the areas. */
     private final MapSource source;
     /** Shows the map. */
     private final MapViewer viewer;
-    /** Draws a resort that is not the one of the player. */
+    /** Draws a resort of the player. */
     private final MapOverlay overlay;
-    /** The areas of the neighbors created so far, from left to right. */
-    private final PisteMap[] created = new PisteMap[PANELS];
+    /** Draws a resort that is not one of the player. */
+    private final MapOverlay pale;
+    /** The resorts of the map. */
+    private final Estate estate = new Estate();
     /** The area of the player, <code>null</code> before the first one. */
     private PisteMap map;
     /** Its neighbors. */
@@ -69,7 +68,7 @@ final class PanelLoader
      * @param workers The workers.
      * @param source Gives the areas.
      * @param viewer Shows the map.
-     * @param overlay Draws a resort that is not the one of the player.
+     * @param overlay Draws a resort of the player.
      */
     PanelLoader(Workers workers, MapSource source, MapViewer viewer, MapOverlay overlay)
     {
@@ -78,6 +77,7 @@ final class PanelLoader
         this.source = source;
         this.viewer = viewer;
         this.overlay = overlay;
+        pale = overlay.fade();
     }
 
     /**
@@ -101,11 +101,17 @@ final class PanelLoader
         {
             map = area;
             neighbors = area.getNeighbors();
-            for (int i = 0; i < PANELS; i++)
-            {
-                created[i] = null;
-            }
         }
+    }
+
+    /**
+     * Get the resorts of the map.
+     * 
+     * @return Those of the player and those for sale.
+     */
+    Estate getEstate()
+    {
+        return estate;
     }
 
     /**
@@ -139,17 +145,23 @@ final class PanelLoader
         {
             asked = panel;
             final PisteMap home = map;
-            final PisteMap known = created[panel + 1];
-            final Look look = new Look(snow, neighbor.getBeds());
+            final Partner known = estate.get(panel);
+            final Season first = estate.getFirst().season();
+            final MapOverlay pen = estate.isOwned(panel) ? overlay : pale;
             final PictureFrame place = viewer.getCamera().getFrame();
             next = workers.submit(() ->
             {
-                final PisteMap area = known == null ? source.create(home, neighbor) : known;
-                final MapView view = source.open(area, place.width(), place.height());
-                return new Panel(panel,
-                                 area,
+                final Partner partner = known == null ? Partner.create(neighbor, source.create(home, neighbor), first)
+                                                      : known;
+                final MapView view = source.open(partner.map(), place.width(), place.height());
+                return new Panel(partner,
+                                 view,
                                  view.createElevations(),
-                                 new Opening(view, area.getEditor().getResort(), look, place, overlay));
+                                 new Opening(view,
+                                             partner.map().getEditor().getResort(),
+                                             partner.getLook(snow),
+                                             place,
+                                             pen));
             }, this::show);
         }
     }
@@ -162,9 +174,9 @@ final class PanelLoader
     private void show(Panel panel)
     {
         next = null;
-        created[panel.number + 1] = panel.area;
-        viewer.unfold(panel.number, panel.opening);
-        listener.accept(panel.elevations, panel.number);
+        estate.unfold(panel.partner, panel.view);
+        viewer.unfold(panel.partner.side(), panel.opening);
+        listener.accept(panel.elevations, panel.partner.side());
     }
 
     /**
@@ -212,12 +224,12 @@ final class PanelLoader
     /**
      * A panel ready to be shown.
      * 
-     * @param number The number of the panel.
-     * @param area The area of the neighbor.
+     * @param partner The resort of the neighbor.
+     * @param view Its view.
      * @param elevations How high the ground seen is.
      * @param opening Its view.
      */
-    private record Panel(int number, PisteMap area, Elevations elevations, Opening opening)
+    private record Panel(Partner partner, MapView view, Elevations elevations, Opening opening)
     {
         // Values only.
     }

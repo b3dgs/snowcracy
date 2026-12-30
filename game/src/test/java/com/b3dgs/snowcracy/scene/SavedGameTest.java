@@ -132,11 +132,11 @@ final class SavedGameTest
      */
     private static void check(PisteMap map, Start start, Season season, int days)
     {
-        final byte[] saved = SavedGame.of(map, start, season).getData();
+        final byte[] saved = SavedGame.of(map, start, season, List.of()).getData();
         final AreaRequest request = read(saved);
         final PisteMap otherMap = request.createMap(SOURCE);
         final Season other = request.createSeason(otherMap, RULES);
-        assertArrayEquals(saved, SavedGame.of(otherMap, request.start(), other).getData());
+        assertArrayEquals(saved, SavedGame.of(otherMap, request.start(), other, List.of()).getData());
         assertTrue(other.isPaused());
         assertEquals(season.getRhythm(), other.getRhythm());
         assertEquals(season.getSpeed(), other.getSpeed());
@@ -147,8 +147,8 @@ final class SavedGameTest
 
         pass(season, days);
         pass(other, days);
-        assertEquals(new String(SavedGame.of(map, start, season).getData(), StandardCharsets.UTF_8),
-                     new String(SavedGame.of(otherMap, start, other).getData(), StandardCharsets.UTF_8));
+        assertEquals(new String(SavedGame.of(map, start, season, List.of()).getData(), StandardCharsets.UTF_8),
+                     new String(SavedGame.of(otherMap, start, other, List.of()).getData(), StandardCharsets.UTF_8));
     }
 
     /**
@@ -165,7 +165,7 @@ final class SavedGameTest
         pass(season, 100);
         assertNotNull(season.getReport().getAccounts());
         check(map, Start.DEVELOPED, season, 250);
-        final int size = SavedGame.of(map, Start.DEVELOPED, season).getData().length;
+        final int size = SavedGame.of(map, Start.DEVELOPED, season, List.of()).getData().length;
         assertTrue(size < 1024 * 1024, "Size " + size);
     }
 
@@ -203,7 +203,7 @@ final class SavedGameTest
         season.refresh();
         check(map, Start.DEVELOPED, season, 30);
 
-        final AreaRequest request = read(SavedGame.of(map, Start.DEVELOPED, season).getData());
+        final AreaRequest request = read(SavedGame.of(map, Start.DEVELOPED, season, List.of()).getData());
         final PisteMap other = request.createMap(SOURCE);
         assertEquals(editor.getResort().lifts(), other.getEditor().getResort().lifts());
         assertEquals(editor.getResort().services(), other.getEditor().getResort().services());
@@ -248,7 +248,7 @@ final class SavedGameTest
     {
         final MapSettings settings = new MapSettings(5, 2500, 80, 0.1, 0.2, 0.3, TestArea.TERRAIN.getSettings().exposure());
         final PisteMap map = new PisteMap(new Terrain(settings), Start.EMPTY);
-        final byte[] data = SavedGame.of(map, Start.EMPTY, TestArea.createSeason(map, false)).getData();
+        final byte[] data = SavedGame.of(map, Start.EMPTY, TestArea.createSeason(map, false), List.of()).getData();
         assertEquals(settings, read(data).settings());
         assertEquals(Start.EMPTY, read(data).start());
 
@@ -268,7 +268,7 @@ final class SavedGameTest
         final Season season = new Season(RULES.weigh(difficulty), map.getTerrain(), map.getEditor(), half.getShare());
         assertEquals(2 * 10_000_000, season.getBudget().getCash());
         check(map, half, season, 30);
-        final byte[] data = SavedGame.of(map, half, season).getData();
+        final byte[] data = SavedGame.of(map, half, season, List.of()).getData();
         assertEquals(difficulty, read(data).difficulty());
         assertEquals(half, read(data).start());
 
@@ -289,7 +289,7 @@ final class SavedGameTest
     {
         final PisteMap map = TestArea.create(Start.EMPTY);
         final Season season = TestArea.createSeason(map, false);
-        final byte[] data = SavedGame.of(map, Start.EMPTY, season).getData();
+        final byte[] data = SavedGame.of(map, Start.EMPTY, season, List.of()).getData();
         final String text = new String(data, StandardCharsets.UTF_8);
         final String older = text.replace("\"reputation\"", "\"unknown\"").replace("\"budget\"", "\"other\"");
         assertNotEquals(text, older);

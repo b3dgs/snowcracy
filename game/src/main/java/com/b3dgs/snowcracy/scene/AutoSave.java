@@ -165,7 +165,10 @@ final class AutoSave implements LifecycleListener
     {
         if (loader.getMap() != null && !risky)
         {
-            document.set(SavedGame.of(loader.getMap(), loader.getStart(), loader.getSeason()));
+            document.set(SavedGame.of(loader.getMap(),
+                                      loader.getStart(),
+                                      loader.getSeason(),
+                                      loader.getEstate().getBought()));
             failed = !document.save();
             saved = loader.getSeason().getRevision();
             elapsed = 0;
