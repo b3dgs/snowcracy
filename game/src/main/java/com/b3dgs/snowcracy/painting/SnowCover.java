@@ -84,19 +84,19 @@ final class SnowCover
     }
 
     /**
-     * Cut the middle of a square cover.
+     * Copy a part of the cover.
      * 
-     * @param width The width of the square, in pixels.
-     * @param margin The pixels to leave on each side.
-     * @param side The width and the height to keep, in pixels.
-     * @return The part kept.
+     * @param width The width of the picture, in pixels.
+     * @param area The part.
+     * @return The cover of the part.
      */
-    SnowCover crop(int width, int margin, int side)
+    SnowCover copy(int width, Area area)
     {
-        final SnowCover kept = new SnowCover(side * side, northX, northY);
-        for (int y = 0; y < side; y++)
+        final int side = area.getWidth();
+        final SnowCover kept = new SnowCover(side * area.getHeight(), northX, northY);
+        for (int y = 0; y < area.getHeight(); y++)
         {
-            final int from = (y + margin) * width + margin;
+            final int from = (y + area.top()) * width + area.left();
             System.arraycopy(altitudes, from, kept.altitudes, y * side, side);
             System.arraycopy(sides, from, kept.sides, y * side, side);
             System.arraycopy(needs, from, kept.needs, y * side, side);

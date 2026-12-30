@@ -25,8 +25,9 @@ package com.b3dgs.snowcracy.resort;
  * @param size Its size against an average one.
  * @param shape A random share for its shape, from 0 to 1.
  * @param look A random share for its colors, from 0 to 1.
+ * @param beds The beds of the town from which it is there, 0 for one that is always there.
  */
-public record Building(Kind kind, double x, double y, double size, double shape, double look)
+public record Building(Kind kind, double x, double y, double size, double shape, double look, int beds)
 {
     /**
      * The kinds of buildings.
