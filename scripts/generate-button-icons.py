@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Generates the icon of each text button of the screen: tools, settings of a new game, levels of a run, types of lift,
-cannons and their modes.
+cannons and their modes, the town.
 
 Usage (from the repository root, Python 3 with Pillow 13.0.0 and NumPy 2.5.3):
     python3 -I scripts/generate-button-icons.py [--only name[,name]] [--sheet contact-sheet.png]
@@ -683,6 +683,205 @@ def icon_loan_repay(canvas):
     canvas.line(((12, 77), (66, 77)), 15.0, GOLD)
 
 
+# --- Town -----------------------------------------------------------------------------------------------------------
+
+def house(canvas, left, right, eave, base, rise, color, halo=0.0):
+    """Draws a house seen from the front: its walls and a roof with two slopes which overhangs them."""
+    middle = (left + right) / 2.0
+    canvas.box(left, eave - 2, right, base, 3.0, color, halo)
+    canvas.poly(((left - 7, eave), (middle, eave - rise), (right + 7, eave)), color, halo, 3.0)
+    canvas.box(left, eave - 2, right, base, 3.0, color)
+
+
+def icon_tool_town(canvas):
+    """Draws the town: a church with its steeple behind a white house and a gold one."""
+    canvas.box(82, 44, 104, 122, 2.0, SNOW)
+    canvas.poly(((80, 46), (93, 8), (106, 46)), SNOW, 0.0, 3.0)
+    house(canvas, 12, 62, 70, 126, 34, WHITE, 6.0)
+    canvas.box(28, 92, 46, 130, 3.0, None)
+    house(canvas, 68, 112, 92, 126, 26, GOLD, 6.0)
+    canvas.box(82, 104, 98, 130, 3.0, None)
+    canvas.clip(0, 0, SIZE, 122)
+
+
+def icon_tool_road(canvas):
+    """Draws a road which runs away, with its gold middle line."""
+    canvas.poly(((14, 120), (48, 12), (80, 12), (114, 120)), WHITE, 0.0, 3.0)
+    canvas.line(((64, 14), (64, 30)), 7.0, None)
+    canvas.line(((64, 14), (64, 28)), 6.0, GOLD, 3.0)
+    canvas.line(((64, 46), (64, 70)), 8.0, GOLD, 4.0)
+    canvas.line(((64, 90), (64, 118)), 10.0, GOLD, 4.0)
+    canvas.clip(0, 8, SIZE, 122)
+
+
+def icon_tool_mountain(canvas):
+    """Draws the mountain and a gold arrow which goes back to it."""
+    mountain(canvas, False)
+    canvas.line(((122, 96), (94, 96)), 15.0, GOLD, 5.0)
+    arrow_head(canvas, 98, 96, 180.0, 26.0, 25.0, GOLD, 5.0)
+    canvas.line(((122, 96), (100, 96)), 15.0, GOLD)
+
+
+def icon_town_chalets(canvas):
+    """Draws a chalet: a wide roof, a chimney, a gold door and a window."""
+    canvas.box(84, 20, 98, 52, 2.0, WHITE)
+    canvas.poly(((6, 66), (64, 16), (122, 66)), WHITE, 0.0, 4.0)
+    canvas.box(20, 60, 108, 122, 3.0, WHITE)
+    canvas.line(((14, 68), (114, 68)), 5.0, None)
+    canvas.box(34, 84, 56, 126, 3.0, None)
+    canvas.box(38, 88, 52, 126, 2.0, GOLD)
+    canvas.box(70, 84, 94, 104, 3.0, None)
+    canvas.clip(0, 0, SIZE, 122)
+
+
+def icon_town_residence(canvas):
+    """Draws a large block of flats: rows of windows under a low roof, a gold door."""
+    canvas.poly(((8, 34), (64, 10), (120, 34)), WHITE, 0.0, 3.0)
+    canvas.box(16, 36, 112, 122, 3.0, WHITE)
+    canvas.line(((10, 40), (118, 40)), 5.0, None)
+    for row in range(3):
+        for column in range(4):
+            if row == 2 and column in (1, 2):
+                continue
+            canvas.box(26 + column * 21, 50 + row * 24, 39 + column * 21, 64 + row * 24, 2.0, None)
+    canvas.box(52, 96, 76, 126, 3.0, None)
+    canvas.box(56, 100, 72, 126, 2.0, GOLD)
+    canvas.clip(0, 0, SIZE, 122)
+
+
+def icon_town_hotel(canvas):
+    """Draws a bed under a gold star: the hotel."""
+    canvas.line(((12, 52), (12, 118)), 12.0, WHITE)
+    canvas.line(((116, 84), (116, 118)), 12.0, WHITE)
+    canvas.box(12, 80, 116, 102, 4.0, WHITE)
+    canvas.box(24, 60, 58, 82, 8.0, SNOW)
+    canvas.box(62, 66, 114, 82, 6.0, WHITE)
+    points = []
+    for index in range(10):
+        points.append(polar(84, 30, 22.0 if index % 2 == 0 else 9.5, -90.0 + index * 36.0))
+    canvas.poly(points, GOLD, 0.0, 2.0)
+
+
+def icon_town_restaurant(canvas):
+    """Draws a fork and a knife on each side of a gold plate."""
+    canvas.disc(64, 64, 30.0, GOLD)
+    canvas.disc(64, 64, 17.0, None)
+    canvas.disc(64, 64, 11.0, GOLD)
+    for x in (8, 18, 28):
+        canvas.line(((x, 12), (x, 44)), 6.0, WHITE)
+    canvas.line(((8, 44), (28, 44)), 8.0, WHITE)
+    canvas.line(((18, 44), (18, 116)), 10.0, WHITE)
+    canvas.poly(((104, 12), (118, 26), (118, 66), (104, 66)), WHITE, 0.0, 3.0)
+    canvas.line(((110, 60), (110, 116)), 10.0, WHITE)
+
+
+def icon_town_bar(canvas):
+    """Draws a mug of gold beer under its foam."""
+    canvas.arc(86, 76, 22.0, -80.0, 80.0, 11.0, WHITE)
+    canvas.box(22, 40, 88, 118, 8.0, WHITE)
+    canvas.box(34, 54, 76, 106, 3.0, GOLD)
+    canvas.line(((48, 62), (48, 98)), 6.0, WHITE)
+    canvas.line(((62, 62), (62, 98)), 6.0, WHITE)
+    for x, y, radius in ((30, 32, 15.0), (52, 24, 17.0), (76, 30, 15.0), (64, 38, 14.0), (40, 40, 12.0)):
+        canvas.disc(x, y, radius, SNOW)
+
+
+def icon_town_food_shop(canvas):
+    """Draws a shopping trolley with gold goods."""
+    canvas.line(((6, 20), (26, 20), (44, 88), (104, 88)), 10.0, WHITE)
+    canvas.poly(((36, 42), (116, 42), (106, 74), (44, 74)), WHITE, 0.0, 4.0)
+    canvas.line(((62, 40), (64, 76)), 5.0, None)
+    canvas.line(((88, 40), (86, 76)), 5.0, None)
+    canvas.disc(52, 110, 11.0, WHITE)
+    canvas.disc(96, 110, 11.0, WHITE)
+    canvas.disc(58, 24, 12.0, GOLD)
+    canvas.disc(88, 22, 14.0, GOLD)
+
+
+def icon_town_ski_rental(canvas):
+    """Draws a pair of crossed skis and a gold tag: skis to rent."""
+    canvas.line(((20, 116), (96, 22), (106, 12)), 12.0, WHITE)
+    canvas.line(((108, 116), (32, 22), (22, 12)), 12.0, WHITE, 5.0)
+    canvas.disc(98, 98, 22.0, GOLD, 6.0)
+    canvas.disc(98, 90, 6.0, None)
+
+
+def icon_town_ski_school(canvas):
+    """Draws a ski track which winds between two gold flags: a lesson."""
+    canvas.line(((64, 8), (36, 34), (86, 66), (40, 98), (58, 120)), 12.0, SNOW)
+    canvas.line(((22, 44), (22, 92)), 9.0, WHITE, 4.0)
+    canvas.poly(((27, 46), (56, 56), (27, 68)), GOLD, 4.0, 3.0)
+    canvas.line(((96, 14), (96, 62)), 9.0, WHITE, 4.0)
+    canvas.poly(((101, 16), (124, 26), (101, 38)), GOLD, 4.0, 3.0)
+    canvas.clip(0, 0, SIZE, 124)
+
+
+def small_car(canvas, left, base, wide, color, halo=0.0):
+    """Draws a car seen from the side, on its two wheels."""
+    unit = wide / 100.0
+    canvas.poly(((left + 22 * unit, base - 46 * unit), (left + 66 * unit, base - 46 * unit),
+                 (left + 84 * unit, base - 24 * unit), (left + 12 * unit, base - 24 * unit)), color, halo, 5.0 * unit)
+    canvas.box(left, base - 28 * unit, left + wide, base - 6 * unit, 7.0 * unit, color, halo)
+    canvas.poly(((left + 22 * unit, base - 46 * unit), (left + 66 * unit, base - 46 * unit),
+                 (left + 84 * unit, base - 24 * unit), (left + 12 * unit, base - 24 * unit)), color, 0.0, 5.0 * unit)
+    canvas.poly(((left + 29 * unit, base - 41 * unit), (left + 44 * unit, base - 41 * unit),
+                 (left + 44 * unit, base - 30 * unit), (left + 24 * unit, base - 30 * unit)), None)
+    canvas.poly(((left + 52 * unit, base - 41 * unit), (left + 63 * unit, base - 41 * unit),
+                 (left + 72 * unit, base - 30 * unit), (left + 52 * unit, base - 30 * unit)), None)
+    for x in (24, 76):
+        canvas.disc(left + x * unit, base - 6 * unit, 14.0 * unit, None)
+        canvas.disc(left + x * unit, base - 6 * unit, 10.0 * unit, color)
+
+
+def icon_town_car_park(canvas):
+    """Draws a car in its marked bay."""
+    canvas.line(((10, 12), (10, 118)), 9.0, GOLD)
+    canvas.line(((118, 12), (118, 118)), 9.0, GOLD)
+    small_car(canvas, 22, 100, 84.0, WHITE)
+
+
+def icon_town_garage(canvas):
+    """Draws two cars one above the other, each on its deck: a car park of several floors."""
+    canvas.line(((8, 60), (120, 60)), 9.0, GOLD)
+    canvas.line(((8, 120), (120, 120)), 9.0, GOLD)
+    canvas.line(((8, 8), (120, 8)), 9.0, GOLD)
+    small_car(canvas, 30, 55, 68.0, WHITE)
+    small_car(canvas, 30, 115, 68.0, WHITE)
+
+
+def icon_town_bus_station(canvas):
+    """Draws a coach seen from the side, with its gold band."""
+    canvas.box(6, 26, 122, 100, 10.0, WHITE)
+    for index in range(4):
+        canvas.box(16 + index * 26, 36, 36 + index * 26, 58, 3.0, None)
+    canvas.box(6, 68, 122, 80, 0.0, GOLD)
+    for x in (32, 96):
+        canvas.disc(x, 100, 17.0, None)
+        canvas.disc(x, 100, 12.0, WHITE)
+
+
+def icon_town_ice_rink(canvas):
+    """Draws an ice skate on its gold blade."""
+    canvas.poly(((30, 10), (64, 10), (64, 50), (104, 62), (114, 84), (30, 84)), WHITE, 0.0, 5.0)
+    canvas.line(((66, 26), (52, 26)), 6.0, None)
+    canvas.line(((66, 42), (52, 42)), 6.0, None)
+    canvas.line(((42, 90), (42, 106)), 9.0, GOLD)
+    canvas.line(((96, 90), (96, 106)), 9.0, GOLD)
+    canvas.line(((14, 104), (22, 112), (120, 112)), 10.0, GOLD)
+
+
+def icon_town_pool(canvas):
+    """Draws a swimmer in gold over two waves."""
+    canvas.disc(88, 40, 15.0, GOLD)
+    canvas.line(((18, 62), (48, 34), (70, 56)), 13.0, GOLD)
+    for y in (82, 108):
+        points = []
+        for index in range(57):
+            x = 8.0 + index * 2.0
+            points.append((x, y + 7.0 * math.sin((x - 8.0) / 112.0 * math.tau * 2.5)))
+        canvas.line(points, 10.0, WHITE if y == 82 else SNOW)
+
+
 # Each icon: name of its file, function which draws it, plate of its button, what it shows.
 ICONS = (
     ("tool-lift", icon_tool_lift, NAVY, "a chair hanging from its cable"),
@@ -731,6 +930,22 @@ ICONS = (
     ("price-higher", icon_price_higher, NAVY, "a price tag and an arrow up"),
     ("loan-borrow", icon_loan_borrow, NAVY, "a bank and an arrow leaving it, money borrowed"),
     ("loan-repay", icon_loan_repay, NAVY, "an arrow entering a bank, money paid back"),
+    ("tool-town", icon_tool_town, NAVY, "the houses and the church of the town"),
+    ("tool-road", icon_tool_road, NAVY, "a road with its middle line"),
+    ("tool-mountain", icon_tool_mountain, NAVY, "the mountain and an arrow back to it"),
+    ("town-chalets", icon_town_chalets, NAVY, "a chalet"),
+    ("town-residence", icon_town_residence, NAVY, "a large block of flats"),
+    ("town-hotel", icon_town_hotel, NAVY, "a bed under a star, the hotel"),
+    ("town-restaurant", icon_town_restaurant, NAVY, "a fork, a plate and a knife"),
+    ("town-bar", icon_town_bar, NAVY, "a mug of beer"),
+    ("town-food-shop", icon_town_food_shop, NAVY, "a shopping trolley"),
+    ("town-ski-rental", icon_town_ski_rental, NAVY, "crossed skis and a tag"),
+    ("town-ski-school", icon_town_ski_school, NAVY, "a track between two flags, a lesson"),
+    ("town-car-park", icon_town_car_park, NAVY, "a car in its bay"),
+    ("town-garage", icon_town_garage, NAVY, "two cars on two decks"),
+    ("town-bus-station", icon_town_bus_station, NAVY, "a coach"),
+    ("town-ice-rink", icon_town_ice_rink, NAVY, "an ice skate"),
+    ("town-pool", icon_town_pool, NAVY, "a swimmer over waves"),
 )
 
 

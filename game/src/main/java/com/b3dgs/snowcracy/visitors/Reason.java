@@ -37,6 +37,8 @@ public enum Reason
     WEATHER("reason.weather"),
     /** The lifts are too dear. */
     PRICE("reason.price"),
+    /** Something is missing in the town. */
+    SERVICES("reason.services"),
     /** Nothing is open. */
     CLOSED("reason.closed"),
     /** Somebody was hurt. */

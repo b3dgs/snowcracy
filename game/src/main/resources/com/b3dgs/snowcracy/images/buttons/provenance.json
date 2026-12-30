@@ -507,6 +507,182 @@
         "NumPy 2.5.3"
       ],
       "comment": "Icon of a button, an arrow entering a bank, money paid back, drawn by scripts/generate-button-icons.py"
+    },
+    "tool-town.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, the houses and the church of the town, drawn by scripts/generate-button-icons.py"
+    },
+    "tool-road.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a road with its middle line, drawn by scripts/generate-button-icons.py"
+    },
+    "tool-mountain.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, the mountain and an arrow back to it, drawn by scripts/generate-button-icons.py"
+    },
+    "town-chalets.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a chalet, drawn by scripts/generate-button-icons.py"
+    },
+    "town-residence.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a large block of flats, drawn by scripts/generate-button-icons.py"
+    },
+    "town-hotel.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a bed under a star, the hotel, drawn by scripts/generate-button-icons.py"
+    },
+    "town-restaurant.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a fork, a plate and a knife, drawn by scripts/generate-button-icons.py"
+    },
+    "town-bar.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a mug of beer, drawn by scripts/generate-button-icons.py"
+    },
+    "town-food-shop.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a shopping trolley, drawn by scripts/generate-button-icons.py"
+    },
+    "town-ski-rental.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, crossed skis and a tag, drawn by scripts/generate-button-icons.py"
+    },
+    "town-ski-school.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a track between two flags, a lesson, drawn by scripts/generate-button-icons.py"
+    },
+    "town-car-park.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a car in its bay, drawn by scripts/generate-button-icons.py"
+    },
+    "town-garage.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, two cars on two decks, drawn by scripts/generate-button-icons.py"
+    },
+    "town-bus-station.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a coach, drawn by scripts/generate-button-icons.py"
+    },
+    "town-ice-rink.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, an ice skate, drawn by scripts/generate-button-icons.py"
+    },
+    "town-pool.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a swimmer over waves, drawn by scripts/generate-button-icons.py"
     }
   }
 }

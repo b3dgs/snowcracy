@@ -19,6 +19,7 @@ package com.b3dgs.snowcracy.economy;
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.Parameter;
 import com.b3dgs.lionengine.Schema;
+import com.b3dgs.snowcracy.numeric.Maths;
 
 /**
  * What the visitors pay to the resort.
@@ -27,10 +28,13 @@ import com.b3dgs.lionengine.Schema;
  * @param mostPass The price of a day of lifts in an endless resort, in Flakes.
  * @param kilometers The open runs that give the price half way between them, in kilometers.
  * @param passShare The largest part of a budget that goes in the lifts, from 0 to 1.
- * @param shopShare The part of what is left that the resort gets from its shops, from 0 to 1.
+ * @param shopShare The part of what is left that the resort gets from its shops in a town with all services,
+ *            from 0 to 1.
  */
 public record Income(double leastPass, double mostPass, double kilometers, double passShare, double shopShare)
 {
+    /** The part of the shops that is left in a town where nothing is found. */
+    private static final double LEAST_SHOPS = 0.4;
     /** The members of the file. */
     static final Schema SCHEMA = new Schema();
     /** Price of a day of lifts with few runs open. */
@@ -101,13 +105,14 @@ public record Income(double leastPass, double mostPass, double kilometers, doubl
     }
 
     /**
-     * Get what somebody leaves in the shops, for the skis, the meals and the bed.
+     * Get what somebody leaves in the shops, for the skis, the meals and the leisure.
      * 
      * @param left What is left of the budget of the day, in Flakes.
+     * @param services The part of what people look for in the town that they find, from 0 to 1.
      * @return What the resort gets, in Flakes.
      */
-    double getShops(double left)
+    double getShops(double left, double services)
     {
-        return left * shopShare;
+        return left * shopShare * Maths.mix(LEAST_SHOPS, 1, services);
     }
 }

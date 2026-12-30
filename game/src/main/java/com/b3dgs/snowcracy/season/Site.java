@@ -16,7 +16,9 @@
  */
 package com.b3dgs.snowcracy.season;
 
+import com.b3dgs.snowcracy.resort.Station;
 import com.b3dgs.snowcracy.terrain.Exposure;
+import com.b3dgs.snowcracy.terrain.Terrain;
 
 /**
  * A place where the snow and the temperature are measured.
@@ -26,5 +28,15 @@ import com.b3dgs.snowcracy.terrain.Exposure;
  */
 public record Site(double altitude, Exposure exposure)
 {
-    // Values only.
+    /**
+     * Get the place of a station.
+     * 
+     * @param station The station.
+     * @param terrain The ground.
+     * @return The place.
+     */
+    static Site of(Station station, Terrain terrain)
+    {
+        return new Site(station.altitude(), terrain.getExposure(station.x(), station.y()));
+    }
 }

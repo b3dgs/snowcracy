@@ -1,0 +1,633 @@
+{
+  "format": "game.provenance",
+  "version": 1,
+  "files": {
+    "chalets.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "A wooden chalet and its garden, on a footprint of 1 by 1 cells in isometric view, drawn by scripts/generate-town-pictures.py"
+    },
+    "chalets-snow.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "A wooden chalet and its garden under fresh snow, on a footprint of 1 by 1 cells in isometric view, drawn by scripts/generate-town-pictures.py"
+    },
+    "chalets-night.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "A wooden chalet and its garden, its lights of the night, on a footprint of 1 by 1 cells in isometric view, drawn by scripts/generate-town-pictures.py"
+    },
+    "residence.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "A large block of holiday flats with long wooden balconies, on a footprint of 3 by 2 cells in isometric view, drawn by scripts/generate-town-pictures.py"
+    },
+    "residence-snow.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "A large block of holiday flats with long wooden balconies under fresh snow, on a footprint of 3 by 2 cells in isometric view, drawn by scripts/generate-town-pictures.py"
+    },
+    "residence-night.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "A large block of holiday flats with long wooden balconies, its lights of the night, on a footprint of 3 by 2 cells in isometric view, drawn by scripts/generate-town-pictures.py"
+    },
+    "hotel.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "An elegant mountain hotel with a turret, awnings and flags, on a footprint of 2 by 2 cells in isometric view, drawn by scripts/generate-town-pictures.py"
+    },
+    "hotel-snow.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "An elegant mountain hotel with a turret, awnings and flags under fresh snow, on a footprint of 2 by 2 cells in isometric view, drawn by scripts/generate-town-pictures.py"
+    },
+    "hotel-night.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "An elegant mountain hotel with a turret, awnings and flags, its lights of the night, on a footprint of 2 by 2 cells in isometric view, drawn by scripts/generate-town-pictures.py"
+    },
+    "restaurant.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "A restaurant and its terrace under parasols, on a footprint of 1 by 1 cells in isometric view, drawn by scripts/generate-town-pictures.py"
+    },
+    "restaurant-snow.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "A restaurant and its terrace under parasols under fresh snow, on a footprint of 1 by 1 cells in isometric view, drawn by scripts/generate-town-pictures.py"
+    },
+    "restaurant-night.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "A restaurant and its terrace under parasols, its lights of the night, on a footprint of 1 by 1 cells in isometric view, drawn by scripts/generate-town-pictures.py"
+    },
+    "bar.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "An apres-ski bar with strings of lights, barrels and a bonfire, on a footprint of 1 by 1 cells in isometric view, drawn by scripts/generate-town-pictures.py"
+    },
+    "bar-snow.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "An apres-ski bar with strings of lights, barrels and a bonfire under fresh snow, on a footprint of 1 by 1 cells in isometric view, drawn by scripts/generate-town-pictures.py"
+    },
+    "bar-night.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "An apres-ski bar with strings of lights, barrels and a bonfire, its lights of the night, on a footprint of 1 by 1 cells in isometric view, drawn by scripts/generate-town-pictures.py"
+    },
+    "food-shop.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "A supermarket with a glass front and crates of fruit, on a footprint of 2 by 1 cells in isometric view, drawn by scripts/generate-town-pictures.py"
+    },
+    "food-shop-snow.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "A supermarket with a glass front and crates of fruit under fresh snow, on a footprint of 2 by 1 cells in isometric view, drawn by scripts/generate-town-pictures.py"
+    },
+    "food-shop-night.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "A supermarket with a glass front and crates of fruit, its lights of the night, on a footprint of 2 by 1 cells in isometric view, drawn by scripts/generate-town-pictures.py"
+    },
+    "ski-rental.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "A ski rental shop with skis and boards outside, on a footprint of 1 by 1 cells in isometric view, drawn by scripts/generate-town-pictures.py"
+    },
+    "ski-rental-snow.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "A ski rental shop with skis and boards outside under fresh snow, on a footprint of 1 by 1 cells in isometric view, drawn by scripts/generate-town-pictures.py"
+    },
+    "ski-rental-night.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "A ski rental shop with skis and boards outside, its lights of the night, on a footprint of 1 by 1 cells in isometric view, drawn by scripts/generate-town-pictures.py"
+    },
+    "ski-school.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "A ski school with flags and a practice carpet, on a footprint of 1 by 1 cells in isometric view, drawn by scripts/generate-town-pictures.py"
+    },
+    "ski-school-snow.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "A ski school with flags and a practice carpet under fresh snow, on a footprint of 1 by 1 cells in isometric view, drawn by scripts/generate-town-pictures.py"
+    },
+    "ski-school-night.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "A ski school with flags and a practice carpet, its lights of the night, on a footprint of 1 by 1 cells in isometric view, drawn by scripts/generate-town-pictures.py"
+    },
+    "car-park.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "An open air car park with marked bays and cars, on a footprint of 2 by 2 cells in isometric view, drawn by scripts/generate-town-pictures.py"
+    },
+    "car-park-snow.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "An open air car park with marked bays and cars under fresh snow, on a footprint of 2 by 2 cells in isometric view, drawn by scripts/generate-town-pictures.py"
+    },
+    "car-park-night.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "An open air car park with marked bays and cars, its lights of the night, on a footprint of 2 by 2 cells in isometric view, drawn by scripts/generate-town-pictures.py"
+    },
+    "garage.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "A car park of four open decks, on a footprint of 2 by 2 cells in isometric view, drawn by scripts/generate-town-pictures.py"
+    },
+    "garage-snow.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "A car park of four open decks under fresh snow, on a footprint of 2 by 2 cells in isometric view, drawn by scripts/generate-town-pictures.py"
+    },
+    "garage-night.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "A car park of four open decks, its lights of the night, on a footprint of 2 by 2 cells in isometric view, drawn by scripts/generate-town-pictures.py"
+    },
+    "bus-station.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "A bus station, a shelter under a glass roof and two coaches, on a footprint of 2 by 1 cells in isometric view, drawn by scripts/generate-town-pictures.py"
+    },
+    "bus-station-snow.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "A bus station, a shelter under a glass roof and two coaches under fresh snow, on a footprint of 2 by 1 cells in isometric view, drawn by scripts/generate-town-pictures.py"
+    },
+    "bus-station-night.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "A bus station, a shelter under a glass roof and two coaches, its lights of the night, on a footprint of 2 by 1 cells in isometric view, drawn by scripts/generate-town-pictures.py"
+    },
+    "ice-rink.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "An outdoor ice rink with its boards, skaters and a hut, on a footprint of 2 by 2 cells in isometric view, drawn by scripts/generate-town-pictures.py"
+    },
+    "ice-rink-snow.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "An outdoor ice rink with its boards, skaters and a hut under fresh snow, on a footprint of 2 by 2 cells in isometric view, drawn by scripts/generate-town-pictures.py"
+    },
+    "ice-rink-night.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "An outdoor ice rink with its boards, skaters and a hut, its lights of the night, on a footprint of 2 by 2 cells in isometric view, drawn by scripts/generate-town-pictures.py"
+    },
+    "pool.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "A spa and swimming pool under a large glass vault, on a footprint of 2 by 2 cells in isometric view, drawn by scripts/generate-town-pictures.py"
+    },
+    "pool-snow.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "A spa and swimming pool under a large glass vault under fresh snow, on a footprint of 2 by 2 cells in isometric view, drawn by scripts/generate-town-pictures.py"
+    },
+    "pool-night.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "A spa and swimming pool under a large glass vault, its lights of the night, on a footprint of 2 by 2 cells in isometric view, drawn by scripts/generate-town-pictures.py"
+    },
+    "church.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "The church, a white nave and a tall grey steeple, on a footprint of 1 by 1 cells in isometric view, drawn by scripts/generate-town-pictures.py"
+    },
+    "church-snow.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "The church, a white nave and a tall grey steeple under fresh snow, on a footprint of 1 by 1 cells in isometric view, drawn by scripts/generate-town-pictures.py"
+    },
+    "church-night.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "The church, a white nave and a tall grey steeple, its lights of the night, on a footprint of 1 by 1 cells in isometric view, drawn by scripts/generate-town-pictures.py"
+    },
+    "lift-station.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "The valley station of the lifts, a red band over glass, on a footprint of 3 by 2 cells in isometric view, drawn by scripts/generate-town-pictures.py"
+    },
+    "lift-station-snow.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "The valley station of the lifts, a red band over glass under fresh snow, on a footprint of 3 by 2 cells in isometric view, drawn by scripts/generate-town-pictures.py"
+    },
+    "lift-station-night.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "The valley station of the lifts, a red band over glass, its lights of the night, on a footprint of 3 by 2 cells in isometric view, drawn by scripts/generate-town-pictures.py"
+    },
+    "tree-1.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "A tall fir, on a footprint of 1 by 1 cells in isometric view, drawn by scripts/generate-town-pictures.py"
+    },
+    "tree-1-snow.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "A tall fir under fresh snow, on a footprint of 1 by 1 cells in isometric view, drawn by scripts/generate-town-pictures.py"
+    },
+    "tree-2.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Two firs, on a footprint of 1 by 1 cells in isometric view, drawn by scripts/generate-town-pictures.py"
+    },
+    "tree-2-snow.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Two firs under fresh snow, on a footprint of 1 by 1 cells in isometric view, drawn by scripts/generate-town-pictures.py"
+    },
+    "tree-3.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Three firs, on a footprint of 1 by 1 cells in isometric view, drawn by scripts/generate-town-pictures.py"
+    },
+    "tree-3-snow.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Three firs under fresh snow, on a footprint of 1 by 1 cells in isometric view, drawn by scripts/generate-town-pictures.py"
+    },
+    "tree-4.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Two young firs, on a footprint of 1 by 1 cells in isometric view, drawn by scripts/generate-town-pictures.py"
+    },
+    "tree-4-snow.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Two young firs under fresh snow, on a footprint of 1 by 1 cells in isometric view, drawn by scripts/generate-town-pictures.py"
+    },
+    "rock.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Boulders, on a footprint of 1 by 1 cells in isometric view, drawn by scripts/generate-town-pictures.py"
+    },
+    "rock-snow.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Boulders under fresh snow, on a footprint of 1 by 1 cells in isometric view, drawn by scripts/generate-town-pictures.py"
+    },
+    "ground.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "The ground of the town, cells of 192 by 96 pixels: meadow, road by its sides, paving, piste, drawn by scripts/generate-town-pictures.py"
+    },
+    "ground-snow.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "The ground of the town under snow, the same cells as ground.png, drawn by scripts/generate-town-pictures.py"
+    }
+  }
+}

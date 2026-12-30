@@ -20,6 +20,7 @@ import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.snowcracy.atmosphere.WeatherEffects;
 import com.b3dgs.snowcracy.daylight.DayEffects;
+import com.b3dgs.snowcracy.daylight.Light;
 import com.b3dgs.snowcracy.season.Season;
 import com.b3dgs.snowcracy.viewer.MapCamera;
 
@@ -75,6 +76,16 @@ final class Surroundings
         weather.update(seconds, season.getWeather(0));
         day.setFaint(placing);
         day.update(seconds, season.getTime(), weather.getClouds());
+    }
+
+    /**
+     * Get the light of the hour.
+     * 
+     * @return The light, always the same object.
+     */
+    Light getLight()
+    {
+        return day.getLight();
     }
 
     /**

@@ -26,6 +26,7 @@ import com.b3dgs.snowcracy.resort.CannonMode;
 import com.b3dgs.snowcracy.resort.CannonType;
 import com.b3dgs.snowcracy.resort.Grade;
 import com.b3dgs.snowcracy.resort.LiftType;
+import com.b3dgs.snowcracy.town.StructureType;
 
 /**
  * What the player can ask with a button.
@@ -38,6 +39,10 @@ public enum Command
     RUN("tool.run"),
     /** Places snow cannons. */
     CANNONS("tool.cannons"),
+    /** Shows the town, or the mountain again. */
+    TOWN("tool.town"),
+    /** Draws a road in the town. */
+    ROAD("tool.road"),
     /** Show the visitors. */
     VISITORS("tool.visitors"),
     /** Shows the budget. */
@@ -130,6 +135,32 @@ public enum Command
     BORROW("loan.borrow"),
     /** Pays money back. */
     REPAY("loan.repay"),
+    /** Builds chalets. */
+    CHALETS(StructureType.CHALETS),
+    /** Builds a residence. */
+    RESIDENCE(StructureType.RESIDENCE),
+    /** Builds a hotel. */
+    HOTEL(StructureType.HOTEL),
+    /** Builds a restaurant. */
+    RESTAURANT(StructureType.RESTAURANT),
+    /** Builds a bar. */
+    BAR(StructureType.BAR),
+    /** Builds a food shop. */
+    FOOD_SHOP(StructureType.FOOD_SHOP),
+    /** Builds a ski rental. */
+    SKI_RENTAL(StructureType.SKI_RENTAL),
+    /** Builds a ski school. */
+    SKI_SCHOOL(StructureType.SKI_SCHOOL),
+    /** Builds a car park. */
+    CAR_PARK(StructureType.CAR_PARK),
+    /** Builds a garage. */
+    GARAGE(StructureType.GARAGE),
+    /** Builds a bus station. */
+    BUS_STATION(StructureType.BUS_STATION),
+    /** Builds an ice rink. */
+    ICE_RINK(StructureType.ICE_RINK),
+    /** Builds a swimming pool. */
+    POOL(StructureType.POOL),
     /** Stops the time, or lets it run again. */
     PAUSE(""),
     /** Lets the time run at the first speed. */
@@ -150,8 +181,33 @@ public enum Command
     FARTHER("");
 
     /** The buttons of the tools, from top to bottom: the one that ends the game stays the last one. */
-    static final List<Command> TOOLS = List.of(LIFT, RUN, CANNONS, REMOVE, UNDO, VISITORS, BUDGET, RULES, NEW,
+    static final List<Command> TOOLS = List.of(LIFT,
+                                               RUN,
+                                               CANNONS,
+                                               REMOVE,
+                                               UNDO,
+                                               TOWN,
+                                               VISITORS,
+                                               BUDGET,
+                                               RULES,
+                                               NEW,
                                                EXIT);
+    /** The buttons of the tools of the town, from top to bottom. */
+    static final List<Command> TOWN_TOOLS = List.of(TOWN, ROAD, REMOVE, UNDO, BUDGET, EXIT);
+    /** The buttons of the buildings, from left to right. */
+    static final List<Command> BUILDINGS = List.of(CHALETS,
+                                                   RESIDENCE,
+                                                   HOTEL,
+                                                   RESTAURANT,
+                                                   BAR,
+                                                   FOOD_SHOP,
+                                                   SKI_RENTAL,
+                                                   SKI_SCHOOL,
+                                                   CAR_PARK,
+                                                   GARAGE,
+                                                   BUS_STATION,
+                                                   ICE_RINK,
+                                                   POOL);
     /** The buttons under the settings of a new game, from left to right. */
     static final List<Command> SETUP = List.of(SETUP_START, SETUP_RANDOM, SETUP_RESET, SETUP_CANCEL);
     /** The buttons of the levels, from left to right. */
@@ -191,18 +247,8 @@ public enum Command
 
     /** The key of its text. */
     private final String key;
-    /** The level it gives, <code>null</code> for none. */
-    private final Grade grade;
-    /** The type of lift it gives, <code>null</code> for none. */
-    private final LiftType type;
-    /** The model of snow cannons it gives, <code>null</code> for none. */
-    private final CannonType cannon;
-    /** The mode of snow cannons it gives, <code>null</code> for none. */
-    private final CannonMode mode;
-    /** What it gives to the player or to the game, <code>null</code> for nothing. */
-    private final Automation automation;
-    /** What it asks of a lift or of a run, <code>null</code> for nothing. */
-    private final Order order;
+    /** What it gives: a level, a type or anything else a tool takes, <code>null</code> for nothing. */
+    private final Enum<?> gift;
 
     /**
      * Create a command.
@@ -211,7 +257,7 @@ public enum Command
      */
     Command(String key)
     {
-        this(key, null, null, null, null, null, null);
+        this(key, null);
     }
 
     /**
@@ -221,7 +267,7 @@ public enum Command
      */
     Command(Automation automation)
     {
-        this(automation.getKey(), null, null, null, null, automation, null);
+        this(automation.getKey(), automation);
     }
 
     /**
@@ -231,7 +277,7 @@ public enum Command
      */
     Command(Order order)
     {
-        this(order.getKey(), null, null, null, null, null, order);
+        this(order.getKey(), order);
     }
 
     /**
@@ -241,7 +287,7 @@ public enum Command
      */
     Command(Grade grade)
     {
-        this(grade.getKey(), grade, null, null, null, null, null);
+        this(grade.getKey(), grade);
     }
 
     /**
@@ -251,7 +297,7 @@ public enum Command
      */
     Command(LiftType type)
     {
-        this("type." + type.name().toLowerCase(Locale.ENGLISH), null, type, null, null, null, null);
+        this("type." + type.name().toLowerCase(Locale.ENGLISH), type);
     }
 
     /**
@@ -261,7 +307,7 @@ public enum Command
      */
     Command(CannonType cannon)
     {
-        this(cannon.getKey(), null, null, cannon, null, null, null);
+        this(cannon.getKey(), cannon);
     }
 
     /**
@@ -271,35 +317,29 @@ public enum Command
      */
     Command(CannonMode mode)
     {
-        this(mode.getKey(), null, null, null, mode, null, null);
+        this(mode.getKey(), mode);
+    }
+
+    /**
+     * Create the command of a type of building.
+     * 
+     * @param structure The type.
+     */
+    Command(StructureType structure)
+    {
+        this(structure.getKey(), structure);
     }
 
     /**
      * Create a command that gives something.
      * 
      * @param key The key of its text.
-     * @param grade The level it gives, <code>null</code> for none.
-     * @param type The type of lift it gives, <code>null</code> for none.
-     * @param cannon The model of snow cannons it gives, <code>null</code> for none.
-     * @param mode The mode of snow cannons it gives, <code>null</code> for none.
-     * @param automation What it gives to the player or to the game, <code>null</code> for nothing.
-     * @param order What it asks of a lift or of a run, <code>null</code> for nothing.
+     * @param gift What it gives, <code>null</code> for nothing.
      */
-    Command(String key,
-            Grade grade,
-            LiftType type,
-            CannonType cannon,
-            CannonMode mode,
-            Automation automation,
-            Order order)
+    Command(String key, Enum<?> gift)
     {
         this.key = key;
-        this.grade = grade;
-        this.type = type;
-        this.cannon = cannon;
-        this.mode = mode;
-        this.automation = automation;
-        this.order = order;
+        this.gift = gift;
     }
 
     /**
@@ -311,6 +351,17 @@ public enum Command
     static List<Command> getTools(boolean exit)
     {
         return exit ? TOOLS : TOOLS.subList(0, TOOLS.indexOf(EXIT));
+    }
+
+    /**
+     * Get the buttons of the tools of the town.
+     * 
+     * @param exit Whether there is one that ends the game.
+     * @return The commands, from top to bottom.
+     */
+    static List<Command> getTownTools(boolean exit)
+    {
+        return exit ? TOWN_TOOLS : TOWN_TOOLS.subList(0, TOWN_TOOLS.indexOf(EXIT));
     }
 
     /**
@@ -330,7 +381,7 @@ public enum Command
      */
     public Grade getGrade()
     {
-        return grade;
+        return gift instanceof final Grade grade ? grade : null;
     }
 
     /**
@@ -340,7 +391,7 @@ public enum Command
      */
     public LiftType getLiftType()
     {
-        return type;
+        return gift instanceof final LiftType type ? type : null;
     }
 
     /**
@@ -350,7 +401,7 @@ public enum Command
      */
     public CannonType getCannonType()
     {
-        return cannon;
+        return gift instanceof final CannonType cannon ? cannon : null;
     }
 
     /**
@@ -360,7 +411,7 @@ public enum Command
      */
     public CannonMode getCannonMode()
     {
-        return mode;
+        return gift instanceof final CannonMode mode ? mode : null;
     }
 
     /**
@@ -370,7 +421,7 @@ public enum Command
      */
     public Automation getAutomation()
     {
-        return automation;
+        return gift instanceof final Automation automation ? automation : null;
     }
 
     /**
@@ -380,7 +431,7 @@ public enum Command
      */
     public Order getOrder()
     {
-        return order;
+        return gift instanceof final Order order ? order : null;
     }
 
     /**
@@ -390,7 +441,7 @@ public enum Command
      */
     public boolean isMoney()
     {
-        return automation == null && MONEY.contains(this);
+        return getAutomation() == null && MONEY.contains(this);
     }
 
     /**
@@ -400,7 +451,17 @@ public enum Command
      */
     boolean isBox()
     {
-        return automation != null || this == GROOMED;
+        return getAutomation() != null || this == GROOMED;
+    }
+
+    /**
+     * Get the type of building it gives.
+     * 
+     * @return The type, <code>null</code> if it gives none.
+     */
+    public StructureType getStructure()
+    {
+        return gift instanceof final StructureType structure ? structure : null;
     }
 
     /**
@@ -410,7 +471,8 @@ public enum Command
      */
     public boolean isButtonOnly()
     {
-        return type != null || Stream.of(SNOW, ORDERS, AUTOMATIONS, MONEY, SETUP).anyMatch(row -> row.contains(this));
+        return getLiftType() != null || getStructure() != null || this == ROAD
+               || Stream.of(SNOW, ORDERS, AUTOMATIONS, MONEY, SETUP).anyMatch(row -> row.contains(this));
     }
 
     /**
