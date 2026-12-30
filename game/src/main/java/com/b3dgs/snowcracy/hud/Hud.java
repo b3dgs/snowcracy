@@ -285,7 +285,7 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
         choices.show(planning, season, getPage(), size);
         if (offered)
         {
-            choices.showSale(sale.getOpen(), confirmed);
+            choices.showSale(sale.getWays(), sale.getOpen(), confirmed);
         }
         else if (idle)
         {

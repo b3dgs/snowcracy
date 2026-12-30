@@ -44,6 +44,26 @@ public record Sale(Resort resort, long price, long free, long reputation, Merger
     private static final double PERCENT = 100;
 
     /**
+     * Tell whether nobody built lifts there.
+     * 
+     * @return <code>true</code> for a free mountain.
+     */
+    public boolean isFree()
+    {
+        return resort.lifts().isEmpty();
+    }
+
+    /**
+     * Get how the player can take the resort, now or later.
+     * 
+     * @return {@link Command#OPEN_AREA} for a free mountain, {@link Command#BUY} and {@link Command#MERGE} else.
+     */
+    public Set<Command> getWays()
+    {
+        return isFree() ? EnumSet.of(Command.OPEN_AREA) : EnumSet.of(Command.BUY, Command.MERGE);
+    }
+
+    /**
      * Tell whether the player has enough money.
      * 
      * @return <code>true</code> if the resort can be bought now.
@@ -66,19 +86,12 @@ public record Sale(Resort resort, long price, long free, long reputation, Merger
     /**
      * Get how the player can take the resort now.
      * 
-     * @return {@link Command#BUY}, {@link Command#MERGE}, both or none.
+     * @return Those of {@link #getWays()} that can be pressed.
      */
     public Set<Command> getOpen()
     {
-        final Set<Command> open = EnumSet.noneOf(Command.class);
-        if (isPayable())
-        {
-            open.add(Command.BUY);
-        }
-        if (isWelcome())
-        {
-            open.add(Command.MERGE);
-        }
+        final Set<Command> open = getWays();
+        open.removeIf(way -> !(way == Command.MERGE ? isWelcome() : isPayable()));
         return open;
     }
 
@@ -90,23 +103,48 @@ public record Sale(Resort resort, long price, long free, long reputation, Merger
      */
     List<String> getLines(StringTable strings)
     {
-        double length = 0;
-        for (final Run run : resort.runs())
-        {
-            length += run.profile().length() / KILOMETER;
-        }
+        final String name = new Words(strings).get(resort.name());
         final List<String> lines = new ArrayList<>();
-        lines.add(format(strings, "sale.title", new Words(strings).get(resort.name())));
-        lines.add(format(strings,
-                         "sale.content",
-                         Integer.toString(resort.lifts().size()),
-                         Long.toString(Math.round(length))));
-        lines.add(format(strings, "sale.price", CardText.group(price)));
+        if (isFree())
+        {
+            lines.add(format(strings, "sale.free", name));
+            lines.add(strings.get("sale.nothing"));
+            lines.add(format(strings, "sale.concession", CardText.group(price)));
+        }
+        else
+        {
+            double length = 0;
+            for (final Run run : resort.runs())
+            {
+                length += run.profile().length() / KILOMETER;
+            }
+            lines.add(format(strings, "sale.title", name));
+            lines.add(format(strings,
+                             "sale.content",
+                             Integer.toString(resort.lifts().size()),
+                             Long.toString(Math.round(length))));
+            lines.add(format(strings, "sale.price", CardText.group(price)));
+        }
         lines.add(format(strings, "sale.money", CardText.group(Math.max(0, free))));
         if (!isPayable())
         {
             lines.add(format(strings, "sale.missing", CardText.group(price - Math.max(0, free))));
         }
+        if (!isFree())
+        {
+            addMerger(strings, lines);
+        }
+        return lines;
+    }
+
+    /**
+     * Tell what a merger asks.
+     * 
+     * @param strings The text in the language of the player.
+     * @param lines The lines to add to.
+     */
+    private void addMerger(StringTable strings, List<String> lines)
+    {
         lines.add(format(strings, "sale.merger", Long.toString(Math.round(PERCENT * merger.share()))));
         if (!isWelcome())
         {
@@ -115,7 +153,6 @@ public record Sale(Resort resort, long price, long free, long reputation, Merger
                              Long.toString(reputation),
                              Long.toString(Math.round(merger.reputation()))));
         }
-        return lines;
     }
 
     /**

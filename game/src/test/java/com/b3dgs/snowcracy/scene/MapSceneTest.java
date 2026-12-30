@@ -108,6 +108,8 @@ final class MapSceneTest
     private boolean lost;
     /** The area that cannot be created. */
     private long broken = -1;
+    /** Whether the neighbors are free mountains. */
+    private boolean free;
     /** Gives the same ground for all the areas, not painted. */
     private final MapSource source = new MapSource()
     {
@@ -132,7 +134,12 @@ final class MapSceneTest
             {
                 throw new IllegalStateException("Expected by the test");
             }
-            return map.createNeighbor(neighbor);
+            return map.createNeighbor(free ? new Neighbor(neighbor.side(),
+                                                          neighbor.far(),
+                                                          neighbor.settings(),
+                                                          neighbor.name(),
+                                                          0)
+                                           : neighbor);
         }
 
         @Override
@@ -1184,6 +1191,31 @@ final class MapSceneTest
             press(scene, PointerButton.LEFT);
             press(scene, PointerButton.LEFT);
         }
+    }
+
+    /**
+     * Test that the player opens a free mountain, where only a village is, and builds there.
+     */
+    @Test
+    void testOpenArea()
+    {
+        free = true;
+        final MapScene scene = start(open(store));
+        iterate(5);
+        final Season home = scene.getSeason();
+        press(scene, Key.X);
+        iterate(150);
+        final long cash = home.getBudget().getCash();
+        buy(scene);
+
+        final Season opened = scene.getSeason();
+        assertNotSame(home, opened, "Money: " + cash);
+        assertEquals(cash - opened.getPrice(), home.getBudget().getCash());
+        assertTrue(getResort(scene).lifts().isEmpty());
+        press(scene, Key.L);
+        iterate(5);
+        assertEquals(Tool.LIFT, scene.getPlanning().getTool());
+        assertSame(opened, scene.getSeason(), "The player builds there");
     }
 
     /**

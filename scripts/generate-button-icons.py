@@ -774,6 +774,16 @@ def icon_sale_merge(canvas):
     canvas.clip(0, 0, SIZE, 122)
 
 
+def icon_sale_open(canvas):
+    """Draws a bare mountain, only its outline and its snow cap, with a gold flag planted on it: a ski area opens."""
+    canvas.line(((8, 115), (48, 17), (88, 115)), 10.0, WHITE, 0.0, True)
+    canvas.poly(((48, 12), (29, 55), (37, 47), (48, 59), (59, 47), (67, 55)), WHITE, 0.0, 3.0)
+    for halo in (6.0, 0.0):
+        canvas.line(((86, 113), (86, 40)), 10.0, GOLD, halo)
+        canvas.poly(((90, 43), (122, 43), (111, 58), (122, 73), (90, 73)), GOLD, halo, 3.0)
+    canvas.clip(0, 0, SIZE, 122)
+
+
 def icon_link_build(canvas):
     """Draws two summits, a cable from one to the other and a gold cabin hanging in the middle: a link is built."""
     canvas.poly(((2, 122), (30, 58), (58, 122)), WHITE, 0.0, 3.0)
@@ -1041,6 +1051,7 @@ ICONS = (
     ("loan-repay", icon_loan_repay, NAVY, "an arrow entering a bank, money paid back"),
     ("sale-buy", icon_sale_buy, NAVY, "a mountain and a key, a neighboring resort bought"),
     ("sale-merge", icon_sale_merge, NAVY, "a white mountain and a gold one overlapping, two resorts united"),
+    ("sale-open", icon_sale_open, NAVY, "a bare mountain and a flag planted on it, a ski area opened"),
     ("link-build", icon_link_build, NAVY, "two summits, a cable and a cabin between them, a link built"),
     ("tool-town", icon_tool_town, NAVY, "the houses and the church of the town"),
     ("tool-road", icon_tool_road, NAVY, "a road with its middle line"),

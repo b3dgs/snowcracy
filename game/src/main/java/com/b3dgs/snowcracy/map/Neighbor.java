@@ -36,7 +36,7 @@ import com.b3dgs.snowcracy.terrain.Terrain;
  * @param far <code>true</code> beyond a deep valley, <code>false</code> on the same range.
  * @param settings What its area is made from.
  * @param name Its name.
- * @param share The share of its area that has lifts, from 0 to 1.
+ * @param share The share of its area that has lifts, from 0 for a free mountain above a village to 1.
  */
 public record Neighbor(int side, boolean far, MapSettings settings, Text name, double share)
 {
@@ -50,11 +50,12 @@ public record Neighbor(int side, boolean far, MapSettings settings, Text name, d
     private static final double MORE = 0.4;
 
     /**
-     * Create the neighbors of an area. The same area always has the same ones.
+     * Create the neighbors of an area. The same area always has the same ones. A side without a resort has a free
+     * mountain.
      * 
      * @param area What the area is made from.
      * @param home The name of its resort.
-     * @return The neighbors, one or two beside the area and the one of the opposite valley.
+     * @return The neighbors, one on each side of the area and the last one in the opposite valley.
      */
     static List<Neighbor> createAll(MapSettings area, Text home)
     {
@@ -71,11 +72,16 @@ public record Neighbor(int side, boolean far, MapSettings settings, Text name, d
         final List<Text> taken = new ArrayList<>(List.of(home));
         neighbors.forEach(neighbor -> taken.add(neighbor.name));
         neighbors.add(create(area, random, OPPOSITE, false, taken));
+        if (neighbors.size() == 2)
+        {
+            taken.add(neighbors.get(1).name);
+            neighbors.add(1, create(area, 0, -side, !far, taken));
+        }
         return List.copyOf(neighbors);
     }
 
     /**
-     * Create a neighbor.
+     * Create a neighboring resort.
      * 
      * @param area What the area of the player is made from.
      * @param random The random numbers of the neighbors.
@@ -86,6 +92,21 @@ public record Neighbor(int side, boolean far, MapSettings settings, Text name, d
      */
     private static Neighbor create(MapSettings area, RandomSource random, int side, boolean far, List<Text> taken)
     {
+        return create(area, SMALL + MORE * random.nextDouble(), side, far, taken);
+    }
+
+    /**
+     * Create a neighbor.
+     * 
+     * @param area What the area of the player is made from.
+     * @param share The share of its area that has lifts.
+     * @param side Its side.
+     * @param far Whether it is beyond a deep valley.
+     * @param taken The names of the other places.
+     * @return The neighbor.
+     */
+    private static Neighbor create(MapSettings area, double share, int side, boolean far, List<Text> taken)
+    {
         final long seed = RandomSource.mix64(area.seed() * 31 + 7 * side) >>> 24;
         final Exposure exposure = side == OPPOSITE ? area.exposure().getOpposite() : area.exposure();
         final MapSettings settings = new MapSettings(seed,
@@ -95,11 +116,17 @@ public record Neighbor(int side, boolean far, MapSettings settings, Text name, d
                                                      area.trees(),
                                                      area.liftAccess(),
                                                      exposure);
-        return new Neighbor(side,
-                            far,
-                            settings,
-                            ResortPlanner.getName(seed, taken),
-                            SMALL + MORE * random.nextDouble());
+        return new Neighbor(side, far, settings, ResortPlanner.getName(seed, taken), share);
+    }
+
+    /**
+     * Tell whether nobody built lifts there.
+     * 
+     * @return <code>true</code> for a free mountain.
+     */
+    public boolean isFree()
+    {
+        return share <= 0;
     }
 
     /**

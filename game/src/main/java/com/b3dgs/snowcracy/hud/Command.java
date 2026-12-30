@@ -152,6 +152,8 @@ public enum Command
     REPAY("loan.repay"),
     /** Buy the resort shown. */
     BUY("sale.buy"),
+    /** Pay the right to build on the free mountain shown. */
+    OPEN_AREA("sale.open"),
     /** Merge with the resort shown. */
     MERGE("sale.merge"),
     /** Link the resort shown to the first one, or give the link up. */
@@ -280,7 +282,7 @@ public enum Command
     /** The buttons of the money, from left to right. */
     static final List<Command> MONEY = List.of(BORROW, REPAY, PRICE, CHEAPER, DEARER);
     /** The buttons of a resort for sale. */
-    static final List<Command> SALES = List.of(BUY, MERGE);
+    static final List<Command> SALES = List.of(BUY, MERGE, OPEN_AREA);
     /** The button of the link between two resorts. */
     static final List<Command> LINKS = List.of(LINK);
     /** The buttons of what the player lives, from left to right: they have a sign and no text. */

@@ -138,15 +138,17 @@ final class ChoiceRows
     /**
      * Show the buttons of a resort for sale, under the other rows.
      * 
+     * @param ways How it can be taken, now or later.
      * @param open What the player can do now.
      * @param confirmed The button pressed once, which must be confirmed, <code>null</code> for none.
      */
-    void showSale(Set<Command> open, Command confirmed)
+    void showSale(Set<Command> ways, Set<Command> open, Command confirmed)
     {
         sales.setShown(true);
         for (final Button button : sales.getButtons())
         {
             final Command command = button.getCommand();
+            button.setPresent(ways.contains(command));
             final boolean on = open.contains(command);
             final boolean asked = command == confirmed;
             final int ground = asked ? Hud.WARNING : Hud.PLATE;

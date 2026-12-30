@@ -250,8 +250,8 @@ holidays and attendance, what is open or closed, available workers, the layout a
   long one, and 500 Flakes for the call. Simulated on four ready-made resorts over six winters: up to about 24 breakdowns
   a winter, and 0.04 to 3 million a year, beside an upkeep of 3.2 to 4 million.
 
-- **P-60 Neighbors on the map** for REQ-65: an area has one or two neighbors, one on a side at most, always the same for
-  the same area. A yellow signpost at the edge of the map names the next resort. The first press creates its mountain
+- **P-60 Neighbors on the map** for REQ-65: an area has one neighboring resort beside it or two, one on a side at most,
+  always the same for the same area. A yellow signpost at the edge of the map names the next resort. The first press creates its mountain
   while the resort of the player lives on, then the map slides there. Its lifts and runs are pale: they are not the ones
   of the player.
 - **P-61 Neighbors that wait** for Q-16: they are invented, do not compete for skiers, and wait to be bought or merged.
@@ -274,6 +274,10 @@ holidays and attendance, what is open or closed, available workers, the layout a
   areas: a gondola over the ridge costs 10 to 15 million Flakes, paid back in 3 to 6 winters on good areas; a cable car to
   the side costs 26 to 35 million, and takes 5 to 20 winters or more. Wind and closed runs stop a link on 20 to 85 % of
   the days of winter. Of nine pairs of resorts, two need a lift nearer to the other one first.
+- **P-67 Free mountains** for REQ-62: about four areas in ten have a side without a resort. It has a mountain with a
+  village, which the player opens for 3 million Flakes and builds from nothing. Left as it is, it costs 0.6 million a
+  year. Building there costs the whole price of the lifts, where a resort is bought for 30 % of it: it is the way to grow
+  step by step, and to choose where the lifts go.
 
 ## Open questions
 
