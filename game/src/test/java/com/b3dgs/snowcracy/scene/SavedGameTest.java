@@ -36,6 +36,9 @@ import com.b3dgs.snowcracy.calendar.Rhythm;
 import com.b3dgs.snowcracy.map.PisteMap;
 import com.b3dgs.snowcracy.map.Start;
 import com.b3dgs.snowcracy.map.TestArea;
+import com.b3dgs.snowcracy.operation.Automation;
+import com.b3dgs.snowcracy.operation.Order;
+import com.b3dgs.snowcracy.operation.Orders;
 import com.b3dgs.snowcracy.resort.CannonDraft;
 import com.b3dgs.snowcracy.resort.CannonMode;
 import com.b3dgs.snowcracy.resort.CannonType;
@@ -44,6 +47,7 @@ import com.b3dgs.snowcracy.resort.LiftDraft;
 import com.b3dgs.snowcracy.resort.LiftType;
 import com.b3dgs.snowcracy.resort.Path;
 import com.b3dgs.snowcracy.resort.Problem;
+import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.resort.ResortEditor;
 import com.b3dgs.snowcracy.season.Season;
 import com.b3dgs.snowcracy.season.SeasonRules;
@@ -260,5 +264,31 @@ final class SavedGameTest
             season.update(0.25, true);
         }
         check(map, Start.EMPTY, season, 2);
+    }
+
+    /**
+     * Test what the player took over from the game: the orders, the price of the lifts and the loan.
+     */
+    @Test
+    void testManual()
+    {
+        final PisteMap map = TestArea.create(Start.DEVELOPED);
+        final Season season = TestArea.createSeason(map, true);
+        final Resort resort = map.getEditor().getResort();
+        final Orders orders = season.getOperation().getOrders();
+        orders.setRun(resort.runs().get(0), Order.CLOSED);
+        orders.setRun(resort.runs().get(1), Order.OPEN);
+        orders.setLift(resort, resort.lifts().get(1), Order.CLOSED);
+        orders.toggleGrooming(resort.runs().get(2));
+        for (final Automation automation : Automation.values())
+        {
+            season.toggle(automation);
+        }
+        season.getBudget().changeFare(3);
+        season.getBudget().borrow(resort);
+        season.refresh();
+        check(map, Start.DEVELOPED, season, 60);
+        assertTrue(season.getBudget().getLoan().getOwed() > 0);
+        check(map, Start.DEVELOPED, season, 20);
     }
 }

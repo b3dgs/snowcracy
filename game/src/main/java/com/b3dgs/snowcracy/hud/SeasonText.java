@@ -248,7 +248,7 @@ final class SeasonText
         {
             lines.add(format("status.snow_run",
                              round(Math.floor(operation.getDepth(index))),
-                             round(operation.getRules().runDepth())));
+                             round(operation.getNeeded(index))));
         }
         else if (status == Status.PLANNED && season.isWinter())
         {
@@ -286,6 +286,23 @@ final class SeasonText
             lines.add(strings.get(Status.OPEN.getKey()));
             addSkiers(lines, season, selection);
         }
+    }
+
+    /**
+     * Tell whether a lift or a run is built.
+     * 
+     * @param season The days.
+     * @param selection The lift or the run, <code>null</code> for nothing.
+     * @return <code>true</code> if it is, <code>false</code> for anything else.
+     */
+    static boolean isBuilt(Season season, Selection selection)
+    {
+        return selection != null && switch (selection.kind())
+        {
+            case LIFT -> season.getOperation().getLift(selection.index()) != Status.PLANNED;
+            case RUN -> season.getOperation().getRun(selection.index()) != Status.PLANNED;
+            case CANNONS -> false;
+        };
     }
 
     /**

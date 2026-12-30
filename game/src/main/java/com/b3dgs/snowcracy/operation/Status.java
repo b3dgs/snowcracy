@@ -31,6 +31,8 @@ public enum Status
     SNOW("status.snow"),
     /** The wind is too strong. */
     WIND("status.wind"),
+    /** The player keeps it closed. */
+    ORDER("status.order"),
     /** Nothing open leads there and back, or it leads to nothing open. */
     LINK("status.link");
 

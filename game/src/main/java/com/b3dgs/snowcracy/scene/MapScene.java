@@ -496,6 +496,17 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     }
 
     /**
+     * Show or hide what the game does by itself, in the place of the visitors and of the budget.
+     */
+    private void showRules()
+    {
+        planning.choose(Tool.SELECT);
+        crowd.hide();
+        hud.askRules(!hud.isRulesAsked());
+        shown = STALE;
+    }
+
+    /**
      * Go one step back: follow nobody any more, or what is planned.
      */
     private void cancel()
@@ -696,6 +707,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         {
             case VISITORS -> showCrowd();
             case BUDGET -> showBudget();
+            case RULES -> showRules();
             case EXIT -> end();
             case GREEN, BLUE, RED, BLACK -> planning.setGrade(command.getGrade());
             case SUGGESTED ->
@@ -722,7 +734,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         {
             planning.setCannonMode(command.getCannonMode());
         }
-        else
+        else if (!ManualControl.execute(command, planning, getSeason()))
         {
             planning.setLiftType(command.getLiftType(), getSeason()::isLiftRemovable);
         }

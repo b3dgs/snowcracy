@@ -20,7 +20,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.b3dgs.lionengine.StringTable;
+import com.b3dgs.snowcracy.economy.Budget;
+import com.b3dgs.snowcracy.economy.Loan;
 import com.b3dgs.snowcracy.economy.Prices;
+import com.b3dgs.snowcracy.operation.Automation;
+import com.b3dgs.snowcracy.operation.Operation;
+import com.b3dgs.snowcracy.operation.Orders;
 import com.b3dgs.snowcracy.planning.Planning;
 import com.b3dgs.snowcracy.planning.Selection;
 import com.b3dgs.snowcracy.planning.Tool;
@@ -41,6 +46,9 @@ import com.b3dgs.snowcracy.season.Season;
  */
 final class PlanningText
 {
+    /** The percents of a whole. */
+    private static final double PERCENT = 100;
+
     /** The texts. */
     private final StringTable strings;
     /** The texts of the days. */
@@ -63,10 +71,11 @@ final class PlanningText
      * 
      * @param planning What the player is doing.
      * @param season The days.
+     * @param page What is shown when nothing is drawn nor selected.
      * @param warning The key of a warning to show first, <code>null</code> for none.
      * @return The lines, one at least.
      */
-    List<String> getLines(Planning planning, Season season, String warning)
+    List<String> getLines(Planning planning, Season season, Page page, String warning)
     {
         final List<String> lines = new ArrayList<>();
         if (planning.getTool() == Tool.LIFT)
@@ -93,10 +102,85 @@ final class PlanningText
             {
                 lines.add(strings.get(warning));
             }
-            lines.addAll(days.getNotice(season, planning.getEditor().getResort()));
-            addResort(lines, planning);
+            switch (page)
+            {
+                case RULES -> addRules(lines, season, planning.getEditor().getResort());
+                case MONEY -> addMoney(lines, season, planning.getEditor().getResort());
+                default ->
+                {
+                    lines.addAll(days.getNotice(season, planning.getEditor().getResort()));
+                    addResort(lines, planning);
+                }
+            }
         }
         return lines;
+    }
+
+    /**
+     * Tell about what the game does by itself.
+     * 
+     * @param lines The lines.
+     * @param season The days.
+     * @param resort The resort.
+     */
+    private void addRules(List<String> lines, Season season, Resort resort)
+    {
+        final Orders orders = season.getOperation().getOrders();
+        lines.add(strings.get("hint.rules"));
+        if (!orders.isAutomatic(Automation.OPENING))
+        {
+            lines.add(strings.get("hint.opening"));
+        }
+        if (!orders.isAutomatic(Automation.GROOMING))
+        {
+            lines.add(strings.get("hint.grooming"));
+        }
+        addFare(lines, season, resort);
+    }
+
+    /**
+     * Tell about the price of the lifts, if the player chooses it.
+     * 
+     * @param lines The lines.
+     * @param season The days.
+     * @param resort The resort.
+     */
+    private void addFare(List<String> lines, Season season, Resort resort)
+    {
+        final Operation operation = season.getOperation();
+        if (!operation.getOrders().isAutomatic(Automation.PRICE))
+        {
+            final Budget budget = season.getBudget();
+            lines.add(format("info.fare", Integer.toString(budget.getFare())));
+            final int usual = budget.getUsualPass(operation, resort);
+            if (usual > 0)
+            {
+                lines.add(format("info.usual_fare", Integer.toString(usual)));
+            }
+        }
+    }
+
+    /**
+     * Tell about the loans and the price of the lifts.
+     * 
+     * @param lines The lines.
+     * @param season The days.
+     * @param resort The resort.
+     */
+    private void addMoney(List<String> lines, Season season, Resort resort)
+    {
+        final Budget budget = season.getBudget();
+        final Loan loan = budget.getLoan();
+        lines.add(format("info.credit",
+                         CardText.group(budget.getCredit(resort)),
+                         CardText.group(loan.getStep()),
+                         round(loan.getRules().interest() * PERCENT),
+                         round(loan.getRules().years())));
+        if (loan.getOwed() > 0)
+        {
+            lines.add(format("info.loan", CardText.group(loan.getOwed()), CardText.group(loan.getDay())));
+        }
+        addFare(lines, season, resort);
     }
 
     /**

@@ -86,6 +86,8 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|T
     private int width;
     /** The height of the frame, in pixels. */
     private int height;
+    /** Whether what the game does by itself is asked. */
+    private boolean rules;
     /** The size of the letters, in pixels. */
     private int size = MIN_LETTER;
     /** The first column of the buttons of the tools, in pixels. */
@@ -206,9 +208,9 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|T
             button.setLook(ground, command == getUsed(planning.getTool()));
         }
         place(tools);
-        panel.show(lines.getLines(planning, season, warning), size, PLATE, TEXT);
+        panel.show(lines.getLines(planning, season, getPage(), warning), size, PLATE, TEXT);
         choices.setPlace(panelX, panelY + panel.getHeight() + getSpace(), toolsX - size, getSpace());
-        choices.show(planning, season, size);
+        choices.show(planning, season, getPage(), size);
         card.show(planning, size);
         // The buttons of the zoom stay at its right.
         card.setPlace(panelX, choices.getBottom(), width - (1 + ZOOM) * size - 2 * getSpace(), toolsY + getSpace());
@@ -247,6 +249,39 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|T
     public void askBudget(boolean asked)
     {
         budget.ask(asked);
+        rules = false;
+    }
+
+    /**
+     * Ask for what the game does by itself, in the place of the budget, or no longer.
+     * 
+     * @param asked Whether it is asked.
+     */
+    public void askRules(boolean asked)
+    {
+        budget.ask(false);
+        rules = asked;
+    }
+
+    /**
+     * Tell whether what the game does by itself is asked.
+     * 
+     * @return <code>true</code> if it is.
+     */
+    public boolean isRulesAsked()
+    {
+        return rules;
+    }
+
+    /**
+     * Get what the panel is about when nothing is drawn nor selected.
+     * 
+     * @return The page.
+     */
+    private Page getPage()
+    {
+        final Page other = budget.isAsked() ? Page.MONEY : Page.RESORT;
+        return rules ? Page.RULES : other;
     }
 
     /**

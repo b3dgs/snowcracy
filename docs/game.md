@@ -80,8 +80,8 @@ there, with the time stopped. The changes made before cannot be undone any more.
 - [SavedGame](../game/src/main/java/com/b3dgs/snowcracy/scene/SavedGame.java) puts together the settings of the area,
   what was on it at the start, the resort of the player and the days. The mountain, the town and the summits are not in
   the file: they are generated again. Each class that keeps a state writes it and reads it back beside its fields, with
-  `StateWriter` and `StateReader`: the date and the hour, the works, the weather, the snow, the snow made, the money and
-  the visitors. What follows from these (what is open, the queues, the opinions of the day) is computed again.
+  `StateWriter` and `StateReader`: the date and the hour, the works, the orders of the player, the weather, the snow, the snow
+  made, the money and the visitors. What follows from these (what is open, the queues, the opinions of the day) is computed again.
 - A continued game goes on exactly as one that never stopped: the chances of each day are drawn from the seed and the
   date, so there is no state of a generator to keep. `SavedGameTest` compares both, day after day.
 - **To add something to the save**, write it under a new name and give the value to take when the name is missing: the
@@ -252,7 +252,8 @@ values are data, in the folder `season/` of the resources, which the editor chec
   and in the sun, more on the south than on the north, and is washed by the rain. It is powder, packed, icy or wet.
 - **Works.** What is planned is built all at once when the winter starts. What is planned in winter waits for the
   next one. What is built can be removed in the works season only, and can no longer be undone.
-- **Opening.** Lifts and runs open and close by themselves each day (REQ-60), in winter only. A run needs 20 cm of snow
+- **Opening.** Lifts and runs open and close by themselves each day (REQ-60), in winter only, unless the player takes it
+  over ([Automatic rules](#automatic-rules)). A run needs 20 cm of snow
   on nine tenths of its length. A drag lift needs 10 cm on its way. Each type of lift stops in its own strong wind. An
   open run is reached from the town by open lifts and runs and leads back to it, or to a gondola, which brings skiers
   down too. A lift that leads to no open run is closed.
@@ -272,6 +273,29 @@ The map shows the snow of the day (REQ-27), from the depth at each altitude and 
 - The picture is drawn again when a change is seen: a few centimeters on a thin snow, a lot more on a deep one.
 
 Open or closed, the runs keep a white band. The far ranges keep their snow in summer.
+
+## Automatic rules
+
+The game does the daily work by itself (REQ-60), and the player can take each part of it over (REQ-61). The button
+`tool.rules` (key A) shows a box for each one, all ticked at the start. An empty box changes nothing by itself: it gives the
+player the buttons to decide. `Orders` keeps what is decided, in the saved game too. The orders are kept when the box is
+ticked again, and followed again once it is not.
+
+| Box | Ticked | Empty |
+|---|---|---|
+| Open lifts and runs | [Opening](#calendar-snow-and-opening) | A selected lift or run, once built, opens by itself or stays closed. A run can also open early, with 5 cm of snow |
+| Groom the runs | All the open runs are groomed | A selected run, once built, is groomed or not |
+| Set the lift price | The price follows the open runs | The player raises or lowers the price, by 2 Flakes up to 200 |
+
+- The wind and the snow under a drag lift are never for the player to judge, and a run still has to be linked with the
+  town.
+- A run opened with less than 20 cm of snow, or not groomed, is rough: visitors like its snow less and get hurt more
+  often. A run that is not groomed costs no grooming.
+- A new price starts with the next day. It is compared with the price the game would set: a dearer one keeps people away
+  and makes the others less satisfied, a cheaper one draws more people, up to half as many again, and so longer queues.
+- Snow cannons have their own modes ([Snow cannons](#snow-cannons)).
+
+The values are in `operation.json`, `visitors.json` and `budget.json` (P-22, P-23).
 
 ## Weather on the map
 
@@ -330,8 +354,8 @@ has a ski level, a size, a budget a day, its own skis or rented ones, a stay and
 - **Where they ski.** `Trails` is the network of what is open and `Traffic` sends each level on it. Skiers choose what
   fits them and avoid the long queues. A lift never carries more than its skiers an hour: beyond, the queue grows, up
   to 40 minutes.
-- **What they think.** `DayJudge` gives each party an opinion of its day, from five things: the level of the runs, their
-  variety, the queues, the snow and the weather. One bad thing is enough to spoil a day, and a day when all is closed
+- **What they think.** `DayJudge` gives each party an opinion of its day, from six things: the level of the runs, their
+  variety, the queues, the snow, the weather, and the price of the lifts when it is too high. One bad thing is enough to spoil a day, and a day when all is closed
   is a very bad one. The satisfaction of a party is the mean of its days.
 - **A wrong level** (REQ-26). Skiers choose a run by the level the player gave, then ski the real one. A run harder than
   it says costs satisfaction and brings more accidents, as icy snow does.
@@ -363,14 +387,21 @@ rest (P-17 to P-19).
   cost back. A change that makes the plan cheaper is always allowed.
 - **Works.** The plan is paid when it is built, at the start of the winter. What is built and then removed gives nothing.
 - **Income.** Each day, each visitor pays the lifts, with a discount for small budgets, and leaves a part of the rest of
-  the budget in the shops. The price of the lifts follows the kilometers of open runs, and nobody pays with all closed.
+  the budget in the shops. The price of the lifts follows the kilometers of open runs, unless the player chooses it
+  ([Automatic rules](#automatic-rules)), and nobody pays with all closed.
 - **Costs.** Each day has the staff and the power of the open lifts, the grooming of the open runs, the water and the
   electricity of the snow cannons, the upkeep of all that is built, and the offices, in summer too.
 - **Debt.** The money can go under 0. The resort goes on, but nothing more can be planned until it is over 0 again.
 
+- **Loans.** The bank lends 1 million at a time, up to 5 million and 30 % of the price of what is built. Each day the
+  resort pays 5 % a year of interest on what is left, and a part of the loan, so that it ends after 10 years. The player
+  can pay back sooner. The money borrowed can be planned at once, and it is the way out of a debt. `LoanRules` holds the
+  values, one for each thing a difficulty can scale (P-24).
+
 The panel of the day ends with the money, and with the cost of the works planned. The button `tool.budget` opens a card
 with the price of the lifts, and the accounts of this season beside those of the season before: a season goes from the
-end of a winter to the end of the next one. The report of the winter has what came, what went and the result.
+end of a winter to the end of the next one. The result is what the money changed by, loans included. While the card is
+open, the buttons to borrow, to pay back and to choose the price of the lifts are under the panel. The report of the winter has what came, what went and the result.
 
 ## Piste map
 
@@ -437,9 +468,9 @@ the class it tests. The shared logic of the `game` module:
 | `com.b3dgs.snowcracy.crowd` | The skiers who move on the map: `Crowd`, `CrowdPainter` | `visitors`, `viewer`, `map`, `overlay`, `resort`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.season` | The days of an area, and what they change: `Season`, `SeasonRules` | `economy`, `visitors`, `calendar`, `weather`, `operation`, `snowmaking`, `resort`, `terrain`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.visitors` | Who comes, where they ski and what they think: `Visitors`, `Traffic`, `DayJudge`, `VisitorRules` | `operation`, `weather`, `calendar`, `resort`, `terrain`, `save`, `numeric`, the engine |
-| `com.b3dgs.snowcracy.operation` | What is built and what is open: `Works`, `Operation`, `OperationRules` | `snowmaking`, `weather`, `resort`, `terrain`, `save`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.operation` | What is built, what is open and what the player asks: `Works`, `Operation`, `Orders`, `OperationRules` | `snowmaking`, `weather`, `resort`, `terrain`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.snowmaking` | The snow cannons at work and their snow: `Snowmaking`, `SnowmakingRules` | `weather`, `calendar`, `resort`, `terrain`, `save`, `numeric`, the engine |
-| `com.b3dgs.snowcracy.economy` | What things cost, and the money of the resort: `Prices`, `Budget`, `BudgetRules` | `visitors`, `operation`, `calendar`, `resort`, `save`, the engine |
+| `com.b3dgs.snowcracy.economy` | What things cost, and the money of the resort: `Prices`, `Budget`, `Loan`, `BudgetRules` | `visitors`, `operation`, `calendar`, `resort`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.weather` | The weather and the snow: `WeatherSource`, `Snowpack`, `Climate` | `calendar`, `terrain`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.calendar` | The dates, the seasons, the holidays, the hours and the speeds: `GameDate`, `Calendar`, `DayHours`, `Pace` | `numeric`, the engine |
 | `com.b3dgs.snowcracy.atmosphere` | The weather over the map: `WeatherEffects`, `Air` | `daylight`, `viewer`, `map`, `weather`, `numeric`, the engine |

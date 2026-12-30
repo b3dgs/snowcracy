@@ -29,9 +29,17 @@ import com.b3dgs.lionengine.Schema;
  * @param developed The money at the start with a resort already built.
  * @param runMeter The price of a meter of run.
  * @param income What the visitors pay.
+ * @param fare The prices of the lifts the player can choose.
+ * @param loan What the bank lends.
  * @param running What it costs to run the resort.
  */
-public record BudgetRules(double empty, double developed, double runMeter, Income income, Running running)
+public record BudgetRules(double empty,
+                          double developed,
+                          double runMeter,
+                          Income income,
+                          FareRules fare,
+                          LoanRules loan,
+                          Running running)
 {
     /** The format of the file. */
     public static final String FORMAT = "game.budget";
@@ -58,6 +66,14 @@ public record BudgetRules(double empty, double developed, double runMeter, Incom
     private static final Parameter<Configuration> INCOME_KEY = SCHEMA.object("income", Income.SCHEMA)
                                                                      .description("What the visitors pay.")
                                                                      .required();
+    /** The prices the player can choose. */
+    private static final Parameter<Configuration> FARE_KEY = SCHEMA.object("fare", FareRules.SCHEMA)
+                                                                   .description("Prices the player can choose.")
+                                                                   .required();
+    /** What the bank lends. */
+    private static final Parameter<Configuration> LOAN_KEY = SCHEMA.object("loan", LoanRules.SCHEMA)
+                                                                   .description("What the bank lends.")
+                                                                   .required();
     /** What it costs to run the resort. */
     private static final Parameter<Configuration> RUNNING_KEY = SCHEMA.object("running", Running.SCHEMA)
                                                                       .description("What the resort costs to run.")
@@ -78,6 +94,8 @@ public record BudgetRules(double empty, double developed, double runMeter, Incom
                                                   DEVELOPED_KEY.readDouble(file),
                                                   RUN_KEY.readDouble(file),
                                                   Income.read(INCOME_KEY.read(file)),
+                                                  FareRules.read(FARE_KEY.read(file)),
+                                                  LoanRules.read(LOAN_KEY.read(file)),
                                                   Running.read(RUNNING_KEY.read(file)));
         file.checkAllRead();
         return rules;

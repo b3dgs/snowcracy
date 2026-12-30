@@ -577,6 +577,99 @@ def icon_cannon_stopped(canvas):
     canvas.line(((64, 12), (64, 62)), 15.0, WHITE)
 
 
+# --- Rules of the resort --------------------------------------------------------------------------------------------
+
+def icon_tool_rules(canvas):
+    """Draws a list of three lines, each one ticked in gold."""
+    for y in (24.0, 64.0, 104.0):
+        canvas.line(((10, y), (22, y + 12.0), (44, y - 12.0)), 10.0, GOLD)
+        canvas.line(((66, y), (116, y)), 13.0, WHITE)
+
+
+def check_box(canvas):
+    """Draws the empty box of a rule."""
+    canvas.box(8, 20, 108, 120, 16.0, WHITE)
+    canvas.box(21, 33, 95, 107, 6.0, None)
+
+
+def icon_rule_on(canvas):
+    """Draws the box of a rule with a gold tick which goes over its corner."""
+    check_box(canvas)
+    canvas.line(((36, 64), (58, 88), (114, 18)), 17.0, GOLD, 7.0)
+
+
+def icon_rule_off(canvas):
+    """Draws the empty box of a rule."""
+    check_box(canvas)
+
+
+# --- Orders of a lift or a run --------------------------------------------------------------------------------------
+
+def icon_order_open(canvas):
+    """Draws a barrier with its striped gold boom raised."""
+    canvas.box(6, 108, 62, 121, 5.0, WHITE)
+    canvas.box(18, 62, 50, 114, 6.0, WHITE)
+    canvas.line(((34, 78), polar(34, 78, 96.0, -40.0)), 19.0, GOLD, 6.0)
+    for along in (44.0, 72.0):
+        x, y = polar(34, 78, along, -40.0)
+        canvas.line((polar(x, y, 14.0, -130.0), polar(x, y, 14.0, 50.0)), 9.0, None)
+    canvas.disc(34, 78, 5.0, None)
+
+
+def icon_order_closed(canvas):
+    """Draws the no-entry sign: a disc with a bar cut across it."""
+    canvas.disc(64, 64, 57.0, WHITE)
+    canvas.line(((33, 64), (95, 64)), 19.0, None)
+
+
+# --- Price of the pass and loans ------------------------------------------------------------------------------------
+
+def price_tag(canvas):
+    """Draws the tag of a price, with its hole."""
+    canvas.poly(((10, 48), (40, 16), (94, 16), (94, 80), (40, 80)), WHITE, 0.0, 7.0)
+    canvas.disc(36, 48, 9.0, None)
+
+
+def icon_price_lower(canvas):
+    """Draws the tag of a price with a gold arrow which goes down."""
+    price_tag(canvas)
+    canvas.line(((92, 54), (92, 96)), 15.0, GOLD, 6.0)
+    arrow_head(canvas, 92, 94, 90.0, 26.0, 24.0, GOLD, 6.0)
+    canvas.line(((92, 54), (92, 96)), 15.0, GOLD)
+
+
+def icon_price_higher(canvas):
+    """Draws the tag of a price with a gold arrow which goes up."""
+    price_tag(canvas)
+    canvas.line(((92, 78), (92, 117)), 15.0, GOLD, 6.0)
+    arrow_head(canvas, 92, 80, -90.0, 26.0, 24.0, GOLD, 6.0)
+    canvas.line(((92, 78), (92, 117)), 15.0, GOLD)
+
+
+def bank(canvas, left):
+    """Draws a bank from its left side: a pediment on two columns, its door between them."""
+    canvas.poly(((left + 3, 40), (left + 37, 11), (left + 71, 40)), WHITE, 0.0, 3.0)
+    for x in (left + 5, left + 53):
+        canvas.box(x, 52, x + 16, 102, 3.0, WHITE)
+    canvas.box(left, 108, left + 74, 121, 4.0, WHITE)
+
+
+def icon_loan_borrow(canvas):
+    """Draws a bank with a gold arrow which leaves it: the money comes."""
+    bank(canvas, 3.0)
+    canvas.line(((40, 77), (98, 77)), 15.0, GOLD, 6.0)
+    arrow_head(canvas, 96, 77, 0.0, 26.0, 21.0, GOLD, 6.0)
+    canvas.line(((40, 77), (98, 77)), 15.0, GOLD)
+
+
+def icon_loan_repay(canvas):
+    """Draws a gold arrow which enters a bank: the money goes back."""
+    bank(canvas, 51.0)
+    canvas.line(((12, 77), (66, 77)), 15.0, GOLD, 6.0)
+    arrow_head(canvas, 62, 77, 0.0, 26.0, 21.0, GOLD, 6.0)
+    canvas.line(((12, 77), (66, 77)), 15.0, GOLD)
+
+
 # Each icon: name of its file, function which draws it, plate of its button, what it shows.
 ICONS = (
     ("tool-lift", icon_tool_lift, NAVY, "a chair hanging from its cable"),
@@ -614,6 +707,15 @@ ICONS = (
     ("cannon-automatic", icon_cannon_automatic, NAVY, "turning arrows around an A, the automatic mode"),
     ("cannon-full", icon_cannon_full, NAVY, "a gauge at its maximum, the full power"),
     ("cannon-stopped", icon_cannon_stopped, NAVY, "the power sign, the cannons stopped"),
+    ("tool-rules", icon_tool_rules, NAVY, "a list of ticked lines, the automatic rules"),
+    ("rule-on", icon_rule_on, NAVY, "a ticked box, the rule applied"),
+    ("rule-off", icon_rule_off, NAVY, "an empty box, the rule not applied"),
+    ("order-open", icon_order_open, NAVY, "a raised barrier, ordered open"),
+    ("order-closed", icon_order_closed, NAVY, "the no-entry sign, ordered closed"),
+    ("price-lower", icon_price_lower, NAVY, "a price tag and an arrow down"),
+    ("price-higher", icon_price_higher, NAVY, "a price tag and an arrow up"),
+    ("loan-borrow", icon_loan_borrow, NAVY, "a bank and an arrow leaving it, money borrowed"),
+    ("loan-repay", icon_loan_repay, NAVY, "an arrow entering a bank, money paid back"),
 )
 
 

@@ -18,6 +18,7 @@ package com.b3dgs.snowcracy.operation;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
@@ -25,6 +26,7 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.snowcracy.Game;
 import com.b3dgs.snowcracy.map.Start;
 import com.b3dgs.snowcracy.map.TestArea;
+import com.b3dgs.snowcracy.resort.Lift;
 import com.b3dgs.snowcracy.resort.LiftType;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.season.SeasonRules;
@@ -157,5 +159,88 @@ final class OperationTest
             gondola |= operation.getLift(i) == Status.OPEN && resort.lifts().get(i).type() == LiftType.GONDOLA;
         }
         assertEquals(operation.countRuns() > 0, gondola, "Only a gondola brings skiers down over the bare ground");
+    }
+
+    /**
+     * Test that the orders are followed only once the player opens the lifts and runs, and that they are kept.
+     */
+    @Test
+    void testOrders()
+    {
+        works.build(resort);
+        snow(0);
+        final Orders orders = operation.getOrders();
+        for (final Automation automation : Automation.values())
+        {
+            assertTrue(orders.isAutomatic(automation));
+        }
+        orders.setRun(resort.runs().get(0), Order.CLOSED);
+        operation.update(resort, true, FINE, snowpack);
+        assertEquals(Status.OPEN, operation.getRun(0));
+
+        orders.toggle(Automation.OPENING);
+        operation.update(resort, true, FINE, snowpack);
+        assertEquals(Status.ORDER, operation.getRun(0));
+        assertEquals(Status.OPEN, operation.getLift(0));
+        for (final Lift lift : resort.lifts())
+        {
+            orders.setLift(resort, lift, Order.CLOSED);
+        }
+        operation.update(resort, true, FINE, snowpack);
+        assertEquals(0, operation.countLifts());
+        assertEquals(0, operation.countRuns());
+        assertEquals(Status.ORDER, operation.getLift(0));
+        orders.setLift(resort, resort.lifts().get(0), Order.AUTOMATIC);
+        assertEquals(Order.AUTOMATIC, orders.getLift(resort, resort.lifts().get(0)));
+
+        orders.toggle(Automation.OPENING);
+        operation.update(resort, true, FINE, snowpack);
+        assertEquals(resort.lifts().size(), operation.countLifts());
+    }
+
+    /**
+     * Test that the player opens a run with less snow than the game, but not without snow, and that it is then rough.
+     */
+    @Test
+    void testOpenEarly()
+    {
+        works.build(resort);
+        operation.getOrders().toggle(Automation.OPENING);
+        resort.runs().forEach(run -> operation.getOrders().setRun(run, Order.OPEN));
+        operation.update(resort, true, FINE, snowpack);
+        assertEquals(Status.SNOW, operation.getRun(0));
+        assertEquals(RULES.operation().orderDepth(), operation.getNeeded(0));
+
+        for (int i = 0; i < 50 && operation.getDepth(0) < RULES.operation().orderDepth(); i++)
+        {
+            snowpack.update(new Weather(Sky.WET, 0, 6, 5, 0.35, 10));
+            operation.update(resort, true, FINE, snowpack);
+        }
+        assertTrue(operation.getDepth(0) < RULES.operation().runDepth());
+        assertNotEquals(Status.SNOW, operation.getRun(0));
+        assertTrue(operation.isRough(0));
+        operation.getOrders().toggle(Automation.OPENING);
+        operation.update(resort, true, FINE, snowpack);
+        assertEquals(Status.SNOW, operation.getRun(0));
+        assertEquals(RULES.operation().runDepth(), operation.getNeeded(0));
+    }
+
+    /**
+     * Test that a run is groomed unless the player says no.
+     */
+    @Test
+    void testGrooming()
+    {
+        works.build(resort);
+        snow(0);
+        operation.update(resort, true, FINE, snowpack);
+        final Orders orders = operation.getOrders();
+        orders.toggleGrooming(resort.runs().get(0));
+        assertFalse(operation.isRough(0));
+        orders.toggle(Automation.GROOMING);
+        assertTrue(operation.isRough(0));
+        assertFalse(operation.isRough(1));
+        orders.toggleGrooming(resort.runs().get(0));
+        assertFalse(operation.isRough(0));
     }
 }

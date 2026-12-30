@@ -18,7 +18,10 @@ package com.b3dgs.snowcracy.hud;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.stream.Stream;
 
+import com.b3dgs.snowcracy.operation.Automation;
+import com.b3dgs.snowcracy.operation.Order;
 import com.b3dgs.snowcracy.resort.CannonMode;
 import com.b3dgs.snowcracy.resort.CannonType;
 import com.b3dgs.snowcracy.resort.Grade;
@@ -39,6 +42,8 @@ public enum Command
     VISITORS("tool.visitors"),
     /** Shows the budget. */
     BUDGET("tool.budget"),
+    /** Shows what the game does by itself. */
+    RULES("tool.rules"),
     /** Removes what is selected. */
     REMOVE("tool.remove"),
     /** Undoes the last change. */
@@ -97,6 +102,28 @@ public enum Command
     FULL(CannonMode.FULL),
     /** Stops the snow cannons. */
     STOPPED(CannonMode.STOPPED),
+    /** Lets the game open the lifts and runs, or the player. */
+    OPENING(Automation.OPENING),
+    /** Lets the game choose the runs to groom, or the player. */
+    GROOMING(Automation.GROOMING),
+    /** Lets the game choose the price of the lifts, or the player. */
+    PRICE(Automation.PRICE),
+    /** Lets a lift or a run open by itself. */
+    ORDER_AUTOMATIC(Order.AUTOMATIC),
+    /** Opens a run with little snow. */
+    ORDER_OPEN(Order.OPEN),
+    /** Keeps a lift or a run closed. */
+    ORDER_CLOSED(Order.CLOSED),
+    /** Grooms a run, or no longer. */
+    GROOMED("order.groomed"),
+    /** Lowers the price of the lifts. */
+    CHEAPER("price.lower"),
+    /** Raises the price of the lifts. */
+    DEARER("price.higher"),
+    /** Borrows money. */
+    BORROW("loan.borrow"),
+    /** Pays money back. */
+    REPAY("loan.repay"),
     /** Stops the time, or lets it run again. */
     PAUSE(""),
     /** Lets the time run at the first speed. */
@@ -117,7 +144,8 @@ public enum Command
     FARTHER("");
 
     /** The buttons of the tools, from top to bottom: the one that ends the game stays the last one. */
-    static final List<Command> TOOLS = List.of(LIFT, RUN, CANNONS, REMOVE, UNDO, VISITORS, BUDGET, NEXT, START, EXIT);
+    static final List<Command> TOOLS = List.of(LIFT, RUN, CANNONS, REMOVE, UNDO, VISITORS, BUDGET, RULES,
+                                               NEXT, START, EXIT);
     /** The buttons of the levels, from left to right. */
     static final List<Command> LEVELS = List.of(SUGGESTED, GREEN, BLUE, RED, BLACK);
     /** The buttons of the types of lifts, from left to right. */
@@ -142,6 +170,12 @@ public enum Command
                                               AUTOMATIC,
                                               FULL,
                                               STOPPED);
+    /** The buttons of what the player asks of a lift or of a run, from left to right. */
+    static final List<Command> ORDERS = List.of(ORDER_AUTOMATIC, ORDER_OPEN, ORDER_CLOSED, GROOMED);
+    /** The buttons of what the game does by itself, from left to right, with the price the player chooses. */
+    static final List<Command> AUTOMATIONS = List.of(OPENING, GROOMING, PRICE, CHEAPER, DEARER);
+    /** The buttons of the money, from left to right. */
+    static final List<Command> MONEY = List.of(BORROW, REPAY, PRICE, CHEAPER, DEARER);
     /** The buttons of what the player lives, from left to right: they have a sign and no text. */
     static final List<Command> RHYTHMS = List.of(DAY, SEASON);
     /** The buttons of the speeds, from left to right: they have a sign and no text. */
@@ -157,6 +191,10 @@ public enum Command
     private final CannonType cannon;
     /** The mode of snow cannons it gives, <code>null</code> for none. */
     private final CannonMode mode;
+    /** What it gives to the player or to the game, <code>null</code> for nothing. */
+    private final Automation automation;
+    /** What it asks of a lift or of a run, <code>null</code> for nothing. */
+    private final Order order;
 
     /**
      * Create a command.
@@ -165,7 +203,27 @@ public enum Command
      */
     Command(String key)
     {
-        this(key, null, null, null, null);
+        this(key, null, null, null, null, null, null);
+    }
+
+    /**
+     * Create the command of something the game does by itself.
+     * 
+     * @param automation What it does.
+     */
+    Command(Automation automation)
+    {
+        this(automation.getKey(), null, null, null, null, automation, null);
+    }
+
+    /**
+     * Create the command of an order.
+     * 
+     * @param order The order.
+     */
+    Command(Order order)
+    {
+        this(order.getKey(), null, null, null, null, null, order);
     }
 
     /**
@@ -175,7 +233,7 @@ public enum Command
      */
     Command(Grade grade)
     {
-        this(grade.getKey(), grade, null, null, null);
+        this(grade.getKey(), grade, null, null, null, null, null);
     }
 
     /**
@@ -185,7 +243,7 @@ public enum Command
      */
     Command(LiftType type)
     {
-        this("type." + type.name().toLowerCase(Locale.ENGLISH), null, type, null, null);
+        this("type." + type.name().toLowerCase(Locale.ENGLISH), null, type, null, null, null, null);
     }
 
     /**
@@ -195,7 +253,7 @@ public enum Command
      */
     Command(CannonType cannon)
     {
-        this(cannon.getKey(), null, null, cannon, null);
+        this(cannon.getKey(), null, null, cannon, null, null, null);
     }
 
     /**
@@ -205,7 +263,7 @@ public enum Command
      */
     Command(CannonMode mode)
     {
-        this(mode.getKey(), null, null, null, mode);
+        this(mode.getKey(), null, null, null, mode, null, null);
     }
 
     /**
@@ -216,14 +274,24 @@ public enum Command
      * @param type The type of lift it gives, <code>null</code> for none.
      * @param cannon The model of snow cannons it gives, <code>null</code> for none.
      * @param mode The mode of snow cannons it gives, <code>null</code> for none.
+     * @param automation What it gives to the player or to the game, <code>null</code> for nothing.
+     * @param order What it asks of a lift or of a run, <code>null</code> for nothing.
      */
-    Command(String key, Grade grade, LiftType type, CannonType cannon, CannonMode mode)
+    Command(String key,
+            Grade grade,
+            LiftType type,
+            CannonType cannon,
+            CannonMode mode,
+            Automation automation,
+            Order order)
     {
         this.key = key;
         this.grade = grade;
         this.type = type;
         this.cannon = cannon;
         this.mode = mode;
+        this.automation = automation;
+        this.order = order;
     }
 
     /**
@@ -288,13 +356,53 @@ public enum Command
     }
 
     /**
+     * Get what it gives to the player or to the game.
+     * 
+     * @return What the game does by itself, <code>null</code> if it gives nothing.
+     */
+    public Automation getAutomation()
+    {
+        return automation;
+    }
+
+    /**
+     * Get what it asks of a lift or of a run.
+     * 
+     * @return The order, <code>null</code> if it asks nothing.
+     */
+    public Order getOrder()
+    {
+        return order;
+    }
+
+    /**
+     * Tell whether it changes the price of the lifts or the loan.
+     * 
+     * @return <code>true</code> if it does.
+     */
+    public boolean isMoney()
+    {
+        return automation == null && MONEY.contains(this);
+    }
+
+    /**
+     * Tell whether its button is a box to tick.
+     * 
+     * @return <code>true</code> if it is.
+     */
+    boolean isBox()
+    {
+        return automation != null || this == GROOMED;
+    }
+
+    /**
      * Tell whether it can only be asked with its button of the screen.
      * 
      * @return <code>true</code> if it has no key.
      */
     public boolean isButtonOnly()
     {
-        return type != null || SNOW.contains(this);
+        return type != null || Stream.of(SNOW, ORDERS, AUTOMATIONS, MONEY).anyMatch(row -> row.contains(this));
     }
 
     /**
