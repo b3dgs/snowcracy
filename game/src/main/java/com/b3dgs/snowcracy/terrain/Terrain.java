@@ -16,6 +16,8 @@
  */
 package com.b3dgs.snowcracy.terrain;
 
+import java.util.function.ToDoubleFunction;
+
 import com.b3dgs.lionengine.RandomSource;
 import com.b3dgs.snowcracy.numeric.Field;
 import com.b3dgs.snowcracy.numeric.Grid;
@@ -63,6 +65,10 @@ public final class Terrain
     private final MapSettings settings;
     /** The fold with the first panel of the map, <code>null</code> on this one. */
     private final Fold fold;
+    /** The ridge with the opposite valley this ground is in, <code>null</code> without one. */
+    private final Ridge ridge;
+    /** The side the sun turns to when both are lit the same way. */
+    private final int sunSide;
     /** The noise of what is laid on the ground, the same on all the panels of the map. */
     private final Noise noise;
     /** The shape of the massif. */
@@ -95,7 +101,7 @@ public final class Terrain
      */
     public Terrain(MapSettings settings)
     {
-        this(settings, null);
+        this(settings, null, null);
     }
 
     /**
@@ -103,24 +109,54 @@ public final class Terrain
      * forest and the same ranges behind it.
      * 
      * @param settings The settings of the area; its highest summit follows from the first panel.
-     * @param fold The fold with the first panel, <code>null</code> to create it.
+     * @param fold The fold with the first panel.
      */
     public Terrain(MapSettings settings, Fold fold)
+    {
+        this(settings, fold, null);
+    }
+
+    /**
+     * Create the ground of the opposite valley, behind the ridge of another one: with the same summits, the same lowest
+     * ground, the same forest and the same sun.
+     * 
+     * @param settings The settings of the area; its highest summit follows from the first side.
+     * @param ridge The ridge.
+     */
+    public Terrain(MapSettings settings, Ridge ridge)
+    {
+        this(settings, null, ridge);
+    }
+
+    /**
+     * Create the ground.
+     * 
+     * @param settings The settings of the area.
+     * @param fold The fold with the first panel, <code>null</code> without one.
+     * @param ridge The ridge with the first side, <code>null</code> without one.
+     */
+    private Terrain(MapSettings settings, Fold fold, Ridge ridge)
     {
         super();
         this.settings = settings;
         this.fold = fold;
+        this.ridge = ridge;
         final Terrain first = fold == null ? null : fold.getFirst();
+        final Terrain back = ridge == null ? null : ridge.first();
+        final Terrain known = back == null ? first : back;
         final RandomSource random = new RandomSource(settings.seed() * 7919 + 13);
         final Noise shape = new Noise(settings.seed() * 31 + 0x5bd1e995L);
         noise = first == null ? shape : first.noise;
-        rise = Math.min(1000 + 400 * random.nextDouble(), 0.58 * settings.maxHeight());
-        base = first == null ? settings.maxHeight() - rise : first.base;
+        final double drawn = Math.min(1000 + 400 * random.nextDouble(), 0.58 * settings.maxHeight());
+        rise = keep(back, drawn, ground -> ground.rise);
+        base = keep(known, settings.maxHeight() - rise, ground -> ground.base);
         final double line = Maths.mix(base + rise * 0.37, 2000, 0.3) + 120 * (random.nextDouble() - 0.5);
-        treeLine = first == null ? line : first.treeLine;
-        massif = new Massif(settings, shape, random, rise, fold);
+        treeLine = keep(known, line, ground -> ground.treeLine);
+        massif = new Massif(settings, shape, random, rise, fold, ridge);
         ranges = first == null ? new FarRanges(noise, random, rise, pause) : first.ranges;
-        sun = first == null ? createSun(random) : first.sun;
+        final int side = random.nextDouble() < 0.5 ? 1 : -1;
+        sunSide = (int) keep(known, side, ground -> ground.sunSide);
+        sun = first == null ? Sun.of(settings.exposure(), sunSide) : first.sun;
         far = createFar(getMapRise() * 0.16);
         final RiverErosion rivers = new RiverErosion(massif, far, shape, pause);
         flow = rivers.getFlow().resize(GRID);
@@ -132,14 +168,16 @@ public final class Terrain
     }
 
     /**
-     * Create the sun.
+     * Keep a figure of another ground.
      * 
-     * @param random The random numbers of the area.
-     * @return The sun, on one side or the other of the main face.
+     * @param known The other ground, <code>null</code> without one.
+     * @param drawn The figure without another ground.
+     * @param figure Gives the figure.
+     * @return The figure.
      */
-    private Sun createSun(RandomSource random)
+    private static double keep(Terrain known, double drawn, ToDoubleFunction<Terrain> figure)
     {
-        return Sun.of(settings.exposure(), random.nextDouble() < 0.5 ? 1 : -1);
+        return known == null ? drawn : figure.applyAsDouble(known);
     }
 
     /**
@@ -170,6 +208,11 @@ public final class Terrain
             FarRanges.fold(near, fold.getFirst().near, fold, base);
             FarRanges.fold(Field.ofArea(flow), Field.ofArea(fold.getFirst().flow), fold, 0);
         }
+        if (ridge != null)
+        {
+            join(near, ridge.first().near, base);
+            join(Field.ofArea(flow), Field.ofArea(ridge.first().flow), 0);
+        }
         if (random.nextDouble() < LAKE_EDGE)
         {
             Lake.dig(massif, random, near, lake.getValues());
@@ -177,6 +220,41 @@ public final class Terrain
         pause.take();
         raise(near.grid().getValues());
         raise(far.grid().getValues());
+    }
+
+    /**
+     * Turn the ground at the ridge into the one of the first side.
+     * 
+     * @param field The ground, changed.
+     * @param other The ground of the first side.
+     * @param more What the ground of the first side has more, in meters.
+     */
+    private void join(Field field, Field other, double more)
+    {
+        final int width = field.grid().getWidth();
+        final float[] values = field.grid().getValues();
+        for (int i = 0; i < values.length; i++)
+        {
+            pause.take(i, width);
+            final double u = field.getU(i % width);
+            final double v = field.getV(i / width);
+            final double share = ridge.getShare(u, v);
+            if (share > 0)
+            {
+                final double height = other.get(Ridge.getOtherU(u), Ridge.getOtherV(v)) - more;
+                values[i] = (float) Maths.mix(values[i], height, share);
+            }
+        }
+    }
+
+    /**
+     * Get the shape of the massif.
+     * 
+     * @return The shape.
+     */
+    Massif getMassif()
+    {
+        return massif;
     }
 
     /**
@@ -246,6 +324,16 @@ public final class Terrain
     public int getPanel()
     {
         return fold == null ? 0 : fold.getSide();
+    }
+
+    /**
+     * Tell whether this ground is the one of an opposite valley.
+     * 
+     * @return <code>true</code> if it shares its ridge with another one.
+     */
+    public boolean isOpposite()
+    {
+        return ridge != null;
     }
 
     /**

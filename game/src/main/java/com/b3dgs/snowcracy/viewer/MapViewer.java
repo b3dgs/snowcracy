@@ -18,7 +18,9 @@ package com.b3dgs.snowcracy.viewer;
 
 import com.b3dgs.lionengine.composition.GameContext;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.render.TextureStore;
+import com.b3dgs.snowcracy.map.Neighbor;
 import com.b3dgs.snowcracy.overlay.MapOverlay;
 import com.b3dgs.snowcracy.painting.Look;
 import com.b3dgs.snowcracy.resort.Resort;
@@ -28,19 +30,24 @@ import com.b3dgs.snowcracy.resort.Resort;
  * already painted is drawn larger or smaller until then, so that the map never stops.
  * 
  * <p>
- * The map can unfold: a panel stands at the left of the first one, at its right, or both.
+ * The map can unfold: a panel stands at the left of the first one, at its right, or both. It can also turn to its other
+ * side, where the opposite valley is.
  * </p>
  */
 public final class MapViewer
 {
     /** The camera. */
     private final MapCamera camera = new MapCamera();
-    /** The panels, from left to right: the second one is the first of the map. */
+    /** The panels, from left to right: the second one is the first of the map. The last one is on the other side. */
     private final MapPanel[] panels;
     /** The first panel of the map. */
     private final MapPanel home;
     /** Draws the pictures. */
     private final TilePen pen;
+    /** The sheet while the map turns. */
+    private final PageTurn page = new PageTurn();
+    /** Whether the other side of the map is shown. */
+    private boolean turned;
 
     /**
      * Create the viewer.
@@ -58,7 +65,8 @@ public final class MapViewer
         panels = new MapPanel[]
         {
             new MapPanel(-1, new MapCamera(), textures, workers, pale), home,
-            new MapPanel(1, new MapCamera(), textures, workers, pale)
+            new MapPanel(1, new MapCamera(), textures, workers, pale),
+            new MapPanel(Neighbor.OPPOSITE, new MapCamera(), textures, workers, pale)
         };
         pen = new TilePen(context.getRenderer());
     }
@@ -125,14 +133,64 @@ public final class MapViewer
     /**
      * Unfold a panel beside the first one.
      * 
-     * @param panel The panel, -1 at the left or 1 at the right.
+     * @param panel The panel: -1 at the left, 1 at the right, or the one of the opposite valley on the other side.
      * @param opening The view of the panel and its first pictures.
      */
     public void unfold(int panel, Opening opening)
     {
         getPanel(panel).open(opening);
-        camera.setPanels(Math.min(getFirst(), panel), Math.max(getLast(), panel));
+        if (panel != Neighbor.OPPOSITE && !turned)
+        {
+            camera.setPanels(getFirst(), getLast());
+        }
         follow();
+    }
+
+    /**
+     * Turn the map to its other side, or back. The sheet covers it first.
+     * 
+     * @param other Whether to show the opposite valley, which must be unfolded.
+     */
+    public void turn(boolean other)
+    {
+        if (other != (page.isTurning() ? page.isOther() : turned))
+        {
+            page.start(other);
+        }
+    }
+
+    /**
+     * Show the side of the map the sheet turns to.
+     */
+    private void show()
+    {
+        turned = page.isOther();
+        camera.turn(turned);
+        if (!turned)
+        {
+            camera.setPanels(getFirst(), getLast());
+        }
+        follow();
+    }
+
+    /**
+     * Tell whether the other side of the map is shown.
+     * 
+     * @return <code>true</code> in the opposite valley.
+     */
+    public boolean isTurned()
+    {
+        return turned;
+    }
+
+    /**
+     * Get the panel shown in the middle of the display.
+     * 
+     * @return The number of the panel, 0 for the first one.
+     */
+    public int getPanel()
+    {
+        return turned ? Neighbor.OPPOSITE : camera.getPanel();
     }
 
     /**
@@ -147,6 +205,9 @@ public final class MapViewer
                 panel.close();
             }
         }
+        turned = false;
+        page.stop();
+        camera.setShown(true);
         camera.setPanels(0, 0);
     }
 
@@ -222,6 +283,7 @@ public final class MapViewer
         for (int i = 0; i < panels.length; i++)
         {
             panels[i].follow(camera);
+            panels[i].getCamera().setShown(turned == (panels[i].getNumber() == Neighbor.OPPOSITE));
         }
     }
 
@@ -259,6 +321,10 @@ public final class MapViewer
     public void update(double stepSeconds)
     {
         camera.update(stepSeconds);
+        if (page.update(stepSeconds))
+        {
+            show();
+        }
         follow();
         for (int i = 0; i < panels.length; i++)
         {
@@ -309,8 +375,19 @@ public final class MapViewer
     public void drawPlates(CommandBuffer commands)
     {
         pen.setCommands(commands);
-        getPanel(camera.getPanel()).getResort().drawTitle(pen, camera);
-        home.getResort().drawLegend(pen, camera);
+        getPanel(getPanel()).getResort().drawTitle(pen, camera);
+        (turned ? getPanel(Neighbor.OPPOSITE) : home).getResort().drawLegend(pen, camera);
+    }
+
+    /**
+     * Draw the sheet while the map turns, over all that is on the map.
+     * 
+     * @param commands The frame.
+     * @param shapes Draws the shapes.
+     */
+    public void drawPage(CommandBuffer commands, Shapes shapes)
+    {
+        page.draw(commands, shapes, camera.getWidth(), camera.getHeight());
     }
 
     /**

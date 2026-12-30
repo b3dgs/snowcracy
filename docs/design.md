@@ -251,6 +251,9 @@ holidays and attendance, what is open or closed, available workers, the layout a
   of the player.
 - **P-61 Neighbors that wait** for Q-16: they are invented, do not compete for skiers, and wait to be bought or merged.
   For now they can only be looked at.
+- **P-62 Behind the ridge** for REQ-66: every area has one resort in its opposite valley. A signpost at the top of the map
+  leads there, over the ridge, and the map turns over like a sheet of paper. The same summits are seen from behind, left
+  and right swapped, and the slopes, the exposure and the sun are those of the other side.
 
 ## Open questions
 
