@@ -42,8 +42,10 @@ final class Controls
     static final Action UP = Action.digital(4, "up");
     /** Shows what is under. */
     static final Action DOWN = Action.digital(5, "down");
+    /** Starts the game that is prepared. */
+    static final Action CONFIRM = Action.digital(6, "confirm");
     /** The number of the first action of a command. */
-    private static final int FIRST = 6;
+    private static final int FIRST = 7;
     /** The commands. */
     private static final Command[] COMMANDS = Command.values();
     /** The actions of the commands, in their order. */
@@ -72,7 +74,8 @@ final class Controls
     static Bindings createBindings()
     {
         return new BindingsBuilder().bind(CLICK, PointerButton.LEFT)
-                                    .bind(CANCEL, Key.ESCAPE, PointerButton.RIGHT)
+                                    .bind(CANCEL, Key.ESCAPE, PointerButton.RIGHT, GamepadButton.B)
+                                    .bind(CONFIRM, Key.ENTER, Key.NUMPAD_ENTER, GamepadButton.A)
                                     .bind(getAction(Command.CLOSER),
                                           Key.EQUAL,
                                           Key.NUMPAD_ADD,
@@ -94,8 +97,7 @@ final class Controls
                                     .bind(getAction(Command.UNDO), Key.U)
                                     .bind(getAction(Command.VISITORS), Key.V)
                                     .bind(getAction(Command.BUDGET), Key.B)
-                                    .bind(getAction(Command.NEXT), Key.N, GamepadButton.Y)
-                                    .bind(getAction(Command.START), Key.M)
+                                    .bind(getAction(Command.NEW), Key.N, GamepadButton.Y)
                                     .bind(getAction(Command.EXIT), Key.Q)
                                     .bind(getAction(Command.SUGGESTED), Key.DIGIT_0)
                                     .bind(getAction(Command.GREEN), Key.DIGIT_1)

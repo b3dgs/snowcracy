@@ -21,6 +21,7 @@ import java.util.List;
 import com.b3dgs.snowcracy.calendar.Calendar;
 import com.b3dgs.snowcracy.calendar.GameDate;
 import com.b3dgs.snowcracy.calendar.Pace;
+import com.b3dgs.snowcracy.difficulty.Difficulty;
 import com.b3dgs.snowcracy.economy.Budget;
 import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.operation.Operation;
@@ -75,6 +76,8 @@ public final class Season
     private final Terrain terrain;
     /** What the player plans. */
     private final ResortEditor editor;
+    /** How heavily each thing weighs. */
+    private final Difficulty difficulty;
     /** The calendar. */
     private final Calendar calendar;
     /** The weather. */
@@ -114,18 +117,19 @@ public final class Season
      * @param rules What the days follow.
      * @param terrain The ground.
      * @param editor What the player plans.
-     * @param built Whether what is planned at the start is already built.
+     * @param development How much of a whole resort is on it, already built, from 0 to 1.
      */
-    public Season(SeasonRules rules, Terrain terrain, ResortEditor editor, boolean built)
+    public Season(SeasonRules rules, Terrain terrain, ResortEditor editor, double development)
     {
         super();
         this.terrain = terrain;
         this.editor = editor;
+        difficulty = rules.difficulty();
         calendar = rules.calendar();
         snowmaking = rules.snowmaking().create(terrain);
         operation = new Operation(terrain, rules.operation(), works, snowmaking);
         visitors = rules.visitors().create(terrain);
-        budget = rules.prices().create(works, built);
+        budget = rules.prices().create(works, development);
         editor.setPurse(budget::isAffordable);
         report = new WinterReport(visitors.getAttendance());
         snowpack = new Snowpack(terrain.getBase(), terrain.getSettings().maxHeight());
@@ -138,7 +142,7 @@ public final class Season
             weather.advance();
         }
         date = calendar.start();
-        if (built)
+        if (development > 0)
         {
             works.build(editor.getResort());
         }
@@ -325,6 +329,16 @@ public final class Season
     public double getTime()
     {
         return date.number() + passed;
+    }
+
+    /**
+     * Get how heavily each thing weighs.
+     * 
+     * @return The difficulty.
+     */
+    public Difficulty getDifficulty()
+    {
+        return difficulty;
     }
 
     /**

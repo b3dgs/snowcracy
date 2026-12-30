@@ -19,6 +19,7 @@ package com.b3dgs.snowcracy.economy;
 import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.snowcracy.difficulty.Difficulty;
 import com.b3dgs.snowcracy.operation.Works;
 import com.b3dgs.snowcracy.resort.Lift;
 
@@ -52,15 +53,26 @@ public record Prices(LiftCosts lifts, CannonCosts cannons, BudgetRules budget)
     }
 
     /**
+     * Get the prices of a difficulty.
+     * 
+     * @param difficulty How heavily each thing weighs.
+     * @return The prices.
+     */
+    public Prices weigh(Difficulty difficulty)
+    {
+        return new Prices(lifts.weigh(difficulty), cannons.weigh(difficulty), budget.weigh(difficulty));
+    }
+
+    /**
      * Create the money of a resort.
      * 
      * @param works What is built.
-     * @param built Whether the resort is already built at the start.
+     * @param development How much of a whole resort is already built at the start, from 0 to 1.
      * @return The budget.
      */
-    public Budget create(Works works, boolean built)
+    public Budget create(Works works, double development)
     {
-        return new Budget(this, works, built);
+        return new Budget(this, works, development);
     }
 
     /**

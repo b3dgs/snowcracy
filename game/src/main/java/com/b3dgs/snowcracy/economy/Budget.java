@@ -62,14 +62,14 @@ public final class Budget
      * 
      * @param prices What things cost.
      * @param works What is built.
-     * @param built Whether the resort is already built at the start.
+     * @param development How much of a whole resort is already built at the start, from 0 to 1.
      */
-    Budget(Prices prices, Works works, boolean built)
+    Budget(Prices prices, Works works, double development)
     {
         super();
         this.prices = prices;
         this.works = works;
-        cash = Math.round(built ? prices.budget().developed() : prices.budget().empty());
+        cash = Math.round(prices.budget().getCash(development));
     }
 
     /**

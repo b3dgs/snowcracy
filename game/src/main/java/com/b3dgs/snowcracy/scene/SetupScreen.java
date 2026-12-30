@@ -1,0 +1,384 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.snowcracy.scene;
+
+import com.b3dgs.lionengine.RandomSource;
+import com.b3dgs.lionengine.Timer;
+import com.b3dgs.lionengine.input.Action;
+import com.b3dgs.lionengine.input.InputState;
+import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.Shapes;
+import com.b3dgs.snowcracy.hud.Command;
+import com.b3dgs.snowcracy.hud.SetupPanel;
+import com.b3dgs.snowcracy.setup.NewGame;
+
+/**
+ * Lets the player prepare a new game, over the map and with the time stopped: with the pointer, or with the keys and a
+ * gamepad.
+ */
+final class SetupScreen
+{
+    /** How long a direction or a button is held before it repeats, in seconds. */
+    static final double DELAY = 0.4;
+    /** The time between two repeats, in seconds. */
+    static final double PERIOD = 0.06;
+
+    /** The settings. */
+    private final NewGame game;
+    /** Shows them. */
+    private final SetupPanel panel;
+    /** Waits for the next repeat. */
+    private final Timer repeat = new Timer();
+    /** Draws the mountains, <code>null</code> before the first opening. */
+    private RandomSource random;
+    /** Whether it is open. */
+    private boolean open;
+    /** The row the keys change. */
+    private int focus;
+    /** The row whose slider follows the pointer, {@link SetupPanel#NONE} for none. */
+    private int dragged = SetupPanel.NONE;
+    /** What is repeated while it is held, <code>null</code> for nothing. */
+    private Action held;
+    /** The steps repeated on the setting, 0 to go to another row instead. */
+    private int steps;
+    /** The rows repeated. */
+    private int lines;
+    /** The column of the pointer in the last step, in pixels. */
+    private double pointerX;
+    /** The line of the pointer in the last step, in pixels. */
+    private double pointerY;
+    /** The command to ask again, <code>null</code> for none. */
+    private Command confirmed;
+    /** The size of the letters, in pixels. */
+    private int letter;
+    /** The width of the frame, in pixels. */
+    private int width;
+    /** The height of the frame, in pixels. */
+    private int height;
+
+    /**
+     * Create the screen, closed.
+     * 
+     * @param game The settings.
+     * @param panel Shows them.
+     */
+    SetupScreen(NewGame game, SetupPanel panel)
+    {
+        super();
+        this.game = game;
+        this.panel = panel;
+    }
+
+    /**
+     * Give the size of the frame.
+     * 
+     * @param size The size of the letters, in pixels.
+     * @param frameWidth The width of the frame, in pixels.
+     * @param frameHeight The height of the frame, in pixels.
+     */
+    void setFrame(int size, int frameWidth, int frameHeight)
+    {
+        letter = size;
+        width = frameWidth;
+        height = frameHeight;
+        show();
+    }
+
+    /**
+     * Open the settings, with those of a game on the next mountain.
+     * 
+     * @param last The game.
+     * @param seed What the random mountains are drawn from.
+     */
+    void open(AreaRequest last, long seed)
+    {
+        game.copy(last.settings(), last.start(), last.difficulty());
+        random = new RandomSource(seed);
+        open = true;
+        focus = 0;
+        dragged = SetupPanel.NONE;
+        held = null;
+        confirmed = null;
+        show();
+    }
+
+    /**
+     * Go back to the map.
+     */
+    void close()
+    {
+        open = false;
+    }
+
+    /**
+     * Release the textures.
+     */
+    void release()
+    {
+        panel.close();
+    }
+
+    /**
+     * Tell whether it is open.
+     * 
+     * @return <code>true</code> if it is.
+     */
+    boolean isOpen()
+    {
+        return open;
+    }
+
+    /**
+     * Show which command has to be asked again.
+     * 
+     * @param command The command, <code>null</code> for none.
+     */
+    void confirm(Command command)
+    {
+        confirmed = command;
+        show();
+    }
+
+    /**
+     * Get the game that is prepared.
+     * 
+     * @return The area to prepare.
+     */
+    AreaRequest getRequest()
+    {
+        return new AreaRequest(game.getMountain(), game.getStart(), game.getDifficulty(), null);
+    }
+
+    /**
+     * Follow the player.
+     * 
+     * @param input What the player asks.
+     * @param seconds The duration of the step, in seconds.
+     * @return <code>true</code> if the player starts the game.
+     */
+    boolean update(InputState input, double seconds)
+    {
+        if (input.wasPressed(Controls.CANCEL))
+        {
+            close();
+            return false;
+        }
+        final boolean started = point(input) || input.wasPressed(Controls.CONFIRM);
+        follow(input, Controls.LEFT, -1, 0);
+        follow(input, Controls.RIGHT, 1, 0);
+        follow(input, Controls.UP, 0, -1);
+        follow(input, Controls.DOWN, 0, 1);
+        if (held != null)
+        {
+            repeat(input, seconds);
+        }
+        return started;
+    }
+
+    /**
+     * Draw the settings.
+     * 
+     * @param commands The frame.
+     * @param shapes Draws the shapes.
+     */
+    void draw(CommandBuffer commands, Shapes shapes)
+    {
+        panel.draw(commands, shapes);
+    }
+
+    /**
+     * Follow the pointer.
+     * 
+     * @param input What the player asks.
+     * @return <code>true</code> if the player starts the game.
+     */
+    private boolean point(InputState input)
+    {
+        final double x = input.getPointerX(0);
+        final double y = input.getPointerY(0);
+        final boolean moved = x != pointerX || y != pointerY;
+        pointerX = x;
+        pointerY = y;
+        if (input.wasPressed(Controls.CLICK))
+        {
+            return press(panel.findRow(x, y), panel.find(x, y), x);
+        }
+        if (dragged != SetupPanel.NONE)
+        {
+            drag(x);
+            if (!input.isDown(Controls.CLICK))
+            {
+                dragged = SetupPanel.NONE;
+            }
+        }
+        else if (moved && held == null)
+        {
+            focus(panel.findRow(x, y));
+        }
+        return false;
+    }
+
+    /**
+     * Press a row or a button.
+     * 
+     * @param row The row, {@link SetupPanel#NONE} for none.
+     * @param command The command of the button, <code>null</code> for none.
+     * @param x The column, in pixels.
+     * @return <code>true</code> if the player starts the game.
+     */
+    private boolean press(int row, Command command, double x)
+    {
+        focus(row);
+        if (row != SetupPanel.NONE && panel.isControl(row, x))
+        {
+            final int asked = panel.getSteps(row, x);
+            if (asked == 0)
+            {
+                dragged = row;
+                drag(x);
+            }
+            else
+            {
+                hold(Controls.CLICK, asked, 0);
+            }
+        }
+        else if (command != null && command != Command.SETUP_START)
+        {
+            execute(command);
+        }
+        return command == Command.SETUP_START;
+    }
+
+    /**
+     * Do the command of a button that does not start the game.
+     * 
+     * @param command The command.
+     */
+    private void execute(Command command)
+    {
+        if (command == Command.SETUP_CANCEL)
+        {
+            close();
+        }
+        else if (command == Command.SETUP_RANDOM)
+        {
+            game.drawMountain(random);
+        }
+        else
+        {
+            game.reset();
+        }
+        show();
+    }
+
+    /**
+     * Move the slider that follows the pointer.
+     * 
+     * @param x The column of the pointer, in pixels.
+     */
+    private void drag(double x)
+    {
+        panel.getSetting(dragged).setShare(panel.getShare(dragged, x));
+        show();
+    }
+
+    /**
+     * Start to hold a direction if it was pressed.
+     * 
+     * @param input What the player asks.
+     * @param action The action.
+     * @param change The steps on the setting.
+     * @param move The rows.
+     */
+    private void follow(InputState input, Action action, int change, int move)
+    {
+        if (input.wasPressed(action))
+        {
+            hold(action, change, move);
+        }
+    }
+
+    /**
+     * Do something, and again while it is held.
+     * 
+     * @param action What is held.
+     * @param change The steps on the setting.
+     * @param move The rows.
+     */
+    private void hold(Action action, int change, int move)
+    {
+        held = action;
+        steps = change;
+        lines = move;
+        repeat.start(DELAY);
+        step();
+    }
+
+    /**
+     * Repeat what is held.
+     * 
+     * @param input What the player asks.
+     * @param seconds The duration of the step, in seconds.
+     */
+    private void repeat(InputState input, double seconds)
+    {
+        if (!input.isDown(held))
+        {
+            held = null;
+        }
+        else if (repeat.update(seconds) > 0)
+        {
+            repeat.start(PERIOD);
+            step();
+        }
+    }
+
+    /**
+     * Change the setting, or go to another row.
+     */
+    private void step()
+    {
+        panel.getSetting(focus).move(steps);
+        focus = Math.floorMod(focus + lines, panel.getCount());
+        show();
+    }
+
+    /**
+     * Go to a row.
+     * 
+     * @param row The row, {@link SetupPanel#NONE} to stay.
+     */
+    private void focus(int row)
+    {
+        if (row != SetupPanel.NONE && row != focus)
+        {
+            focus = row;
+            show();
+        }
+    }
+
+    /**
+     * Make the pictures of what changed.
+     */
+    private void show()
+    {
+        if (open && width > 0)
+        {
+            panel.show(focus, confirmed, letter, width, height);
+        }
+    }
+}

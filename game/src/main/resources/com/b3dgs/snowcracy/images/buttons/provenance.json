@@ -79,7 +79,7 @@
       ],
       "comment": "Icon of a button, an arrow curving back, drawn by scripts/generate-button-icons.py"
     },
-    "tool-next.png": {
+    "tool-new.png": {
       "author": "Byron 3D Games Studio",
       "source": "generated",
       "license": "GPL-3.0-or-later",
@@ -88,29 +88,7 @@
         "Pillow 13.0.0",
         "NumPy 2.5.3"
       ],
-      "comment": "Icon of a button, a mountain and an arrow to another one, drawn by scripts/generate-button-icons.py"
-    },
-    "tool-developed.png": {
-      "author": "Byron 3D Games Studio",
-      "source": "generated",
-      "license": "GPL-3.0-or-later",
-      "tools": [
-        "Claude",
-        "Pillow 13.0.0",
-        "NumPy 2.5.3"
-      ],
-      "comment": "Icon of a button, a mountain with a chalet, drawn by scripts/generate-button-icons.py"
-    },
-    "tool-empty.png": {
-      "author": "Byron 3D Games Studio",
-      "source": "generated",
-      "license": "GPL-3.0-or-later",
-      "tools": [
-        "Claude",
-        "Pillow 13.0.0",
-        "NumPy 2.5.3"
-      ],
-      "comment": "Icon of a button, a bare mountain, drawn by scripts/generate-button-icons.py"
+      "comment": "Icon of a button, a mountain and a plus sign, a new game, drawn by scripts/generate-button-icons.py"
     },
     "tool-exit.png": {
       "author": "Byron 3D Games Studio",
@@ -122,6 +100,50 @@
         "NumPy 2.5.3"
       ],
       "comment": "Icon of a button, a door and an arrow out, drawn by scripts/generate-button-icons.py"
+    },
+    "setup-start.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a flag on a summit, the game starts, drawn by scripts/generate-button-icons.py"
+    },
+    "setup-random.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a die, a random mountain, drawn by scripts/generate-button-icons.py"
+    },
+    "setup-reset.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a turning arrow around a dot, back to the usual settings, drawn by scripts/generate-button-icons.py"
+    },
+    "setup-cancel.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a cross, close without starting, drawn by scripts/generate-button-icons.py"
     },
     "level-suggested.png": {
       "author": "Byron 3D Games Studio",

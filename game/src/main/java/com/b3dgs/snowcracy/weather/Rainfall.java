@@ -19,6 +19,8 @@ package com.b3dgs.snowcracy.weather;
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.Parameter;
 import com.b3dgs.lionengine.Schema;
+import com.b3dgs.snowcracy.difficulty.Difficulty;
+import com.b3dgs.snowcracy.difficulty.Weight;
 
 /**
  * The snow and the rain of a climate.
@@ -95,5 +97,22 @@ public record Rainfall(double water,
                             DROUGHTS_KEY.readDouble(file),
                             DROUGHT_DAYS.readDouble(file),
                             WINTERS_KEY.readDouble(file));
+    }
+
+    /**
+     * Get the snow and the rain of a difficulty.
+     * 
+     * @param difficulty How heavily each thing weighs.
+     * @return The snow and the rain, with more or less water and dry weather.
+     */
+    Rainfall weigh(Difficulty difficulty)
+    {
+        return new Rainfall(water * difficulty.getFactor(Weight.SNOWFALL),
+                            gain,
+                            wetDays,
+                            dryDays,
+                            Math.min(1, droughts * difficulty.getFactor(Weight.DROUGHTS)),
+                            droughtDays,
+                            Math.min(1, winters * difficulty.getFactor(Weight.WINTERS)));
     }
 }

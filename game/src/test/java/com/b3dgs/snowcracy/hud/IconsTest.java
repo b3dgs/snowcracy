@@ -76,7 +76,7 @@ final class IconsTest
     @Test
     void testPictures()
     {
-        final List<String> keys = new ArrayList<>(List.of("tool.empty"));
+        final List<String> keys = new ArrayList<>();
         for (final Command command : Command.values())
         {
             if (!command.getKey().isEmpty())

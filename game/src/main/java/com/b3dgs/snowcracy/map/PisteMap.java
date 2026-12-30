@@ -52,7 +52,7 @@ public final class PisteMap
         super();
         this.terrain = terrain;
         final ResortPlanner planner = new ResortPlanner(terrain, new Panorama(terrain, PLAN_WIDTH, PLAN_HEIGHT));
-        built = start == Start.EMPTY ? planner.planTown() : planner.plan();
+        built = start.development() == 0 ? planner.planTown() : planner.plan(start.getShare());
         editor = planner.createEditor(built);
     }
 

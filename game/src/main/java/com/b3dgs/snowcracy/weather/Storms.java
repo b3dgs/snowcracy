@@ -19,6 +19,8 @@ package com.b3dgs.snowcracy.weather;
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.Parameter;
 import com.b3dgs.lionengine.Schema;
+import com.b3dgs.snowcracy.difficulty.Difficulty;
+import com.b3dgs.snowcracy.difficulty.Weight;
 
 /**
  * The wind of a climate.
@@ -67,5 +69,16 @@ public record Storms(double chance, double water, double breeze, double gusts)
                           WATER_KEY.readDouble(file),
                           BREEZE_KEY.readDouble(file),
                           GUSTS_KEY.readDouble(file));
+    }
+
+    /**
+     * Get the wind of a difficulty.
+     * 
+     * @param difficulty How heavily each thing weighs.
+     * @return The wind, with more or fewer storms.
+     */
+    Storms weigh(Difficulty difficulty)
+    {
+        return new Storms(Math.min(1, chance * difficulty.getFactor(Weight.STORMS)), water, breeze, gusts);
     }
 }

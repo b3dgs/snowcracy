@@ -21,6 +21,7 @@ import com.b3dgs.lionengine.FormatHeader;
 import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.Parameter;
 import com.b3dgs.lionengine.Schema;
+import com.b3dgs.snowcracy.difficulty.Difficulty;
 
 /**
  * What the weather is made of, read from a file.
@@ -68,5 +69,16 @@ public record Climate(Temperatures temperatures, Rainfall rainfall, Storms storm
                                             Storms.read(STORMS_KEY.read(file)));
         file.checkAllRead();
         return climate;
+    }
+
+    /**
+     * Get the climate of a difficulty.
+     * 
+     * @param difficulty How heavily each thing weighs.
+     * @return The climate.
+     */
+    public Climate weigh(Difficulty difficulty)
+    {
+        return new Climate(temperatures.weigh(difficulty), rainfall.weigh(difficulty), storms.weigh(difficulty));
     }
 }

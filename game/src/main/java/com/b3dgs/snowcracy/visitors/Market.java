@@ -22,6 +22,8 @@ import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.Parameter;
 import com.b3dgs.lionengine.Schema;
 import com.b3dgs.snowcracy.calendar.GameDate;
+import com.b3dgs.snowcracy.difficulty.Difficulty;
+import com.b3dgs.snowcracy.difficulty.Weight;
 import com.b3dgs.snowcracy.weather.Sky;
 
 /**
@@ -167,5 +169,26 @@ public record Market(double dayVisitors,
     double getStayVisitors(boolean holidays)
     {
         return holidays ? stayVisitors : stayVisitors * lowSeason;
+    }
+
+    /**
+     * Get the market of a difficulty.
+     * 
+     * @param difficulty How heavily each thing weighs.
+     * @return The market, with more or fewer people, and beds for them.
+     */
+    Market weigh(Difficulty difficulty)
+    {
+        final double factor = difficulty.getFactor(Weight.CROWDS);
+        return new Market(dayVisitors * factor,
+                          stayVisitors * factor,
+                          beds * factor,
+                          kilometers,
+                          weekday,
+                          saturday,
+                          sunday,
+                          holiday,
+                          lowSeason,
+                          skies);
     }
 }

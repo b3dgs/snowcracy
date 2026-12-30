@@ -21,6 +21,8 @@ import java.util.Map;
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.Parameter;
 import com.b3dgs.lionengine.Schema;
+import com.b3dgs.snowcracy.difficulty.Difficulty;
+import com.b3dgs.snowcracy.difficulty.Weight;
 
 /**
  * Who the visitors are.
@@ -82,5 +84,17 @@ public record People(double leastBudget,
                           MOST_BUDGET_KEY.readDouble(file),
                           SHARES_TABLE.read(SHARES_KEY.read(file)),
                           RENTALS_TABLE.read(RENTALS_KEY.read(file)));
+    }
+
+    /**
+     * Get the people of a difficulty.
+     * 
+     * @param difficulty How heavily each thing weighs.
+     * @return The people, with larger or smaller budgets.
+     */
+    People weigh(Difficulty difficulty)
+    {
+        final double factor = difficulty.getFactor(Weight.SPENDING);
+        return new People(leastBudget * factor, mostBudget * factor, shares, rentals);
     }
 }

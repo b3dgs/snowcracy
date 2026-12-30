@@ -28,6 +28,8 @@ import com.b3dgs.lionengine.Parameter;
 import com.b3dgs.lionengine.Schema;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.snowcracy.difficulty.Difficulty;
+import com.b3dgs.snowcracy.difficulty.Weight;
 import com.b3dgs.snowcracy.resort.CannonLine;
 import com.b3dgs.snowcracy.resort.CannonType;
 
@@ -146,6 +148,21 @@ public record CannonCosts(Map<CannonType, Price> prices)
     {
         final Price price = prices.get(type);
         return Math.round((price.cannon * count + price.meter * reach) / ROUND) * (long) ROUND;
+    }
+
+    /**
+     * Get the costs of a difficulty.
+     * 
+     * @param difficulty How heavily each thing weighs.
+     * @return The costs.
+     */
+    CannonCosts weigh(Difficulty difficulty)
+    {
+        final double factor = difficulty.getFactor(Weight.BUILDING);
+        final Map<CannonType, Price> weighed = new EnumMap<>(CannonType.class);
+        prices.forEach((type, price) -> weighed.put(type,
+                                                    new Price(price.cannon * factor, price.meter * factor)));
+        return new CannonCosts(weighed);
     }
 
     /**

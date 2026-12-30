@@ -70,6 +70,8 @@ final class MapSceneTest
     private static final int HEIGHT = 800;
     /** Duration of a step, in seconds. */
     private static final double STEP = 0.5;
+    /** The setting of the resort at the start, after those of the mountain. */
+    private static final int DEVELOPMENT = 7;
     /** Duration of a frame of the clock, in nanoseconds. */
     private static final long FRAME_NANOS = 20_000_000L;
 
@@ -200,6 +202,35 @@ final class MapSceneTest
     }
 
     /**
+     * Start a new game on the next mountain.
+     * 
+     * @param scene The scene.
+     */
+    private void startNext(MapScene scene)
+    {
+        press(scene, Key.N);
+        press(scene, Key.ENTER);
+    }
+
+    /**
+     * Start a new game with a resort already built.
+     * 
+     * @param scene The scene.
+     */
+    private void startDeveloped(MapScene scene)
+    {
+        press(scene, Key.N);
+        for (int i = 0; i < DEVELOPMENT; i++)
+        {
+            press(scene, Key.DOWN);
+        }
+        scene.getInput().press(Key.RIGHT);
+        iterate((int) (2.0E9 / FRAME_NANOS));
+        scene.getInput().release(Key.RIGHT);
+        press(scene, Key.ENTER);
+    }
+
+    /**
      * Click a place of the ground.
      * 
      * @param scene The scene.
@@ -317,12 +348,12 @@ final class MapSceneTest
     void testNext()
     {
         final MapScene scene = start();
-        press(scene, Key.N);
+        startNext(scene);
         iterate(2);
         assertEquals(List.of(MapScene.FIRST_SEED), seeds, "A press before the first map asks for nothing");
 
         final int first = getPicture();
-        press(scene, Key.N);
+        startNext(scene);
         assertEquals(List.of(MapScene.FIRST_SEED, MapScene.FIRST_SEED + 1), seeds);
         assertNotEquals(first, getPicture());
         assertFalse(renderer.isAlive(first));
@@ -330,20 +361,40 @@ final class MapSceneTest
     }
 
     /**
-     * Test that the same area is taken with a generated resort, then empty again.
+     * Test that a game starts with a resort already built, then without, and that it can be left as it is.
      */
     @Test
     void testStart()
     {
         final MapScene scene = start();
         iterate(5);
-        press(scene, Key.M);
+        press(scene, Key.N);
+        press(scene, Key.ESCAPE);
+        assertEquals(1, seeds.size());
+        startDeveloped(scene);
         assertFalse(getResort(scene).lifts().isEmpty());
-        press(scene, Key.M);
 
-        assertTrue(getResort(scene).lifts().isEmpty());
-        assertEquals(List.of(Start.EMPTY, Start.DEVELOPED, Start.EMPTY), starts);
-        assertEquals(1, seeds.stream().distinct().count());
+        // The settings of the game are kept for the next one.
+        startNext(scene);
+        assertEquals(List.of(Start.EMPTY, Start.DEVELOPED, Start.DEVELOPED), starts);
+        launch.close();
+    }
+
+    /**
+     * Test that the days wait while a game is prepared.
+     */
+    @Test
+    void testSettingsStopTime()
+    {
+        final MapScene scene = start();
+        iterate(5);
+        press(scene, Key.SPACE);
+        press(scene, Key.N);
+        final double before = scene.getSeason().getTime();
+        iterate(100);
+        assertEquals(before, scene.getSeason().getTime());
+        press(scene, Key.ESCAPE);
+        assertTrue(scene.getSeason().getTime() > before);
         launch.close();
     }
 
@@ -397,14 +448,12 @@ final class MapSceneTest
         iterate(5);
         placeLift(scene);
 
-        press(scene, Key.N);
+        startNext(scene);
         assertEquals(1, seeds.size());
-        press(scene, Key.M);
-        assertEquals(1, seeds.size(), "Another command asks again");
         iterate((int) (Confirmation.DURATION * 1.0E9 / FRAME_NANOS) + 2);
-        press(scene, Key.M);
+        press(scene, Key.ENTER);
         assertEquals(1, seeds.size(), "The confirmation is forgotten");
-        press(scene, Key.M);
+        press(scene, Key.ENTER);
         assertEquals(2, seeds.size());
         launch.close();
     }
@@ -469,7 +518,7 @@ final class MapSceneTest
         assertTrue(again.getSeason().isPaused());
         assertEquals(List.of(MapScene.FIRST_SEED, MapScene.FIRST_SEED), seeds);
 
-        press(again, Key.M);
+        startNext(again);
         assertEquals(2, seeds.size(), "The lift would be lost");
     }
 
@@ -482,8 +531,7 @@ final class MapSceneTest
         final GameLaunch first = open(store);
         final MapScene scene = start(first);
         iterate(5);
-        press(scene, Key.N);
-        press(scene, Key.M);
+        startDeveloped(scene);
         first.close();
 
         final MapScene again = start(open(store));
@@ -581,7 +629,7 @@ final class MapSceneTest
         assertTrue(scene.isMapShown());
 
         broken = MapScene.FIRST_SEED + 2;
-        press(scene, Key.N);
+        startNext(scene);
         assertTrue(scene.isMapShown());
         final int count = renderer.getLastFrame().size();
         press(scene, PointerButton.LEFT);
@@ -655,7 +703,7 @@ final class MapSceneTest
     {
         final MapScene scene = start();
         iterate(5);
-        press(scene, Key.M);
+        startDeveloped(scene);
         iterate(2);
         final int hidden = renderer.getLastFrame().size();
         press(scene, Key.V);
@@ -703,7 +751,7 @@ final class MapSceneTest
         press(scene, Key.SPACE);
         iterate(200);
         assertNotEquals(first, scene.getSeason().getDate());
-        press(scene, Key.N);
+        startNext(scene);
         assertEquals(first, scene.getSeason().getDate());
         assertTrue(scene.getSeason().isPaused());
         launch.close();
@@ -735,7 +783,7 @@ final class MapSceneTest
     {
         final int[] keys =
         {
-            Key.L, Key.R, Key.C, Key.V, Key.B, Key.DELETE, Key.U, Key.N, Key.M, Key.Q, Key.DIGIT_0, Key.DIGIT_1,
+            Key.L, Key.R, Key.C, Key.V, Key.B, Key.DELETE, Key.U, Key.N, Key.Q, Key.DIGIT_0, Key.DIGIT_1,
             Key.DIGIT_2,
             Key.DIGIT_3, Key.DIGIT_4, Key.SPACE, Key.DIGIT_5, Key.DIGIT_6, Key.DIGIT_7,
             Key.EQUAL, Key.MINUS

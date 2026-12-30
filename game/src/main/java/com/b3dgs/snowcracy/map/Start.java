@@ -16,13 +16,68 @@
  */
 package com.b3dgs.snowcracy.map;
 
+import com.b3dgs.lionengine.Checks;
+import com.b3dgs.snowcracy.save.StateReader;
+import com.b3dgs.snowcracy.save.StateWriter;
+
 /**
  * What is on the mountain when the player starts.
+ * 
+ * @param development How much of the resort generated with the area is there, in percent: with 0, the town alone.
  */
-public enum Start
+public record Start(int development)
 {
+    /** The most, in percent. */
+    public static final int WHOLE = 100;
     /** The town alone: every lift and run is to plan. */
-    EMPTY,
-    /** A whole resort, generated with the area. */
-    DEVELOPED
+    public static final Start EMPTY = new Start(0);
+    /** The whole resort. */
+    public static final Start DEVELOPED = new Start(WHOLE);
+    /** The name in a saved game. */
+    private static final String KEY = "development";
+    /** The name in the saved games of the first version, which had only the two starts. */
+    private static final String OLD_KEY = "start";
+
+    /**
+     * Read a start from a saved game.
+     * 
+     * @param file What was written.
+     * @return The start, the town alone if it is missing.
+     * @throws IllegalArgumentException If it is not valid.
+     */
+    public static Start read(StateReader file)
+    {
+        final int old = "DEVELOPED".equals(file.getText(OLD_KEY, "")) ? WHOLE : 0;
+        return new Start(file.getInt(KEY, old));
+    }
+
+    /**
+     * Create the start.
+     * 
+     * @throws IllegalArgumentException If it is not from 0 to 100.
+     */
+    public Start
+    {
+        Checks.unit(development / (double) WHOLE, "Development");
+    }
+
+    /**
+     * Write the start for a saved game.
+     * 
+     * @param file Where to write.
+     */
+    public void write(StateWriter file)
+    {
+        file.put(KEY, development);
+    }
+
+    /**
+     * Get how much of the resort is there.
+     * 
+     * @return The share, from 0 to 1.
+     */
+    public double getShare()
+    {
+        return development / (double) WHOLE;
+    }
 }
