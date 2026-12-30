@@ -16,6 +16,8 @@
  */
 package com.b3dgs.snowcracy.scene;
 
+import java.util.Collection;
+
 import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.SaveCodec;
@@ -39,13 +41,15 @@ final class SavedGame
     /** The name of the days. */
     static final String SEASON = "season";
     /** The newest version this game reads: a new one is needed only when an older game would read the file wrong. */
-    static final int VERSION = 2;
+    static final int VERSION = 3;
     /** The kind of the file. */
     private static final String KIND = "game.save";
     /** The name of the kind of the file. */
     private static final String FORMAT_KEY = "format";
     /** The name of the version. */
     private static final String VERSION_KEY = "version";
+    /** The name of the resorts the player bought. */
+    static final String PARTNERS = "partners";
     /** The name of the settings of the area. */
     private static final String SETTINGS_KEY = "settings";
     /** The name of the difficulty. */
@@ -57,19 +61,25 @@ final class SavedGame
      * @param map The area.
      * @param start What was on it at the start.
      * @param season Its days.
+     * @param partners The resorts the player bought.
      * @return The saved game.
      */
-    static SavedGame of(PisteMap map, Start start, Season season)
+    static SavedGame of(PisteMap map, Start start, Season season, Collection<Partner> partners)
     {
         final MapSettings settings = map.getTerrain().getSettings();
         final StateWriter file = new StateWriter();
         file.put(FORMAT_KEY, KIND);
-        file.put(VERSION_KEY, VERSION);
+        // An older game reads a file without partners as well, and must refuse the other ones.
+        file.put(VERSION_KEY, partners.isEmpty() ? VERSION - 1 : VERSION);
         file.putPart(SETTINGS_KEY, settings::write);
         start.write(file);
         file.putPart(DIFFICULTY_KEY, season.getRules().difficulty()::write);
         file.putPart(RESORT, map.getEditor()::write);
         file.putPart(SEASON, season::write);
+        if (!partners.isEmpty())
+        {
+            file.putList(PARTNERS, partners, Partner::write);
+        }
         return new SavedGame(file.end(), new AreaRequest(settings, start, season.getRules().difficulty(), null));
     }
 

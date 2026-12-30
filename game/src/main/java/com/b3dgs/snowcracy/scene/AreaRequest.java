@@ -16,6 +16,9 @@
  */
 package com.b3dgs.snowcracy.scene;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import com.b3dgs.snowcracy.difficulty.Difficulty;
 import com.b3dgs.snowcracy.map.PisteMap;
 import com.b3dgs.snowcracy.map.Start;
@@ -103,5 +106,27 @@ record AreaRequest(MapSettings settings, Start start, Difficulty difficulty, Sta
             season.read(saved.getPart(SavedGame.SEASON));
         }
         return season;
+    }
+
+    /**
+     * Create the resorts the player bought in the saved game.
+     * 
+     * @param source Gives the areas.
+     * @param map The area.
+     * @param season Its days.
+     * @return The resorts, none without a saved game.
+     * @throws IllegalArgumentException If the saved game does not fit them.
+     */
+    List<Partner> createPartners(MapSource source, PisteMap map, Season season)
+    {
+        final List<Partner> partners = new ArrayList<>();
+        if (saved != null && saved.has(SavedGame.PARTNERS))
+        {
+            for (final StateReader file : saved.getList(SavedGame.PARTNERS))
+            {
+                partners.add(Partner.read(source, map, season, file));
+            }
+        }
+        return partners;
     }
 }

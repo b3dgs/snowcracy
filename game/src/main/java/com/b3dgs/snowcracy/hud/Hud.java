@@ -101,6 +101,8 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
     private int height;
     /** Whether what the game does by itself is asked. */
     private boolean rules;
+    /** The resort for sale that is shown, <code>null</code> for none. */
+    private Sale sale;
     /** The size of the letters, in pixels. */
     private int size = MIN_LETTER;
     /** The first column of the buttons of the tools, in pixels. */
@@ -272,9 +274,18 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
         day.setTools(width, toolsY);
         day.show(season, planning.getEditor().getResort(), size);
         final double limit = placeZoom();
-        panel.show(lines.getLines(planning, season, getPage(), warning), size, PLATE, TEXT);
+        final boolean offered = getPage() == Page.SALE && planning.getTool() == Tool.SELECT
+                                && planning.getSelection() == null;
+        panel.show(offered ? sale.getLines(strings) : lines.getLines(planning, season, getPage(), warning),
+                   size,
+                   PLATE,
+                   TEXT);
         choices.setPlace(panelX, panelY + panel.getHeight() + getSpace(), limit, getSpace());
         choices.show(planning, season, getPage(), size);
+        if (offered)
+        {
+            choices.showSale(sale.isPayable(), confirmed == Command.BUY);
+        }
         card.show(planning, season.getBudget().getPrices(), size);
         tag.show(planning, season, size);
         // The buttons of the zoom stay at its right.
@@ -391,6 +402,16 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
     }
 
     /**
+     * Take the resort for sale that is shown, before the panel is.
+     * 
+     * @param offer The resort, <code>null</code> for none.
+     */
+    public void setSale(Sale offer)
+    {
+        sale = offer;
+    }
+
+    /**
      * Ask for the card of the budget, or no longer.
      * 
      * @param asked Whether it is asked.
@@ -429,7 +450,8 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
      */
     private Page getPage()
     {
-        final Page other = budget.isAsked() ? Page.MONEY : Page.RESORT;
+        final Page usual = sale == null ? Page.RESORT : Page.SALE;
+        final Page other = budget.isAsked() ? Page.MONEY : usual;
         return rules ? Page.RULES : other;
     }
 

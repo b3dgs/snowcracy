@@ -18,7 +18,6 @@ package com.b3dgs.snowcracy.viewer;
 
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.snowcracy.map.Neighbor;
-import com.b3dgs.snowcracy.overlay.MapOverlay;
 import com.b3dgs.snowcracy.painting.Look;
 
 /**
@@ -45,15 +44,14 @@ final class MapPanel
      * @param camera Where the panel is: the one of the map for the first panel.
      * @param textures The textures.
      * @param workers The workers.
-     * @param overlay Draws the runs, the lifts and the names.
      */
-    MapPanel(int number, MapCamera camera, TextureStore textures, Workers workers, MapOverlay overlay)
+    MapPanel(int number, MapCamera camera, TextureStore textures, Workers workers)
     {
         super();
         this.number = number;
         this.camera = camera;
         ground = new GroundLayer(textures, workers);
-        resort = new ResortLayer(textures, workers, overlay);
+        resort = new ResortLayer(textures, workers);
     }
 
     /**
@@ -104,17 +102,15 @@ final class MapPanel
     }
 
     /**
-     * Take the snow and the town of today, shown if they changed enough to be seen. The town of a neighbor stays as it
-     * is.
+     * Take the snow and the town of today, shown if they changed enough to be seen.
      * 
      * @param day The snow and the town of the day.
      */
     void setLook(Look day)
     {
-        final Look look = number == 0 ? day : new Look(day.snow(), ground.getLook().beds());
-        if (ground.getLook().isFar(look))
+        if (ground.getLook().isFar(day))
         {
-            ground.setLook(look);
+            ground.setLook(day);
         }
     }
 

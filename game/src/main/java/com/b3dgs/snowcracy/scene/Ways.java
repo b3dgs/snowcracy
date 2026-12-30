@@ -119,7 +119,7 @@ final class Ways
      */
     void show(Hud hud, boolean tool)
     {
-        if (tool && !placing && loader.getViewer().getPanel() != 0)
+        if (tool && !placing && !loader.getEstate().isOwned(loader.getViewer().getPanel()))
         {
             reach(0);
         }

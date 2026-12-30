@@ -76,9 +76,17 @@ pass, a far valley, or the ridge at the top of the map.
 - A press on the sign, or Page up and Page down for the left and the right, unfolds the map: the mountain of the neighbor
   is created and painted by a worker while the days go on, then the map slides there. The next time it only slides. The
   map can also be dragged from one resort to the other, at every closeness.
-- The title is the one of the resort in the middle of the display. The lifts and runs of a neighbor are pale, nothing
-  can be selected or placed there, and a tool brings the map back to the resort of the player. The panels keep the money,
-  the days and the figures of the player.
+- The title is the one of the resort in the middle of the display. The lifts and runs of a resort for sale are
+  pale, nothing can be selected or placed there, and a tool brings the map back to the first resort of the player. The
+  panels keep the days and the figures of the player.
+- **Buying.** The panel at the top left tells what is for sale, its price, the money that is not set aside for works, and
+  what is missing (`Sale`). Its button is pressed twice within 4 seconds, as nothing gives the money back, and it is grey
+  without enough money. The price is that of the [budget](#budget).
+- **Several resorts.** `Estate` keeps the resorts of the map. One that was bought takes the colors of the first, and is
+  run the same way while it is the one shown: its lifts, runs, snow cannons, town, visitors, orders and price of the
+  lifts. All live at the same time, with the same days, weather and money (`Country`, `Treasury`). The tool in hand goes
+  with the player from one to the other, but a line half drawn is finished or given up first. While a resort for sale is
+  shown, the panels are those of the first one.
 - The signs leave their place to the cards and to the buttons of what is drawn.
 - Each resort has its own panel: a `PisteMap` with its ground, its lifts and its pictures, as large as the first one. Its
   ground goes on from the one of the player (`Fold`): near the edge it takes the same altitudes, and it has the same
@@ -91,7 +99,8 @@ pass, a far valley, or the ridge at the top of the map.
   names and altitudes, left and right swapped, over slopes of their own. This side looks the other way: the compass, the
   sun and the moon follow. The same sign, the same key or a tool brings the map back, and the signs of the sides are not
   shown there.
-- Nothing of a neighbor is saved: the sign unfolds the same one again. A display of another size shows again
+- A resort that was bought is in the saved game (`Partner`), and the sign unfolds it as it was left. Nothing of one for
+  sale is saved: the sign unfolds the same one again. A display of another size shows again
   the panel in its middle, on the same side.
 
 ## Saved game

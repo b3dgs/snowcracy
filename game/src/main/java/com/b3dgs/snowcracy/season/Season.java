@@ -106,6 +106,16 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
     }
 
     /**
+     * Get the money that is not set aside for what is planned.
+     * 
+     * @return The money, in Flakes, negative if more is planned.
+     */
+    public long getFree()
+    {
+        return days.getFree();
+    }
+
+    /**
      * Buy a resort: from now on it lives with this one, with the same money, the same days and the same weather.
      * 
      * @param other The resort, prepared by this one.

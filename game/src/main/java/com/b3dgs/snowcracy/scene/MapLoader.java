@@ -16,6 +16,7 @@
  */
 package com.b3dgs.snowcracy.scene;
 
+import java.util.List;
 import java.util.function.Consumer;
 
 import com.b3dgs.lionengine.AsyncHandle;
@@ -26,14 +27,13 @@ import com.b3dgs.lionengine.composition.GameContext;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.snowcracy.map.Elevations;
 import com.b3dgs.snowcracy.map.MapView;
+import com.b3dgs.snowcracy.map.Neighbor;
 import com.b3dgs.snowcracy.map.PisteMap;
 import com.b3dgs.snowcracy.map.Start;
 import com.b3dgs.snowcracy.overlay.Fonts;
 import com.b3dgs.snowcracy.overlay.MapOverlay;
-import com.b3dgs.snowcracy.painting.Look;
 import com.b3dgs.snowcracy.season.Season;
 import com.b3dgs.snowcracy.season.SeasonRules;
-import com.b3dgs.snowcracy.town.Service;
 import com.b3dgs.snowcracy.viewer.MapViewer;
 import com.b3dgs.snowcracy.viewer.Opening;
 import com.b3dgs.snowcracy.viewer.PictureFrame;
@@ -111,8 +111,8 @@ final class MapLoader
         this.listener = listener;
         resources = context.getOptions().shaders();
         rules = SeasonRules.load(resources);
-        viewer = new MapViewer(context, workers, overlay);
-        panels = new PanelLoader(workers, source, viewer, overlay.fade());
+        viewer = new MapViewer(context, workers);
+        panels = new PanelLoader(workers, source, viewer, overlay);
         ways = new Ways(this, strings);
     }
 
@@ -134,6 +134,42 @@ final class MapLoader
     PanelLoader getPanels()
     {
         return panels;
+    }
+
+    /**
+     * Get the resorts of the map.
+     * 
+     * @return Those of the player and those for sale.
+     */
+    Estate getEstate()
+    {
+        return panels.getEstate();
+    }
+
+    /**
+     * Buy the resort shown, which is then drawn like the first one.
+     */
+    void buy()
+    {
+        if (getEstate().buy())
+        {
+            viewer.setOverlay(viewer.getPanel(), overlay);
+        }
+    }
+
+    /**
+     * Show the snow and the towns of today.
+     */
+    void showLooks()
+    {
+        for (int panel = -1; panel <= Neighbor.OPPOSITE; panel++)
+        {
+            final Partner partner = getEstate().get(panel);
+            if (partner != null)
+            {
+                viewer.setLook(panel, partner.getLook());
+            }
+        }
     }
 
     /**
@@ -181,7 +217,11 @@ final class MapLoader
         next = workers.submit(() ->
         {
             final PisteMap created = area.createMap(source);
-            return prepare(created, area.createSeason(created, rules), area.start(), place);
+            final Season days = area.createSeason(created, rules);
+            return prepare(new Partner(0, created, days),
+                           area.createPartners(source, created, days),
+                           area.start(),
+                           place);
         }, this::show);
     }
 
@@ -215,11 +255,10 @@ final class MapLoader
     void resize()
     {
         final PictureFrame place = viewer.getCamera().getFrame();
-        final PisteMap area = map;
-        final Season days = season;
+        final Partner home = getEstate().getFirst();
         final Start first = start;
         back = viewer.getPanel();
-        next = workers.submit(() -> prepare(area, days, first, place), this::show);
+        next = workers.submit(() -> prepare(home, List.of(), first, place), this::show);
     }
 
     /**
@@ -336,43 +375,22 @@ final class MapLoader
     }
 
     /**
-     * Tell on which side of the view the town is.
-     * 
-     * @return <code>true</code> if it is in the right half.
-     */
-    boolean isTownRight()
-    {
-        return view.getX(map.getEditor().getResort().stations().get(0).getPoint()) > view.getWidth() / 2.0;
-    }
-
-    /**
-     * Get what the mountain looks like today.
-     * 
-     * @param days The days.
-     * @return The snow and the size of the town.
-     */
-    static Look getLook(Season days)
-    {
-        return new Look(days.getSnowpack().getDepths(), days.getTownEditor().getAmenities().getCapacity(Service.BEDS));
-    }
-
-    /**
      * Prepare the view of an area, on a loading worker.
      * 
-     * @param area The area.
-     * @param days Its days.
+     * @param home The first resort of the area.
+     * @param bought The other resorts of the player.
      * @param first What was on it at the start.
      * @param place The place of the picture.
      * @return The view with its first pictures.
      */
-    private Picture prepare(PisteMap area, Season days, Start first, PictureFrame place)
+    private Picture prepare(Partner home, List<Partner> bought, Start first, PictureFrame place)
     {
-        final MapView opened = source.open(area, place.width(), place.height());
-        return new Picture(area,
-                           days,
+        final MapView opened = source.open(home.map(), place.width(), place.height());
+        return new Picture(home,
+                           bought,
                            first,
                            opened.createElevations(),
-                           new Opening(opened, area.getEditor().getResort(), getLook(days), place, overlay));
+                           new Opening(opened, home.map().getEditor().getResort(), home.getLook(), place, overlay));
     }
 
     /**
@@ -382,13 +400,14 @@ final class MapLoader
      */
     private void show(Picture picture)
     {
-        map = picture.map;
-        season = picture.season;
+        map = picture.home.map();
+        season = picture.home.season();
         start = picture.start;
         request = request.restart();
         elevations = picture.elevations;
         view = picture.opening.getView();
         viewer.open(picture.opening);
+        getEstate().open(picture.home, picture.bought, view);
         panels.open(map);
         listener.run();
         if (back != 0)
@@ -401,14 +420,14 @@ final class MapLoader
     /**
      * An area ready to be shown.
      * 
-     * @param map The area.
-     * @param season Its days.
+     * @param home The first resort of the area.
+     * @param bought The other resorts of the player.
      * @param start What was on it at the start.
      * @param elevations How high the ground seen is.
      * @param opening Its view.
      */
-    private record Picture(PisteMap map,
-                           Season season,
+    private record Picture(Partner home,
+                           List<Partner> bought,
                            Start start,
                            Elevations elevations,
                            Opening opening)

@@ -29,16 +29,14 @@ import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.runtime.Scene;
-import com.b3dgs.snowcracy.calendar.Rhythm;
 import com.b3dgs.snowcracy.hud.Command;
 import com.b3dgs.snowcracy.hud.Hud;
+import com.b3dgs.snowcracy.hud.Sale;
 import com.b3dgs.snowcracy.hud.SetupPanel;
-import com.b3dgs.snowcracy.overlay.Caption;
 import com.b3dgs.snowcracy.overlay.Fonts;
 import com.b3dgs.snowcracy.planning.Planning;
 import com.b3dgs.snowcracy.planning.PlanningMarks;
 import com.b3dgs.snowcracy.planning.Tool;
-import com.b3dgs.snowcracy.resort.ResortEditor;
 import com.b3dgs.snowcracy.season.Season;
 import com.b3dgs.snowcracy.setup.NewGame;
 import com.b3dgs.snowcracy.strings.Strings;
@@ -57,10 +55,6 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     static final int GROUND = 0xFF0F68A8;
     /** The step that starts the first loading: the notice is on the display before, where the only thread is busy. */
     private static final int START_STEP = 3;
-    /** The smallest size of the letters of a notice, in pixels. */
-    private static final int MIN_LETTER = 14;
-    /** The height of the frame for a letter of a notice. */
-    private static final int LETTERS = 40;
     /** The first column of the panel, in units of the marks of the map. */
     private static final double PANEL_X = 14;
     /** The space beside the day, in units of the marks of the map. */
@@ -173,7 +167,8 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         });
         save = new AutoSave(context, loader);
         viewer = loader.getViewer();
-        hand = new MapHand(viewer.getCamera(), this::isFree);
+        hand = new MapHand(viewer.getCamera(),
+                           pointer -> !hud.contains(input.getPointerX(pointer), input.getPointerY(pointer)));
     }
 
     /**
@@ -289,9 +284,9 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
             viewer.drawGround(commands);
             surroundings.drawBehind(commands);
             viewer.drawResort(commands);
-            if (!viewer.isTurned())
+            if (viewer.isSeen(getUsed()))
             {
-                crowd.draw(commands, shapes, viewer.getCamera());
+                crowd.draw(commands, shapes, viewer.getCamera(getUsed()));
             }
             surroundings.drawFront(commands, alpha);
         }
@@ -299,7 +294,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         {
             if (viewer.isOpen())
             {
-                viewer.drawPlates(commands);
+                viewer.drawPlates(commands, getUsed());
             }
             notices.drawing().draw(commands, shapes, time);
         }
@@ -323,11 +318,11 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
      */
     private void drawOver(CommandBuffer commands)
     {
-        if (!viewer.isTurned())
+        if (viewer.isSeen(getUsed()))
         {
-            marks.draw(commands, shapes, viewer.getCamera());
+            marks.draw(commands, shapes, viewer.getCamera(getUsed()));
         }
-        viewer.drawPlates(commands);
+        viewer.drawPlates(commands, getUsed());
         viewer.drawPage(commands, shapes);
         if (setup.isOpen())
         {
@@ -416,7 +411,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
      */
     Season getSeason()
     {
-        return loader.getSeason();
+        return loader.getEstate().getSeason();
     }
 
     /**
@@ -440,17 +435,6 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     }
 
     /**
-     * Tell whether a pointer is on the map.
-     * 
-     * @param pointer The index of the pointer.
-     * @return <code>false</code> if it is on a button or on a panel.
-     */
-    private boolean isFree(int pointer)
-    {
-        return !hud.contains(input.getPointerX(pointer), input.getPointerY(pointer));
-    }
-
-    /**
      * Get the textures of the renderer.
      * 
      * @return The textures.
@@ -469,7 +453,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         platform.setLogicalSize(new LogicalSize(platform.getSurfaceWidth(), platform.getSurfaceHeight()));
         viewer.setFrame(platform.getLogicalWidth(), platform.getLogicalHeight());
         town.fit();
-        notices = new Notices(createNotice("map.drawing"), createNotice("map.failed"));
+        notices = Notices.create(getTextures(), fonts, strings, platform.getLogicalHeight());
     }
 
     /**
@@ -504,41 +488,21 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     }
 
     /**
-     * Create a notice.
-     * 
-     * @param key The key of its text.
-     * @return The notice.
-     */
-    private Notice createNotice(String key)
-    {
-        final int size = Math.max(MIN_LETTER, context.getPlatform().getLogicalHeight() / LETTERS);
-        return new Notice(getTextures(), new Caption(fonts.bold(), strings.get(key), size, GROUND));
-    }
-
-    /**
      * Take the area or the view that is ready.
      */
     private void open()
     {
-        if (planning == null || planning.getEditor() != loader.getMap().getEditor())
+        if (loader.getEstate().getPlanning() != planning)
         {
-            planning = new Planning(loader.getMap().getEditor(), loader.getView());
-            shown.follow(planning);
             viewer.getCamera().reset();
             town.leave();
-        }
-        else
-        {
-            planning.setView(loader.getView());
         }
         surroundings.open(loader, context.getPlatform().getLogicalWidth(), context.getPlatform().getLogicalHeight());
         hud.setPlace(context.getPlatform().getLogicalWidth(),
                      context.getPlatform().getLogicalHeight(),
                      viewer.getX(PANEL_X),
                      viewer.getY(PANEL_Y));
-        // The day is over the legend, on the side away from the town: lifts start there.
-        final boolean right = !loader.isTownRight();
-        hud.setDayPlace(viewer.getX(right ? -DAY_X : DAY_X), right, viewer.getY(-LEGEND), viewer.getBottom());
+        use();
         confirmation.clear();
         setup.setFrame(hud.getLetter(),
                        context.getPlatform().getLogicalWidth(),
@@ -553,7 +517,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
      */
     private void click()
     {
-        if (planning.getTool() == Tool.SELECT && crowd.click(hand.getX(), hand.getY(), viewer.getCamera()))
+        if (planning.getTool() == Tool.SELECT && crowd.click(hand.getX(), hand.getY(), viewer.getCamera(getUsed())))
         {
             // Nothing else stays selected.
             planning.choose(Tool.SELECT);
@@ -653,7 +617,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         }
         if (setup.update(input, stepSeconds))
         {
-            if (isPlayed() && confirmation.getCommand() != Command.SETUP_START)
+            if (loader.getEstate().isPlayed() && confirmation.getCommand() != Command.SETUP_START)
             {
                 confirmation.ask(Command.SETUP_START, time);
                 setup.confirm(Command.SETUP_START);
@@ -790,7 +754,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         planning.setCloseness(viewer.getCamera().getCloseness());
         if (hand.wasClicked())
         {
-            if (aim(hand.getX(), hand.getY()))
+            if (loader.getEstate().aim(viewer, hand.getX(), hand.getY()))
             {
                 click();
             }
@@ -802,33 +766,71 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         }
         else if (!hand.isMoving() && !viewer.getCamera().isMoving())
         {
-            aim(x, y);
+            loader.getEstate().aim(viewer, x, y);
         }
         return null;
     }
 
     /**
-     * Point at the map, unless it is on the area of a neighbor.
-     * 
-     * @param x The column of the pointer.
-     * @param y The line of the pointer.
-     * @return <code>true</code> if it is on the area of the player.
+     * Take the resort the player builds in, and its plan. The day is over the legend, on the side away from the town:
+     * lifts start there.
      */
-    private boolean aim(double x, double y)
+    private void use()
     {
-        final double column = viewer.getCamera().getPictureX(x);
-        final boolean beside = column < 0 && viewer.isUnfolded(-1)
-                               || column >= loader.getView().getWidth() && viewer.isUnfolded(1);
-        final boolean mine = !beside && !viewer.isTurned();
-        if (mine)
+        planning = loader.getEstate().getPlanning();
+        shown.follow(planning);
+        shown.forgetAll();
+        final boolean right = !loader.getEstate().isTownRight();
+        hud.setDayPlace(viewer.getX(right ? -DAY_X : DAY_X), right, viewer.getY(-LEGEND), viewer.getBottom());
+    }
+
+    /**
+     * Follow the map to another resort, of the player or for sale.
+     */
+    private void follow()
+    {
+        if (loader.getEstate().follow(viewer.getPanel()))
         {
-            planning.move(column, viewer.getCamera().getPictureY(y));
+            use();
+            confirmation.clear();
+            crowd.leave();
+            if (loader.getEstate().getSale() != null && planning.getTool() == Tool.SELECT)
+            {
+                // The offer is what the player came for.
+                planning.choose(Tool.SELECT);
+                hud.askRules(false);
+            }
         }
-        else
+    }
+
+    /**
+     * Get the panel of the resort the player builds in.
+     * 
+     * @return The panel, 0 for the first resort.
+     */
+    private int getUsed()
+    {
+        return loader.getEstate().getUsed();
+    }
+
+    /**
+     * Buy the resort shown, asked twice: it cannot be undone.
+     */
+    private void buy()
+    {
+        final Sale sale = loader.getEstate().getSale();
+        if (sale != null && sale.isPayable())
         {
-            planning.leave();
+            if (confirmation.getCommand() == Command.BUY)
+            {
+                confirmation.clear();
+                loader.buy();
+            }
+            else
+            {
+                confirm(Command.BUY);
+            }
         }
-        return mine;
     }
 
     /**
@@ -853,6 +855,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
      */
     private void refresh(double stepSeconds)
     {
+        follow();
         clock.update(stepSeconds);
         hud.setTime(getSeason().getMinute(), clock.getMinute());
         loader.getWays().show(hud, planning.getTool() != Tool.SELECT);
@@ -865,11 +868,11 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         if (shown.follow(planning))
         {
             getSeason().refresh();
-            viewer.setResort(planning.getEditor().getResort());
+            viewer.setResort(getUsed(), planning.getEditor().getResort());
         }
         if (!shown.isSame(getSeason()))
         {
-            viewer.setLook(MapLoader.getLook(getSeason()));
+            loader.showLooks();
             show();
         }
         if (save.update(stepSeconds) || !shown.isSame(planning))
@@ -885,8 +888,9 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     {
         shown.set(planning, getSeason());
         marks.show(planning, getSeason().getOperation());
+        hud.setSale(loader.getEstate().getSale());
         hud.show(planning, getSeason(), confirmation.getCommand(), save.getWarning());
-        crowd.show(getSeason(), loader.getView());
+        crowd.show(getSeason(), planning.getView());
         hud.showVisitors(getSeason(), crowd.isAsked(), crowd.getFollowed());
         hud.showBudget(getSeason(), planning.getEditor().getResort());
     }
@@ -910,23 +914,8 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
             case NEW -> setup.open(loader.getRequest(), RandomSource.mix64(steps));
             case PAUSE -> getSeason().togglePause();
             case CLOSER, FARTHER, LEFTWARD, RIGHTWARD, ACROSS -> look(command);
-            case DAY, SEASON, SLOW, MEDIUM, FAST, FASTEST -> run(command);
+            case DAY, SEASON, SLOW, MEDIUM, FAST, FASTEST -> ManualControl.pace(command, getSeason());
             default -> shape(command);
-        }
-    }
-
-    /**
-     * Live the season or the day, or give the time its speed.
-     * 
-     * @param command The command.
-     */
-    private void run(Command command)
-    {
-        switch (command)
-        {
-            case DAY -> getSeason().setRhythm(Rhythm.DAY);
-            case SEASON -> getSeason().setRhythm(Rhythm.SEASON);
-            default -> getSeason().setSpeed(command.getSpeed());
         }
     }
 
@@ -944,6 +933,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
             case BUDGET -> showBudget();
             case RULES -> showRules();
             case EXIT -> end();
+            case BUY -> buy();
             case GREEN, BLUE, RED, BLACK -> planning.setGrade(command.getGrade());
             case SUGGESTED ->
             {
@@ -1018,15 +1008,4 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         show();
     }
 
-    /**
-     * Check if the player has something to lose on this area.
-     * 
-     * @return <code>true</code> if something was changed, or if a resort has already lived.
-     */
-    private boolean isPlayed()
-    {
-        final ResortEditor editor = planning.getEditor();
-        return editor.isChanged() || getSeason().getTownEditor().isChanged()
-               || getSeason().isStarted() && !editor.getResort().lifts().isEmpty();
-    }
 }

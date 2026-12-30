@@ -166,6 +166,16 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
     }
 
     /**
+     * Get the money that is not set aside for what is planned.
+     * 
+     * @return The money, in Flakes, negative if more is planned.
+     */
+    long getFree()
+    {
+        return budget.getCash() - budget.getPlanned(editor.getResort());
+    }
+
+    /**
      * Get the town.
      * 
      * @return The town.

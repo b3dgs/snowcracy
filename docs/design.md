@@ -252,7 +252,6 @@ holidays and attendance, what is open or closed, available workers, the layout a
   while the resort of the player lives on, then the map slides there. Its lifts and runs are pale: they are not the ones
   of the player.
 - **P-61 Neighbors that wait** for Q-16: they are invented, do not compete for skiers, and wait to be bought or merged.
-  For now they can only be looked at.
 - **P-62 Behind the ridge** for REQ-66: every area has one resort in its opposite valley. A signpost at the top of the map
   leads there, over the ridge, and the map turns over like a sheet of paper. The same summits are seen from behind, left
   and right swapped, and the slopes, the exposure and the sun are those of the other side.
@@ -261,6 +260,9 @@ holidays and attendance, what is open or closed, available workers, the layout a
   packed, 80 % for soft, 75 % for hard, 55 % for wet and 45 % for icy snow. Simulated over two winters on three mountains
   facing each side, the visitors, their satisfaction and the money of the resort stay within 1 % of a snow without
   hours, with 4 % fewer accidents.
+- **P-64 Buying a neighbor** for REQ-62: a resort is bought at once, in any season, with its lifts, runs and town. It
+  costs 30 % of what they cost to build. Simulated over five winters on three areas: 18 to 29 million Flakes, paid back in
+  6 to 11 winters. It cannot be sold again. The player then runs it like the first one, with one budget for all.
 
 ## Open questions
 

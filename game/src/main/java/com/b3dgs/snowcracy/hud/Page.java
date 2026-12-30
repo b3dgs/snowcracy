@@ -26,5 +26,7 @@ enum Page
     /** What the game does by itself. */
     RULES,
     /** The price of the lifts and the loans. */
-    MONEY
+    MONEY,
+    /** A neighbor for sale. */
+    SALE
 }

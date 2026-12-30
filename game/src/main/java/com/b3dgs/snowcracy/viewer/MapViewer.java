@@ -54,19 +54,17 @@ public final class MapViewer
      * 
      * @param context What the launcher gives the game.
      * @param workers The workers.
-     * @param overlay Draws the runs, the lifts and the names.
      */
-    public MapViewer(GameContext context, Workers workers, MapOverlay overlay)
+    public MapViewer(GameContext context, Workers workers)
     {
         super();
         final TextureStore textures = context.getRenderer().getTextureStore();
-        final MapOverlay pale = overlay.fade();
-        home = new MapPanel(0, camera, textures, workers, overlay);
+        home = new MapPanel(0, camera, textures, workers);
         panels = new MapPanel[]
         {
-            new MapPanel(-1, new MapCamera(), textures, workers, pale), home,
-            new MapPanel(1, new MapCamera(), textures, workers, pale),
-            new MapPanel(Neighbor.OPPOSITE, new MapCamera(), textures, workers, pale)
+            new MapPanel(-1, new MapCamera(), textures, workers), home,
+            new MapPanel(1, new MapCamera(), textures, workers),
+            new MapPanel(Neighbor.OPPOSITE, new MapCamera(), textures, workers)
         };
         pen = new TilePen(context.getRenderer());
     }
@@ -234,6 +232,33 @@ public final class MapViewer
     }
 
     /**
+     * Tell whether a panel is on the side of the map that is shown.
+     * 
+     * @param panel The panel, 0 for the first one.
+     * @return <code>true</code> if it is unfolded there.
+     */
+    public boolean isSeen(int panel)
+    {
+        return isUnfolded(panel) && turned == (panel == Neighbor.OPPOSITE);
+    }
+
+    /**
+     * Tell whether a point of the display is on a panel. The ground beyond the last one belongs to it.
+     * 
+     * @param panel The panel, 0 for the first one.
+     * @param x The column on the display, in pixels.
+     * @return <code>true</code> if it is seen there.
+     */
+    public boolean isOn(int panel, double x)
+    {
+        final double column = getCamera(panel).getPictureX(x);
+        final boolean alone = panel == Neighbor.OPPOSITE;
+        final boolean before = column < 0 && panel > -1 && !alone && isUnfolded(panel - 1);
+        final boolean after = column >= camera.getFrame().width() && panel < 1 && isUnfolded(panel + 1);
+        return isSeen(panel) && !before && !after;
+    }
+
+    /**
      * Get where a panel is.
      * 
      * @param panel The panel, 0 for the first one.
@@ -290,27 +315,37 @@ public final class MapViewer
     /**
      * Take the snow and the town of today, shown if they changed enough to be seen.
      * 
-     * @param look The snow and the town of the day, the one of the first panel.
+     * @param panel The panel, 0 for the first one.
+     * @param look The snow and its town.
      */
-    public void setLook(Look look)
+    public void setLook(int panel, Look look)
     {
-        for (final MapPanel panel : panels)
+        if (isUnfolded(panel))
         {
-            if (panel.isOpen())
-            {
-                panel.setLook(look);
-            }
+            getPanel(panel).setLook(look);
         }
+    }
+
+    /**
+     * Draw the resort of a panel another way.
+     * 
+     * @param panel The panel, 0 for the first one.
+     * @param overlay Draws the runs, the lifts and the names.
+     */
+    public void setOverlay(int panel, MapOverlay overlay)
+    {
+        getPanel(panel).getResort().setOverlay(overlay);
     }
 
     /**
      * Take the resort of today.
      * 
+     * @param panel The panel, 0 for the first one.
      * @param today The resort.
      */
-    public void setResort(Resort today)
+    public void setResort(int panel, Resort today)
     {
-        home.getResort().setResort(today);
+        getPanel(panel).getResort().setResort(today);
     }
 
     /**
@@ -371,12 +406,14 @@ public final class MapViewer
      * Draw the title of the panel in the middle of the display, and the legend.
      * 
      * @param commands The frame.
+     * @param used The panel of the resort the player builds, whose legend is drawn if it can be seen.
      */
-    public void drawPlates(CommandBuffer commands)
+    public void drawPlates(CommandBuffer commands, int used)
     {
         pen.setCommands(commands);
         getPanel(getPanel()).getResort().drawTitle(pen, camera);
-        (turned ? getPanel(Neighbor.OPPOSITE) : home).getResort().drawLegend(pen, camera);
+        final int near = turned ? Neighbor.OPPOSITE : 0;
+        getPanel(isSeen(used) ? used : near).getResort().drawLegend(pen, camera);
     }
 
     /**
