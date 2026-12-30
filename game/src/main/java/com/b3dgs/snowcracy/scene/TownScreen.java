@@ -178,7 +178,17 @@ final class TownScreen
     {
         hand.update(input, stepSeconds, context.getPlatform().getLogicalHeight());
         hand.look(input, context.getPlatform());
-        final Command pointed = point(input.getPointerX(0), input.getPointerY(0));
+        final double x = input.getPointerX(0);
+        final double y = input.getPointerY(0);
+        if (input.isPointerInside(0) && !hand.isMoving())
+        {
+            hud.light(x, y, stepSeconds);
+        }
+        else
+        {
+            hud.unlight();
+        }
+        final Command pointed = point(x, y);
         if (input.wasPressed(Controls.CANCEL))
         {
             planning.cancel();

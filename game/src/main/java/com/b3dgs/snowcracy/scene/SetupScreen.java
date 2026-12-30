@@ -186,6 +186,14 @@ final class SetupScreen
         {
             repeat(input, seconds);
         }
+        if (input.isPointerInside(0) && dragged == SetupPanel.NONE)
+        {
+            panel.light(input.getPointerX(0), input.getPointerY(0), seconds);
+        }
+        else
+        {
+            panel.unlight();
+        }
         return started;
     }
 
