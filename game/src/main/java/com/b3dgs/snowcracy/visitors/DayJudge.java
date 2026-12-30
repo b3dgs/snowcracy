@@ -49,6 +49,8 @@ final class DayJudge
     private static final double RISK = 4;
     /** How much more dangerous an icy run is. */
     private static final double ICE = 1.7;
+    /** How much more dangerous a run in bad state is. */
+    private static final double ROUGH = 1.5;
 
     /** What the visitors think of things. */
     private final Opinion rules;
@@ -69,8 +71,9 @@ final class DayJudge
      * @param terrain The ground.
      * @param snowpack The snow.
      * @param weather The weather.
+     * @param offer What the resort offers.
      */
-    DayJudge(Opinion rules, Traffic traffic, Terrain terrain, Snowpack snowpack, Weather weather)
+    DayJudge(Opinion rules, Traffic traffic, Terrain terrain, Snowpack snowpack, Weather weather, Offer offer)
     {
         super();
         this.rules = rules;
@@ -80,8 +83,9 @@ final class DayJudge
         for (final SkiLevel level : LEVELS)
         {
             final double[] marks = opinions[level.ordinal()];
-            judge(level, traffic, terrain, snowpack);
+            judge(level, traffic, terrain, snowpack, offer);
             marks[Concern.VARIETY.ordinal()] = traffic.getTrails().getKilometers(level);
+            marks[Concern.PRICE.ordinal()] = 1 / Math.max(1, offer.price());
             marks[Concern.WEATHER.ordinal()] = rules.skies().get(weather.sky()).doubleValue() - cold;
         }
     }
@@ -93,8 +97,9 @@ final class DayJudge
      * @param traffic The skiers of the day.
      * @param terrain The ground.
      * @param snowpack The snow.
+     * @param offer What the resort offers.
      */
-    private void judge(SkiLevel level, Traffic traffic, Terrain terrain, Snowpack snowpack)
+    private void judge(SkiLevel level, Traffic traffic, Terrain terrain, Snowpack snowpack, Offer offer)
     {
         double length = 0;
         double fit = 0;
@@ -112,12 +117,13 @@ final class DayJudge
                 final double skied = share * leg.length();
                 final SnowQuality quality = getQuality(leg, terrain, snowpack);
                 final double shock = leg.real().compareTo(leg.grade()) > 0 ? SURPRISE : 1;
+                final boolean rough = offer.rough().test(leg.index());
                 length += skied;
                 fit += skied * level.getTaste(leg.real()) * shock;
-                snow += skied * rules.snows().get(quality).doubleValue();
+                snow += skied * rules.snows().get(quality).doubleValue() * (rough ? rules.rough() : 1);
                 excess += skied * level.getExcess(leg.real());
                 danger += skied * (1 + RISK * level.getExcess(leg.real()) / shock)
-                          * (quality == SnowQuality.ICY ? ICE : 1);
+                          * getRisk(quality, rough);
             }
             else if (Traffic.isQueued(leg))
             {
@@ -128,13 +134,36 @@ final class DayJudge
         }
         final double[] marks = opinions[level.ordinal()];
         final double all = Math.max(Double.MIN_NORMAL, length);
-        final double queue = waits / Math.max(Double.MIN_NORMAL, rides) / rules.patience();
         marks[Concern.LEVEL.ordinal()] = fit / all;
         marks[Concern.SNOW.ordinal()] = snow / all;
-        marks[Concern.QUEUE.ordinal()] = 1 / (1 + queue * queue);
+        marks[Concern.QUEUE.ordinal()] = getQueueMark(waits / Math.max(Double.MIN_NORMAL, rides));
         dangers[level.ordinal()] = danger / all;
         // Skiers who meet no harder run than theirs are only bored.
         hard[level.ordinal()] = excess > 0 && excess >= all - fit;
+    }
+
+    /**
+     * Get how dangerous the state of a run is.
+     * 
+     * @param quality Its snow.
+     * @param rough Whether it is in bad state.
+     * @return 1 for a good run.
+     */
+    private static double getRisk(SnowQuality quality, boolean rough)
+    {
+        return (quality == SnowQuality.ICY ? ICE : 1) * (rough ? ROUGH : 1);
+    }
+
+    /**
+     * Get how good a queue is.
+     * 
+     * @param minutes The mean wait at a lift, in minutes.
+     * @return From 0 to 1, for no queue.
+     */
+    private double getQueueMark(double minutes)
+    {
+        final double queue = minutes / rules.patience();
+        return 1 / (1 + queue * queue);
     }
 
     /**
@@ -225,6 +254,7 @@ final class DayJudge
             case QUEUE -> Reason.QUEUE;
             case SNOW -> Reason.SNOW;
             case WEATHER -> Reason.WEATHER;
+            case PRICE -> Reason.PRICE;
         };
     }
 }

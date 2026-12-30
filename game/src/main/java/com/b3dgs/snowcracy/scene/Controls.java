@@ -97,6 +97,7 @@ final class Controls
                                     .bind(getAction(Command.UNDO), Key.U)
                                     .bind(getAction(Command.VISITORS), Key.V)
                                     .bind(getAction(Command.BUDGET), Key.B)
+                                    .bind(getAction(Command.RULES), Key.A)
                                     .bind(getAction(Command.NEW), Key.N, GamepadButton.Y)
                                     .bind(getAction(Command.EXIT), Key.Q)
                                     .bind(getAction(Command.SUGGESTED), Key.DIGIT_0)

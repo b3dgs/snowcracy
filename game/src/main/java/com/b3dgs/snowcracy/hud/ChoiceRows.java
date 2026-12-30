@@ -22,6 +22,10 @@ import com.b3dgs.lionengine.StringTable;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.render.TextureStore;
+import com.b3dgs.snowcracy.economy.Budget;
+import com.b3dgs.snowcracy.operation.Automation;
+import com.b3dgs.snowcracy.operation.Order;
+import com.b3dgs.snowcracy.operation.Orders;
 import com.b3dgs.snowcracy.overlay.Fonts;
 import com.b3dgs.snowcracy.planning.Planning;
 import com.b3dgs.snowcracy.planning.Tool;
@@ -31,6 +35,7 @@ import com.b3dgs.snowcracy.resort.CannonType;
 import com.b3dgs.snowcracy.resort.Grade;
 import com.b3dgs.snowcracy.resort.Lift;
 import com.b3dgs.snowcracy.resort.LiftType;
+import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.resort.Run;
 import com.b3dgs.snowcracy.season.Season;
 
@@ -50,6 +55,12 @@ final class ChoiceRows
     private final ButtonRow types;
     /** The buttons of the snow cannons. */
     private final ButtonRow cannons;
+    /** The buttons of what the player asks of a lift or of a run. */
+    private final ButtonRow orders;
+    /** The buttons of what the game does by itself. */
+    private final ButtonRow automations;
+    /** The buttons of the money. */
+    private final ButtonRow money;
     /** All of them. */
     private final List<ButtonRow> rows;
     /** Their place. */
@@ -75,11 +86,14 @@ final class ChoiceRows
         levels = new ButtonRow(textures, fonts, Command.LEVELS);
         types = new ButtonRow(textures, fonts, Command.TYPES);
         cannons = new ButtonRow(textures, fonts, Command.SNOW);
-        rows = List.of(levels, types, cannons);
+        orders = new ButtonRow(textures, fonts, Command.ORDERS);
+        automations = new ButtonRow(textures, fonts, Command.AUTOMATIONS);
+        money = new ButtonRow(textures, fonts, Command.MONEY);
+        rows = List.of(levels, types, cannons, orders, automations, money);
     }
 
     /**
-     * Give the place of the buttons, before {@link #show(Planning, Season, int)}.
+     * Give the place of the buttons, before {@link #show(Planning, Season, Page, int)}.
      * 
      * @param left The first column, in pixels.
      * @param top The first line, in pixels.
@@ -93,18 +107,23 @@ final class ChoiceRows
     }
 
     /**
-     * Show the buttons of what is drawn or selected.
+     * Show the buttons of what is drawn or selected, else those of the page.
      * 
      * @param planning What the player is doing.
      * @param season The days.
+     * @param page What is shown when nothing is drawn nor selected.
      * @param letters The size of the letters, in pixels.
      */
-    void show(Planning planning, Season season, int letters)
+    void show(Planning planning, Season season, Page page, int letters)
     {
         size = letters;
         showLevels(planning);
         showTypes(planning, season);
         showCannons(planning, season);
+        showOrders(planning, season);
+        final boolean free = planning.getTool() == Tool.SELECT && planning.getSelection() == null;
+        showPage(automations, free && page == Page.RULES, planning, season);
+        showPage(money, free && page == Page.MONEY, planning, season);
     }
 
     /**
@@ -142,9 +161,10 @@ final class ChoiceRows
      */
     void draw(CommandBuffer commands, Shapes shapes)
     {
-        levels.draw(commands, shapes);
-        types.draw(commands, shapes);
-        cannons.draw(commands, shapes);
+        for (int i = 0; i < rows.size(); i++)
+        {
+            rows.get(i).draw(commands, shapes);
+        }
     }
 
     /**
@@ -153,6 +173,109 @@ final class ChoiceRows
     void close()
     {
         rows.forEach(ButtonRow::close);
+    }
+
+    /**
+     * Show what the player can ask of the lift or of the run that is selected, once it is built.
+     * 
+     * @param planning What the player is doing.
+     * @param season The days.
+     */
+    private void showOrders(Planning planning, Season season)
+    {
+        final Resort resort = planning.getEditor().getResort();
+        final Lift lift = planning.getSelectedLift();
+        final Run run = planning.getSelectedRun();
+        final Orders asked = season.getOperation().getOrders();
+        final boolean opening = !asked.isAutomatic(Automation.OPENING);
+        final boolean grooming = run != null && !asked.isAutomatic(Automation.GROOMING);
+        final boolean there = SeasonText.isBuilt(season, planning.getSelection()) && (opening || grooming);
+        orders.setShown(there);
+        if (there)
+        {
+            final Order used = run == null ? asked.getLift(resort, lift) : asked.getRun(run);
+            for (final Button button : orders.getButtons())
+            {
+                final Command command = button.getCommand();
+                if (command == Command.GROOMED)
+                {
+                    button.setPresent(grooming);
+                    showBox(button, run != null && asked.isGroomed(run));
+                }
+                else
+                {
+                    showOrder(button, used, opening, run == null);
+                }
+            }
+            placeRow(orders);
+        }
+    }
+
+    /**
+     * Show an order.
+     * 
+     * @param button The button.
+     * @param used The order given.
+     * @param opening Whether the player gives them.
+     * @param lift Whether it is for a lift: its wind and its snow are not for the player to judge.
+     */
+    private void showOrder(Button button, Order used, boolean opening, boolean lift)
+    {
+        button.setPresent(opening && !(lift && button.getCommand() == Command.ORDER_OPEN));
+        show(button, Hud.PLATE, true);
+        button.setLook(Hud.PLATE, button.getCommand().getOrder() == used);
+    }
+
+    /**
+     * Show the buttons of a page.
+     * 
+     * @param row The buttons.
+     * @param there Whether the page is shown.
+     * @param planning What the player is doing.
+     * @param season The days.
+     */
+    private void showPage(ButtonRow row, boolean there, Planning planning, Season season)
+    {
+        row.setShown(there);
+        if (there)
+        {
+            final Orders asked = season.getOperation().getOrders();
+            final Budget budget = season.getBudget();
+            for (final Button button : row.getButtons())
+            {
+                final Command command = button.getCommand();
+                switch (command)
+                {
+                    case CHEAPER, DEARER ->
+                    {
+                        button.setPresent(!asked.isAutomatic(Automation.PRICE));
+                        show(button, Hud.PLATE, true);
+                    }
+                    case BORROW -> show(button, Hud.PLATE, budget.canBorrow(planning.getEditor().getResort()));
+                    case REPAY -> show(button, Hud.PLATE, budget.canRepay());
+                    default -> showBox(button, asked.isAutomatic(command.getAutomation()));
+                }
+                button.setLook(Hud.PLATE, false);
+            }
+            placeRow(row);
+        }
+    }
+
+    /**
+     * Show a button that is a box to tick.
+     * 
+     * @param button The button.
+     * @param ticked Whether it is ticked.
+     */
+    private void showBox(Button button, boolean ticked)
+    {
+        button.getLabel()
+              .show(icons.get(Icons.getBox(ticked), true),
+                    List.of(strings.get(button.getCommand().getKey())),
+                    size,
+                    Hud.PLATE,
+                    Hud.TEXT);
+        button.setLook(Hud.PLATE, false);
     }
 
     /**
@@ -262,13 +385,13 @@ final class ChoiceRows
     }
 
     /**
-     * Place buttons under the panel.
+     * Place buttons under the panel and the ones already placed.
      * 
      * @param row The buttons.
      */
     private void placeRow(ButtonRow row)
     {
-        row.place(place.left, place.top, place.right, place.space);
+        row.place(place.left, bottom, place.right, place.space);
         bottom = row.getBottom();
     }
 

@@ -39,6 +39,8 @@ final class Button
     private int ground;
     /** Whether it is the one in use. */
     private boolean used;
+    /** Whether it is there. */
+    private boolean present = true;
     /** The first column, in pixels. */
     private double x;
     /** The first line, in pixels. */
@@ -112,6 +114,26 @@ final class Button
     }
 
     /**
+     * Show or hide it.
+     * 
+     * @param there <code>true</code> to show it.
+     */
+    void setPresent(boolean there)
+    {
+        present = there;
+    }
+
+    /**
+     * Tell whether it is there.
+     * 
+     * @return <code>true</code> if it is.
+     */
+    boolean isPresent()
+    {
+        return present;
+    }
+
+    /**
      * Give its place.
      * 
      * @param left The first column, in pixels.
@@ -134,7 +156,8 @@ final class Button
      */
     boolean contains(double pointX, double pointY)
     {
-        return pointX >= x && pointX < x + width && pointY >= y && pointY < y + label.getHeight();
+        final boolean across = pointX >= x && pointX < x + width;
+        return present && across && pointY >= y && pointY < y + label.getHeight();
     }
 
     /**

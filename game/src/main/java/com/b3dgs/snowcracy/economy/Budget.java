@@ -17,8 +17,10 @@
 package com.b3dgs.snowcracy.economy;
 
 import java.util.List;
+import java.util.function.Predicate;
 
 import com.b3dgs.snowcracy.calendar.GameDate;
+import com.b3dgs.snowcracy.operation.Automation;
 import com.b3dgs.snowcracy.operation.Operation;
 import com.b3dgs.snowcracy.operation.Status;
 import com.b3dgs.snowcracy.operation.Works;
@@ -43,6 +45,12 @@ public final class Budget
     private static final String CURRENT_KEY = "current";
     /** The name of the accounts of the season before in a saved game. */
     private static final String LAST_KEY = "last";
+    /** The name of the loan in a saved game. */
+    private static final String LOAN_KEY = "loan";
+    /** The name of the price the player chose in a saved game. */
+    private static final String FARE_KEY = "fare";
+    /** The name of the price the visitors of the day pay in a saved game. */
+    private static final String POSTED_KEY = "posted";
     /** The meters of a kilometer. */
     private static final double KILOMETER = 1000;
 
@@ -50,8 +58,14 @@ public final class Budget
     private final Prices prices;
     /** What is built. */
     private final Works works;
+    /** What is owed to the bank. */
+    private final Loan loan;
     /** The money, in Flakes. */
     private long cash;
+    /** The price of the lifts the player chose, in Flakes. */
+    private int fare;
+    /** The price the visitors of the day pay when the player chooses it, in Flakes. */
+    private int posted;
     /** What came and went since the last winter. */
     private Ledger current = new Ledger();
     /** What came and went in the season before, <code>null</code> in the first one. */
@@ -69,6 +83,7 @@ public final class Budget
         super();
         this.prices = prices;
         this.works = works;
+        loan = new Loan(prices.budget().loan());
         cash = Math.round(prices.budget().getCash(development));
     }
 
@@ -128,10 +143,122 @@ public final class Budget
             }
         }
         spend(Entry.LIFTS, Math.round(lifts));
-        spend(Entry.RUNS, Math.round(running.run() * getOpen(operation, resort)));
+        spend(Entry.RUNS, Math.round(running.run() * getOpen(operation, resort, operation.getOrders()::isGroomed)));
         spend(Entry.SNOW, Math.round(running.water() * water + running.energy() * energy));
         spend(Entry.UPKEEP, Math.round(running.upkeep() * getCost(resort, true) / GameDate.YEAR));
         spend(Entry.OFFICES, Math.round(running.office()));
+        final long part = loan.getPart();
+        spend(Entry.INTEREST, loan.getInterest());
+        spend(Entry.REPAID, part);
+        loan.remove(part);
+        posted = fare;
+    }
+
+    /**
+     * Get the most the bank lends now.
+     * 
+     * @param resort The resort.
+     * @return The amount, with what is already owed, in Flakes.
+     */
+    public long getCredit(Resort resort)
+    {
+        return loan.getMost(getCost(resort, true));
+    }
+
+    /**
+     * Tell whether the bank lends more.
+     * 
+     * @param resort The resort.
+     * @return <code>true</code> if it does.
+     */
+    public boolean canBorrow(Resort resort)
+    {
+        return loan.getOwed() + loan.getStep() <= getCredit(resort);
+    }
+
+    /**
+     * Borrow a step, if the bank lends it.
+     * 
+     * @param resort The resort.
+     */
+    public void borrow(Resort resort)
+    {
+        if (canBorrow(resort))
+        {
+            loan.add(loan.getStep());
+            earn(Entry.BORROWED, loan.getStep());
+        }
+    }
+
+    /**
+     * Tell whether a step of the loan can be paid back.
+     * 
+     * @return <code>true</code> if there is a loan, and the money for it.
+     */
+    public boolean canRepay()
+    {
+        return loan.getOwed() > 0 && cash >= loan.getReturn();
+    }
+
+    /**
+     * Pay back a step of the loan, or what is left of it, if there is the money.
+     */
+    public void repay()
+    {
+        if (canRepay())
+        {
+            final long amount = loan.getReturn();
+            spend(Entry.REPAID, amount);
+            loan.remove(amount);
+        }
+    }
+
+    /**
+     * Get what is owed to the bank.
+     * 
+     * @return The loan.
+     */
+    public Loan getLoan()
+    {
+        return loan;
+    }
+
+    /**
+     * Let the player choose the price of the lifts, from the one of the game.
+     * 
+     * @param operation What is open.
+     * @param resort The resort.
+     */
+    public void startFare(Operation operation, Resort resort)
+    {
+        final double open = getOpen(operation, resort, run -> true);
+        double length = 0;
+        for (final Run run : resort.runs())
+        {
+            length += run.profile().length() / KILOMETER;
+        }
+        fare = prices.budget().fare().change(prices.budget().income().getPass(open > 0 ? open : length), 0);
+        posted = fare;
+    }
+
+    /**
+     * Change the price of the lifts the player chose, for the visitors of the next day.
+     * 
+     * @param steps The steps, negative to lower it.
+     */
+    public void changeFare(int steps)
+    {
+        fare = prices.budget().fare().change(fare, steps);
+    }
+
+    /**
+     * Get the price of the lifts the player chose, which the visitors of the next day pay.
+     * 
+     * @return The price, in Flakes.
+     */
+    public int getFare()
+    {
+        return fare;
     }
 
     /**
@@ -144,7 +271,7 @@ public final class Budget
     }
 
     /**
-     * Get the price of the lifts for a day.
+     * Get the price of the lifts for a day: the one of the game, or the one of the player.
      * 
      * @param operation What is open.
      * @param resort The resort.
@@ -152,7 +279,32 @@ public final class Budget
      */
     public int getPass(Operation operation, Resort resort)
     {
-        return prices.budget().income().getPass(getOpen(operation, resort));
+        final int usual = getUsualPass(operation, resort);
+        return usual == 0 || operation.getOrders().isAutomatic(Automation.PRICE) ? usual : posted;
+    }
+
+    /**
+     * Get the price of the lifts that suits what is open.
+     * 
+     * @param operation What is open.
+     * @param resort The resort.
+     * @return The price, in Flakes, 0 with nothing open.
+     */
+    public int getUsualPass(Operation operation, Resort resort)
+    {
+        return prices.budget().income().getPass(getOpen(operation, resort, run -> true));
+    }
+
+    /**
+     * Compare the price of the lifts with the one that suits what is open.
+     * 
+     * @param operation What is open.
+     * @param resort The resort.
+     * @return 1 for the same price or with nothing open, 2 for the double.
+     */
+    public double getDearness(Operation operation, Resort resort)
+    {
+        return getPass(operation, resort) / (double) Math.max(1, getUsualPass(operation, resort));
     }
 
     /**
@@ -163,6 +315,9 @@ public final class Budget
     public void write(StateWriter file)
     {
         file.put(CASH_KEY, cash);
+        file.put(FARE_KEY, fare);
+        file.put(POSTED_KEY, posted);
+        file.putPart(LOAN_KEY, loan::write);
         file.putPart(CURRENT_KEY, current::write);
         if (last != null)
         {
@@ -179,6 +334,9 @@ public final class Budget
     public void read(StateReader file)
     {
         cash = file.getLong(CASH_KEY, cash);
+        fare = file.getInt(FARE_KEY, 0);
+        posted = file.getInt(POSTED_KEY, fare);
+        loan.read(file.getPart(LOAN_KEY));
         current = Ledger.read(file.getPart(CURRENT_KEY));
         last = file.has(LAST_KEY) ? Ledger.read(file.getPart(LAST_KEY)) : null;
     }
@@ -298,14 +456,15 @@ public final class Budget
      * 
      * @param operation What is open.
      * @param resort The resort.
+     * @param counted Tells which ones to count.
      * @return The length, in kilometers.
      */
-    private static double getOpen(Operation operation, Resort resort)
+    private static double getOpen(Operation operation, Resort resort, Predicate<Run> counted)
     {
         double open = 0;
         for (int i = 0; i < resort.runs().size(); i++)
         {
-            if (operation.getRun(i) == Status.OPEN)
+            if (operation.getRun(i) == Status.OPEN && counted.test(resort.runs().get(i)))
             {
                 open += resort.runs().get(i).profile().length() / KILOMETER;
             }

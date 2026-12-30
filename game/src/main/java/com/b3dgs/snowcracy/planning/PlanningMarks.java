@@ -340,7 +340,7 @@ public final class PlanningMarks
         return switch (status)
         {
             case OPEN -> 0;
-            case SNOW, WIND, LINK -> CLOSED;
+            case SNOW, WIND, ORDER, LINK -> CLOSED;
             case PLANNED, SEASON -> link == Access.Link.LINKED ? 0 : UNLINKED;
         };
     }

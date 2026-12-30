@@ -42,10 +42,14 @@ public enum Weight
     RUNNING(WeightGroup.MONEY, Percent.HALF, Percent.DOUBLE),
     /** What the visitors may spend. */
     SPENDING(WeightGroup.MONEY, Percent.HALF, Percent.DOUBLE),
+    /** What the bank asks for its loans. */
+    INTEREST(WeightGroup.MONEY, Percent.NONE, Percent.TRIPLE),
     /** How many people think of coming. */
     CROWDS(WeightGroup.VISITORS, Percent.HALF, Percent.DOUBLE),
     /** How much what is wrong counts in their opinion. */
     DEMANDS(WeightGroup.VISITORS, Percent.NONE, Percent.DOUBLE),
+    /** How much the price of the lifts keeps them away. */
+    PRICE(WeightGroup.VISITORS, Percent.NONE, Percent.DOUBLE),
     /** How often they hurt themselves. */
     ACCIDENTS(WeightGroup.VISITORS, Percent.NONE, Percent.TRIPLE);
 

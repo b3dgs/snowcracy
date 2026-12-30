@@ -32,11 +32,16 @@ import com.b3dgs.snowcracy.resort.LiftType;
  * When lifts and runs open by themselves, read from a file.
  * 
  * @param runDepth The snow a run needs, in centimeters.
+ * @param orderDepth The snow a run needs when the player opens it, in centimeters.
  * @param dragDepth The snow a drag lift needs on its way, in centimeters.
  * @param cover The share of a run that must have this snow, from 0 to 1: the grooming brings some to the rest.
  * @param gusts The strongest gusts each kind of lift runs in, in kilometers per hour.
  */
-public record OperationRules(double runDepth, double dragDepth, double cover, Map<LiftType, Double> gusts)
+public record OperationRules(double runDepth,
+                             double orderDepth,
+                             double dragDepth,
+                             double cover,
+                             Map<LiftType, Double> gusts)
 {
     /** The format of the file. */
     public static final String FORMAT = "game.operation";
@@ -53,6 +58,11 @@ public record OperationRules(double runDepth, double dragDepth, double cover, Ma
                                                              .description("Snow a run needs, in cm.")
                                                              .min(0.0)
                                                              .required();
+    /** The snow a run needs when the player opens it. */
+    private static final Parameter<Double> ORDER_DEPTH = SCHEMA.real("orderDepth")
+                                                               .description("Snow a run opened by hand needs, in cm.")
+                                                               .min(0.0)
+                                                               .required();
     /** The snow a drag lift needs. */
     private static final Parameter<Double> DRAG_DEPTH = SCHEMA.real("dragLiftDepth")
                                                               .description("Snow a drag lift needs, in cm.")
@@ -92,6 +102,7 @@ public record OperationRules(double runDepth, double dragDepth, double cover, Ma
         final Map<LiftType, Double> gusts = new EnumMap<>(LiftType.class);
         LIMITS.forEach((type, limit) -> gusts.put(type, limit.read(limits)));
         final OperationRules rules = new OperationRules(RUN_DEPTH.readDouble(file),
+                                                        ORDER_DEPTH.readDouble(file),
                                                         DRAG_DEPTH.readDouble(file),
                                                         COVER_KEY.readDouble(file),
                                                         gusts);

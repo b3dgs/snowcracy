@@ -22,11 +22,11 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.TreeSet;
 
 import org.junit.jupiter.api.Test;
 
@@ -76,10 +76,10 @@ final class IconsTest
     @Test
     void testPictures()
     {
-        final List<String> keys = new ArrayList<>();
+        final Set<String> keys = new TreeSet<>(List.of(Icons.getBox(true), Icons.getBox(false)));
         for (final Command command : Command.values())
         {
-            if (!command.getKey().isEmpty())
+            if (!command.getKey().isEmpty() && !command.isBox())
             {
                 keys.add(command.getKey());
             }

@@ -125,9 +125,9 @@ holidays and attendance, what is open or closed, available workers, the layout a
   | Group | In the game | Waiting for a rule |
   |---|---|---|
   | Weather | Snowfall, warm and cold spells, dry spells, storms, how much winters differ | |
-  | Money | Money at the start, building prices, running costs, spending of the visitors | Loan interest |
+  | Money | Money at the start, building prices, running costs, spending of the visitors, loan interest | |
   | Equipment | | Breakdown frequency, repair cost, wear |
-  | People | Number of visitors, how hard they are to please, accidents | How easy it is to hire |
+  | People | Number of visitors, how hard they are to please, how much the lift price matters, accidents | How easy it is to hire |
   | Random events | | How often they happen, how serious they are |
 
 - **P-03 Presets.** Three presets, Relaxed, Balanced and Realistic, set all the sliders at once. Each slider can still
@@ -170,8 +170,8 @@ holidays and attendance, what is open or closed, available workers, the layout a
   and between the two for a resort partly built.
   What is planned is set aside, then paid when it is built, and the plan never costs more than the money there is.
   Something removed gives nothing back. In debt the resort goes on, but nothing more can be planned.
-- **P-18 Price of the lifts** for REQ-60: the game sets it, from 15 to 65 Flakes a day, higher with more open runs. The
-  player has no price to choose yet.
+- **P-18 Price of the lifts** for REQ-60: the game sets it, from 15 to 65 Flakes a day, higher with more open runs, as
+  long as the player does not choose it (P-23).
 - **P-19 First running costs**: the staff and the power of the open lifts, grooming, the water and the electricity of the
   snow cannons, 3 % of the price of all that is built each year, and offices. A first resort of 15 million earns up to a
   third of its price in a good winter, and loses money in one without snow.
@@ -188,6 +188,13 @@ holidays and attendance, what is open or closed, available workers, the layout a
 - **P-31 Share already built** for REQ-11: the share of the lifts of the generated resort, with their runs. The town does
   not change with it (Q-08).
 
+- **P-22 Manual control** for REQ-61: three boxes, all ticked at the start: opening, grooming and the price of the lifts.
+  A run can be opened by hand from 5 cm of snow. A run opened early or not groomed keeps 60 % of the opinion of its snow
+  and has 1.5 times more accidents.
+- **P-23 Price chosen by the player** for REQ-61: against the price the game would set, a price 10 % higher brings about
+  7 % fewer people. A dearer price also costs satisfaction, and a cheaper one never brings more than 1.5 times the people.
+- **P-24 Loans** for REQ-14: 1 million at a time, up to 5 million and 30 % of what is built, at 5 % a year over 10 years.
+
 ## Open questions
 
 None of them blocks the first playable version (REQ-02).
@@ -201,8 +208,8 @@ None of them blocks the first playable version (REQ-02).
   The game counts the lifts and their runs (P-31).
 - **Q-09 How many ready-made ski areas, and are they invented?** *Recommended:* invented areas, since the name or plan
   of a real resort may need permission.
-- **Q-10 Which automations exist besides slope maintenance and opening (P-06) and snow
-  making (P-10)?** Candidates: hiring, repairs, prices.
+- **Q-10 Which automations exist besides opening, grooming, the price of the lifts (P-22) and snow making (P-10)?**
+  Candidates: hiring, repairs.
 - **Q-12 Does the player choose the calendar?** School holidays and the season depend on the country and the hemisphere.
   *Recommended:* one invented northern calendar first (P-04).
 - **Q-13 Which platform comes first?** The repository builds for desktop, Android, iOS and web. Drawing slopes with a
@@ -218,8 +225,8 @@ None of them blocks the first playable version (REQ-02).
   limited amount; the player builds reservoirs. *Recommended:* it never lacks until the budget is there, then reservoirs.
 - **Q-20 Where do the visitors sleep and park?** Options: beds and car parks have no limit but a number in a data file;
   the player builds them in the town. *Recommended:* the number until the town is there.
-- **Q-21 What do visitors pay for?** Options: the ski pass alone; also rentals, lessons, food and beds. Prices may be set
-  by the player or by the game. *Recommended:* the ski pass first, with a price the player can change.
+- **Q-21 What do visitors pay for?** Options: the ski pass alone; also rentals, lessons, food and beds. *Recommended:*
+  the ski pass first, with a price the player can change (P-23).
 - **Q-22 Does fog close lifts or keep skiers away?** Real fog does both. Options: it is only seen (P-16); it makes the
   skiers less satisfied; it also slows or closes some lifts. *Recommended:* only seen until the visitors are there.
 

@@ -35,6 +35,7 @@ import com.b3dgs.snowcracy.weather.SnowQuality;
  * @param start The reputation at the start, from 0 to 100.
  * @param memory The people who leave before the reputation is mostly theirs.
  * @param accidents The accidents of 1000 skiers in a day on runs that fit them.
+ * @param rough What is left of the opinion of the snow on a run not groomed or with little snow, from 0 to 1.
  * @param weights The weight of each concern.
  * @param snows The opinion of each snow, from 0 to 1.
  * @param skies The opinion of each sky, from 0 to 1.
@@ -44,6 +45,7 @@ public record Opinion(double patience,
                       double start,
                       double memory,
                       double accidents,
+                      double rough,
                       Map<Concern, Double> weights,
                       Map<SnowQuality, Double> snows,
                       Map<Sky, Double> skies)
@@ -82,6 +84,12 @@ public record Opinion(double patience,
                                                                  .min(0.0)
                                                                  .max(THOUSAND)
                                                                  .required();
+    /** What is left of the opinion of the snow on a run not groomed or with little snow. */
+    private static final Parameter<Double> ROUGH_KEY = SCHEMA.real("rough")
+                                                             .description("Opinion left on a run in bad state.")
+                                                             .min(0.0)
+                                                             .max(1.0)
+                                                             .required();
     /** The numbers of the member below. */
     private static final EnumTable<Concern> WEIGHTS_TABLE = new EnumTable<>(Concern.class,
                                                                             "Weight in the opinion of a day.");
@@ -125,6 +133,7 @@ public record Opinion(double patience,
                            START_KEY.readDouble(file),
                            MEMORY_KEY.readDouble(file),
                            ACCIDENTS_KEY.readDouble(file),
+                           ROUGH_KEY.readDouble(file),
                            WEIGHTS_TABLE.read(WEIGHTS_KEY.read(file)),
                            SNOWS_TABLE.read(SNOWS_KEY.read(file)),
                            SKIES_TABLE.read(SKIES_KEY.read(file)));
@@ -146,6 +155,7 @@ public record Opinion(double patience,
                            start,
                            memory,
                            accidents * difficulty.getFactor(Weight.ACCIDENTS),
+                           rough,
                            weighed,
                            snows,
                            skies);

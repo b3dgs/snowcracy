@@ -45,16 +45,21 @@ import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 import com.b3dgs.snowcracy.Game;
 import com.b3dgs.snowcracy.calendar.GameDate;
+import com.b3dgs.snowcracy.economy.Budget;
 import com.b3dgs.snowcracy.hud.Command;
 import com.b3dgs.snowcracy.map.MapView;
 import com.b3dgs.snowcracy.map.PisteMap;
 import com.b3dgs.snowcracy.map.Start;
 import com.b3dgs.snowcracy.map.TestArea;
+import com.b3dgs.snowcracy.operation.Automation;
+import com.b3dgs.snowcracy.operation.Orders;
+import com.b3dgs.snowcracy.planning.Planning;
 import com.b3dgs.snowcracy.planning.Selection;
 import com.b3dgs.snowcracy.planning.Tool;
 import com.b3dgs.snowcracy.resort.GroundPoint;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.resort.Station;
+import com.b3dgs.snowcracy.season.Season;
 import com.b3dgs.snowcracy.terrain.MapSettings;
 import com.b3dgs.snowcracy.viewer.MapCamera;
 import com.b3dgs.snowcracy.viewer.Workers;
@@ -740,6 +745,77 @@ final class MapSceneTest
     }
 
     /**
+     * Test that the buttons of the rules and of the budget are shown, and do what they ask.
+     */
+    @Test
+    void testManual()
+    {
+        final MapScene scene = start();
+        iterate(5);
+        startDeveloped(scene);
+        iterate(2);
+        final int hidden = renderer.getLastFrame().size();
+        press(scene, Key.A);
+        final int rules = renderer.getLastFrame().size();
+        assertTrue(rules > hidden);
+        final Orders orders = scene.getSeason().getOperation().getOrders();
+        final Budget budget = scene.getSeason().getBudget();
+        final int fare = budget.getFare();
+        final long cash = budget.getCash();
+        for (int x = 0; x < WIDTH / 2; x += 8)
+        {
+            for (int y = 0; y < HEIGHT / 2; y += 8)
+            {
+                if (orders.isAutomatic(Automation.PRICE))
+                {
+                    scene.getInput().setPointer(0, x, y, true);
+                    press(scene, PointerButton.LEFT);
+                }
+            }
+        }
+        assertFalse(orders.isAutomatic(Automation.PRICE), "The box of the price is found");
+        assertNotEquals(fare, budget.getFare());
+        assertTrue(renderer.getLastFrame().size() > rules, "The price can be changed");
+        assertEquals(cash, budget.getCash());
+
+        press(scene, Key.B);
+        assertNotEquals(rules, renderer.getLastFrame().size());
+        press(scene, Key.A);
+        press(scene, Key.A);
+        assertEquals(hidden, renderer.getLastFrame().size());
+        launch.close();
+    }
+
+    /**
+     * Test that the commands of the rules and of the bank change the days, and that the others do not.
+     */
+    @Test
+    void testManualControl()
+    {
+        final MapScene scene = start();
+        iterate(5);
+        startDeveloped(scene);
+        iterate(2);
+        final Planning planning = scene.getPlanning();
+        final Season season = scene.getSeason();
+        final Budget budget = season.getBudget();
+        assertFalse(ManualControl.execute(Command.ROPE_TOW, planning, season));
+        final long cash = budget.getCash();
+        assertTrue(ManualControl.execute(Command.BORROW, planning, season));
+        assertEquals(cash + budget.getLoan().getStep(), budget.getCash());
+        assertTrue(ManualControl.execute(Command.REPAY, planning, season));
+        assertEquals(cash, budget.getCash());
+        ManualControl.execute(Command.PRICE, planning, season);
+        final int fare = budget.getFare();
+        ManualControl.execute(Command.DEARER, planning, season);
+        assertTrue(budget.getFare() > fare);
+        ManualControl.execute(Command.CHEAPER, planning, season);
+        assertEquals(fare, budget.getFare());
+        assertTrue(ManualControl.execute(Command.ORDER_CLOSED, planning, season), "Nothing is selected");
+        launch.close();
+    }
+
+    /**
      * Test that another area starts again on the first day.
      */
     @Test
@@ -783,7 +859,7 @@ final class MapSceneTest
     {
         final int[] keys =
         {
-            Key.L, Key.R, Key.C, Key.V, Key.B, Key.DELETE, Key.U, Key.N, Key.Q, Key.DIGIT_0, Key.DIGIT_1,
+            Key.L, Key.R, Key.C, Key.V, Key.B, Key.A, Key.DELETE, Key.U, Key.N, Key.Q, Key.DIGIT_0, Key.DIGIT_1,
             Key.DIGIT_2,
             Key.DIGIT_3, Key.DIGIT_4, Key.SPACE, Key.DIGIT_5, Key.DIGIT_6, Key.DIGIT_7,
             Key.EQUAL, Key.MINUS

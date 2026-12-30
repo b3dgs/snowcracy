@@ -124,8 +124,9 @@ public final class Visitors
      * @param operation What is open.
      * @param weather The weather.
      * @param snowpack The snow.
+     * @param offer What the resort offers.
      */
-    public void ski(Resort resort, Operation operation, Weather weather, Snowpack snowpack)
+    public void ski(Resort resort, Operation operation, Weather weather, Snowpack snowpack, Offer offer)
     {
         final Trails today = new Trails(resort, operation);
         if (trails == null || !trails.isSame(today))
@@ -138,7 +139,7 @@ public final class Visitors
             people[party.getLevel().ordinal()] += party.getSize();
         }
         traffic = new Traffic(trails, people);
-        judge = new DayJudge(rules.opinion(), traffic, terrain, snowpack, weather);
+        judge = new DayJudge(rules.opinion(), traffic, terrain, snowpack, weather, offer);
         parties.forEach(judge::judge);
         summary = new Summary(parties);
     }
@@ -212,15 +213,21 @@ public final class Visitors
      * @param date The day.
      * @param holidays Whether it is in the school holidays.
      * @param weather The weather.
+     * @param price The price of the lifts against the one that suits what is open, 1 for the same.
      */
-    public void come(Resort resort, Operation operation, GameDate date, boolean holidays, Weather weather)
+    public void come(Resort resort,
+                     Operation operation,
+                     GameDate date,
+                     boolean holidays,
+                     Weather weather,
+                     double price)
     {
         random.reseed(RandomSource.mix64(seed + 2L * date.number() + 1));
         if (operation.countRuns() > 0)
         {
             final double[] shares = new double[LEVELS.length];
-            final double draw = getDraw(new Trails(resort, operation), shares);
             final Market market = rules.market();
+            final double draw = getDraw(new Trails(resort, operation), shares) * market.getAppeal(price);
             int staying = 0;
             for (final Party party : parties)
             {

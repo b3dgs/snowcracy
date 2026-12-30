@@ -11,6 +11,7 @@
     "sunday": 1.0,
     "holiday": 0.5,
     "lowSeason": 0.35,
+    "priceEffect": 0.8,
     "skies": {
       "clear": 1.0,
       "cloudy": 0.7,
@@ -40,12 +41,14 @@
     "start": 50.0,
     "memory": 5000.0,
     "accidents": 1.2,
+    "rough": 0.6,
     "weights": {
       "level": 0.25,
       "variety": 0.15,
       "queue": 0.25,
       "snow": 0.15,
-      "weather": 0.2
+      "weather": 0.2,
+      "price": 0.25
     },
     "snows": {
       "none": 0.2,
