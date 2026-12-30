@@ -24,9 +24,11 @@ import java.util.Map;
 
 import com.b3dgs.lionengine.RandomSource;
 import com.b3dgs.snowcracy.difficulty.Difficulty;
+import com.b3dgs.snowcracy.difficulty.Preset;
 import com.b3dgs.snowcracy.difficulty.Weight;
 import com.b3dgs.snowcracy.difficulty.WeightGroup;
 import com.b3dgs.snowcracy.map.Start;
+import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.terrain.Exposure;
 import com.b3dgs.snowcracy.terrain.MapSettings;
 
@@ -44,6 +46,10 @@ public final class NewGame
     private static final Range SLOPES = new Range(45, 130, 5);
     /** The directions. */
     private static final Exposure[] EXPOSURES = Exposure.values();
+    /** The key of the title of the mountain. */
+    private static final String MOUNTAIN = "setup.mountain";
+    /** The key of the title of the resort. */
+    private static final String RESORT = "setup.resort";
     /** The settings of an average mountain. */
     private static final MapSettings USUAL = MapSettings.of(1);
 
@@ -70,6 +76,8 @@ public final class NewGame
     private final Map<Weight, Setting> weights = new EnumMap<>(Weight.class);
     /** The settings, in columns from left to right. */
     private final List<List<Section>> columns;
+    /** The preset the weights are compared with. */
+    private Preset preferred = Preset.BALANCED;
 
     /**
      * Create the usual game.
@@ -85,8 +93,8 @@ public final class NewGame
                                     new Range(weight.getLeast(), weight.getMost(), Weight.STEP),
                                     Weight.USUAL));
         }
-        columns = List.of(List.of(new Section("setup.mountain", getMountainSettings())),
-                          List.of(new Section("setup.resort", List.of(development)),
+        columns = List.of(List.of(new Section(MOUNTAIN, getMountainSettings())),
+                          List.of(new Section(RESORT, List.of(development)),
                                   createSection(WeightGroup.WEATHER),
                                   createSection(WeightGroup.LIFTS)),
                           List.of(createSection(WeightGroup.MONEY), createSection(WeightGroup.VISITORS)));
@@ -110,6 +118,8 @@ public final class NewGame
         exposure.set(mountain.exposure().ordinal());
         development.set(start.development());
         weights.forEach((weight, setting) -> setting.set(difficulty.getPercent(weight)));
+        final Preset same = getPreset();
+        setUsual(same == null ? Preset.BALANCED : same);
     }
 
     /**
@@ -117,6 +127,7 @@ public final class NewGame
      */
     public void reset()
     {
+        setUsual(Preset.BALANCED);
         for (final Setting setting : getSettings())
         {
             if (setting != number)
@@ -134,6 +145,72 @@ public final class NewGame
     public void drawMountain(RandomSource random)
     {
         getMountainSettings().forEach(setting -> setting.setShare(random.nextDouble()));
+    }
+
+    /**
+     * Give all the weights the values of a preset.
+     * 
+     * @param preset The preset.
+     */
+    public void choose(Preset preset)
+    {
+        setUsual(preset);
+        weights.values().forEach(Setting::reset);
+    }
+
+    /**
+     * Go from a preset to another one, or back to the last one when the weights are those of the player.
+     * 
+     * @param steps How many presets further, 0 to stay.
+     */
+    public void movePreset(int steps)
+    {
+        if (steps != 0)
+        {
+            final Preset[] presets = Preset.values();
+            final int index = getPreset() == null ? preferred.ordinal() : preferred.ordinal() + steps;
+            choose(presets[Maths.clamp(index, 0, presets.length - 1)]);
+        }
+    }
+
+    /**
+     * Get the preset of the weights.
+     * 
+     * @return The preset, <code>null</code> if the player changed a weight.
+     */
+    public Preset getPreset()
+    {
+        final Difficulty difficulty = getDifficulty();
+        for (final Preset preset : Preset.values())
+        {
+            if (preset.getDifficulty().equals(difficulty))
+            {
+                return preset;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Compare the weights with those of a preset.
+     * 
+     * @param preset The preset.
+     */
+    private void setUsual(Preset preset)
+    {
+        preferred = preset;
+        weights.forEach((weight, setting) -> setting.setUsual(weight.getPercent(preset)));
+    }
+
+    /**
+     * Get the settings to choose first, column by column.
+     * 
+     * @return The sections of each column.
+     */
+    public List<List<Section>> getFirstColumns()
+    {
+        return List.of(List.of(new Section(MOUNTAIN, List.of(number))),
+                       List.of(new Section(RESORT, List.of(development))));
     }
 
     /**

@@ -355,6 +355,70 @@ def icon_setup_cancel(canvas):
     canvas.line(((110, 18), (18, 110)), 18.0, WHITE)
 
 
+def icon_setup_relaxed(canvas):
+    """Draws a smiling gold sun which rises behind a soft white hill: a gentle game."""
+    for angle in (-150.0, -120.0, -90.0, -60.0, -30.0):
+        canvas.line((polar(64, 56, 49.0, angle), polar(64, 56, 57.0, angle)), 10.0, GOLD)
+    canvas.disc(64, 56, 39.0, GOLD)
+    canvas.disc(50, 44, 6.5, None)
+    canvas.disc(78, 44, 6.5, None)
+    canvas.arc(64, 48, 21.0, 25.0, 155.0, 8.0, None)
+    canvas.oval(-30, 86, 158, 190, WHITE, 6.0)
+    canvas.clip(0, 0, SIZE, 122)
+
+
+def icon_setup_balanced(canvas):
+    """Draws a balance at rest, its two gold pans level under the beam."""
+    canvas.line(((64, 20), (64, 108)), 11.0, WHITE)
+    canvas.line(((34, 114), (94, 114)), 13.0, WHITE)
+    canvas.line(((16, 26), (112, 26)), 11.0, WHITE)
+    canvas.disc(64, 22, 11.0, WHITE)
+    for x in (24.0, 104.0):
+        canvas.line(((x - 15.0, 72), (x, 28), (x + 15.0, 72)), 5.0, WHITE)
+        canvas.oval(x - 21.0, 48, x + 21.0, 90, GOLD, 4.0)
+        canvas.clip(0, 0, SIZE, 122)
+    # Each pan is the lower half of its disc: the upper half goes, the cords come back over the gap.
+    for x in (24.0, 104.0):
+        canvas.box(x - 26.0, 40, x + 26.0, 69, 0.0, None)
+        canvas.line(((x - 15.0, 68), (x, 28), (x + 15.0, 68)), 5.0, WHITE)
+    canvas.line(((16, 26), (112, 26)), 11.0, WHITE)
+
+
+def icon_setup_realistic(canvas):
+    """Draws a steep jagged peak under a storm cloud which throws a gold bolt: hard, as the real mountain."""
+    canvas.poly(((2, 124), (26, 58), (40, 84), (56, 18), (70, 62), (82, 44), (118, 124)), WHITE, 0.0, 2.0)
+    canvas.clip(0, 0, SIZE, 122)
+    canvas.disc(74, 24, 15.0, SNOW, 5.0)
+    canvas.disc(96, 20, 17.0, SNOW, 5.0)
+    canvas.box(58, 22, 122, 44, 11.0, SNOW, 5.0)
+    canvas.disc(74, 24, 15.0, SNOW)
+    canvas.disc(96, 20, 17.0, SNOW)
+    canvas.poly(((98, 46), (80, 78), (92, 78), (82, 108), (112, 68), (98, 68), (108, 46)), GOLD, 5.0, 1.5)
+
+
+# The three sliders of all the settings: height of each line and place of its knob.
+SLIDERS = ((24.0, 84.0), (64.0, 36.0), (104.0, 70.0))
+
+
+def slider(canvas, y, knob):
+    """Draws the line of a slider with its gold knob."""
+    canvas.line(((12, y), (116, y)), 10.0, WHITE)
+    canvas.disc(knob, y, 15.0, GOLD, 5.0)
+
+
+def icon_setup_more(canvas):
+    """Draws three sliders with their gold knobs at different places: all the settings."""
+    for y, knob in SLIDERS:
+        slider(canvas, y, knob)
+
+
+def icon_setup_fewer(canvas):
+    """Draws one slider between two chevrons which fold toward it: the settings back to the short page."""
+    slider(canvas, 64.0, 64.0)
+    canvas.line(((36, 12), (64, 30), (92, 12)), 11.0, WHITE)
+    canvas.line(((36, 116), (64, 98), (92, 116)), 11.0, WHITE)
+
+
 # --- Levels ---------------------------------------------------------------------------------------------------------
 
 def icon_level_suggested(canvas):
@@ -723,7 +787,7 @@ def icon_tool_road(canvas):
 
 def icon_tool_mountain(canvas):
     """Draws the mountain and a gold arrow which goes back to it."""
-    mountain(canvas, False)
+    mountain(canvas)
     canvas.line(((122, 96), (94, 96)), 15.0, GOLD, 5.0)
     arrow_head(canvas, 98, 96, 180.0, 26.0, 25.0, GOLD, 5.0)
     canvas.line(((122, 96), (100, 96)), 15.0, GOLD)
@@ -904,6 +968,11 @@ ICONS = (
     ("setup-random", icon_setup_random, NAVY, "a die, a random mountain"),
     ("setup-reset", icon_setup_reset, NAVY, "a turning arrow around a dot, back to the usual settings"),
     ("setup-cancel", icon_setup_cancel, NAVY, "a cross, close without starting"),
+    ("setup-relaxed", icon_setup_relaxed, NAVY, "a smiling sun rising behind a soft hill, the relaxed settings"),
+    ("setup-balanced", icon_setup_balanced, NAVY, "a balance with two level pans, the balanced settings"),
+    ("setup-realistic", icon_setup_realistic, NAVY, "a jagged peak under a storm cloud, the realistic settings"),
+    ("setup-more", icon_setup_more, NAVY, "three sliders, all the settings"),
+    ("setup-fewer", icon_setup_fewer, NAVY, "one slider between folding chevrons, fewer settings"),
     ("level-suggested", icon_level_suggested, NAVY, "a light bulb, the advised choice"),
     ("grade-green", icon_grade_green, NAVY, "the sign of a green run, a green disc edged with white"),
     ("grade-blue", icon_grade_blue, NAVY, "the sign of a blue run, a blue square edged with white"),

@@ -24,19 +24,23 @@ import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.snowcracy.difficulty.Preset;
+import com.b3dgs.snowcracy.overlay.Caption;
 import com.b3dgs.snowcracy.overlay.Fonts;
 import com.b3dgs.snowcracy.setup.NewGame;
-import com.b3dgs.snowcracy.setup.Section;
 import com.b3dgs.snowcracy.setup.Setting;
 
 /**
- * The settings of a new game, in the middle of the frame: columns of sliders, what the one in use changes, and the
- * buttons under them. The letters are smaller where the frame has no room for the usual ones.
+ * The settings of a new game, in the middle of the frame: the presets, columns of sliders, what the one in use changes,
+ * and the buttons under them. The first page has the settings to choose first and a line about the mountain, the other
+ * one has them all. The letters are smaller where the frame has no room for the usual ones.
  */
 public final class SetupPanel
 {
     /** No row. */
     public static final int NONE = -1;
+    /** The row of the presets, over the sliders. */
+    public static final int PRESETS = -2;
     /** The veil over the map. */
     private static final int VEIL = 0x90081428;
     /** The color of the titles of the sections. */
@@ -64,10 +68,20 @@ public final class SetupPanel
     private final Label heading;
     /** What the setting in use changes. */
     private final Label help;
-    /** The columns. */
-    private final List<SetupColumn> columns = new ArrayList<>();
-    /** The rows, column by column. */
-    private final List<SetupRow> rows = new ArrayList<>();
+    /** The mountain in a few words. */
+    private final Label summary;
+    /** The settings to choose first. */
+    private final SetupPage first;
+    /** All the settings. */
+    private final SetupPage all;
+    /** The settings of the game. */
+    private final NewGame game;
+    /** The settings shown. */
+    private SetupPage page;
+    /** The buttons of the presets. */
+    private final ButtonRow choices;
+    /** The preset under the pointer, <code>null</code> for none. */
+    private Preset hint;
     /** The buttons. */
     private final ButtonRow buttons;
     /** Lights the button under the pointer. */
@@ -88,6 +102,8 @@ public final class SetupPanel
     private double width;
     /** The height, in pixels. */
     private double height;
+    /** The line of the mountain, in pixels. */
+    private double summaryY;
     /** The line of the sentence, in pixels. */
     private double helpY;
     /** The row the keys change. */
@@ -110,26 +126,69 @@ public final class SetupPanel
         icons = new Icons(resources);
         heading = new Label(textures, fonts);
         help = new Label(textures, fonts);
-        for (final List<Section> sections : game.getColumns())
-        {
-            final SetupColumn column = new SetupColumn();
-            for (final Section section : sections)
-            {
-                final List<SetupRow> lines = new ArrayList<>();
-                section.settings().forEach(setting -> lines.add(new SetupRow(setting, textures, fonts)));
-                rows.addAll(lines);
-                column.add(section.key(), new Label(textures, fonts), lines);
-            }
-            columns.add(column);
-        }
+        summary = new Label(textures, fonts);
+        this.game = game;
+        first = new SetupPage(textures, fonts, game.getFirstColumns());
+        all = new SetupPage(textures, fonts, game.getColumns());
+        page = first;
+        choices = new ButtonRow(textures, fonts, Command.PRESETS);
+        choices.setShown(true);
         buttons = new ButtonRow(textures, fonts, Command.SETUP);
         buttons.setShown(true);
     }
 
     /**
+     * Show all the settings.
+     */
+    public void showAll()
+    {
+        turn(all);
+    }
+
+    /**
+     * Show the first settings only.
+     */
+    public void showFirst()
+    {
+        turn(first);
+    }
+
+    /**
+     * Turn to a page.
+     * 
+     * @param next The page.
+     */
+    private void turn(SetupPage next)
+    {
+        page = next;
+        // The letters are measured again.
+        wished = 0;
+    }
+
+    /**
+     * Tell whether all the settings are shown.
+     * 
+     * @return <code>true</code> if they are.
+     */
+    public boolean isComplete()
+    {
+        return page == all;
+    }
+
+    /**
+     * Explain a preset before it is chosen.
+     * 
+     * @param preset The preset, <code>null</code> to explain the one chosen.
+     */
+    public void setHint(Preset preset)
+    {
+        hint = preset;
+    }
+
+    /**
      * Show the settings.
      * 
-     * @param row The row the keys change.
+     * @param row The row the keys change, or {@link #PRESETS}.
      * @param confirmed The command to ask again before it is done, <code>null</code> for none.
      * @param size The size of the letters, in pixels.
      * @param frameX The width of the frame, in pixels.
@@ -163,7 +222,8 @@ public final class SetupPanel
      */
     public Command find(double pointX, double pointY)
     {
-        return buttons.find(pointX, pointY);
+        final Command preset = choices.find(pointX, pointY);
+        return preset == null ? buttons.find(pointX, pointY) : preset;
     }
 
     /**
@@ -195,14 +255,7 @@ public final class SetupPanel
      */
     public int findRow(double pointX, double pointY)
     {
-        for (int i = 0; i < rows.size(); i++)
-        {
-            if (rows.get(i).contains(pointX, pointY))
-            {
-                return i;
-            }
-        }
-        return NONE;
+        return page.findRow(pointX, pointY);
     }
 
     /**
@@ -214,7 +267,7 @@ public final class SetupPanel
      */
     public boolean isControl(int row, double pointX)
     {
-        return rows.get(row).isControl(pointX);
+        return page.getRows().get(row).isControl(pointX);
     }
 
     /**
@@ -226,7 +279,7 @@ public final class SetupPanel
      */
     public int getSteps(int row, double pointX)
     {
-        return rows.get(row).getPart(pointX);
+        return page.getRows().get(row).getPart(pointX);
     }
 
     /**
@@ -238,7 +291,7 @@ public final class SetupPanel
      */
     public double getShare(int row, double pointX)
     {
-        return rows.get(row).getShare(pointX);
+        return page.getRows().get(row).getShare(pointX);
     }
 
     /**
@@ -249,7 +302,7 @@ public final class SetupPanel
      */
     public Setting getSetting(int row)
     {
-        return rows.get(row).getSetting();
+        return page.getRows().get(row).getSetting();
     }
 
     /**
@@ -259,7 +312,7 @@ public final class SetupPanel
      */
     public int getCount()
     {
-        return rows.size();
+        return page.getRows().size();
     }
 
     /**
@@ -281,13 +334,11 @@ public final class SetupPanel
         shapes.color(Hud.PLATE).fillRectangle(commands, (float) x, (float) y, (float) width, (float) height);
         final float left = (float) (x + getSpace());
         heading.draw(commands, left, (float) (y + getSpace()));
-        for (int i = 0; i < columns.size(); i++)
+        choices.draw(commands, shapes, hover);
+        page.draw(commands, shapes, focus, hover);
+        if (page == first)
         {
-            columns.get(i).draw(commands);
-        }
-        for (int i = 0; i < rows.size(); i++)
-        {
-            rows.get(i).draw(commands, shapes, i == focus, hover);
+            summary.draw(commands, left, (float) summaryY);
         }
         help.draw(commands, left, (float) helpY);
         buttons.draw(commands, shapes, hover);
@@ -300,8 +351,10 @@ public final class SetupPanel
     {
         heading.close();
         help.close();
-        columns.forEach(SetupColumn::close);
-        rows.forEach(SetupRow::close);
+        summary.close();
+        first.close();
+        all.close();
+        choices.close();
         buttons.close();
     }
 
@@ -313,35 +366,97 @@ public final class SetupPanel
     private void layout(Command confirmed)
     {
         heading.show(List.of(text.get("setup.title")), (int) Math.round(TITLE * letter), Hud.PLATE, Hud.TEXT);
-        help.show(List.of(text.getHelp(rows.get(focus).getSetting())), letter, Hud.PLATE, TITLES);
-        for (final SetupRow row : rows)
-        {
-            row.show(text, letter);
-        }
+        help.show(List.of(getHelp()), letter, Hud.PLATE, TITLES);
+        summary.show(List.of(text.getMountain(game.getMountain())), letter, Hud.PLATE, Hud.TEXT);
         final double space = getSpace();
-        width = space;
-        double tallest = 0;
-        for (final SetupColumn column : columns)
-        {
-            column.measure(fonts, text, letter);
-            width += column.getWidth() + space;
-            tallest = Math.max(tallest, column.getHeight());
-        }
-        final double lines = heading.getHeight() + tallest + help.getHeight();
+        page.show(text, letter, space);
+        showPresets();
         showButtons(confirmed);
+        final double needed = Math.max(getWidth(buttons, space), getWidth(choices, space));
+        final double inside = Math.max(Math.max(page.getWidth(), getTexts()), needed);
+        width = inside + 2 * space;
         final int button = buttons.getButtons().get(0).getLabel().getHeight();
-        height = lines + button + space * SPACES;
+        final int line = page == first ? summary.getHeight() : 0;
+        height = heading.getHeight() + page.getHeight() + line + help.getHeight() + 2 * button + space * SPACES;
         x = Math.floor((frameWidth - width) / 2);
         y = Math.floor((frameHeight - height) / 2);
-        double left = x + space;
-        final double top = y + 2 * space + heading.getHeight();
-        for (final SetupColumn column : columns)
+        final double left = x + space;
+        choices.place(left, y + space + heading.getHeight(), x + width, space);
+        final double top = choices.getBottom();
+        page.place(left, top, space);
+        summaryY = top + page.getHeight() + space;
+        helpY = summaryY + line;
+        buttons.place(left, helpY + help.getHeight(), x + width, space);
+    }
+
+    /**
+     * Get the sentence about what is in use.
+     * 
+     * @return The sentence.
+     */
+    private String getHelp()
+    {
+        if (focus != PRESETS)
         {
-            column.place(left, top);
-            left += column.getWidth() + space;
+            return text.getHelp(page.getRows().get(focus).getSetting());
         }
-        helpY = top + tallest + space;
-        buttons.place(x + space, helpY + help.getHeight(), x + width, space);
+        return text.getHelp(hint == null ? game.getPreset() : hint);
+    }
+
+    /**
+     * Get the room for the longest sentence of the page, so that its size does not change with the pointer.
+     * 
+     * @return The width, in pixels.
+     */
+    private double getTexts()
+    {
+        final List<String> texts = new ArrayList<>(text.getPresetHelps());
+        page.getRows().forEach(row -> texts.add(text.getHelp(row.getSetting())));
+        return Math.max(summary.getWidth(), Caption.getWidth(fonts, texts, letter));
+    }
+
+    /**
+     * Get the width of buttons side by side.
+     * 
+     * @param row The buttons.
+     * @param space The space between two buttons, in pixels.
+     * @return The width, in pixels.
+     */
+    private static double getWidth(ButtonRow row, double space)
+    {
+        double sum = -space;
+        for (final Button button : row.getButtons())
+        {
+            sum += button.isPresent() ? button.getLabel().getWidth() + space : 0;
+        }
+        return sum;
+    }
+
+    /**
+     * Show the presets.
+     */
+    private void showPresets()
+    {
+        final Preset used = game.getPreset();
+        for (final Button button : choices.getButtons())
+        {
+            final Command command = button.getCommand();
+            show(button, command.getKey(), SetupRow.TRACK_COLOR);
+            button.setLook(SetupRow.TRACK_COLOR, command.getPreset() == used);
+        }
+    }
+
+    /**
+     * Show the picture and the text of a button.
+     * 
+     * @param button The button.
+     * @param key The key of the text.
+     * @param ground The color of its plate.
+     */
+    private void show(Button button, String key, int ground)
+    {
+        button.getLabel()
+              .show(icons.get(button.getCommand().getKey(), true), List.of(text.get(key)), letter, ground, Hud.TEXT);
     }
 
     /**
@@ -356,12 +471,13 @@ public final class SetupPanel
             final Command command = button.getCommand();
             final boolean asked = command == confirmed;
             final int ground = asked ? WARNING : SetupRow.TRACK_COLOR;
-            button.getLabel()
-                  .show(icons.get(command.getKey(), true),
-                        List.of(text.get(asked ? "tool.confirm" : command.getKey())),
-                        letter,
-                        ground,
-                        Hud.TEXT);
+            button.setPresent(switch (command)
+            {
+                case SETUP_MORE -> page == first;
+                case SETUP_FEWER, SETUP_RESET -> page == all;
+                default -> true;
+            });
+            show(button, asked ? "tool.confirm" : command.getKey(), ground);
             button.setLook(ground, command == Command.SETUP_START);
         }
     }

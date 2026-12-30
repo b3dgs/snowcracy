@@ -30,7 +30,7 @@ public final class Setting
     /** The values. */
     private final Range range;
     /** The value of the usual game. */
-    private final int usual;
+    private int usual;
     /** The value. */
     private int value;
 
@@ -89,6 +89,16 @@ public final class Setting
     void set(int wished)
     {
         value = Maths.clamp(wished, range.least(), range.most());
+    }
+
+    /**
+     * Change the usual value.
+     * 
+     * @param number The value.
+     */
+    void setUsual(int number)
+    {
+        usual = number;
     }
 
     /**

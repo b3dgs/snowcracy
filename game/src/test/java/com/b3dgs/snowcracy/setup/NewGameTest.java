@@ -19,12 +19,14 @@ package com.b3dgs.snowcracy.setup;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Map;
 
 import com.b3dgs.lionengine.RandomSource;
 import com.b3dgs.snowcracy.difficulty.Difficulty;
+import com.b3dgs.snowcracy.difficulty.Preset;
 import com.b3dgs.snowcracy.difficulty.Weight;
 import com.b3dgs.snowcracy.map.Start;
 import com.b3dgs.snowcracy.terrain.Exposure;
@@ -79,6 +81,34 @@ final class NewGameTest
 
         game.copy(MapSettings.of(NewGame.LAST), Start.EMPTY, Difficulty.USUAL);
         assertEquals(1, game.getMountain().seed());
+    }
+
+    /**
+     * Test that a preset sets every weight and nothing else, that no slider then looks changed, and that the values of
+     * the player belong to no preset.
+     */
+    @Test
+    void testPreset()
+    {
+        for (final Preset preset : Preset.values())
+        {
+            game.choose(preset);
+            assertEquals(preset, game.getPreset());
+            assertEquals(preset.getDifficulty(), game.getDifficulty());
+            assertEquals(MapSettings.of(1), game.getMountain());
+            assertEquals(Start.EMPTY, game.getStart());
+            game.getSettings().forEach(setting -> assertFalse(setting.isChanged(), setting.getKey()));
+        }
+        final Setting last = game.getSettings().get(game.getSettings().size() - 1);
+        last.move(1);
+        assertTrue(last.isChanged());
+        assertNull(game.getPreset());
+        game.movePreset(-1);
+        assertEquals(Preset.REALISTIC, game.getPreset());
+        game.movePreset(-1);
+        assertEquals(Preset.BALANCED, game.getPreset());
+        game.reset();
+        assertEquals(Preset.BALANCED, game.getPreset());
     }
 
     /**

@@ -140,7 +140,7 @@ final class Controls
      * @param command The command.
      * @return The action.
      */
-    private static Action getAction(Command command)
+    static Action getAction(Command command)
     {
         return ACTIONS[command.ordinal()];
     }
