@@ -123,6 +123,17 @@ public final class Caption
     }
 
     /**
+     * Get the line under the letters of the first line of a text in the middle of the height.
+     * 
+     * @param size The size of the letters, in pixels.
+     * @return The line from the top, in pixels.
+     */
+    public static double getBase(double size)
+    {
+        return PLAIN_BASE * size;
+    }
+
+    /**
      * Get the width of a text in bold with the space around it, without making its picture.
      * 
      * @param fonts The fonts.

@@ -54,6 +54,42 @@ final class SeasonText
     private static final double PERCENT = 100;
     /** The seconds of a minute. */
     private static final double MINUTE = 60;
+    /** The key of the snow at the top. */
+    private static final String TOP = "board.top";
+    /** The key of the snow in the town. */
+    private static final String TOWN = "board.town";
+    /** The key of a date. */
+    private static final String DATE = "time.date";
+    /** The start of the keys of the days of the week. */
+    private static final String WEEKDAY = "weekday.";
+    /** The key of the days that run fast. */
+    private static final String QUIET = "time.quiet";
+    /** The key of a day of a month. */
+    private static final String DAY = "time.day";
+    /** The start of the keys of the months. */
+    private static final String MONTH = "month.";
+    /** The key of the winter season. */
+    private static final String WINTER = "time.winter";
+    /** The key of the works season. */
+    private static final String WORKS = "time.works";
+    /** The key of the runs. */
+    private static final String RUNS = "board.runs";
+    /** The key of the lifts. */
+    private static final String LIFTS = "board.lifts";
+    /** The key of a depth of snow. */
+    private static final String DEPTH = "board.depth";
+    /** The months of a year. */
+    private static final int MONTHS = 12;
+    /** The days of a week. */
+    private static final int WEEKDAYS = 7;
+    /** A day with two digits. */
+    private static final String FULL_DAY = "28";
+    /** The most runs or lifts there is room for. */
+    private static final int MOST = 99;
+    /** The most visitors there is room for. */
+    private static final int MOST_VISITORS = 99_999;
+    /** The most money there is room for, in Flakes. */
+    private static final long MOST_MONEY = 999_999_999;
 
     /** The texts. */
     private final StringTable strings;
@@ -70,26 +106,22 @@ final class SeasonText
     }
 
     /**
-     * Get the lines of the day.
+     * Get the lines of the day: the date, then what the player must know about the time.
      * 
      * @param season The days.
-     * @param resort The resort.
      * @return The lines, always as many.
      */
-    List<String> getLines(Season season, Resort resort)
+    List<String> getLines(Season season)
     {
         final GameDate date = season.getClockDate();
         final List<String> lines = new ArrayList<>();
-        lines.add(format("time.date",
-                         strings.get("weekday." + date.getWeekday()),
+        lines.add(format(DATE,
+                         strings.get(WEEKDAY + date.getWeekday()),
                          getDay(date.getDayOfYear()),
                          Integer.toString(date.getYear())));
-        lines.add(getPeriod(season));
-        lines.add(getSite("season.town", season, season.getTown()));
-        lines.add(getSite("season.top", season, season.getTop()));
         if (season.isQuiet())
         {
-            lines.add(strings.get("time.quiet"));
+            lines.add(strings.get(QUIET));
         }
         else if (season.isNight() && season.getOperation().countLifts() > 0)
         {
@@ -97,19 +129,68 @@ final class SeasonText
         }
         else
         {
-            final Operation operation = season.getOperation();
-            lines.add(format("season.open",
-                             Integer.toString(operation.countRuns()),
-                             Integer.toString(resort.runs().size()),
-                             Integer.toString(operation.countLifts()),
-                             Integer.toString(resort.lifts().size())));
+            lines.add(getPeriod(season));
         }
-        final Summary visitors = season.getVisitors().getSummary();
-        lines.add(visitors.getPeople() == 0 ? strings.get("season.no_visitors")
-                                            : format("season.visitors",
-                                                     CardText.group(visitors.getPeople()),
-                                                     round(visitors.getSatisfaction() * PERCENT)));
         return lines;
+    }
+
+    /**
+     * Get the widest texts {@link #getLines(Season)} can have. The digits do not matter, only how many they are.
+     * 
+     * @return The texts.
+     */
+    List<String> getWidestLines()
+    {
+        final List<String> widest = new ArrayList<>(List.of(strings.get(QUIET), getNight()));
+        for (int month = 1; month <= MONTHS; month++)
+        {
+            final String day = format(DAY, FULL_DAY, strings.get(MONTH + month));
+            for (int weekday = 0; weekday < WEEKDAYS; weekday++)
+            {
+                widest.add(format(DATE, strings.get(WEEKDAY + weekday), day, FULL_DAY));
+            }
+            widest.add(format(WINTER, day));
+            widest.add(format(WORKS, day));
+        }
+        return widest;
+    }
+
+    /**
+     * Get the figures of the snow report: the snow at the top and in the town, the runs and the lifts open.
+     * 
+     * @param season The days.
+     * @param resort The resort.
+     * @return The figures, always as many.
+     */
+    List<Figure> getFigures(Season season, Resort resort)
+    {
+        final Operation operation = season.getOperation();
+        return List.of(getSite(TOP, season, season.getTop()),
+                       getSite(TOWN, season, season.getTown()),
+                       getOpen(RUNS, operation.countRuns(), resort.runs().size()),
+                       getOpen(LIFTS, operation.countLifts(), resort.lifts().size()));
+    }
+
+    /**
+     * Get the widest figures {@link #getFigures(Season, Resort)} can have.
+     * 
+     * @return The figures of each place, in the same order.
+     */
+    List<List<Figure>> getWidestFigures()
+    {
+        final List<List<Figure>> widest = new ArrayList<>();
+        for (final String key : List.of(TOP, TOWN))
+        {
+            final List<Figure> figures = new ArrayList<>();
+            for (final SnowQuality quality : SnowQuality.values())
+            {
+                figures.add(new Figure(format(key, "-88"), format(DEPTH, "888"), strings.get(quality.getKey())));
+            }
+            widest.add(figures);
+        }
+        widest.add(List.of(getOpen(RUNS, MOST, MOST)));
+        widest.add(List.of(getOpen(LIFTS, MOST, MOST)));
+        return widest;
     }
 
     /**
@@ -119,11 +200,82 @@ final class SeasonText
      * @param plan What is planned.
      * @return The money, with the cost of what is planned if there is one.
      */
-    String getMoney(Season season, Resort plan)
+    Figure getMoney(Season season, Resort plan)
     {
-        final String cash = CardText.group(season.getBudget().getCash());
         final long planned = season.getBudget().getPlanned(plan);
-        return planned == 0 ? format("unit.flakes", cash) : format("season.works", cash, CardText.group(planned));
+        return getMoney(season.getBudget().getCash(), planned);
+    }
+
+    /**
+     * Tell about an amount of money.
+     * 
+     * @param cash The money.
+     * @param planned The cost of what is planned.
+     * @return The figure.
+     */
+    private Figure getMoney(long cash, long planned)
+    {
+        final String works = planned == 0 ? "" : format("board.works", CardText.group(planned));
+        return new Figure("", CardText.group(cash), works);
+    }
+
+    /**
+     * Get the widest figure of the money.
+     * 
+     * @return The figure.
+     */
+    Figure getWidestMoney()
+    {
+        return getMoney(-MOST_MONEY, MOST_MONEY);
+    }
+
+    /**
+     * Tell about the visitors of the day.
+     * 
+     * @param season The days.
+     * @return How many they are, and how satisfied.
+     */
+    Figure getVisitors(Season season)
+    {
+        final Summary visitors = season.getVisitors().getSummary();
+        return getVisitors(visitors.getPeople(), visitors.getSatisfaction());
+    }
+
+    /**
+     * Tell about visitors.
+     * 
+     * @param people How many they are.
+     * @param satisfaction How satisfied they are, from 0 to 1.
+     * @return The figure.
+     */
+    private Figure getVisitors(long people, double satisfaction)
+    {
+        return new Figure(strings.get("board.visitors"),
+                          CardText.group(people),
+                          people == 0 ? "" : format("board.satisfaction", round(satisfaction * PERCENT)));
+    }
+
+    /**
+     * Get the widest figure of the visitors.
+     * 
+     * @return The figure.
+     */
+    Figure getWidestVisitors()
+    {
+        return getVisitors(MOST_VISITORS, 1);
+    }
+
+    /**
+     * Tell how many runs or lifts are open.
+     * 
+     * @param key The key of their name.
+     * @param open How many are open.
+     * @param all How many there are.
+     * @return The figure.
+     */
+    private Figure getOpen(String key, int open, int all)
+    {
+        return new Figure(strings.get(key), open + " / " + all, strings.get(key + "_open"));
     }
 
     /**
@@ -427,15 +579,15 @@ final class SeasonText
      * Tell about the time of the year.
      * 
      * @param season The days.
-     * @return The text, with the school holidays.
+     * @return The school holidays, else the season.
      */
     private String getPeriod(Season season)
     {
         final Calendar calendar = season.getCalendar();
-        final String period = season.isWinter() ? format("time.winter", getDay(calendar.winter().last()))
-                                                : format("time.works", getDay(calendar.works().last()));
+        final String period = season.isWinter() ? format(WINTER, getDay(calendar.winter().last()))
+                                                : format(WORKS, getDay(calendar.works().last()));
         final Holiday holiday = calendar.getHoliday(season.getDate());
-        return holiday == null ? period : format("time.holiday", period, strings.get(holiday.key()));
+        return holiday == null ? period : strings.get(holiday.key());
     }
 
     /**
@@ -444,20 +596,16 @@ final class SeasonText
      * @param key The key of the text.
      * @param season The days.
      * @param site The place.
-     * @return The text.
+     * @return The figure.
      */
-    private String getSite(String key, Season season, Site site)
+    private Figure getSite(String key, Season season, Site site)
     {
         final double depth = season.getSnowpack().getDepth(site.altitude(), site.exposure());
         final SnowQuality quality = season.getSnowpack().getQuality(site.altitude(), site.exposure());
-        final String snow = quality == SnowQuality.NONE || depth < 1 ? strings.get(SnowQuality.NONE.getKey())
-                                                                     : format("season.snow",
-                                                                              round(depth),
-                                                                              strings.get(quality.getKey()));
-        return format(key,
-                      round(site.altitude()),
-                      round(season.getWeather(0).getTemperature(site.altitude())),
-                      snow);
+        final boolean none = quality == SnowQuality.NONE || depth < 1;
+        return new Figure(format(key, round(season.getWeather(0).getTemperature(site.altitude()))),
+                          format(DEPTH, none ? "0" : round(depth)),
+                          strings.get((none ? SnowQuality.NONE : quality).getKey()));
     }
 
     /**
@@ -469,7 +617,7 @@ final class SeasonText
     private String getDay(int dayOfYear)
     {
         final GameDate date = new GameDate(dayOfYear);
-        return format("time.day", Integer.toString(date.getDay()), strings.get("month." + date.getMonth()));
+        return format(DAY, Integer.toString(date.getDay()), strings.get(MONTH + date.getMonth()));
     }
 
     /**
@@ -493,5 +641,17 @@ final class SeasonText
     private static String round(double value)
     {
         return Long.toString(Math.round(value));
+    }
+
+    /**
+     * A figure of the snow report.
+     * 
+     * @param label Its name, empty for none.
+     * @param value Its value.
+     * @param detail What is told under it, empty for nothing.
+     */
+    record Figure(String label, String value, String detail)
+    {
+        // Values only.
     }
 }

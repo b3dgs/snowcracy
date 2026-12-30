@@ -78,6 +78,17 @@ final class SeasonTextTest
     }
 
     /**
+     * Check that a figure with a name is complete.
+     * 
+     * @param figure The figure.
+     */
+    private static void check(SeasonText.Figure figure)
+    {
+        check(List.of(figure.label(), figure.value()));
+        assertFalse(figure.detail().contains("{"), figure.detail());
+    }
+
+    /**
      * Let the time run until it stops by itself, and check the texts on the way.
      * 
      * @param text The text.
@@ -88,9 +99,11 @@ final class SeasonTextTest
         while (!season.isPaused())
         {
             season.update(DAY, false);
-            final List<String> lines = text.getLines(season, resort);
-            assertEquals(6, lines.size());
+            final List<String> lines = text.getLines(season);
+            assertEquals(2, lines.size());
             check(lines);
+            text.getFigures(season, resort).forEach(SeasonTextTest::check);
+            check(text.getVisitors(season));
             check(text.getForecast(season, 1));
             check(text.getStatus(season, new Selection(true, 0)));
             check(text.getStatus(season, new Selection(false, 0)));
@@ -143,7 +156,7 @@ final class SeasonTextTest
         final SeasonText text = new SeasonText(strings);
         assertEquals(1, text.getNotice(season, resort).size());
         assertTrue(text.getNotice(season, resort).get(0).contains("30 November"));
-        assertTrue(text.getLines(season, resort).get(0).contains("15 November"));
+        assertTrue(text.getLines(season).get(0).contains("15 November"));
 
         run(text);
         assertEquals(Notice.WINTER_STARTS, season.getNotice());
@@ -190,11 +203,11 @@ final class SeasonTextTest
         {
             season.update(DAY, false);
         }
-        assertTrue(text.getLines(season, resort).contains("Closed for the night, opens at 9:00"));
+        assertTrue(text.getLines(season).contains("Closed for the night, opens at 9:00"));
         assertEquals("Closed for the night, opens at 9:00", text.getStatus(season, run).get(0));
         for (final String language : Strings.LANGUAGES)
         {
-            check(new SeasonText(Strings.load(Game.createResources(), language)).getLines(season, resort));
+            check(new SeasonText(Strings.load(Game.createResources(), language)).getLines(season));
         }
     }
 

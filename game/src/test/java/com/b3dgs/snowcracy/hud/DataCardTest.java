@@ -25,6 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
@@ -35,8 +36,11 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 import com.b3dgs.snowcracy.Game;
+import com.b3dgs.snowcracy.difficulty.Difficulty;
+import com.b3dgs.snowcracy.difficulty.Weight;
 import com.b3dgs.snowcracy.economy.CannonCosts;
 import com.b3dgs.snowcracy.economy.LiftCosts;
+import com.b3dgs.snowcracy.economy.Prices;
 import com.b3dgs.snowcracy.map.MapView;
 import com.b3dgs.snowcracy.map.PisteMap;
 import com.b3dgs.snowcracy.map.Start;
@@ -73,6 +77,8 @@ final class DataCardTest
     private final LiftCosts costs = LiftCosts.load(resources);
     /** The costs of the snow cannons. */
     private final CannonCosts cannonCosts = CannonCosts.load(resources);
+    /** What things cost. */
+    private final Prices prices = Prices.load(resources);
     /** The rules of the snow. */
     private final SnowmakingRules rules = SeasonRules.load(resources).snowmaking();
     /** The area. */
@@ -132,6 +138,27 @@ final class DataCardTest
         assertEquals(CardText.group(costs.getCost(LiftType.CHAIR_4, length)),
                      text.getValues().get(text.getValues().size() - 1));
         assertEquals(CardText.group(Math.round(length)) + " m", text.getValues().get(0));
+    }
+
+    /**
+     * Test that the cost is the one of the difficulty of the game.
+     */
+    @Test
+    void testDifficulty()
+    {
+        planning.choose(Tool.LIFT);
+        planning.setLiftType(LiftType.CHAIR_4, index -> true);
+        move(town);
+        planning.click();
+        move(new GroundPoint(town.x(), town.y() + 1000));
+        final Prices high = prices.weigh(new Difficulty(Map.of(Weight.BUILDING, Integer.valueOf(200))));
+        final LiftText text = new LiftText(strings, costs);
+        text.setPrices(high);
+        text.read(planning);
+        final double length = planning.getLift().length();
+        assertTrue(high.lifts().getCost(LiftType.CHAIR_4, length) > costs.getCost(LiftType.CHAIR_4, length));
+        assertEquals(CardText.group(high.lifts().getCost(LiftType.CHAIR_4, length)),
+                     text.getValues().get(text.getValues().size() - 1));
     }
 
     /**
@@ -199,7 +226,7 @@ final class DataCardTest
             for (final CannonType type : CannonType.values())
             {
                 planning.setCannonType(type, index -> true);
-                card.show(planning, SIZE);
+                card.show(planning, prices, SIZE);
                 sizes.add(getSize(card));
             }
             planning.choose(Tool.LIFT);
@@ -210,10 +237,10 @@ final class DataCardTest
             {
                 planning.setLiftType(type, index -> true);
                 move(new GroundPoint(9000, 9000));
-                card.show(planning, SIZE);
+                card.show(planning, prices, SIZE);
                 sizes.add(getSize(card));
                 planning.leave();
-                card.show(planning, SIZE);
+                card.show(planning, prices, SIZE);
                 sizes.add(getSize(card));
             }
             assertEquals(1, sizes.size(), language);
@@ -237,12 +264,12 @@ final class DataCardTest
         final RecordingBackend renderer = new RecordingBackend();
         final DataCard card = new DataCard(resources, renderer.getTextureStore(), Fonts.load(resources), strings);
         card.setPlace(10, 100, WIDTH, 100);
-        card.show(planning, SIZE);
+        card.show(planning, prices, SIZE);
         assertFalse(card.isShown());
 
         planning.choose(Tool.LIFT);
         planning.setLiftType(LiftType.EGG, index -> true);
-        card.show(planning, SIZE);
+        card.show(planning, prices, SIZE);
         assertTrue(card.isShown());
         assertTrue(card.getX() > WIDTH / 2.0);
 
@@ -264,28 +291,28 @@ final class DataCardTest
         final RecordingBackend renderer = new RecordingBackend();
         final DataCard card = new DataCard(resources, renderer.getTextureStore(), Fonts.load(resources), strings);
         planning.choose(Tool.CANNONS);
-        card.show(planning, SIZE);
+        card.show(planning, prices, SIZE);
         card.setPlace(10, 100, WIDTH, 250);
         card.fit(HEIGHT, 900);
         assertEquals(250, card.getY());
         final double right = card.getX();
         final double whole = card.getHeight();
 
-        card.show(planning, SIZE);
+        card.show(planning, prices, SIZE);
         card.setPlace(10, 100, WIDTH, 250);
         card.fit(whole + 200, 900);
         assertEquals(whole, card.getHeight(), "It keeps its picture beside the tools");
         assertEquals(200, card.getY());
         assertEquals(WIDTH - 900, right - card.getX());
 
-        card.show(planning, SIZE);
+        card.show(planning, prices, SIZE);
         card.setPlace(10, 100, WIDTH, 250);
         card.fit(320, 900);
         assertTrue(card.getY() < 250);
         assertEquals(WIDTH - 900, right - card.getX());
         card.close();
 
-        card.show(planning, SIZE);
+        card.show(planning, prices, SIZE);
         card.setPlace(10, HEIGHT - 50, WIDTH, 250);
         card.fit(HEIGHT, 900);
         card.avoid(card.getX() + 1, 251);

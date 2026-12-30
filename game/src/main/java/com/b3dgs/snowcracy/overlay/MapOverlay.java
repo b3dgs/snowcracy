@@ -81,6 +81,7 @@ public final class MapOverlay // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCou
         lifts.drawLines();
         runs.drawArrows();
         lifts.drawStations();
+        runs.drawSigns();
         new CannonLayer(sheet).draw();
         town.drawTown();
         town.drawServices();

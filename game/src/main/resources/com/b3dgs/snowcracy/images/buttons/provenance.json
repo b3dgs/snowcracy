@@ -165,7 +165,7 @@
         "Pillow 13.0.0",
         "NumPy 2.5.3"
       ],
-      "comment": "Icon of a button, a gentle slope with a skier, drawn by scripts/generate-button-icons.py"
+      "comment": "Icon of a button, the sign of a green run, a green disc edged with white, drawn by scripts/generate-button-icons.py"
     },
     "grade-blue.png": {
       "author": "Byron 3D Games Studio",
@@ -176,7 +176,7 @@
         "Pillow 13.0.0",
         "NumPy 2.5.3"
       ],
-      "comment": "Icon of a button, an easy slope with a skier, drawn by scripts/generate-button-icons.py"
+      "comment": "Icon of a button, the sign of a blue run, a blue square edged with white, drawn by scripts/generate-button-icons.py"
     },
     "grade-red.png": {
       "author": "Byron 3D Games Studio",
@@ -187,7 +187,7 @@
         "Pillow 13.0.0",
         "NumPy 2.5.3"
       ],
-      "comment": "Icon of a button, a steep slope with a skier, drawn by scripts/generate-button-icons.py"
+      "comment": "Icon of a button, the sign of a red run, a red triangle pointing up edged with white, drawn by scripts/generate-button-icons.py"
     },
     "grade-black.png": {
       "author": "Byron 3D Games Studio",
@@ -198,7 +198,7 @@
         "Pillow 13.0.0",
         "NumPy 2.5.3"
       ],
-      "comment": "Icon of a button, a very steep slope with a skier, drawn by scripts/generate-button-icons.py"
+      "comment": "Icon of a button, the sign of a black run, a black diamond edged with white, drawn by scripts/generate-button-icons.py"
     },
     "type-rope-tow.png": {
       "author": "Byron 3D Games Studio",

@@ -155,6 +155,9 @@ What the player places is a plan (REQ-21, REQ-25). It is built when the winter s
 - A run starts at a station or on another run and ends the same way. The game finds its way down on the real slopes,
   through the bends. Without a level asked it takes the gentlest one the ground allows without a long detour. With one,
   it looks for a way of this level.
+- Each level has a sign as well as a color: a disc, a square, a triangle and a diamond, from the easiest to the hardest.
+  `GradeSymbol` draws it near the top of each run and in the legend, and the buttons of the levels have it, so the map is
+  read without its colors.
 - The level suggested is the one of the steepest 150 m. The player can give another one, and the panel then tells that
   it does not fit (REQ-26). The [visitors](#visitors) do not like it, and hurt themselves more.
 - A lift or a run that cannot be reached from the town, or that does not lead back to it, is allowed and has an orange
@@ -296,9 +299,12 @@ values are data, in the folder `season/` of the resources, which the editor chec
   open run is reached from the town by open lifts and runs and leads back to it, or to a gondola, which brings skiers
   down too. A lift that leads to no open run is closed.
 
-`SeasonPanel` shows the day at the bottom of the map, on the side away from the town: the date, the season and the
-holidays, the snow in the town and at the highest station, what is open, and the weather of four days with the
-temperature half way up. It goes under the map when there is room, and over the legend on a small display. A red
+`SeasonPanel` shows the day at the bottom of the map, on the side away from the town, as the snow report at the entrance
+of a resort: the date, the season or the holidays, the money and the visitors, then in large figures the snow at the
+highest station and in the town, the runs and the lifts open, and the weather of four days with the temperature half way
+up. A figure that is not needed at a glance goes to a card instead. The board has one size for a language, that of its
+longest texts and largest values, and stands over the legend, which it leaves visible. On a small display it goes to the
+other side of the map rather than over the buttons of the tools. A red
 no-entry sign marks what is built and closed in winter, and the panel under the title says why once it is selected.
 
 The map shows the snow of the day (REQ-27), from the depth at each altitude and on each exposure:
@@ -466,7 +472,9 @@ rest (P-17 to P-19).
   can pay back sooner. The money borrowed can be planned at once, and it is the way out of a debt. `LoanRules` holds the
   values, one for each thing a difficulty can scale (P-24).
 
-The panel of the day ends with the money, and with the cost of the works planned. The button `tool.budget` opens a card
+The panel of the day has the money, with the cost of the works planned under it. While a lift, a run or snow cannons are
+drawn, `PriceTag` shows their price and the money left beside the pointer, in red when there is not enough. The prices
+shown are those of the difficulty of the game. The button `tool.budget` opens a card
 with the price of the lifts, and the accounts of this season beside those of the season before: a season goes from the
 end of a winter to the end of the next one. The result is what the money changed by, loans included. While the card is
 open, the buttons to borrow, to pay back and to choose the price of the lifts are under the panel. The report of the winter has what came, what went and the result.
@@ -569,7 +577,7 @@ the class it tests. The shared logic of the `game` module:
 |---|---|---|
 | `com.b3dgs.snowcracy` | `Game`, what the launchers and the editor call: update rate, resources, launch options, first scene. It holds no rule of the game | All the packages below |
 | `com.b3dgs.snowcracy.scene` | The scenes: their state and the frame they draw. `MapScene`, `TownScreen`, `SetupScreen` | `atmosphere`, `daylight`, `hud`, `setup`, `difficulty`, `planning`, `town`, `townview`, `crowd`, `visitors`, `season`, `viewer`, `map`, `overlay`, `resort`, `save`, `strings`, `terrain`, the engine |
-| `com.b3dgs.snowcracy.hud` | The buttons, the panel, the cards of a lift, of snow cannons, of the visitors and of the budget, the day over the map, those of the town, and the panel of a new game: `Hud`, `TownHud`, `SeasonPanel`, `DataCard`, `VisitorCard`, `BudgetCard`, `TownCard`, `SetupPanel` | `setup`, `planning`, `town`, `season`, `visitors`, `economy`, `snowmaking`, `operation`, `maintenance`, `weather`, `calendar`, `map`, `overlay`, `resort`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.hud` | The buttons, the panel, the cards of a lift, of snow cannons, of the visitors and of the budget, the day over the map, those of the town, and the panel of a new game: `Hud`, `TownHud`, `SeasonPanel`, `PriceTag`, `DataCard`, `VisitorCard`, `BudgetCard`, `TownCard`, `SetupPanel` | `setup`, `planning`, `town`, `season`, `visitors`, `economy`, `snowmaking`, `operation`, `maintenance`, `weather`, `calendar`, `map`, `overlay`, `resort`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.setup` | The settings the player chooses for a new game: `NewGame`, `Setting`, `Section` | `difficulty`, `map`, `terrain`, `numeric` |
 | `com.b3dgs.snowcracy.planning` | What the player does on the map, and its marks: `Planning`, `PlanningMarks` | `viewer`, `map`, `overlay`, `operation`, `maintenance`, `resort`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.townview` | The picture of the town and how close it is seen: `TownView`, `TownCamera`, `TownSheet` | `town`, `viewer`, `daylight`, `numeric`, the engine |

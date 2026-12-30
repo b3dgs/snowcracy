@@ -23,6 +23,7 @@ import java.util.Locale;
 
 import com.b3dgs.lionengine.StringTable;
 import com.b3dgs.snowcracy.economy.LiftCosts;
+import com.b3dgs.snowcracy.economy.Prices;
 import com.b3dgs.snowcracy.planning.Planning;
 import com.b3dgs.snowcracy.planning.Tool;
 import com.b3dgs.snowcracy.resort.Lift;
@@ -53,7 +54,7 @@ final class LiftText extends CardText
     private static final double MINUTE = 60;
 
     /** The costs. */
-    private final LiftCosts costs;
+    private LiftCosts costs;
     /** The type of the lift, <code>null</code> for no lift. */
     private LiftType type;
 
@@ -95,6 +96,12 @@ final class LiftText extends CardText
         {
             setType(planning.getWishedType());
         }
+    }
+
+    @Override
+    void setPrices(Prices prices)
+    {
+        costs = prices.lifts();
     }
 
     @Override
