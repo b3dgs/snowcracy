@@ -1,0 +1,195 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.snowcracy.hud;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.EnumSet;
+import java.util.Set;
+
+import org.junit.jupiter.api.Test;
+
+import com.b3dgs.lionengine.StringTable;
+import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.testsupport.RecordingBackend;
+import com.b3dgs.snowcracy.Game;
+import com.b3dgs.snowcracy.calendar.Rhythm;
+import com.b3dgs.snowcracy.map.PisteMap;
+import com.b3dgs.snowcracy.map.Start;
+import com.b3dgs.snowcracy.map.TestArea;
+import com.b3dgs.snowcracy.overlay.Fonts;
+import com.b3dgs.snowcracy.resort.Resort;
+import com.b3dgs.snowcracy.season.Season;
+import com.b3dgs.snowcracy.strings.Strings;
+import com.b3dgs.snowcracy.town.StructureType;
+import com.b3dgs.snowcracy.town.TownPlanning;
+
+/**
+ * Test {@link TownHud}, {@link TownCard} and {@link TownText}.
+ */
+final class TownHudTest
+{
+    /** The width of the frame. */
+    private static final int WIDTH = 1600;
+    /** The height of the frame. */
+    private static final int HEIGHT = 900;
+    /** The size of the letters. */
+    private static final int SIZE = 16;
+
+    /** The resources of the game. */
+    private final Resources resources = Game.createResources();
+    /** The fonts. */
+    private final Fonts fonts = Fonts.load(resources);
+    /** The area. */
+    private final PisteMap map = TestArea.create(Start.EMPTY);
+    /** What is planned on the mountain. */
+    private final Resort resort = map.getEditor().getResort();
+    /** Its days. */
+    private final Season season = TestArea.createSeason(map, false);
+    /** What the player does. */
+    private final TownPlanning planning = new TownPlanning(season.getTownEditor());
+
+    /**
+     * Create the test.
+     */
+    TownHudTest()
+    {
+        super();
+    }
+
+    /**
+     * Find the buttons of the whole frame.
+     * 
+     * @param hud The buttons.
+     * @return Their commands.
+     */
+    private static Set<Command> findAll(TownHud hud)
+    {
+        final Set<Command> found = EnumSet.noneOf(Command.class);
+        for (int i = 0; i < WIDTH / 10 * (HEIGHT / 10); i++)
+        {
+            final int x = i % (WIDTH / 10) * 10;
+            final int y = i / (WIDTH / 10) * 10;
+            final Command command = hud.find(x, y);
+            if (command != null)
+            {
+                found.add(command);
+                assertTrue(hud.contains(x, y));
+            }
+        }
+        return found;
+    }
+
+    /**
+     * Find the first line with a building.
+     * 
+     * @param hud The buttons.
+     * @return The line, in pixels.
+     */
+    private static int findBuildings(TownHud hud)
+    {
+        int y = 0;
+        while (hud.find(20, y) == null)
+        {
+            y++;
+        }
+        return y;
+    }
+
+    /**
+     * Test that all the tools and buildings can be pressed, and do not move when the panel says less.
+     */
+    @Test
+    void testButtons()
+    {
+        final TownHud hud = new TownHud(resources,
+                                        new RecordingBackend().getTextureStore(),
+                                        fonts,
+                                        Strings.load(resources, Strings.REFERENCE),
+                                        true);
+        hud.setFrame(WIDTH, HEIGHT);
+        hud.setTime(600, 700);
+        season.setRhythm(Rhythm.DAY);
+        hud.show(planning, season, resort, null, null);
+        final Set<Command> expected = EnumSet.copyOf(Command.getTownTools(true));
+        expected.addAll(Command.BUILDINGS);
+        expected.addAll(Command.SPEEDS);
+        expected.addAll(Command.RHYTHMS);
+        expected.addAll(EnumSet.of(Command.CLOSER, Command.FARTHER));
+        assertEquals(expected, findAll(hud));
+
+        final int before = findBuildings(hud);
+        planning.choose(StructureType.HOTEL);
+        hud.show(planning, season, resort, null, null);
+        assertEquals(before, findBuildings(hud));
+        assertFalse(hud.contains(WIDTH / 2.0, HEIGHT / 2.0));
+        hud.toggleBudget();
+        hud.show(planning, season, resort, Command.EXIT, "hud.unsaved");
+        assertEquals(expected, findAll(hud));
+        hud.close();
+    }
+
+    /**
+     * Get the height of the card.
+     * 
+     * @param card The card, at the top right of the frame.
+     * @return The height, in pixels.
+     */
+    private static int getHeight(TownCard card)
+    {
+        int y = 0;
+        while (card.contains(WIDTH - 1.0, y))
+        {
+            y++;
+        }
+        return y;
+    }
+
+    /**
+     * Test that the card has one size with room for all it shows in each language, for the town, each building and a road.
+     */
+    @Test
+    void testCard()
+    {
+        for (final String language : Strings.LANGUAGES)
+        {
+            final StringTable strings = Strings.load(resources, language);
+            final TownCard card = new TownCard(new RecordingBackend().getTextureStore(), fonts, strings);
+            card.show(planning, season, SIZE);
+            assertTrue(card.getLeast() <= card.getWidth(), language);
+            card.setPlace(WIDTH, 0, 0, HEIGHT);
+            final int height = getHeight(card);
+            for (final StructureType type : StructureType.values())
+            {
+                if (!type.isLandmark())
+                {
+                    planning.choose(type);
+                    card.show(planning, season, SIZE);
+                    assertTrue(card.getLeast() <= card.getWidth(), language + type);
+                    assertEquals(height, getHeight(card));
+                }
+            }
+            planning.chooseRoad();
+            card.show(planning, season, SIZE);
+            assertTrue(card.getLeast() <= card.getWidth(), language);
+            planning.cancel();
+            card.close();
+        }
+    }
+}

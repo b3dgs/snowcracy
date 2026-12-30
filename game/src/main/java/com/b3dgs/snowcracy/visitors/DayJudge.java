@@ -24,7 +24,7 @@ import com.b3dgs.snowcracy.weather.Snowpack;
 import com.b3dgs.snowcracy.weather.Weather;
 
 /**
- * What the skiers of each level think of a day: the product of five concerns, so that one that is very bad is not
+ * What the skiers of each level think of a day: the product of six concerns, so that one that is very bad is not
  * hidden by the others.
  */
 final class DayJudge
@@ -60,6 +60,8 @@ final class DayJudge
     private final boolean[] hard = new boolean[LEVELS.length];
     /** How dangerous the day is for each level, 1 on good runs of its level. */
     private final double[] dangers = new double[LEVELS.length];
+    /** What the town offers. */
+    private final TownDay town;
     /** Whether nothing is open. */
     private final boolean closed;
 
@@ -72,11 +74,19 @@ final class DayJudge
      * @param snowpack The snow.
      * @param weather The weather.
      * @param offer What the resort offers.
+     * @param town What the town offers.
      */
-    DayJudge(Opinion rules, Traffic traffic, Terrain terrain, Snowpack snowpack, Weather weather, Offer offer)
+    DayJudge(Opinion rules,
+             Traffic traffic,
+             Terrain terrain,
+             Snowpack snowpack,
+             Weather weather,
+             Offer offer,
+             TownDay town)
     {
         super();
         this.rules = rules;
+        this.town = town;
         closed = traffic.getTrails().getLegs().isEmpty();
         final double height = terrain.getBase() + terrain.getRise() / 2;
         final double cold = Math.max(0, COLD - weather.getTemperature(height)) * COLD_LOSS;
@@ -192,6 +202,10 @@ final class DayJudge
      */
     private double getMark(Party party, Concern concern)
     {
+        if (concern == Concern.SERVICES)
+        {
+            return Math.max(WORST, town.getMark(party));
+        }
         final double mark = opinions[party.getLevel().ordinal()][concern.ordinal()];
         // Those who stay long want more runs.
         final double good = concern == Concern.VARIETY ? 1 - Maths.exp(-mark / (RUNS + party.getDay())) : mark;
@@ -255,6 +269,7 @@ final class DayJudge
             case SNOW -> Reason.SNOW;
             case WEATHER -> Reason.WEATHER;
             case PRICE -> Reason.PRICE;
+            case SERVICES -> Reason.SERVICES;
         };
     }
 }

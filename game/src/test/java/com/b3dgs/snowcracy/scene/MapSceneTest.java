@@ -62,6 +62,9 @@ import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.resort.Station;
 import com.b3dgs.snowcracy.season.Season;
 import com.b3dgs.snowcracy.terrain.MapSettings;
+import com.b3dgs.snowcracy.town.StructureType;
+import com.b3dgs.snowcracy.town.TownEditor;
+import com.b3dgs.snowcracy.town.TownPlanning;
 import com.b3dgs.snowcracy.viewer.MapCamera;
 import com.b3dgs.snowcracy.viewer.Workers;
 
@@ -529,6 +532,41 @@ final class MapSceneTest
     }
 
     /**
+     * Test that the town is shown in place of the map, that a building is placed there, and that it is saved.
+     */
+    @Test
+    void testTown()
+    {
+        final GameLaunch first = open(store);
+        final MapScene scene = start(first);
+        iterate(5);
+        press(scene, Key.T);
+        assertTrue(scene.getTown().isOpen());
+        assertTrue(scene.getTown().getView().isReady());
+        final TownPlanning planning = scene.getTown().getPlanning();
+        final TownEditor town = scene.getSeason().getTownEditor();
+        planning.choose(StructureType.CHALETS);
+        for (int i = 0; i < 100 && town.getPlanned() == 0; i++)
+        {
+            scene.getInput().setPointer(0, WIDTH / 4.0 + i % 10 * 40, HEIGHT / 3.0 + i / 10 * 25.0, true);
+            press(scene, PointerButton.LEFT);
+        }
+        assertTrue(town.getPlanned() > 0);
+        assertEquals(town.getPlanned(), scene.getSeason().getBudget().getPlanned(getResort(scene)));
+        press(scene, Key.ESCAPE);
+        assertFalse(planning.isPlacing());
+        press(scene, Key.T);
+        assertFalse(scene.getTown().isOpen());
+        first.close();
+
+        final MapScene again = start(open(store));
+        iterate(5);
+        assertEquals(town.getPlanned(), again.getSeason().getTownEditor().getPlanned());
+        startNext(again);
+        assertEquals(2, seeds.size(), "The building would be lost");
+    }
+
+    /**
      * Test that the area shown last is saved, with its start. The ground is the same for all the areas of this test.
      */
     @Test
@@ -860,9 +898,8 @@ final class MapSceneTest
     {
         final int[] keys =
         {
-            Key.L, Key.R, Key.C, Key.V, Key.B, Key.A, Key.DELETE, Key.U, Key.N, Key.Q, Key.DIGIT_0, Key.DIGIT_1,
-            Key.DIGIT_2,
-            Key.DIGIT_3, Key.DIGIT_4, Key.SPACE, Key.DIGIT_5, Key.DIGIT_6, Key.DIGIT_7,
+            Key.L, Key.R, Key.C, Key.T, Key.V, Key.B, Key.A, Key.DELETE, Key.U, Key.N, Key.Q, Key.DIGIT_0,
+            Key.DIGIT_1, Key.DIGIT_2, Key.DIGIT_3, Key.DIGIT_4, Key.SPACE, Key.DIGIT_5, Key.DIGIT_6, Key.DIGIT_7,
             Key.DIGIT_8, Key.D, Key.S, Key.EQUAL, Key.MINUS
         };
         final List<Command> commands = Arrays.stream(Command.values())

@@ -24,11 +24,12 @@ import com.b3dgs.snowcracy.difficulty.Difficulty;
 import com.b3dgs.snowcracy.economy.Prices;
 import com.b3dgs.snowcracy.operation.OperationRules;
 import com.b3dgs.snowcracy.snowmaking.SnowmakingRules;
+import com.b3dgs.snowcracy.town.TownRules;
 import com.b3dgs.snowcracy.visitors.VisitorRules;
 import com.b3dgs.snowcracy.weather.Climate;
 
 /**
- * What the days follow, read from the files of the folder <code>season</code> of the game resources.
+ * What the days follow, read from the files of the game resources.
  * 
  * @param calendar The calendar.
  * @param climate The climate.
@@ -36,6 +37,7 @@ import com.b3dgs.snowcracy.weather.Climate;
  * @param snowmaking How snow is made.
  * @param visitors What the visitors follow.
  * @param prices What things cost, and what the money follows.
+ * @param town What the buildings of the town cost and offer.
  * @param difficulty How heavily each thing weighs in these rules.
  */
 public record SeasonRules(Calendar calendar,
@@ -44,6 +46,7 @@ public record SeasonRules(Calendar calendar,
                           SnowmakingRules snowmaking,
                           VisitorRules visitors,
                           Prices prices,
+                           TownRules town,
                           Difficulty difficulty)
 {
     /**
@@ -65,6 +68,7 @@ public record SeasonRules(Calendar calendar,
                                                                        reader)),
                                VisitorRules.read(resources.readJson(new ResourceKey("season/visitors.json"), reader)),
                                Prices.load(resources),
+                               TownRules.load(resources),
                                Difficulty.USUAL);
     }
 
@@ -82,6 +86,7 @@ public record SeasonRules(Calendar calendar,
                                snowmaking,
                                visitors.weigh(weights),
                                prices.weigh(weights),
+                               town.weigh(weights),
                                weights);
     }
 }

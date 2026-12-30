@@ -25,6 +25,8 @@ public enum Entry
     PASSES("budget.passes", true),
     /** What the visitors spend in the shops. */
     SHOPS("budget.shops", true),
+    /** What the owners of the beds pay to the resort. */
+    RENTS("budget.rents", true),
     /** The staff and the power of the open lifts. */
     LIFTS("budget.lifts", false),
     /** The grooming of the open runs. */
@@ -35,7 +37,7 @@ public enum Entry
     UPKEEP("budget.upkeep", false),
     /** The offices of the resort. */
     OFFICES("budget.offices", false),
-    /** The new lifts, runs and snow cannons. */
+    /** The new lifts, runs, snow cannons and buildings. */
     WORKS("budget.works", false),
     /** The money the bank lends. */
     BORROWED("budget.borrowed", true),

@@ -33,6 +33,8 @@ import com.b3dgs.snowcracy.save.StateReader;
 import com.b3dgs.snowcracy.save.StateWriter;
 import com.b3dgs.snowcracy.season.Season;
 import com.b3dgs.snowcracy.season.SeasonRules;
+import com.b3dgs.snowcracy.town.StructureType;
+import com.b3dgs.snowcracy.town.TownRules;
 import com.b3dgs.snowcracy.weather.Sky;
 import com.b3dgs.snowcracy.weather.WeatherSource;
 import org.junit.jupiter.api.Test;
@@ -172,6 +174,17 @@ final class DifficultyTest
         assertTrue(count(weigh(Weight.STORMS, 300), Sky.STORM) > 2 * usual);
         final int fine = count(RULES, Sky.CLEAR);
         assertTrue(count(weigh(Weight.DROUGHTS, 300), Sky.CLEAR) > fine);
+    }
+
+    /**
+     * Test that the price of the buildings also counts in the town.
+     */
+    @Test
+    void testTown()
+    {
+        final TownRules dear = weigh(Weight.BUILDING, 200).town();
+        assertEquals(2 * RULES.town().road(), dear.road());
+        assertEquals(2 * RULES.town().getPrice(StructureType.HOTEL), dear.getPrice(StructureType.HOTEL));
     }
 
     /**

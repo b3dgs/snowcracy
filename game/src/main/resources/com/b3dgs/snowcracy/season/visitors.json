@@ -4,7 +4,6 @@
   "market": {
     "dayVisitors": 3000.0,
     "stayVisitors": 6000.0,
-    "beds": 4000.0,
     "kilometers": 12.0,
     "weekday": 0.15,
     "saturday": 0.6,
@@ -43,12 +42,13 @@
     "accidents": 1.2,
     "rough": 0.6,
     "weights": {
-      "level": 0.25,
-      "variety": 0.15,
-      "queue": 0.25,
-      "snow": 0.15,
-      "weather": 0.2,
-      "price": 0.25
+      "level": 0.22,
+      "variety": 0.13,
+      "queue": 0.22,
+      "snow": 0.12,
+      "weather": 0.16,
+      "price": 0.25,
+      "services": 0.15
     },
     "snows": {
       "none": 0.2,

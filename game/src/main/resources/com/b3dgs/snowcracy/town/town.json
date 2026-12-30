@@ -1,0 +1,67 @@
+{
+  "format": "game.town",
+  "version": 1,
+  "road": 20000,
+  "chalets": {
+    "price": 300000,
+    "capacity": 40,
+    "rent": 8.0
+  },
+  "residence": {
+    "price": 2400000,
+    "capacity": 500,
+    "rent": 5.0
+  },
+  "hotel": {
+    "price": 2200000,
+    "capacity": 250,
+    "rent": 14.0
+  },
+  "restaurant": {
+    "price": 350000,
+    "capacity": 300
+  },
+  "bar": {
+    "price": 250000,
+    "capacity": 200
+  },
+  "food_shop": {
+    "price": 450000,
+    "capacity": 900
+  },
+  "ski_rental": {
+    "price": 400000,
+    "capacity": 400
+  },
+  "ski_school": {
+    "price": 300000,
+    "capacity": 250
+  },
+  "car_park": {
+    "price": 400000,
+    "capacity": 300
+  },
+  "garage": {
+    "price": 2200000,
+    "capacity": 1200
+  },
+  "bus_station": {
+    "price": 700000,
+    "capacity": 900
+  },
+  "ice_rink": {
+    "price": 900000,
+    "capacity": 300
+  },
+  "pool": {
+    "price": 2500000,
+    "capacity": 600
+  },
+  "needs": {
+    "meals": 0.5,
+    "groceries": 0.8,
+    "rental": 1.0,
+    "school": 0.3,
+    "leisure": 0.35
+  }
+}

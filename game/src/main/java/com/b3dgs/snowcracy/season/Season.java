@@ -36,6 +36,7 @@ import com.b3dgs.snowcracy.save.StateWriter;
 import com.b3dgs.snowcracy.snowmaking.Snowmaking;
 import com.b3dgs.snowcracy.terrain.SnowDepths;
 import com.b3dgs.snowcracy.terrain.Terrain;
+import com.b3dgs.snowcracy.town.TownEditor;
 import com.b3dgs.snowcracy.visitors.Offer;
 import com.b3dgs.snowcracy.visitors.Party;
 import com.b3dgs.snowcracy.visitors.Visitors;
@@ -47,7 +48,7 @@ import com.b3dgs.snowcracy.weather.WeatherSource;
  * Lets the days pass on an area. The time is stopped at the start, and stops by itself when a winter starts or ends. It
  * runs fast when there is nothing to do.
  */
-public final class Season
+public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|ClassFanOut|TrailingComment
 {
     /** The name of the date in a saved game. */
     private static final String DATE_KEY = "date";
@@ -73,6 +74,8 @@ public final class Season
     private static final String BUDGET_KEY = "budget";
     /** The name of what the player asks in a saved game. */
     private static final String ORDERS_KEY = "orders";
+    /** The name of the town in a saved game. */
+    private static final String TOWN_KEY = "town";
     /** The name of the visitors in a saved game. */
     private static final String VISITORS_KEY = "visitors";
 
@@ -99,6 +102,8 @@ public final class Season
     private final Operation operation;
     /** The money. */
     private final Budget budget;
+    /** The town. */
+    private final TownEditor town;
     /** The visitors. */
     private final Visitors visitors;
     /** The current day. */
@@ -144,6 +149,9 @@ public final class Season
         visitors = rules.visitors().create(terrain);
         budget = rules.prices().create(works, development);
         editor.setPurse(budget::isAffordable);
+        town = new TownEditor(terrain.getSettings().seed(), rules.town(), development);
+        town.setPurse(cost -> budget.isPayable(editor.getResort(), cost));
+        budget.setTown(new TownBooks(town, visitors));
         report = new WinterReport(visitors.getAttendance());
         snowpack = new Snowpack(terrain.getBase(), terrain.getSettings().maxHeight());
         // One year later, so that there are days before the first one.
@@ -214,6 +222,7 @@ public final class Season
         file.putPart(SNOW_KEY, snowpack::write);
         file.putPart(SNOWMAKING_KEY, part -> snowmaking.write(resort, part));
         file.putPart(BUDGET_KEY, budget::write);
+        file.putPart(TOWN_KEY, town::write);
         file.putPart(VISITORS_KEY, visitors::write);
     }
 
@@ -240,6 +249,15 @@ public final class Season
         snowpack.read(file.getPart(SNOW_KEY));
         snowmaking.read(resort, file.getPart(SNOWMAKING_KEY));
         budget.read(file.getPart(BUDGET_KEY));
+        if (file.has(TOWN_KEY))
+        {
+            town.read(file.getPart(TOWN_KEY));
+        }
+        else
+        {
+            // A game saved before the town could be changed: its visitors need a town.
+            town.found(works.isEmpty() ? 0 : 1);
+        }
         visitors.read(file.getPart(VISITORS_KEY));
         report = new WinterReport(visitors.getAttendance());
         report.read(file.getPart(REPORT_KEY));
@@ -262,6 +280,7 @@ public final class Season
     public void refresh()
     {
         open();
+        visitors.setAmenities(town.getAmenities());
         ski();
         revision++;
     }
@@ -491,6 +510,26 @@ public final class Season
     }
 
     /**
+     * Get the town.
+     * 
+     * @return The town, which the player changes: the days have to be {@link #refresh refreshed} after a change.
+     */
+    public TownEditor getTownEditor()
+    {
+        return town;
+    }
+
+    /**
+     * Tell whether what is built can be removed.
+     * 
+     * @return <code>true</code> in the works season.
+     */
+    public boolean isWorksSeason()
+    {
+        return calendar.works().contains(date);
+    }
+
+    /**
      * Get the money.
      * 
      * @return The budget.
@@ -592,7 +631,7 @@ public final class Season
      */
     public Site getTown()
     {
-        return getSite(editor.getResort().stations().get(0));
+        return Site.of(editor.getResort().stations().get(0), terrain);
     }
 
     /**
@@ -615,7 +654,7 @@ public final class Season
                 top = station;
             }
         }
-        return getSite(top);
+        return Site.of(top, terrain);
     }
 
     /**
@@ -697,17 +736,7 @@ public final class Season
                      operation,
                      weather.get(0),
                      snowpack,
-                     Offer.of(operation, getDearness()));
-    }
-
-    /**
-     * Compare the price of the lifts with the one that suits what is open.
-     * 
-     * @return 1 for the same price.
-     */
-    private double getDearness()
-    {
-        return budget.getDearness(operation, editor.getResort());
+                     Offer.of(operation, budget.getDearness(operation, editor.getResort())));
     }
 
     /**
@@ -737,6 +766,8 @@ public final class Season
             budget.build(editor.getResort());
             works.build(editor.getResort());
             editor.settle();
+            town.build();
+            visitors.setAmenities(town.getAmenities());
             visitors.start();
             report = new WinterReport(visitors.getAttendance());
             stop(Notice.WINTER_STARTS);
@@ -749,16 +780,21 @@ public final class Season
         if (isWinter())
         {
             final boolean holidays = calendar.getHoliday(date) != null;
-            visitors.come(editor.getResort(), operation, date, holidays, weather.get(0), getDearness());
+            visitors.come(editor.getResort(),
+                          operation,
+                          date,
+                          holidays,
+                          weather.get(0),
+                          budget.getDearness(operation, editor.getResort()));
         }
         ski();
         revision++;
         if (isWinter())
         {
-            final Site town = getTown();
+            final Site low = getTown();
             final Site top = getTop();
             report.add(operation.countRuns() > 0,
-                       snowpack.getDepth(town.altitude(), town.exposure()),
+                       snowpack.getDepth(low.altitude(), low.exposure()),
                        snowpack.getDepth(top.altitude(), top.exposure()));
         }
     }
@@ -786,16 +822,5 @@ public final class Season
         notice = reason;
         paused = true;
         passed = 0;
-    }
-
-    /**
-     * Get the place of a station.
-     * 
-     * @param station The station.
-     * @return The place.
-     */
-    private Site getSite(Station station)
-    {
-        return new Site(station.altitude(), terrain.getExposure(station.x(), station.y()));
     }
 }

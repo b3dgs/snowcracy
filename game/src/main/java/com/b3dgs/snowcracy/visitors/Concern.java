@@ -32,5 +32,7 @@ public enum Concern
     /** The weather is fine. */
     WEATHER,
     /** The lifts are not too dear for what is open. */
-    PRICE
+    PRICE,
+    /** The town has what is looked for: meals, food, skis, lessons and leisure. */
+    SERVICES
 }

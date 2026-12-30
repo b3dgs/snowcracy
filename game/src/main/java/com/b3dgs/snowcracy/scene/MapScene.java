@@ -53,8 +53,6 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
 {
     /** The first area shown. */
     static final long FIRST_SEED = 38;
-    /** The revision of something to show again. */
-    private static final int STALE = -1;
     /** The color of the frame around the map and before it, near the top of its sky. */
     static final int GROUND = 0xFF0F68A8;
     /** The step that starts the first loading: the notice is on the display before, where the only thread is busy. */
@@ -74,6 +72,8 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
 
     /** What the launcher gives the game. */
     private final GameContext context;
+    /** The workers. */
+    private final Workers workers;
     /** The texts. */
     private final StringTable strings;
     /** The fonts. */
@@ -102,18 +102,16 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     private SetupScreen setup;
     /** The skiers, <code>null</code> before the scene is entered. */
     private CrowdLayer crowd;
+    /** The town, <code>null</code> before the scene is entered. */
+    private TownScreen town;
     /** Shown while a map is painted, and when it could not be. */
     private Notices notices;
     /** Tells when the display has another size. */
     private SurfaceWatch surface;
     /** What the player does on the map, <code>null</code> before the first one. */
     private Planning planning;
-    /** The state of the planning the marks and the buttons show. */
-    private int shown;
-    /** The state of the days the marks and the panels show. */
-    private int seen;
-    /** The changes of the resort the map shows. */
-    private int changes;
+    /** What the marks, the buttons and the panels show. */
+    private final Shown shown = new Shown();
     /** The clock of the player. */
     private final WallClock clock = new WallClock();
     /** The command to ask again before it is done. */
@@ -158,6 +156,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         super();
         this.exit = exit;
         this.context = context;
+        this.workers = workers;
         final Resources resources = context.getOptions().shaders();
         strings = Strings.load(resources, Locale.getDefault().getLanguage());
         fonts = Fonts.load(resources);
@@ -180,6 +179,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         setup = new SetupScreen(game,
                                 new SetupPanel(context.getOptions().shaders(), getTextures(), fonts, strings, game));
         crowd = new CrowdLayer(context.getOptions().shaders(), getTextures());
+        town = new TownScreen(context, workers, input, fonts, strings, exit);
         fit();
         context.addInput(input);
         save.attach();
@@ -217,7 +217,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
             viewer.update(stepSeconds);
             if (viewer.isOpen())
             {
-                surroundings.update(stepSeconds, getSeason(), planning.getTool() != Tool.SELECT);
+                surroundings.update(stepSeconds, getSeason(), isPlacing());
             }
         }
     }
@@ -235,6 +235,44 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         final CommandBuffer commands = context.getWiring().getCommands();
         shapes.color(GROUND)
               .fillRectangle(commands, 0F, 0F, (float) commands.getLogicalWidth(), (float) commands.getLogicalHeight());
+        if (town.isOpen() && !loader.isPending() && !loader.isFailed())
+        {
+            renderTown(commands, alpha);
+        }
+        else
+        {
+            renderMap(commands, alpha);
+        }
+    }
+
+    /**
+     * Draw the town in place of the map.
+     * 
+     * @param commands The frame.
+     * @param alpha The share of a step elapsed since the last update, from 0 to 1.
+     */
+    private void renderTown(CommandBuffer commands, double alpha)
+    {
+        if (town.getView().isReady())
+        {
+            town.draw(commands, shapes);
+            surroundings.drawFront(commands, alpha);
+        }
+        else
+        {
+            notices.drawing().draw(commands, shapes, time);
+        }
+        town.drawHud(commands, shapes);
+    }
+
+    /**
+     * Draw the map with its marks, or a notice while it is painted.
+     * 
+     * @param commands The frame.
+     * @param alpha The share of a step elapsed since the last update, from 0 to 1.
+     */
+    private void renderMap(CommandBuffer commands, double alpha)
+    {
         if (viewer.isOpen())
         {
             viewer.drawGround(commands);
@@ -298,6 +336,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         }
         hud.close();
         setup.release();
+        town.close();
         crowd.close();
         shapes.close();
     }
@@ -363,6 +402,16 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     }
 
     /**
+     * Get the town.
+     * 
+     * @return Its screen.
+     */
+    TownScreen getTown()
+    {
+        return town;
+    }
+
+    /**
      * Get what shows the map.
      * 
      * @return The viewer.
@@ -401,6 +450,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         final Platform platform = context.getPlatform();
         platform.setLogicalSize(new LogicalSize(platform.getSurfaceWidth(), platform.getSurfaceHeight()));
         viewer.setFrame(platform.getLogicalWidth(), platform.getLogicalHeight());
+        town.fit();
         notices = new Notices(createNotice("map.drawing"), createNotice("map.failed"));
     }
 
@@ -455,8 +505,9 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         if (planning == null || planning.getEditor() != loader.getMap().getEditor())
         {
             planning = new Planning(loader.getMap().getEditor(), loader.getView());
-            changes = planning.getChanges();
+            shown.follow(planning);
             viewer.getCamera().reset();
+            town.leave();
         }
         else
         {
@@ -496,7 +547,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         {
             planning.click();
         }
-        shown = STALE;
+        shown.forget();
     }
 
     /**
@@ -507,7 +558,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         planning.choose(Tool.SELECT);
         crowd.toggle();
         hud.askBudget(false);
-        shown = STALE;
+        shown.forget();
     }
 
     /**
@@ -517,7 +568,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     {
         planning.choose(Tool.SELECT);
         hud.askBudget(crowd.hide() || !hud.isBudgetAsked());
-        shown = STALE;
+        shown.forget();
     }
 
     /**
@@ -528,7 +579,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         planning.choose(Tool.SELECT);
         crowd.hide();
         hud.askRules(!hud.isRulesAsked());
-        shown = STALE;
+        shown.forget();
     }
 
     /**
@@ -538,7 +589,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     {
         if (crowd.leave())
         {
-            shown = STALE;
+            shown.forget();
         }
         else
         {
@@ -563,37 +614,13 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         {
             prepare(stepSeconds);
         }
+        else if (planning != null && town.isOpen())
+        {
+            playTown(pressed, stepSeconds);
+        }
         else if (planning != null)
         {
-            manage(stepSeconds, clicked, pressed);
-        }
-    }
-
-    /**
-     * Do what the player asks on the map, and let the time pass.
-     * 
-     * @param stepSeconds The duration of the step, in seconds.
-     * @param clicked Whether the pointer was pressed in this step.
-     * @param pressed The command asked with a key, <code>null</code> for none.
-     */
-    private void manage(double stepSeconds, boolean clicked, Command pressed)
-    {
-        hand.update(input, stepSeconds, context.getPlatform().getLogicalHeight());
-        hand.look(input, context.getPlatform());
-        final Command pointed = point(input.getPointerX(0), input.getPointerY(0), clicked);
-        if (input.wasPressed(Controls.CANCEL))
-        {
-            cancel();
-        }
-        if (pointed != null || pressed != null)
-        {
-            execute(pointed == null ? pressed : pointed);
-        }
-        if (!loader.isPending() && !setup.isOpen())
-        {
-            getSeason().update(stepSeconds, planning.getTool() != Tool.SELECT);
-            crowd.update(stepSeconds);
-            refresh(stepSeconds);
+            playMap(pressed, clicked, stepSeconds);
         }
     }
 
@@ -626,6 +653,94 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         {
             confirmation.clear();
         }
+    }
+
+    /**
+     * Do what the player asks on the map, and let the time pass.
+     * 
+     * @param pressed The command of a key, <code>null</code> for none.
+     * @param clicked Whether the pointer was pressed in this step.
+     * @param stepSeconds The duration of the step, in seconds.
+     */
+    private void playMap(Command pressed, boolean clicked, double stepSeconds)
+    {
+        hand.update(input, stepSeconds, context.getPlatform().getLogicalHeight());
+        hand.look(input, context.getPlatform());
+        final Command pointed = point(input.getPointerX(0), input.getPointerY(0), clicked);
+        if (input.wasPressed(Controls.CANCEL))
+        {
+            cancel();
+        }
+        if (pointed != null || pressed != null)
+        {
+            execute(pointed == null ? pressed : pointed);
+        }
+        if (!loader.isPending() && !setup.isOpen())
+        {
+            getSeason().update(stepSeconds, planning.getTool() != Tool.SELECT);
+            crowd.update(stepSeconds);
+            refresh(stepSeconds);
+        }
+    }
+
+    /**
+     * Do what the player asks in the town, and let the time pass.
+     * 
+     * @param pressed The command of a key, <code>null</code> for none.
+     * @param stepSeconds The duration of the step, in seconds.
+     */
+    private void playTown(Command pressed, double stepSeconds)
+    {
+        final Command left = town.update(stepSeconds, pressed);
+        if (left != null)
+        {
+            execute(left);
+        }
+        if (town.isOpen())
+        {
+            getSeason().update(stepSeconds, town.getPlanning().isPlacing());
+            clock.update(stepSeconds);
+            town.setTime(getSeason().getMinute(), clock.getMinute());
+            final boolean over = confirmation.isOver(time);
+            if (over)
+            {
+                confirmation.clear();
+            }
+            final boolean again = save.update(stepSeconds) || over || left != null;
+            town.refresh(surroundings.getLight(),
+                         planning.getEditor().getResort(),
+                         confirmation.getCommand(),
+                         save.getWarning(),
+                         again);
+        }
+    }
+
+    /**
+     * Tell whether the player places something.
+     * 
+     * @return <code>true</code> with a tool, on the mountain or in the town.
+     */
+    private boolean isPlacing()
+    {
+        return town.isOpen() ? town.getPlanning().isPlacing() : planning.getTool() != Tool.SELECT;
+    }
+
+    /**
+     * Show the town, or the map again.
+     */
+    private void toggleTown()
+    {
+        if (town.isOpen())
+        {
+            town.leave();
+        }
+        else
+        {
+            planning.choose(Tool.SELECT);
+            town.open(getSeason());
+        }
+        confirmation.clear();
+        shown.forgetAll();
     }
 
     /**
@@ -698,18 +813,17 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
             confirmation.clear();
             show();
         }
-        if (planning.getChanges() != changes)
+        if (shown.follow(planning))
         {
-            changes = planning.getChanges();
             getSeason().refresh();
             viewer.setResort(planning.getEditor().getResort());
         }
-        if (getSeason().getRevision() != seen)
+        if (!shown.isSame(getSeason()))
         {
             viewer.setSnow(getSeason().getSnow());
             show();
         }
-        if (save.update(stepSeconds) || planning.getRevision() != shown)
+        if (save.update(stepSeconds) || !shown.isSame(planning))
         {
             show();
         }
@@ -720,8 +834,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
      */
     private void show()
     {
-        shown = planning.getRevision();
-        seen = getSeason().getRevision();
+        shown.set(planning, getSeason());
         marks.show(planning, getSeason().getOperation());
         hud.show(planning, getSeason(), confirmation.getCommand(), save.getWarning());
         crowd.show(getSeason(), loader.getView());
@@ -777,6 +890,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     {
         switch (command)
         {
+            case TOWN -> toggleTown();
             case VISITORS -> showCrowd();
             case BUDGET -> showBudget();
             case RULES -> showRules();
@@ -856,6 +970,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     private boolean isPlayed()
     {
         final ResortEditor editor = planning.getEditor();
-        return editor.isChanged() || getSeason().isStarted() && !editor.getResort().lifts().isEmpty();
+        return editor.isChanged() || getSeason().getTownEditor().isChanged()
+               || getSeason().isStarted() && !editor.getResort().lifts().isEmpty();
     }
 }

@@ -22,11 +22,11 @@ import com.b3dgs.lionengine.input.PinchGesture;
 import com.b3dgs.lionengine.input.PointerFilter;
 import com.b3dgs.lionengine.input.TouchGesture;
 import com.b3dgs.lionengine.platform.Platform;
-import com.b3dgs.snowcracy.viewer.MapCamera;
+import com.b3dgs.snowcracy.viewer.Movable;
 
 /**
- * Moves the map under the hand of the player: by dragging it, with two fingers, or with the keys. A press that drags
- * nothing is a click on the map.
+ * Moves the map or the town under the hand of the player: by dragging it, with two fingers, or with the keys. A press
+ * that drags nothing is a click on it.
  */
 final class MapHand
 {
@@ -41,7 +41,7 @@ final class MapHand
     /** What two fingers do. */
     private final PinchGesture pinch = new PinchGesture();
     /** The camera. */
-    private final MapCamera camera;
+    private final Movable camera;
     /** Tells which pointers are on the map. */
     private final PointerFilter free;
 
@@ -51,7 +51,7 @@ final class MapHand
      * @param camera The camera to move.
      * @param free Tells which pointers are on the map, and not on a button.
      */
-    MapHand(MapCamera camera, PointerFilter free)
+    MapHand(Movable camera, PointerFilter free)
     {
         super();
         this.camera = camera;

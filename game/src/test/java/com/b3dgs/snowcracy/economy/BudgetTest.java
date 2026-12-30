@@ -103,7 +103,8 @@ final class BudgetTest
         assertTrue(income.getPass(1000) <= 60);
         assertEquals(35, income.getPaid(35, 100));
         assertEquals(20, income.getPaid(35, 40));
-        assertEquals(5, income.getShops(50), 1e-9);
+        assertEquals(5, income.getShops(50, 1), 1e-9);
+        assertEquals(2, income.getShops(50, 0), 1e-9);
     }
 
     /**

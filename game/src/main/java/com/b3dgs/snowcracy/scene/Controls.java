@@ -95,6 +95,7 @@ final class Controls
                                     .bind(getAction(Command.CANNONS), Key.C)
                                     .bind(getAction(Command.REMOVE), Key.DELETE, Key.BACKSPACE)
                                     .bind(getAction(Command.UNDO), Key.U)
+                                    .bind(getAction(Command.TOWN), Key.T)
                                     .bind(getAction(Command.VISITORS), Key.V)
                                     .bind(getAction(Command.BUDGET), Key.B)
                                     .bind(getAction(Command.RULES), Key.A)

@@ -20,6 +20,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.List;
+
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.snowcracy.Game;
@@ -33,6 +35,7 @@ import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.resort.ResortEditor;
 import com.b3dgs.snowcracy.season.SeasonRules;
 import com.b3dgs.snowcracy.terrain.Terrain;
+import com.b3dgs.snowcracy.town.Amenities;
 import com.b3dgs.snowcracy.weather.Sky;
 import com.b3dgs.snowcracy.weather.Snowpack;
 import com.b3dgs.snowcracy.weather.Weather;
@@ -42,6 +45,8 @@ import com.b3dgs.snowcracy.weather.Weather;
  */
 final class VisitorsTest
 {
+    /** A town where nothing is missing. */
+    private static final TownDay FULL = new TownDay(Amenities.ENDLESS, new Summary(List.of()), false);
     /** The rules of the game. */
     private static final SeasonRules RULES = SeasonRules.load(Game.createResources());
     /** A cold day without wind. */
@@ -237,7 +242,7 @@ final class VisitorsTest
     private Party judge()
     {
         final Party party = new Party(1, PartyKind.FAMILY, 0, SkiLevel.BEGINNER, 4, true, 100, 1);
-        new DayJudge(RULES.visitors().opinion(), send(100), terrain, snowpack, FINE, Offer.USUAL).judge(party);
+        new DayJudge(RULES.visitors().opinion(), send(100), terrain, snowpack, FINE, Offer.USUAL, FULL).judge(party);
         return party;
     }
 
@@ -249,7 +254,8 @@ final class VisitorsTest
     {
         final double before = judge().getSatisfaction();
         final Opinion opinion = RULES.visitors().opinion();
-        final double safe = new DayJudge(opinion, send(100), terrain, snowpack, FINE, Offer.USUAL).getDanger(SkiLevel.BEGINNER);
+        final DayJudge usual = new DayJudge(opinion, send(100), terrain, snowpack, FINE, Offer.USUAL, FULL);
+        final double safe = usual.getDanger(SkiLevel.BEGINNER);
         for (int i = 0; i < editor.getResort().runs().size(); i++)
         {
             editor.setGrade(i, Grade.GREEN);
@@ -258,7 +264,7 @@ final class VisitorsTest
         open(true);
 
         assertTrue(judge().getSatisfaction() < before);
-        final DayJudge judge = new DayJudge(opinion, send(100), terrain, snowpack, FINE, Offer.USUAL);
+        final DayJudge judge = new DayJudge(opinion, send(100), terrain, snowpack, FINE, Offer.USUAL, FULL);
         assertTrue(judge.getDanger(SkiLevel.BEGINNER) > safe);
     }
 
@@ -361,10 +367,10 @@ final class VisitorsTest
         final Opinion opinion = RULES.visitors().opinion();
         final Offer rough = new Offer(1, run -> true);
         final Party party = new Party(1, PartyKind.ALONE, 0, SkiLevel.INTERMEDIATE, 1, false, 100, 1);
-        final DayJudge good = new DayJudge(opinion, send(100), terrain, snowpack, FINE, Offer.USUAL);
+        final DayJudge good = new DayJudge(opinion, send(100), terrain, snowpack, FINE, Offer.USUAL, FULL);
         good.judge(party);
         final double before = party.getSatisfaction();
-        final DayJudge bad = new DayJudge(opinion, send(100), terrain, snowpack, FINE, rough);
+        final DayJudge bad = new DayJudge(opinion, send(100), terrain, snowpack, FINE, rough, FULL);
         bad.judge(party);
         assertTrue(party.getSatisfaction() < before);
         assertTrue(bad.getDanger(SkiLevel.INTERMEDIATE) > good.getDanger(SkiLevel.INTERMEDIATE));
