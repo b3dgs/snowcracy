@@ -160,7 +160,12 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         final Resources resources = context.getOptions().shaders();
         strings = Strings.load(resources, Locale.getDefault().getLanguage());
         fonts = Fonts.load(resources);
-        loader = new MapLoader(context, workers, source, strings, fonts, this::start, this::open);
+        loader = new MapLoader(context, workers, source, strings, fonts, pictures ->
+        {
+            // Shown on any area: ready before the first one is painted.
+            surroundings = new Surroundings(pictures.weather(), context.getRenderer(), getViewer().getCamera());
+            hud.getIcons().add(pictures.buttons());
+        }, this::open);
         save = new AutoSave(context, loader);
         viewer = loader.getViewer();
         hand = new MapHand(viewer.getCamera(), this::isFree);
@@ -452,17 +457,6 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         viewer.setFrame(platform.getLogicalWidth(), platform.getLogicalHeight());
         town.fit();
         notices = new Notices(createNotice("map.drawing"), createNotice("map.failed"));
-    }
-
-    /**
-     * Prepare what is shown on any area, while the first one is being painted.
-     * 
-     * @param pictures Its pictures.
-     */
-    private void start(FirstPictures pictures)
-    {
-        surroundings = new Surroundings(pictures.weather(), context.getRenderer(), viewer.getCamera());
-        hud.getIcons().add(pictures.buttons());
     }
 
     /**
