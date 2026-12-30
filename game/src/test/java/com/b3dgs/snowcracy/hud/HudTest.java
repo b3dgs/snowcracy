@@ -35,6 +35,7 @@ import com.b3dgs.snowcracy.map.MapView;
 import com.b3dgs.snowcracy.map.PisteMap;
 import com.b3dgs.snowcracy.map.Start;
 import com.b3dgs.snowcracy.map.TestArea;
+import com.b3dgs.snowcracy.operation.Automation;
 import com.b3dgs.snowcracy.overlay.Fonts;
 import com.b3dgs.snowcracy.planning.Planning;
 import com.b3dgs.snowcracy.planning.Tool;
@@ -221,26 +222,97 @@ final class HudTest
     {
         final PlanningText text = new PlanningText(strings);
         season.togglePause();
-        assertEquals(List.of(strings.get("hint.start")), text.getLines(planning, season, null));
+        assertEquals(List.of(strings.get("hint.start")), text.getLines(planning, season, Page.RESORT, null));
         assertEquals(List.of(strings.get("save.off"), strings.get("hint.start")),
-                     text.getLines(planning, season, "save.off"));
+                     text.getLines(planning, season, Page.RESORT, "save.off"));
 
         final GroundPoint town = map.getEditor().getResort().stations().get(0).getPoint();
         planning.choose(Tool.CANNONS);
-        assertEquals(List.of(strings.get("hint.cannon_none")), text.getLines(planning, season, null));
+        assertEquals(List.of(strings.get("hint.cannon_none")), text.getLines(planning, season, Page.RESORT, null));
         planning.choose(Tool.LIFT);
-        assertEquals(List.of(strings.get("hint.lift_first")), text.getLines(planning, season, null));
+        assertEquals(List.of(strings.get("hint.lift_first")), text.getLines(planning, season, Page.RESORT, null));
         planning.move(view.getX(town), view.getY(town));
         planning.click();
-        final List<String> lines = text.getLines(planning, season, null);
+        final List<String> lines = text.getLines(planning, season, Page.RESORT, null);
         assertEquals(strings.get("hint.lift_second"), lines.get(0));
         assertEquals(strings.get("problem.short"), lines.get(1));
 
         map.getEditor().add(map.getEditor().draftLift(List.of(town, new GroundPoint(town.x(), town.y() + 900)), null));
         planning.cancel();
         planning.cancel();
-        assertEquals(2, text.getLines(planning, season, null).size());
-        assertTrue(text.getLines(planning, season, null).get(1).contains("1"));
+        assertEquals(2, text.getLines(planning, season, Page.RESORT, null).size());
+        assertTrue(text.getLines(planning, season, Page.RESORT, null).get(1).contains("1"));
         hud.close();
+    }
+
+    /**
+     * Test that the panel tells about the rules, the loans and the price the player chooses, in each language.
+     */
+    @Test
+    void testPages()
+    {
+        for (final String language : Strings.LANGUAGES)
+        {
+            final Season days = TestArea.createSeason(map, false);
+            final PlanningText text = new PlanningText(Strings.load(Game.createResources(), language));
+            assertEquals(1, text.getLines(planning, days, Page.RULES, null).size());
+            assertEquals(1, text.getLines(planning, days, Page.MONEY, null).size());
+            days.getBudget().borrow(map.getEditor().getResort());
+            assertEquals(2, text.getLines(planning, days, Page.MONEY, null).size());
+            for (final Automation automation : Automation.values())
+            {
+                days.toggle(automation);
+            }
+            assertEquals(4, text.getLines(planning, days, Page.RULES, null).size());
+            assertEquals(3, text.getLines(planning, days, Page.MONEY, null).size());
+        }
+        hud.close();
+    }
+
+    /**
+     * Test that the buttons of the rules and of the money are under the panel, those of the price only when the player
+     * chooses it, and that a box is ticked with the name of the rule.
+     */
+    @Test
+    void testRows()
+    {
+        planning.cancel();
+        assertEquals(EnumSet.noneOf(Command.class), findRow());
+        hud.askRules(true);
+        assertTrue(hud.isRulesAsked());
+        assertEquals(EnumSet.of(Command.OPENING, Command.GROOMING, Command.PRICE), findRow());
+        season.toggle(Automation.PRICE);
+        assertEquals(EnumSet.copyOf(Command.AUTOMATIONS), findRow());
+        hud.askBudget(true);
+        assertFalse(hud.isRulesAsked());
+        assertEquals(EnumSet.copyOf(Command.MONEY), findRow());
+        season.toggle(Automation.PRICE);
+        assertEquals(EnumSet.of(Command.BORROW, Command.REPAY, Command.PRICE), findRow());
+        planning.choose(Tool.LIFT);
+        assertEquals(EnumSet.copyOf(Command.TYPES), findRow());
+        hud.close();
+    }
+
+    /**
+     * Find the buttons in the left half of the display, without those of the time.
+     * 
+     * @return What they ask.
+     */
+    private Set<Command> findRow()
+    {
+        hud.show(planning, season, Start.EMPTY, null, null);
+        final Set<Command> found = EnumSet.noneOf(Command.class);
+        for (int y = 0; y < HEIGHT; y += 8)
+        {
+            for (int x = 0; x < WIDTH * 3 / 4; x += 8)
+            {
+                final Command command = hud.find(x, y);
+                if (command != null && !Command.SPEEDS.contains(command))
+                {
+                    found.add(command);
+                }
+            }
+        }
+        return found;
     }
 }

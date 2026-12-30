@@ -23,6 +23,7 @@ import com.b3dgs.snowcracy.calendar.GameDate;
 import com.b3dgs.snowcracy.calendar.Pace;
 import com.b3dgs.snowcracy.economy.Budget;
 import com.b3dgs.snowcracy.numeric.Maths;
+import com.b3dgs.snowcracy.operation.Automation;
 import com.b3dgs.snowcracy.operation.Operation;
 import com.b3dgs.snowcracy.operation.Works;
 import com.b3dgs.snowcracy.resort.Resort;
@@ -33,6 +34,7 @@ import com.b3dgs.snowcracy.save.StateWriter;
 import com.b3dgs.snowcracy.snowmaking.Snowmaking;
 import com.b3dgs.snowcracy.terrain.SnowDepths;
 import com.b3dgs.snowcracy.terrain.Terrain;
+import com.b3dgs.snowcracy.visitors.Offer;
 import com.b3dgs.snowcracy.visitors.Party;
 import com.b3dgs.snowcracy.visitors.Visitors;
 import com.b3dgs.snowcracy.weather.Snowpack;
@@ -65,6 +67,8 @@ public final class Season
     private static final String SNOWMAKING_KEY = "snowmaking";
     /** The name of the money in a saved game. */
     private static final String BUDGET_KEY = "budget";
+    /** The name of what the player asks in a saved game. */
+    private static final String ORDERS_KEY = "orders";
     /** The name of the visitors in a saved game. */
     private static final String VISITORS_KEY = "visitors";
 
@@ -184,6 +188,7 @@ public final class Season
         }
         file.putPart(REPORT_KEY, report::write);
         file.putPart(WORKS_KEY, part -> works.write(resort, part));
+        file.putPart(ORDERS_KEY, part -> operation.getOrders().write(resort, part));
         file.putPart(WEATHER_KEY, weather::write);
         file.putPart(SNOW_KEY, snowpack::write);
         file.putPart(SNOWMAKING_KEY, part -> snowmaking.write(resort, part));
@@ -208,6 +213,7 @@ public final class Season
         paused = true;
         quiet = false;
         works.read(resort, file.getPart(WORKS_KEY));
+        operation.getOrders().read(resort, file.getPart(ORDERS_KEY));
         weather.read(file.getPart(WEATHER_KEY));
         snowpack.read(file.getPart(SNOW_KEY));
         snowmaking.read(resort, file.getPart(SNOWMAKING_KEY));
@@ -234,8 +240,23 @@ public final class Season
     public void refresh()
     {
         open();
-        visitors.ski(editor.getResort(), operation, weather.get(0), snowpack);
+        ski();
         revision++;
+    }
+
+    /**
+     * Give something the game does by itself to the player, or back to the game.
+     * 
+     * @param automation What is done.
+     */
+    public void toggle(Automation automation)
+    {
+        operation.getOrders().toggle(automation);
+        if (automation == Automation.PRICE && !operation.getOrders().isAutomatic(automation))
+        {
+            budget.startFare(operation, editor.getResort());
+        }
+        refresh();
     }
 
     /**
@@ -567,6 +588,28 @@ public final class Season
     }
 
     /**
+     * Send the visitors on what is open.
+     */
+    private void ski()
+    {
+        visitors.ski(editor.getResort(),
+                     operation,
+                     weather.get(0),
+                     snowpack,
+                     Offer.of(operation, getDearness()));
+    }
+
+    /**
+     * Compare the price of the lifts with the one that suits what is open.
+     * 
+     * @return 1 for the same price.
+     */
+    private double getDearness()
+    {
+        return budget.getDearness(operation, editor.getResort());
+    }
+
+    /**
      * Go to the next day.
      */
     private void pass()
@@ -605,9 +648,9 @@ public final class Season
         if (isWinter())
         {
             final boolean holidays = calendar.getHoliday(date) != null;
-            visitors.come(editor.getResort(), operation, date, holidays, weather.get(0));
+            visitors.come(editor.getResort(), operation, date, holidays, weather.get(0), getDearness());
         }
-        visitors.ski(editor.getResort(), operation, weather.get(0), snowpack);
+        ski();
         revision++;
         if (isWinter())
         {

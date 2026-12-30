@@ -118,8 +118,8 @@ final class VisitorsTest
     private Summary come(int weekday, boolean holidays, Weather weather)
     {
         final Visitors crowd = RULES.visitors().create(terrain);
-        crowd.come(editor.getResort(), operation, getDay(weekday), holidays, weather);
-        crowd.ski(editor.getResort(), operation, weather, snowpack);
+        crowd.come(editor.getResort(), operation, getDay(weekday), holidays, weather, 1);
+        crowd.ski(editor.getResort(), operation, weather, snowpack, Offer.USUAL);
         return crowd.getSummary();
     }
 
@@ -237,7 +237,7 @@ final class VisitorsTest
     private Party judge()
     {
         final Party party = new Party(1, PartyKind.FAMILY, 0, SkiLevel.BEGINNER, 4, true, 100, 1);
-        new DayJudge(RULES.visitors().opinion(), send(100), terrain, snowpack, FINE).judge(party);
+        new DayJudge(RULES.visitors().opinion(), send(100), terrain, snowpack, FINE, Offer.USUAL).judge(party);
         return party;
     }
 
@@ -249,7 +249,7 @@ final class VisitorsTest
     {
         final double before = judge().getSatisfaction();
         final Opinion opinion = RULES.visitors().opinion();
-        final double safe = new DayJudge(opinion, send(100), terrain, snowpack, FINE).getDanger(SkiLevel.BEGINNER);
+        final double safe = new DayJudge(opinion, send(100), terrain, snowpack, FINE, Offer.USUAL).getDanger(SkiLevel.BEGINNER);
         for (int i = 0; i < editor.getResort().runs().size(); i++)
         {
             editor.setGrade(i, Grade.GREEN);
@@ -258,7 +258,7 @@ final class VisitorsTest
         open(true);
 
         assertTrue(judge().getSatisfaction() < before);
-        final DayJudge judge = new DayJudge(opinion, send(100), terrain, snowpack, FINE);
+        final DayJudge judge = new DayJudge(opinion, send(100), terrain, snowpack, FINE, Offer.USUAL);
         assertTrue(judge.getDanger(SkiLevel.BEGINNER) > safe);
     }
 
@@ -269,9 +269,9 @@ final class VisitorsTest
     void testDisappointed()
     {
         final Resort resort = editor.getResort();
-        visitors.come(resort, operation, getDay(GameDate.SATURDAY), true, FINE);
+        visitors.come(resort, operation, getDay(GameDate.SATURDAY), true, FINE, 1);
         open(false);
-        visitors.ski(resort, operation, FINE, snowpack);
+        visitors.ski(resort, operation, FINE, snowpack, Offer.USUAL);
         assertEquals(Reason.CLOSED, visitors.getSummary().getReason());
         final double reputation = visitors.getReputation();
         visitors.end(new GameDate(0));
@@ -286,8 +286,8 @@ final class VisitorsTest
     {
         final Resort resort = editor.getResort();
         visitors.start();
-        visitors.come(resort, operation, getDay(GameDate.SATURDAY), true, FINE);
-        visitors.ski(resort, operation, FINE, snowpack);
+        visitors.come(resort, operation, getDay(GameDate.SATURDAY), true, FINE, 1);
+        visitors.ski(resort, operation, FINE, snowpack, Offer.USUAL);
         final Summary first = visitors.getSummary();
         assertTrue(first.getSatisfaction() > 0.5);
         final Party guest = visitors.getParties().get(0);
@@ -322,5 +322,51 @@ final class VisitorsTest
         assertEquals(first.getPeople(), second.getPeople());
         assertEquals(first.getBudget(), second.getBudget());
         assertEquals(first.getSatisfaction(), second.getSatisfaction());
+    }
+
+    /**
+     * Test that a high price keeps people away and makes the others complain, and that a low one draws more people.
+     */
+    @Test
+    void testPrice()
+    {
+        final Resort resort = editor.getResort();
+        final int[] people = new int[3];
+        final double[] prices =
+        {
+            0.5, 1, 2
+        };
+        final double[] opinions = new double[prices.length];
+        for (int i = 0; i < prices.length; i++)
+        {
+            final Visitors crowd = RULES.visitors().create(terrain);
+            crowd.come(resort, operation, getDay(GameDate.SUNDAY), false, FINE, prices[i]);
+            people[i] = crowd.getSummary().getPeople();
+            crowd.ski(resort, operation, FINE, snowpack, new Offer(prices[i], run -> false));
+            people[i] = crowd.getSummary().getPeople();
+            opinions[i] = crowd.getSummary().getSatisfaction();
+            assertEquals(i == 2, crowd.getSummary().getReason() == Reason.PRICE);
+        }
+        assertTrue(people[0] > people[1]);
+        assertTrue(people[1] > people[2]);
+        assertTrue(opinions[1] > opinions[2]);
+    }
+
+    /**
+     * Test that runs in a bad state please less and hurt more.
+     */
+    @Test
+    void testRough()
+    {
+        final Opinion opinion = RULES.visitors().opinion();
+        final Offer rough = new Offer(1, run -> true);
+        final Party party = new Party(1, PartyKind.ALONE, 0, SkiLevel.INTERMEDIATE, 1, false, 100, 1);
+        final DayJudge good = new DayJudge(opinion, send(100), terrain, snowpack, FINE, Offer.USUAL);
+        good.judge(party);
+        final double before = party.getSatisfaction();
+        final DayJudge bad = new DayJudge(opinion, send(100), terrain, snowpack, FINE, rough);
+        bad.judge(party);
+        assertTrue(party.getSatisfaction() < before);
+        assertTrue(bad.getDanger(SkiLevel.INTERMEDIATE) > good.getDanger(SkiLevel.INTERMEDIATE));
     }
 }

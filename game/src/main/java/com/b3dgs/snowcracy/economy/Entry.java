@@ -36,7 +36,13 @@ public enum Entry
     /** The offices of the resort. */
     OFFICES("budget.offices", false),
     /** The new lifts, runs and snow cannons. */
-    WORKS("budget.works", false);
+    WORKS("budget.works", false),
+    /** The money the bank lends. */
+    BORROWED("budget.borrowed", true),
+    /** The interest of the loans. */
+    INTEREST("budget.interest", false),
+    /** The loans paid back. */
+    REPAID("budget.repaid", false);
 
     /** The key of its text. */
     private final String key;

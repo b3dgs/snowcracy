@@ -11,6 +11,17 @@
     "passShare": 0.5,
     "shopShare": 0.15
   },
+  "fare": {
+    "step": 2.0,
+    "highest": 200.0
+  },
+  "loan": {
+    "step": 1000000.0,
+    "least": 5000000.0,
+    "share": 0.3,
+    "interest": 0.05,
+    "years": 10.0
+  },
   "running": {
     "lift": 900.0,
     "power": 0.0002,

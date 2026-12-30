@@ -53,6 +53,8 @@ public final class Operation
     private final Works works;
     /** The snow made on the runs. */
     private final Snowmaking snowmaking;
+    /** What the player asks. */
+    private final Orders orders = new Orders();
     /** The ground under the runs, by their line. */
     private final Map<Path, Slope> slopes = new IdentityHashMap<>();
     /** The resort. */
@@ -101,7 +103,8 @@ public final class Operation
             lifts[i] = getStatus(works.isBuilt(resort, lift), winter);
             if (lifts[i] == Status.OPEN)
             {
-                lifts[i] = getStatus(lift, weather, snowpack);
+                lifts[i] = orders.getLift(resort, lift) == Order.CLOSED ? Status.ORDER
+                                                                        : getStatus(lift, weather, snowpack);
             }
         }
         for (int i = 0; i < runs.length; i++)
@@ -111,9 +114,9 @@ public final class Operation
                                                           rules.cover(),
                                                           point -> snowmaking.getDepth(run.path(), point));
             runs[i] = getStatus(works.isBuilt(run), winter);
-            if (runs[i] == Status.OPEN && depths[i] < rules.runDepth())
+            if (runs[i] == Status.OPEN)
             {
-                runs[i] = Status.SNOW;
+                runs[i] = getStatus(orders.getRun(run), depths[i]);
             }
         }
         link();
@@ -150,6 +153,49 @@ public final class Operation
     public double getDepth(int index)
     {
         return depths[index];
+    }
+
+    /**
+     * Get the snow a run needs to open.
+     * 
+     * @param index The index of the run.
+     * @return The depth, in centimeters: less when the player opens it.
+     */
+    public double getNeeded(int index)
+    {
+        return getNeeded(orders.getRun(resort.runs().get(index)));
+    }
+
+    /**
+     * Get the snow a run needs with an order.
+     * 
+     * @param order What the player asks.
+     * @return The depth, in centimeters.
+     */
+    private double getNeeded(Order order)
+    {
+        return order == Order.OPEN ? Math.min(rules.orderDepth(), rules.runDepth()) : rules.runDepth();
+    }
+
+    /**
+     * Tell whether a run is bad to ski on: it is not groomed, or it has less snow than the game opens it with.
+     * 
+     * @param index The index of the run.
+     * @return <code>true</code> if it is.
+     */
+    public boolean isRough(int index)
+    {
+        return depths[index] < rules.runDepth() || !orders.isGroomed(resort.runs().get(index));
+    }
+
+    /**
+     * Get what the player asks.
+     * 
+     * @return The orders.
+     */
+    public Orders getOrders()
+    {
+        return orders;
     }
 
     /**
@@ -193,6 +239,19 @@ public final class Operation
     {
         final Status open = winter ? Status.OPEN : Status.SEASON;
         return built ? open : Status.PLANNED;
+    }
+
+    /**
+     * Get the status of a run with its snow.
+     * 
+     * @param order What the player asks.
+     * @param depth The snow, in centimeters.
+     * @return The status.
+     */
+    private Status getStatus(Order order, double depth)
+    {
+        final Status open = depth < getNeeded(order) ? Status.SNOW : Status.OPEN;
+        return order == Order.CLOSED ? Status.ORDER : open;
     }
 
     /**

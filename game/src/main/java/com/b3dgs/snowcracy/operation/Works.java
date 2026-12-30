@@ -26,11 +26,9 @@ import java.util.stream.IntStream;
 import com.b3dgs.snowcracy.resort.CannonLine;
 import com.b3dgs.snowcracy.resort.CannonMode;
 import com.b3dgs.snowcracy.resort.Lift;
-import com.b3dgs.snowcracy.resort.LiftType;
 import com.b3dgs.snowcracy.resort.Path;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.resort.Run;
-import com.b3dgs.snowcracy.resort.Station;
 import com.b3dgs.snowcracy.save.StateReader;
 import com.b3dgs.snowcracy.save.StateWriter;
 
@@ -176,31 +174,5 @@ public final class Works
     public boolean isEmpty()
     {
         return lifts.isEmpty() && runs.isEmpty();
-    }
-
-    /**
-     * A lift that is built, by its place and its kind.
-     * 
-     * @param from Its bottom station.
-     * @param middle Its turn or its mid station, <code>null</code> if it has none.
-     * @param to Its top station.
-     * @param type Its kind.
-     */
-    private record Cable(Station from, Station middle, Station to, LiftType type)
-    {
-        /**
-         * Get the place of a lift.
-         * 
-         * @param resort Its resort.
-         * @param lift The lift.
-         * @return The place.
-         */
-        private static Cable of(Resort resort, Lift lift)
-        {
-            return new Cable(resort.stations().get(lift.from()),
-                             lift.middle(),
-                             resort.stations().get(lift.to()),
-                             lift.type());
-        }
     }
 }
