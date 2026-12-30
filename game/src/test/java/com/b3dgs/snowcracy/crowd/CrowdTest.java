@@ -57,6 +57,12 @@ final class CrowdTest
     /** Longer than any day at the highest speed, in seconds. */
     private static final double DAY = 0.2;
 
+    /** How fast the skiers move at each speed. */
+    private static final double[] HASTE =
+    {
+        1, 2, 0
+    };
+
     /** The area. */
     private final PisteMap map = TestArea.create(Start.DEVELOPED);
     /** Its view. */
@@ -104,7 +110,7 @@ final class CrowdTest
     {
         for (int i = 0; i < seconds / STEP; i++)
         {
-            crowd.update(STEP, speed, paused);
+            crowd.update(STEP, HASTE[speed], paused);
         }
     }
 
@@ -236,4 +242,29 @@ final class CrowdTest
         shapes.close();
         textures.forEach(texture -> assertFalse(renderer.isAlive(texture.intValue())));
     }
+
+    /**
+     * Test that everybody skis down and goes away in the night, and comes from the town in the morning.
+     */
+    @Test
+    void testNight()
+    {
+        run(5, 0, false);
+        crowd.setNight(true);
+        run(1, 0, false);
+        crowd.show(view, season.getVisitors());
+        assertFalse(crowd.getWalkers().isEmpty(), "They ski down first");
+        run(120, 1, false);
+        crowd.show(view, season.getVisitors());
+        assertTrue(crowd.getWalkers().isEmpty());
+
+        crowd.setNight(false);
+        run(STEP, 0, false);
+        crowd.show(view, season.getVisitors());
+        assertEquals(Crowd.MOST, crowd.getWalkers().size());
+        run(1, 0, false);
+        final long waiting = crowd.getWalkers().stream().filter(walker -> walker.getTime() < 0).count();
+        assertTrue(waiting > Crowd.MOST / 2, () -> "They leave the town one after the other: " + waiting);
+    }
+
 }

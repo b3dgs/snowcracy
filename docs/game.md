@@ -112,8 +112,9 @@ What the player places is a plan (REQ-21, REQ-25). It is built when the winter s
 | Show or hide the figures of the visitors | Button `tool.visitors` | V |
 | Show or hide the budget | Button `tool.budget` | B |
 | Follow a party of skiers, from close enough | A click on it without a tool | |
-| Stop the time, or let it run | First button of the time | Space, Start of a gamepad |
-| Let the time run at one of the three speeds | The other buttons of the time | 5, 6, 7 |
+| Stop the time, or let it run | Button of the time with two bars | Space, Start of a gamepad |
+| Live a day, hour by hour, or the season | First two buttons of the time: the sun, the calendar | D, S |
+| Let the time run at one of the speeds: four for a day, three for the season | The last buttons of the time | 5, 6, 7, 8 |
 
 - The pointer catches the stations, and the runs for the run tool. The town is caught from farther. The panel under the
   title tells the next step, the measures of what is drawn, and why it cannot be placed.
@@ -226,7 +227,7 @@ values are data, in the folder `season/` of the resources, which the editor chec
 
 | File | What it sets |
 |---|---|
-| `calendar.json` | First day, winter season (1 December to 25 April), works season (the rest of the year), school holidays, speeds |
+| `calendar.json` | First day, winter season (1 December to 25 April), works season (the rest of the year), school holidays, closing hour of the lifts, speeds |
 | `climate.json` | Temperatures, snow and rain, dry spells, storms |
 | `operation.json` | Snow a run and a drag lift need, wind each type of lift runs in |
 | `snowmaking.json` | Season and depths of the snow cannons, width and density of their snow, humidity of the air |
@@ -236,6 +237,13 @@ values are data, in the folder `season/` of the resources, which the editor chec
   are 3 and 10 times faster. When there is nothing to do, five days pass each second, whatever the speed: no run is
   open and, in winter with something built, no snow or rain comes today or tomorrow. The time never does so while the
   player places something. It stops by itself when the winter starts and when it ends, with a report.
+- **Living a day.** The player can live the days hour by hour instead of the season (`Rhythm`), and go back at any time.
+  A day then lasts 24, 12, 6 or 3 minutes, and never runs faster by itself. The lifts close at 17:00: the skiers end their
+  ride, ski down and go away. They come back from the town at 9:00. The weather, the openings and the visitors change once a day,
+  at 9:00. The figures of a day are the same in both, so nothing is won or lost by living it.
+- **Clocks.** The hour of the resort is beside the buttons of the time, with a sun or a moon. It is the hour of the
+  [sky](#sun-moon-and-light-on-the-map), and the date changes at midnight. When the season flies by, only the whole hours are told.
+  Next to it is the real time, from the clock of the system (`WallClock`): it is only shown.
 - **Weather.** Each day has a sky, a temperature, water and wind, the same over the area but for the altitude: it is
   colder, wetter and windier up there. Water falls as snow, as rain, or both around the freezing altitude. Bad weather
   comes in spells, some fine spells last two weeks, and a winter may be warm or have little snow. The three next
@@ -313,11 +321,10 @@ The values are in `operation.json`, `visitors.json` and `budget.json` (P-22, P-2
 
 ## Sun, moon and light on the map
 
-`DayEffects` shows the hour over the map (REQ-47). It changes nothing in the game: the days, the skiers and the openings
-do not follow it.
+`DayEffects` shows the hour over the map (REQ-47), the one of the clock (`DayHours`). It changes nothing in the game.
 
 - **Hours.** A day of the game goes from nine in the morning to the next one, so the time always stops in the morning
-  light. The night passes faster than the day (`DayClock`).
+  light. The night passes faster than the day: at noon the hours take four times longer than at midnight.
 - **Sun.** `Heavens` places it from the date and the hour, at the latitude of the Alps: it rises in the east and sets in
   the west, lower and shorter in winter. The sky of the map is the half turn in front of the viewer. The first areas look
   at the east, so the viewer looks at the west: the sun comes in on the left at noon and sets behind the summits. The
@@ -326,7 +333,7 @@ do not follow it.
 - **Light.** Each slope is lit from where the sun is, warm when it is low. The last light is on the summits, then the night
   is blue, clearer under the moon. Clouds soften it. The fog, the snow and the rain take the same light. In the middle of the
   day the map keeps the colors it is painted with. The runs, the lifts, the names and the skiers always do.
-- **Speeds.** At the first speed the nights are whole. When the days pass faster the sun and the moon do too, but the light
+- **Speeds.** At the first speed of the season, and at each speed of a day, the nights are whole. When the days pass faster the sun and the moon do too, but the light
   changes less: about a third of the night is left at the second speed, a tenth at the third one. When there is nothing to do,
   the sky makes 1.2 turns a second at most, and joins the days again later.
 - While the player places something, only 35 % of the night is left.
@@ -361,7 +368,8 @@ queue of a lift. The report of the winter has the people, their satisfaction, th
 
 Skiers move on the map (REQ-51): they queue, go up and ski down the open runs, 30 times faster than real ones. At most
 160 parties are drawn, whatever the number of visitors, with one skier for each on the whole map and up to five from
-close. They stop with the time, and are hidden at the highest speed, where only the figures are left. From about twice
+close. They stop with the time, and are hidden at the highest speed of the season, where only the figures are left. When a day
+is lived hour by hour they follow its speed, up to 8 times faster still. From about twice
 closer than the whole map, a click on a skier follows the party: a yellow ring goes with it, and the card tells about it
 (P-13). The package `crowd` only shows: it changes nothing in the rules.
 
@@ -464,9 +472,9 @@ the class it tests. The shared logic of the `game` module:
 | `com.b3dgs.snowcracy.snowmaking` | The snow cannons at work and their snow: `Snowmaking`, `SnowmakingRules` | `weather`, `calendar`, `resort`, `terrain`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.economy` | What things cost, and the money of the resort: `Prices`, `Budget`, `Loan`, `BudgetRules` | `visitors`, `operation`, `calendar`, `resort`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.weather` | The weather and the snow: `WeatherSource`, `Snowpack`, `Climate` | `calendar`, `terrain`, `save`, `numeric`, the engine |
-| `com.b3dgs.snowcracy.calendar` | The dates, the seasons, the holidays and the speeds: `GameDate`, `Calendar`, `Pace` | The engine |
+| `com.b3dgs.snowcracy.calendar` | The dates, the seasons, the holidays, the hours and the speeds: `GameDate`, `Calendar`, `DayHours`, `Pace` | `numeric`, the engine |
 | `com.b3dgs.snowcracy.atmosphere` | The weather over the map: `WeatherEffects`, `Air` | `daylight`, `viewer`, `map`, `weather`, `numeric`, the engine |
-| `com.b3dgs.snowcracy.daylight` | The sun, the moon and the light of the hour over the map: `DayEffects`, `Heavens`, `Light` | `viewer`, `map`, `terrain`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.daylight` | The sun, the moon and the light of the hour over the map: `DayEffects`, `Heavens`, `Light` | `calendar`, `viewer`, `map`, `terrain`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.viewer` | The map on the display: how close it is seen, and its tiles: `MapViewer`, `MapCamera` | `map`, `overlay`, `painting`, `resort`, `terrain`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.map` | An area, from its settings to its picture: `PisteMap`, `MapView` | The packages below but `strings` |
 | `com.b3dgs.snowcracy.overlay` | Runs, lifts, snow cannons, names, symbols and legend over the picture: `MapOverlay`, and the outline fonts | `resort`, `panorama`, `terrain`, `numeric` |

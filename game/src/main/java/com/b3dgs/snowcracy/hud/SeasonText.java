@@ -21,6 +21,7 @@ import java.util.List;
 
 import com.b3dgs.lionengine.StringTable;
 import com.b3dgs.snowcracy.calendar.Calendar;
+import com.b3dgs.snowcracy.calendar.DayHours;
 import com.b3dgs.snowcracy.calendar.GameDate;
 import com.b3dgs.snowcracy.calendar.Holiday;
 import com.b3dgs.snowcracy.calendar.Period;
@@ -77,7 +78,7 @@ final class SeasonText
      */
     List<String> getLines(Season season, Resort resort)
     {
-        final GameDate date = season.getDate();
+        final GameDate date = season.getClockDate();
         final List<String> lines = new ArrayList<>();
         lines.add(format("time.date",
                          strings.get("weekday." + date.getWeekday()),
@@ -89,6 +90,10 @@ final class SeasonText
         if (season.isQuiet())
         {
             lines.add(strings.get("time.quiet"));
+        }
+        else if (season.isNight() && season.getOperation().countLifts() > 0)
+        {
+            lines.add(getNight());
         }
         else
         {
@@ -253,12 +258,32 @@ final class SeasonText
         {
             lines.add(format(status.getKey(), getDay(season.getCalendar().winter().first())));
         }
+        else if (status == Status.OPEN)
+        {
+            addOpen(lines, season, selection);
+        }
         else
         {
             lines.add(strings.get(status.getKey()));
         }
-        if (status == Status.OPEN)
+    }
+
+    /**
+     * Tell about a lift or a run that is open today.
+     * 
+     * @param lines The lines, completed.
+     * @param season The days.
+     * @param selection What is selected.
+     */
+    private void addOpen(List<String> lines, Season season, Selection selection)
+    {
+        if (season.isNight())
         {
+            lines.add(getNight());
+        }
+        else
+        {
+            lines.add(strings.get(Status.OPEN.getKey()));
             addSkiers(lines, season, selection);
         }
     }
@@ -376,6 +401,16 @@ final class SeasonText
         {
             lines.add(format("status.skiers", CardText.group(Math.round(traffic.getFlow(index)))));
         }
+    }
+
+    /**
+     * Tell that the lifts are closed until the morning.
+     * 
+     * @return The text.
+     */
+    private String getNight()
+    {
+        return format("time.night", Integer.toString(DayHours.OPENING));
     }
 
     /**

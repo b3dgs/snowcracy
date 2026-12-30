@@ -35,7 +35,8 @@ import com.b3dgs.snowcracy.visitors.Visitors;
 
 /**
  * The parties seen on the map. They move much faster than the days: a day is a few seconds, and a ride must be seen. A
- * party that goes home leaves its place to one that comes. The visitors do not depend on what is seen.
+ * party that goes home leaves its place to one that comes. In the night they ski down and go away. The visitors do not
+ * depend on what is seen.
  */
 public final class Crowd
 {
@@ -43,17 +44,12 @@ public final class Crowd
     static final int MOST = 160;
     /** How many times faster than the real ones the skiers move, at the first speed. */
     private static final double PACE = 30;
-    /** How many times faster still at each speed. */
-    private static final double[] SPEEDS =
-    {
-        1, 2, 4
-    };
-    /** The speed that is too fast to see the skiers. */
-    private static final int BLUR = 2;
     /** The time to appear or to go away, in seconds. */
     private static final double FADE = 0.4;
     /** The time over which those who arrive leave the town, in seconds. */
     private static final double ARRIVAL = 6;
+    /** The same when the lifts open after a night, and everybody comes. */
+    private static final double MORNING = 60;
     /** The shortest time of a leg, so that a short one takes no whole step. */
     private static final double SHORTEST = 0.05;
 
@@ -73,6 +69,10 @@ public final class Crowd
     private Party followed;
     /** How much all of them are seen, from 0 to 1. */
     private double alpha = 1;
+    /** Whether the lifts are closed until the morning. */
+    private boolean night;
+    /** Whether nobody came yet since the night. */
+    private boolean rested;
 
     /**
      * Create an empty crowd.
@@ -98,7 +98,21 @@ public final class Crowd
         {
             open(traffic.getTrails());
         }
-        replace(visitors.getParties());
+        if (!night)
+        {
+            replace(visitors.getParties());
+        }
+    }
+
+    /**
+     * Close the lifts for the night, or open them again: the next parties shown then come from the town.
+     * 
+     * @param closed Whether they are closed.
+     */
+    public void setNight(boolean closed)
+    {
+        night = closed;
+        rested |= closed;
     }
 
     /**
@@ -109,6 +123,7 @@ public final class Crowd
         walkers.clear();
         followed = null;
         traffic = null;
+        rested = false;
         legs = new Leg[0];
         tracks = new Track[0];
     }
@@ -117,13 +132,13 @@ public final class Crowd
      * Let the skiers move.
      * 
      * @param seconds The time of the player, in seconds.
-     * @param speed The speed of the time.
+     * @param haste How many times faster than at the first speed they move, 0 when it is too fast to see them.
      * @param paused Whether the time is stopped: they stop too.
      */
-    public void update(double seconds, int speed, boolean paused)
+    public void update(double seconds, double haste, boolean paused)
     {
         final double step = seconds / FADE;
-        final boolean blurred = speed >= BLUR && !paused;
+        final boolean blurred = haste <= 0 && !paused;
         alpha = blurred ? Math.max(0, alpha - step) : Math.min(1, alpha + step);
         for (int i = walkers.size() - 1; i >= 0; i--)
         {
@@ -134,10 +149,11 @@ public final class Crowd
             }
             else if (!paused)
             {
-                walker.pass(seconds * SPEEDS[speed]);
+                walker.pass(seconds * haste);
                 move(walker);
             }
         }
+        rested &= night || walkers.isEmpty();
     }
 
     /**
@@ -310,7 +326,7 @@ public final class Crowd
         walkers.forEach(walker -> replace(walker, coming));
         while (walkers.size() < MOST && !coming.isEmpty())
         {
-            walkers.add(new Walker(coming.remove(), random, !empty));
+            walkers.add(new Walker(coming.remove(), random, !empty || rested));
         }
     }
 
@@ -362,11 +378,15 @@ public final class Crowd
      */
     private void move(Walker walker)
     {
-        if (legs.length > 0)
+        if (night)
+        {
+            retire(walker);
+        }
+        else if (legs.length > 0)
         {
             if (walker.isArriving())
             {
-                choose(walker, 0, random.nextDouble() * ARRIVAL);
+                choose(walker, 0, random.nextDouble() * (rested ? MORNING : ARRIVAL));
             }
             else if (walker.getLeg() == Walker.NONE)
             {
@@ -376,6 +396,60 @@ public final class Crowd
             {
                 choose(walker, legs[walker.getLeg()].to(), 0);
             }
+        }
+    }
+
+    /**
+     * Let a party go home once the lifts are closed: it ends its ride, skis down as far as it can and goes away.
+     * 
+     * @param walker The party.
+     */
+    private void retire(Walker walker)
+    {
+        final int leg = walker.getLeg();
+        if (leg == Walker.NONE || walker.isArriving())
+        {
+            walker.leave();
+        }
+        else if (walker.getTime() >= getTime(walker, leg))
+        {
+            goDown(walker, legs[leg].to());
+        }
+        else if (walker.getTime() < 0)
+        {
+            // It was in the queue.
+            goDown(walker, legs[leg].from());
+        }
+    }
+
+    /**
+     * Choose the next run of a party that goes home.
+     * 
+     * @param walker The party.
+     * @param node Where it is.
+     */
+    private void goDown(Walker walker, int node)
+    {
+        final List<Integer> exits = traffic.getTrails().getExits(node);
+        int next = Walker.NONE;
+        double best = -1;
+        for (int i = 0; i < exits.size(); i++)
+        {
+            final int exit = exits.get(i).intValue();
+            final double chance = traffic.getChance(walker.getParty().getLevel(), exit);
+            if (chance > best && (legs[exit].isRun() || legs[exit].kind() == Leg.Kind.DOWN))
+            {
+                next = exit;
+                best = chance;
+            }
+        }
+        if (next == Walker.NONE)
+        {
+            walker.leave();
+        }
+        else
+        {
+            walker.go(next, 0);
         }
     }
 
