@@ -18,8 +18,8 @@ package com.b3dgs.snowcracy.viewer;
 
 import com.b3dgs.snowcracy.map.MapView;
 import com.b3dgs.snowcracy.overlay.MapOverlay;
+import com.b3dgs.snowcracy.painting.Look;
 import com.b3dgs.snowcracy.resort.Resort;
-import com.b3dgs.snowcracy.terrain.SnowDepths;
 
 /**
  * All that shows a view at once, prepared on a loading worker.
@@ -28,8 +28,8 @@ public final class Opening
 {
     /** The view. */
     private final MapView view;
-    /** The snow. */
-    private final SnowDepths snow;
+    /** The snow and the town. */
+    private final Look look;
     /** The mountain. */
     private final int[] ground;
     /** What is over it. */
@@ -40,16 +40,16 @@ public final class Opening
      * 
      * @param view The view.
      * @param resort The resort.
-     * @param snow The snow of the day.
+     * @param look The snow and the town of the day.
      * @param frame The place of the whole map.
      * @param overlay Draws the runs, the lifts and the names.
      */
-    public Opening(MapView view, Resort resort, SnowDepths snow, PictureFrame frame, MapOverlay overlay)
+    public Opening(MapView view, Resort resort, Look look, PictureFrame frame, MapOverlay overlay)
     {
         super();
         this.view = view;
-        this.snow = snow;
-        ground = view.drawGround(snow);
+        this.look = look;
+        ground = view.drawGround(look);
         drawn = ResortLayer.prepare(view, resort, frame, overlay);
     }
 
@@ -64,13 +64,13 @@ public final class Opening
     }
 
     /**
-     * Get the snow.
+     * Get the snow and the town.
      * 
-     * @return The snow of the day.
+     * @return The snow and the town of the day.
      */
-    SnowDepths getSnow()
+    Look getLook()
     {
-        return snow;
+        return look;
     }
 
     /**

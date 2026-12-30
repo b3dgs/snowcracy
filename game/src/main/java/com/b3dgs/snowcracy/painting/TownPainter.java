@@ -16,15 +16,9 @@
  */
 package com.b3dgs.snowcracy.painting;
 
-import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 
 import com.b3dgs.lionengine.RandomSource;
-import com.b3dgs.snowcracy.painting.TownItem.Kind;
-import com.b3dgs.snowcracy.panorama.Panorama;
-import com.b3dgs.snowcracy.resort.Building;
-import com.b3dgs.snowcracy.terrain.Terrain;
 
 /**
  * Paints the town and the hamlets, from far to near.
@@ -43,14 +37,14 @@ final class TownPainter
     /** The places of a row of the car park. */
     private static final int CAR_COLUMNS = 15;
 
-    /** What is painted. */
-    private final Subject subject;
-    /** The seed of the area. */
-    private final long seed;
     /** The picture. */
     private final Canvas canvas;
+    /** The seed of the area. */
+    private final long seed;
     /** The size of a thin line: the size of the picture against the whole one. */
     private final double zoom;
+    /** Whether there is snow on the roofs and on the trees. */
+    private final boolean snowy;
     /** Paints the houses. */
     private final HousePainter houses;
     /** The side of the sun, 1 on the right, -1 on the left. */
@@ -59,87 +53,30 @@ final class TownPainter
     /**
      * Create the painter.
      * 
-     * @param subject What is painted.
+     * @param town The town.
      * @param canvas The picture.
+     * @param snowy Whether there is snow on the roofs and on the trees.
      */
-    TownPainter(Subject subject, Canvas canvas)
+    TownPainter(TownSketch town, Canvas canvas, boolean snowy)
     {
         super();
-        this.subject = subject;
-        seed = subject.terrain().getSettings().seed();
         this.canvas = canvas;
-        sun = -subject.getShadowSide();
-        zoom = subject.panorama().getZoom();
-        houses = new HousePainter(canvas, sun, zoom);
+        this.snowy = snowy;
+        seed = town.seed();
+        sun = town.sun();
+        zoom = town.zoom();
+        houses = new HousePainter(canvas, sun, zoom, snowy);
     }
 
     /**
-     * Paint the buildings and the trees beside them.
+     * Paint buildings and the trees beside them.
+     * 
+     * @param items What to paint, from far to near.
      */
-    void paint()
+    void paint(List<TownItem> items)
     {
-        final List<TownItem> items = new ArrayList<>();
-        for (final Building building : subject.resort().town().buildings())
-        {
-            add(items, building);
-        }
-        if (subject.terrain().getSettings().trees() > 0)
-        {
-            addTrees(items);
-        }
-        items.sort(Comparator.comparingDouble(TownItem::y));
         items.forEach(this::paint);
         canvas.setAltitude(Double.NaN);
-    }
-
-    /**
-     * Add a building if it is seen.
-     * 
-     * @param items The items to complete.
-     * @param building The building.
-     */
-    private void add(List<TownItem> items, Building building)
-    {
-        final Panorama panorama = subject.panorama();
-        final double u = building.x() / Terrain.SIZE;
-        final double v = building.y() / Terrain.SIZE;
-        if (panorama.isVisible(u, v))
-        {
-            items.add(new TownItem(Kind.valueOf(building.kind().name()),
-                                   panorama.getX(u, v),
-                                   panorama.getY(u, v),
-                                   building.size() * panorama.getScale(v) / 265,
-                                   building.shape(),
-                                   building.look(),
-                                   subject.terrain().getAltitude(u, v),
-                                   subject.snowy()));
-        }
-    }
-
-    /**
-     * Add trees beside the chalets, a little behind them.
-     * 
-     * @param items The items to complete.
-     */
-    private void addTrees(List<TownItem> items)
-    {
-        final RandomSource random = new RandomSource(seed * 17 + 3);
-        final double size = subject.panorama().getSize();
-        for (final TownItem item : List.copyOf(items))
-        {
-            if (item.kind() == Kind.CHALET && random.nextDouble() < 0.55)
-            {
-                final int side = random.nextDouble() < 0.5 ? 1 : -1;
-                items.add(new TownItem(Kind.TREE,
-                                       item.x() + side * (9 + 4 * random.nextDouble()) * size,
-                                       item.y() - (1 + 3 * random.nextDouble()) * size,
-                                       (0.8 + 0.6 * random.nextDouble()) * size,
-                                       random.nextDouble(),
-                                       0,
-                                       item.altitude(),
-                                       item.snowy()));
-            }
-        }
     }
 
     /**
@@ -194,7 +131,7 @@ final class TownPainter
         }
         canvas.fillBox(x - wide, top - 1.2 * scale, x + wide, top + 0.8 * scale, 0xFFBE302E, 1);
         final double ridge = half - 3 * scale;
-        canvas.fill(item.snowy() ? Ink.SNOW : 0xFF969AA0,
+        canvas.fill(snowy ? Ink.SNOW : 0xFF969AA0,
                     1,
                     x - wide,
                     top - 1.2 * scale,
@@ -218,7 +155,7 @@ final class TownPainter
         final double left = item.x() - 33 * scale;
         final double right = item.x() + 33 * scale;
         final double top = y - 17 * scale;
-        canvas.fill(item.snowy() ? 0xFFC4C8D0 : 0xFF969698,
+        canvas.fill(snowy ? 0xFFC4C8D0 : 0xFF969698,
                     1,
                     left,
                     y + 2 * zoom,
@@ -260,7 +197,7 @@ final class TownPainter
             final double top = y - height * 0.48;
             canvas.fill(Ink.TREE, 1, x - half, y, x + half, y, x, top);
             canvas.fill(Ink.TREE_LIT, 0.6, x, y, x + sun * half, y, x, top);
-            if (item.snowy())
+            if (snowy)
             {
                 canvas.line(x, y - height * 0.4, x + sun * half * 0.8, y - height * 0.08, 0.9 * zoom, Ink.SNOW, 0.7);
             }

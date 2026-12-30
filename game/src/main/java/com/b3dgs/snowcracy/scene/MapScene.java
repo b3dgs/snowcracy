@@ -839,7 +839,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         }
         if (!shown.isSame(getSeason()))
         {
-            viewer.setSnow(getSeason().getSnow());
+            viewer.setLook(MapLoader.getLook(getSeason()));
             show();
         }
         if (save.update(stepSeconds) || !shown.isSame(planning))

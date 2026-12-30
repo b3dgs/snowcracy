@@ -31,6 +31,7 @@ import com.b3dgs.snowcracy.Game;
 import com.b3dgs.snowcracy.numeric.Pause;
 import com.b3dgs.snowcracy.overlay.Fonts;
 import com.b3dgs.snowcracy.overlay.MapOverlay;
+import com.b3dgs.snowcracy.painting.Look;
 import com.b3dgs.snowcracy.resort.GroundPoint;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.resort.Station;
@@ -101,10 +102,10 @@ final class PisteMapTest
                                                   Strings.load(Game.createResources(), Strings.REFERENCE));
         final MapView view = map.createView(WIDTH, HEIGHT);
         final int[] first = draw(view, map.getEditor().getResort(), overlay);
-        assertEquals(WIDTH * HEIGHT, view.drawGround(SnowDepths.DEEP).length);
+        assertEquals(WIDTH * HEIGHT, view.drawGround(new Look(SnowDepths.DEEP, 1000)).length);
         assertFalse(Arrays.equals(first, draw(view, developed, overlay)));
         assertArrayEquals(first, draw(view, map.getEditor().getResort(), overlay));
-        assertEquals(SIDE * SIDE, view.paintGround(4, 1000, 1500, SIDE).draw(SnowDepths.DEEP).length);
+        assertEquals(SIDE * SIDE, view.paintGround(4, 1000, 1500, SIDE).draw(new Look(SnowDepths.DEEP, 1000)).length);
         assertTrue(view.drawTitle(developed, overlay, 1).getWidth() < WIDTH);
         assertTrue(view.drawLegend(developed, overlay, 1).getY() > HEIGHT / 2);
     }

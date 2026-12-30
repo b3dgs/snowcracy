@@ -57,6 +57,8 @@ final class HousePainter
     private final int sun;
     /** The size of a thin line: the size of the picture against the whole one. */
     private final double zoom;
+    /** Whether there is snow on the roofs. */
+    private final boolean snowy;
 
     /**
      * Create the painter.
@@ -64,13 +66,15 @@ final class HousePainter
      * @param canvas The picture.
      * @param sun The side of the sun, 1 on the right, -1 on the left.
      * @param zoom The size of the picture against the whole one.
+     * @param snowy <code>true</code> with snow on the roofs.
      */
-    HousePainter(Canvas canvas, int sun, double zoom)
+    HousePainter(Canvas canvas, int sun, double zoom, boolean snowy)
     {
         super();
         this.canvas = canvas;
         this.sun = sun;
         this.zoom = zoom;
+        this.snowy = snowy;
     }
 
     /**
@@ -152,7 +156,7 @@ final class HousePainter
         final double x = item.x();
         final double y = item.y();
         final House house = new House(9.5 * scale, 13 * scale, 8 * scale, 6 * scale, 1, CHURCH, CHURCH);
-        paint(new TownItem(item.kind(), x + 5 * scale, y, scale, 0, 0, item.altitude(), item.snowy()), house);
+        paint(new TownItem(item.kind(), x + 5 * scale, y, scale, 0, 0, item.altitude(), item.beds()), house);
         paintWindows(new Windows(x + 4 * scale, x + 16 * scale, y - 7 * scale, y - 2 * scale, 3, 1),
                      1.7 * scale,
                      4 * scale);
@@ -165,7 +169,7 @@ final class HousePainter
         canvas.fillBox(tower - sun * half, top, tower, y + 0.5 * zoom, Ink.SHADE, 0.55);
         canvas.fillBox(tower - 1.1 * scale, top + 2 * scale, tower + 1.1 * scale, top + 5.6 * scale, IRON, 0.9);
         canvas.fill(0xFF5C5262, 1, tower - eave, top, tower + eave, top, tower, tip);
-        canvas.fill(item.snowy() ? Ink.SNOW : 0xFF8C7A80, 0.8, tower, top, tower + sun * eave, top, tower, tip);
+        canvas.fill(snowy ? Ink.SNOW : 0xFF8C7A80, 0.8, tower, top, tower + sun * eave, top, tower, tip);
         canvas.line(tower, tip + scale, tower, tip - 3 * scale, zoom, IRON, 0.9);
     }
 
@@ -220,7 +224,7 @@ final class HousePainter
             canvas.line(left, y, corner, y, zoom / 2, Ink.DEEP, 0.35);
             canvas.line(corner, y, end, y - up, zoom / 2, Ink.DEEP, 0.35);
         }
-        paintRoof(house, left, y - wall, item.snowy());
+        paintRoof(house, left, y - wall, snowy);
         return corner;
     }
 

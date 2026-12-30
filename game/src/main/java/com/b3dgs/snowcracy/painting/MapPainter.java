@@ -18,12 +18,13 @@ package com.b3dgs.snowcracy.painting;
 
 import com.b3dgs.snowcracy.numeric.Pause;
 import com.b3dgs.snowcracy.panorama.Panorama;
+import com.b3dgs.snowcracy.resort.Building;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.terrain.Terrain;
 
 /**
  * Paints the picture behind the map, as a painter would: snow in calm tones with clean shadows, strokes of the brush on
- * the cliffs, haze in the distance, then water, roads, forest and town.
+ * the cliffs, haze in the distance, then water, roads, forest and streets. The town goes over it, in {@link Painting}.
  */
 public final class MapPainter // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|TrailingComment
 {
@@ -115,11 +116,23 @@ public final class MapPainter // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCou
         new GroundPainter(subject, streaks).paint(spot, white.getPixels(), green.getPixels(), cover);
         paint(subject, white);
         paint(new Subject(terrain, view, resort, false), green);
-        return new Painting(width, white.getPixels(), green.getPixels(), cover, terrain.getPause());
+        final TownSketch town = TownSketch.of(terrain, view, MapPainter::isGrowing, resort);
+        return new Painting(width, white.getPixels(), green.getPixels(), cover, town, terrain.getPause());
     }
 
     /**
-     * Paint what is on the ground.
+     * Tell whether a building is painted with the town, that grows, and not with the ground as the hamlets are.
+     * 
+     * @param building The building.
+     * @return <code>true</code> if it is.
+     */
+    private static boolean isGrowing(Building building)
+    {
+        return building.beds() > 0 || building.kind() != Building.Kind.CHALET;
+    }
+
+    /**
+     * Paint what is on the ground, without the town.
      * 
      * @param shown What is painted.
      * @param canvas The picture.
@@ -134,6 +147,7 @@ public final class MapPainter // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCou
         pause.take();
         new ForestPainter(shown, forest, canvas).paint();
         ways.paintStreets();
-        new TownPainter(shown, canvas).paint();
+        final TownSketch hamlets = TownSketch.of(terrain, shown.panorama(), building -> !isGrowing(building), resort);
+        new TownPainter(hamlets, canvas, shown.snowy()).paint(hamlets.items());
     }
 }

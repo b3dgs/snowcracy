@@ -55,7 +55,7 @@ final class SnowCoverTest
         assertEquals(0, cover.get(5, day), ACCURACY);
         assertEquals(1, cover.get(6, day), ACCURACY);
         assertEquals(1, cover.get(0, day), ACCURACY, "The far ranges never change");
-        final SnowCover part = cover.crop(4, 1, 2);
+        final SnowCover part = cover.copy(4, new Area(1, 1, 3, 3));
         assertEquals(0, part.get(0, day), ACCURACY);
         assertEquals(1, part.get(1, day), ACCURACY);
     }
@@ -74,7 +74,7 @@ final class SnowCoverTest
         assertEquals(1, cover.get(5, some), ACCURACY);
         assertEquals(0, cover.get(6, some), ACCURACY);
         assertEquals(1, cover.get(6, new SnowDay(SnowSamples.even(0, 1))), ACCURACY);
-        assertEquals(0, cover.crop(4, 1, 2).get(1, some), ACCURACY);
+        assertEquals(0, cover.copy(4, new Area(1, 1, 3, 3)).get(1, some), ACCURACY);
         cover.setFlat(6, 1200);
         assertEquals(1, cover.get(6, some), ACCURACY);
 

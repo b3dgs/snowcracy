@@ -193,6 +193,26 @@ final class Settlement
     }
 
     /**
+     * Build between the outskirts and around them, for a town that grows past what it is at the start.
+     * 
+     * @param kind What is built.
+     * @param tries The number of places to try.
+     * @param gap The least distance to another building, in sides of the area.
+     */
+    void addSuburbs(Building.Kind kind, int tries, double gap)
+    {
+        final Place town = getTown();
+        for (int i = 0; i < tries; i++)
+        {
+            final double angle = random.nextDouble() * TURN;
+            final double distance = 0.4 + 1.2 * random.nextDouble();
+            final Place place = new Place(town.u() + Maths.cos(angle) * distance * 0.085,
+                                          town.v() - 0.006 + Maths.sin(angle) * distance * 0.04);
+            addBuilding(kind, place, gap, 0.85 + 0.2 * random.nextDouble());
+        }
+    }
+
+    /**
      * Build a chalet if there is room for it.
      * 
      * @param place The place.
@@ -202,13 +222,27 @@ final class Settlement
      */
     private boolean addChalet(Place place, double gap, double size)
     {
+        return addBuilding(Building.Kind.CHALET, place, gap, size);
+    }
+
+    /**
+     * Build something if there is room for it.
+     * 
+     * @param kind What is built.
+     * @param place The place.
+     * @param gap The least distance to another building, in sides of the area.
+     * @param size Its size against an average one.
+     * @return <code>true</code> if it is built.
+     */
+    private boolean addBuilding(Building.Kind kind, Place place, double gap, double size)
+    {
         final double shape = random.nextDouble();
         final boolean room = isFree(place) && getUse(place) <= 0.6
                              && plots.stream().noneMatch(plot -> plot.isNear(place, gap, gap * 1.9))
                              && roads.stream().noneMatch(road -> isBeside(road, place));
         if (room)
         {
-            plots.add(new Plot(Building.Kind.CHALET, place, size, shape, random.nextDouble()));
+            plots.add(new Plot(kind, place, size, shape, random.nextDouble()));
         }
         return room;
     }
