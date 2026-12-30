@@ -94,7 +94,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     private final PlanningMarks marks = new PlanningMarks();
     /** Draws the marks, the plates and the dots of the notices. */
     private Shapes shapes;
-    /** The hour and the weather, <code>null</code> before the first map. */
+    /** The hour and the weather, <code>null</code> before their pictures are read. */
     private Surroundings surroundings;
     /** The buttons and the panel. */
     private Hud hud;
@@ -160,7 +160,12 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         final Resources resources = context.getOptions().shaders();
         strings = Strings.load(resources, Locale.getDefault().getLanguage());
         fonts = Fonts.load(resources);
-        loader = new MapLoader(context, workers, source, strings, fonts, this::open);
+        loader = new MapLoader(context, workers, source, strings, fonts, pictures ->
+        {
+            // Shown on any area: ready before the first one is painted.
+            surroundings = new Surroundings(pictures.weather(), context.getRenderer(), getViewer().getCamera());
+            hud.getIcons().add(pictures.buttons());
+        }, this::open);
         save = new AutoSave(context, loader);
         viewer = loader.getViewer();
         hand = new MapHand(viewer.getCamera(), this::isFree);
@@ -512,10 +517,6 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         else
         {
             planning.setView(loader.getView());
-        }
-        if (surroundings == null)
-        {
-            surroundings = new Surroundings(loader, context.getRenderer(), viewer.getCamera());
         }
         surroundings.open(loader, context.getPlatform().getLogicalWidth(), context.getPlatform().getLogicalHeight());
         hud.setPlace(context.getPlatform().getLogicalWidth(),

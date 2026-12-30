@@ -19,6 +19,7 @@ package com.b3dgs.snowcracy.scene;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.snowcracy.atmosphere.WeatherEffects;
+import com.b3dgs.snowcracy.atmosphere.WeatherImages;
 import com.b3dgs.snowcracy.daylight.DayEffects;
 import com.b3dgs.snowcracy.daylight.Light;
 import com.b3dgs.snowcracy.season.Season;
@@ -37,15 +38,15 @@ final class Surroundings
     /**
      * Create the surroundings.
      * 
-     * @param loader Gives the pictures of the weather.
+     * @param images The pictures of the weather.
      * @param renderer The renderer.
      * @param camera The camera of the map.
      */
-    Surroundings(MapLoader loader, RenderBackend renderer, MapCamera camera)
+    Surroundings(WeatherImages images, RenderBackend renderer, MapCamera camera)
     {
         super();
         day = new DayEffects(renderer, camera);
-        weather = new WeatherEffects(loader.getImages(), renderer, camera, day.getLight());
+        weather = new WeatherEffects(images, renderer, camera, day.getLight());
     }
 
     /**

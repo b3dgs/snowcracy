@@ -51,7 +51,7 @@ public final class Pause
      * 
      * @param clock Gives the time, in nanoseconds.
      */
-    Pause(LongSupplier clock)
+    public Pause(LongSupplier clock)
     {
         super();
         this.clock = clock;

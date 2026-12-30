@@ -70,19 +70,15 @@ final class TownPictures
         super();
         for (int i = 0; i < COUNT; i++)
         {
-            plain.add(Bitmap.read(resources, getFile(i, EXTENSION)));
-            pause.take();
-            snowy.add(Bitmap.read(resources, getFile(i, COVERED)));
-            pause.take();
+            plain.add(Bitmap.read(resources, getFile(i, EXTENSION), pause));
+            snowy.add(Bitmap.read(resources, getFile(i, COVERED), pause));
             if (i < TYPES.length)
             {
-                lights.add(Bitmap.read(resources, getFile(i, NIGHT)));
-                pause.take();
+                lights.add(Bitmap.read(resources, getFile(i, NIGHT), pause));
             }
         }
-        ground = Bitmap.read(resources, GROUND_FILE);
-        pause.take();
-        snow = Bitmap.read(resources, GROUND_SNOW);
+        ground = Bitmap.read(resources, GROUND_FILE, pause);
+        snow = Bitmap.read(resources, GROUND_SNOW, pause);
     }
 
     /**
