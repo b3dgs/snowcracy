@@ -26,6 +26,8 @@ import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.snowcracy.numeric.Pause;
+import com.b3dgs.snowcracy.numeric.PausedStream;
 
 /**
  * The picture of a card, in the size it is shown at: only the one shown is kept.
@@ -78,7 +80,21 @@ final class CardPictures
      */
     static PixelBuffer read(Resources resources, ResourceKey key)
     {
-        try (InputStream input = resources.open(key))
+        return read(resources, key, Pause.NONE);
+    }
+
+    /**
+     * Read a picture on a loading worker.
+     * 
+     * @param resources The game resources.
+     * @param key The file.
+     * @param pause The pauses.
+     * @return The picture.
+     * @throws UncheckedIOException If it cannot be read.
+     */
+    static PixelBuffer read(Resources resources, ResourceKey key, Pause pause)
+    {
+        try (InputStream input = new PausedStream(resources.open(key), pause))
         {
             return new PngDecoder().decode(input);
         }

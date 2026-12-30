@@ -26,7 +26,7 @@ import com.b3dgs.lionengine.resources.Resources;
 /**
  * The icons of the buttons, each found from the key of the text of its button and read once.
  */
-final class Icons
+public final class Icons
 {
     /** The folder of the pictures. */
     private static final String FOLDER = "images/buttons/";
@@ -71,6 +71,16 @@ final class Icons
     static String getBox(boolean ticked)
     {
         return ticked ? "rule.on" : "rule.off";
+    }
+
+    /**
+     * Take pictures already read: the others are read when they are first shown.
+     * 
+     * @param read The pictures.
+     */
+    public void add(ButtonPictures read)
+    {
+        pictures.putAll(read.pictures());
     }
 
     /**

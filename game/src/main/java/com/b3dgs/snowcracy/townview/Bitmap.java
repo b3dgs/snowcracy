@@ -26,6 +26,7 @@ import com.b3dgs.lionengine.graphics.PngDecoder;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.snowcracy.numeric.Pause;
+import com.b3dgs.snowcracy.numeric.PausedStream;
 
 /**
  * A picture with transparent parts, that can be made smaller and mixed with another one.
@@ -70,12 +71,13 @@ final class Bitmap
      * 
      * @param resources The game resources.
      * @param key Its file.
+     * @param pause Stops for a moment from time to time.
      * @return The picture.
      * @throws UncheckedIOException If it cannot be read.
      */
-    static Bitmap read(Resources resources, ResourceKey key)
+    static Bitmap read(Resources resources, ResourceKey key, Pause pause)
     {
-        try (InputStream input = resources.open(key))
+        try (InputStream input = new PausedStream(resources.open(key), pause))
         {
             final PixelBuffer buffer = new PngDecoder().decode(input);
             return new Bitmap(buffer.getWidth(), buffer.copyPixels());

@@ -130,6 +130,16 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|T
     }
 
     /**
+     * Get the icons of the buttons.
+     * 
+     * @return The icons.
+     */
+    public Icons getIcons()
+    {
+        return icons;
+    }
+
+    /**
      * Get the size of the letters.
      * 
      * @param frameHeight The height of the frame, in pixels.
