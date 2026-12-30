@@ -42,6 +42,18 @@ public record GroundPoint(double x, double y)
     }
 
     /**
+     * Get a point of the line to another one.
+     * 
+     * @param other The other point.
+     * @param share The share of the line, from 0 for this one to 1 for the other.
+     * @return The point.
+     */
+    public GroundPoint mix(GroundPoint other, double share)
+    {
+        return new GroundPoint(Maths.mix(x, other.x, share), Maths.mix(y, other.y, share));
+    }
+
+    /**
      * Tell whether another point is the same place.
      * 
      * @param other The other point.

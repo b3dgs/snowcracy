@@ -92,7 +92,19 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
      */
     public Season prepare(Terrain ground, ResortEditor plan, double development)
     {
-        return new Season(rules, country, new ResortDays(rules, ground, plan, development, country, getBudget()));
+        final ResortDays other = new ResortDays(rules, ground, plan, development, country, getBudget());
+        other.setLink(new ResortLink(days, other));
+        return new Season(rules, country, other);
+    }
+
+    /**
+     * Get the cable car to the first resort.
+     * 
+     * @return The cable car, planned or not, <code>null</code> in the first resort.
+     */
+    public ResortLink getLink()
+    {
+        return days.getLink();
     }
 
     /**
@@ -129,6 +141,33 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
             join(other);
         }
         return bought;
+    }
+
+    /**
+     * Get the reputation of the resort as it is told.
+     * 
+     * @return The reputation, from 0 to 100.
+     */
+    public long getFame()
+    {
+        return Math.round(getVisitors().getReputation());
+    }
+
+    /**
+     * Merge with a resort: it joins without being paid, and its owners keep a share of what it earns.
+     * 
+     * @param other The resort, prepared by this one.
+     * @return <code>true</code> if it was merged, <code>false</code> if the reputation of this one is too low.
+     */
+    public boolean merge(Season other)
+    {
+        final boolean merged = !isOwned(other) && getFame() >= rules.prices().budget().merger().reputation();
+        if (merged)
+        {
+            other.getBudget().merge();
+            join(other);
+        }
+        return merged;
     }
 
     /**

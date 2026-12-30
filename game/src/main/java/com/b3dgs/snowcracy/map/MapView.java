@@ -25,6 +25,7 @@ import com.b3dgs.snowcracy.painting.Painting;
 import com.b3dgs.snowcracy.panorama.Panorama;
 import com.b3dgs.snowcracy.resort.GroundPoint;
 import com.b3dgs.snowcracy.resort.Resort;
+import com.b3dgs.snowcracy.resort.Station;
 import com.b3dgs.snowcracy.terrain.Exposure;
 import com.b3dgs.snowcracy.terrain.Terrain;
 
@@ -208,6 +209,17 @@ public final class MapView
     public double getY(GroundPoint point)
     {
         return exact.getY(point.x() / Terrain.SIZE, point.y() / Terrain.SIZE) / CLOSE;
+    }
+
+    /**
+     * Get the line of a station, which can be beyond the edge of this map.
+     * 
+     * @param station The station.
+     * @return The line, in pixels.
+     */
+    public double getY(Station station)
+    {
+        return exact.getLine(station.y() / Terrain.SIZE, station.altitude()) / CLOSE;
     }
 
     /**

@@ -17,6 +17,7 @@
 package com.b3dgs.snowcracy.hud;
 
 import java.util.List;
+import java.util.Set;
 
 import com.b3dgs.lionengine.StringTable;
 import com.b3dgs.lionengine.render.CommandBuffer;
@@ -61,8 +62,10 @@ final class ChoiceRows
     private final ButtonRow automations;
     /** The buttons of the money. */
     private final ButtonRow money;
-    /** What buys the resort shown. */
+    /** What buys or merges the resort shown. */
     private final ButtonRow sales;
+    /** What links the resort shown to the first one. */
+    private final ButtonRow links;
     /** All of them. */
     private final List<ButtonRow> rows;
     /** Their place. */
@@ -92,7 +95,8 @@ final class ChoiceRows
         automations = new ButtonRow(textures, fonts, Command.AUTOMATIONS);
         money = new ButtonRow(textures, fonts, Command.MONEY);
         sales = new ButtonRow(textures, fonts, Command.SALES);
-        rows = List.of(levels, types, cannons, orders, automations, money, sales);
+        links = new ButtonRow(textures, fonts, Command.LINKS);
+        rows = List.of(levels, types, cannons, orders, automations, money, sales, links);
     }
 
     /**
@@ -128,31 +132,61 @@ final class ChoiceRows
         showPage(automations, free && page == Page.RULES, season);
         showPage(money, free && page == Page.MONEY, season);
         sales.setShown(false);
+        links.setShown(false);
     }
 
     /**
-     * Show the button of a resort for sale, under the other rows.
+     * Show the buttons of a resort for sale, under the other rows.
      * 
-     * @param on Whether the player has enough money.
-     * @param asked Whether the player pressed it once, which must be confirmed.
+     * @param open What the player can do now.
+     * @param confirmed The button pressed once, which must be confirmed, <code>null</code> for none.
      */
-    void showSale(boolean on, boolean asked)
+    void showSale(Set<Command> open, Command confirmed)
     {
         sales.setShown(true);
         for (final Button button : sales.getButtons())
         {
+            final Command command = button.getCommand();
+            final boolean on = open.contains(command);
+            final boolean asked = command == confirmed;
             final int ground = asked ? Hud.WARNING : Hud.PLATE;
-            final String key = button.getCommand().getKey();
-            button.setOn(on);
-            button.getLabel()
-                  .show(icons.get(key, on),
-                        List.of(strings.get(asked ? "sale.confirm" : key)),
-                        size,
-                        ground,
-                        on ? Hud.TEXT : Hud.OFF);
-            button.setLook(ground, false);
+            final String key = command.getKey();
+            show(button, on, asked ? key + "_confirm" : key, ground);
         }
         placeRow(sales);
+    }
+
+    /**
+     * Show the button of the link with the first resort, under the other rows.
+     * 
+     * @param on Whether it can be pressed.
+     * @param planned Whether it gives the link up.
+     */
+    void showLink(boolean on, boolean planned)
+    {
+        links.setShown(true);
+        links.getButtons().forEach(button -> show(button, on, planned ? "link.cancel" : "link.build", Hud.PLATE));
+        placeRow(links);
+    }
+
+    /**
+     * Show a button that asks for something once.
+     * 
+     * @param button The button.
+     * @param on Whether it can be pressed.
+     * @param text The key of its text.
+     * @param ground The color of its plate.
+     */
+    private void show(Button button, boolean on, String text, int ground)
+    {
+        button.setOn(on);
+        button.getLabel()
+              .show(icons.get(button.getCommand().getKey(), on),
+                    List.of(strings.get(text)),
+                    size,
+                    ground,
+                    on ? Hud.TEXT : Hud.OFF);
+        button.setLook(ground, false);
     }
 
     /**

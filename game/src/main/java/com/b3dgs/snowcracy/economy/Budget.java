@@ -45,6 +45,8 @@ public final class Budget
     private static final String FARE_KEY = "fare";
     /** The name of the price the visitors of the day pay in a saved game. */
     private static final String POSTED_KEY = "posted";
+    /** Saved merger. */
+    private static final String MERGED_KEY = "merged";
     /** The meters of a kilometer. */
     private static final double KILOMETER = 1000;
 
@@ -58,12 +60,18 @@ public final class Budget
     private Supplier<Resort> plan;
     /** The town. */
     private TownAccount town = TownAccount.NONE;
+    /** The cable car to the first resort. */
+    private LinkAccount link = LinkAccount.NONE;
+    /** The runs open in the resorts linked to this one, in kilometers. */
+    private double beside;
     /** What the overhauls planned in a resort cost. */
     private ToLongFunction<Resort> overhauls = resort -> 0;
     /** The price of the lifts the player chose, in Flakes. */
     private int fare;
     /** The price the visitors of the day pay when the player chooses it, in Flakes. */
     private int posted;
+    /** Whether the resort was merged: its owners then keep a share of what it earns. */
+    private boolean merged;
 
     /**
      * Create the budget.
@@ -142,6 +150,14 @@ public final class Budget
     }
 
     /**
+     * Take the resort in another way than with money: its owners keep a share of what it earns.
+     */
+    public void merge()
+    {
+        merged = true;
+    }
+
+    /**
      * Share the money with another resort.
      * 
      * @param other Its budget, created by this one.
@@ -178,7 +194,7 @@ public final class Budget
      */
     long getBuilt()
     {
-        return getCost(plan.get(), true);
+        return getCost(plan.get(), true) + link.getValue();
     }
 
     /**
@@ -199,6 +215,37 @@ public final class Budget
     public void setTown(TownAccount account)
     {
         town = account;
+    }
+
+    /**
+     * Set the cable car to the first resort. Without it, there is none.
+     * 
+     * @param account The cable car.
+     */
+    public void setLink(LinkAccount account)
+    {
+        link = account;
+    }
+
+    /**
+     * Set the runs that a pass of the resort also opens, in those linked to it.
+     * 
+     * @param kilometers Their length, in kilometers.
+     */
+    public void setBeside(double kilometers)
+    {
+        beside = kilometers;
+    }
+
+    /**
+     * Get the length of the runs open in the resort.
+     * 
+     * @param operation What is open.
+     * @return The length, in kilometers.
+     */
+    public double getOpen(Operation operation)
+    {
+        return getOpen(operation, plan.get(), run -> true);
     }
 
     /**
@@ -265,7 +312,7 @@ public final class Budget
      */
     private long getOwn(Resort plan)
     {
-        return getCost(plan, false) + town.getPlanned() + overhauls.applyAsLong(plan);
+        return getCost(plan, false) + town.getPlanned() + link.getPlanned() + overhauls.applyAsLong(plan);
     }
 
     /**
@@ -275,7 +322,7 @@ public final class Budget
      */
     public void build(Resort plan)
     {
-        spend(Entry.WORKS, getCost(plan, false) + town.getPlanned());
+        spend(Entry.WORKS, getCost(plan, false) + town.getPlanned() + link.getPlanned());
         spend(Entry.REPAIRS, overhauls.applyAsLong(plan));
     }
 
@@ -300,10 +347,15 @@ public final class Budget
                 lifts += running.lift() + running.power() * prices.getCost(resort.lifts().get(i));
             }
         }
+        if (link.isRunning())
+        {
+            lifts += running.lift() + running.power() * link.getValue();
+        }
         spend(Entry.LIFTS, Math.round(lifts));
         spend(Entry.RUNS, Math.round(running.run() * getOpen(operation, resort, operation.getOrders()::isGroomed)));
         spend(Entry.SNOW, Math.round(running.water() * water + running.energy() * energy));
-        spend(Entry.UPKEEP, Math.round(running.upkeep() * (getCost(resort, true) + town.getValue()) / GameDate.YEAR));
+        final long built = getCost(resort, true) + town.getValue() + link.getValue();
+        spend(Entry.UPKEEP, Math.round(running.upkeep() * built / GameDate.YEAR));
         spend(Entry.OFFICES, Math.round(running.office()));
         posted = fare;
     }
@@ -378,7 +430,8 @@ public final class Budget
      */
     public int getUsualPass(Operation operation, Resort resort)
     {
-        return prices.budget().income().getPass(getOpen(operation, resort, run -> true));
+        final double open = getOpen(operation, resort, run -> true);
+        return prices.budget().income().getPass(open > 0 ? open + beside : 0);
     }
 
     /**
@@ -406,6 +459,7 @@ public final class Budget
         }
         file.put(FARE_KEY, fare);
         file.put(POSTED_KEY, posted);
+        file.put(MERGED_KEY, merged);
     }
 
     /**
@@ -422,6 +476,7 @@ public final class Budget
         }
         fare = file.getInt(FARE_KEY, 0);
         posted = file.getInt(POSTED_KEY, fare);
+        merged = file.getBoolean(MERGED_KEY, false);
     }
 
     /**
@@ -482,6 +537,11 @@ public final class Budget
             passes += paid * party.getSize();
             shops += income.getShops(party.getBudget() - paid, town.getServices()) * party.getSize();
             nights += party.getDays() > 1 ? party.getSize() : 0;
+        }
+        if (merged)
+        {
+            final double rents = nights * town.getRent();
+            spend(Entry.PARTNERS, Math.round(prices.budget().merger().share() * (passes + shops + rents)));
         }
         earn(Entry.PASSES, Math.round(passes));
         earn(Entry.SHOPS, Math.round(shops));

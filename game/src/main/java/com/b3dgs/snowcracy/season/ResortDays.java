@@ -16,10 +16,13 @@
  */
 package com.b3dgs.snowcracy.season;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import com.b3dgs.snowcracy.calendar.Calendar;
 import com.b3dgs.snowcracy.economy.Budget;
+import com.b3dgs.snowcracy.link.LinkPlan;
 import com.b3dgs.snowcracy.maintenance.Maintenance;
 import com.b3dgs.snowcracy.operation.Automation;
 import com.b3dgs.snowcracy.operation.Operation;
@@ -32,6 +35,7 @@ import com.b3dgs.snowcracy.save.StateWriter;
 import com.b3dgs.snowcracy.snowmaking.Snowmaking;
 import com.b3dgs.snowcracy.terrain.Terrain;
 import com.b3dgs.snowcracy.town.TownEditor;
+import com.b3dgs.snowcracy.visitors.Beside;
 import com.b3dgs.snowcracy.visitors.Offer;
 import com.b3dgs.snowcracy.visitors.Party;
 import com.b3dgs.snowcracy.visitors.Visitors;
@@ -59,6 +63,8 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
     private static final String TOWN_KEY = "town";
     /** The name of the visitors in a saved game. */
     private static final String VISITORS_KEY = "visitors";
+    /** Saved cable car to the first resort. */
+    private static final String LINK_KEY = "link";
 
     /** The ground. */
     private final Terrain terrain;
@@ -88,6 +94,8 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
     private final Visitors visitors;
     /** The visitors who pay the day that ends. */
     private List<Party> leaving = List.of();
+    /** The cable car to the first resort, <code>null</code> in the first one. */
+    private ResortLink link;
     /** The report of the current winter or of the last one. */
     private WinterReport report;
 
@@ -133,6 +141,91 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
             works.build(editor.getResort());
             maintenance.age(editor.getResort());
         }
+    }
+
+    /**
+     * Link the resort to the first one, when the player asks for it.
+     * 
+     * @param cable The cable car.
+     */
+    void setLink(ResortLink cable)
+    {
+        link = cable;
+        budget.setLink(cable);
+    }
+
+    /**
+     * Get the cable car to the first resort.
+     * 
+     * @return The cable car, <code>null</code> in the first resort.
+     */
+    ResortLink getLink()
+    {
+        return link;
+    }
+
+    /**
+     * Tell whether a cable car that is built runs today.
+     * 
+     * @param cable The cable car.
+     * @return Its status, whoever can reach it.
+     */
+    LinkStatus getLinkStatus(LinkPlan cable)
+    {
+        final LinkStatus status;
+        if (!isWinter())
+        {
+            status = LinkStatus.SEASON;
+        }
+        else if (!cable.isPath()
+                 && country.getWeather(0).getGusts(cable.getTop()) > operation.getRules().getGusts(cable.type()))
+        {
+            status = LinkStatus.WIND;
+        }
+        else
+        {
+            status = LinkStatus.OPEN;
+        }
+        return status;
+    }
+
+    /**
+     * Set the resorts linked to this one today.
+     * 
+     * @param linked The resorts and the cable cars that lead there, none if it is alone.
+     */
+    void setBeside(Map<ResortDays, Double> linked)
+    {
+        final List<Beside> others = new ArrayList<>();
+        double kilometers = 0;
+        for (final Map.Entry<ResortDays, Double> other : linked.entrySet())
+        {
+            final ResortDays resort = other.getKey();
+            others.add(new Beside(resort.visitors, other.getValue().doubleValue()));
+            kilometers += resort.budget.getOpen(resort.operation);
+        }
+        visitors.setBeside(others);
+        budget.setBeside(kilometers);
+    }
+
+    /**
+     * Get the ground.
+     * 
+     * @return The ground.
+     */
+    Terrain getTerrain()
+    {
+        return terrain;
+    }
+
+    /**
+     * Get the resort as it is planned.
+     * 
+     * @return The resort.
+     */
+    Resort getResort()
+    {
+        return editor.getResort();
     }
 
     /**
@@ -235,6 +328,10 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
         file.putPart(BUDGET_KEY, budget::write);
         file.putPart(TOWN_KEY, town::write);
         file.putPart(VISITORS_KEY, visitors::write);
+        if (link != null)
+        {
+            file.putPart(LINK_KEY, link::write);
+        }
     }
 
     /**
@@ -268,6 +365,10 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
         visitors.read(file.getPart(VISITORS_KEY));
         report = new WinterReport(visitors.getAttendance());
         report.read(file.getPart(REPORT_KEY));
+        if (link != null)
+        {
+            link.read(file.getPart(LINK_KEY));
+        }
         refresh();
     }
 
@@ -276,10 +377,7 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
      */
     void refresh()
     {
-        open();
-        visitors.setAmenities(town.getAmenities());
-        ski();
-        country.change();
+        country.live(this);
     }
 
     /**
@@ -410,6 +508,10 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
     {
         lifts.build();
         town.build();
+        if (link != null)
+        {
+            link.build();
+        }
         visitors.setAmenities(town.getAmenities());
         visitors.start();
         report = new WinterReport(visitors.getAttendance());
@@ -434,7 +536,7 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
     }
 
     /**
-     * Start a new day.
+     * Open what can be, and tell what breaks down.
      */
     void startDay()
     {
@@ -446,6 +548,16 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
         if (isWinter())
         {
             lifts.count(report);
+        }
+    }
+
+    /**
+     * Welcome the visitors of the day, once the resorts linked are known.
+     */
+    void welcome()
+    {
+        if (isWinter())
+        {
             visitors.come(editor.getResort(),
                           operation,
                           country.getDate(),
@@ -453,7 +565,13 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
                           country.getWeather(0),
                           budget.getDearness(operation, editor.getResort()));
         }
-        ski();
+    }
+
+    /**
+     * Count the day in the report of the winter.
+     */
+    void count()
+    {
         if (isWinter())
         {
             final Site low = getTown();
@@ -489,22 +607,21 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
     /**
      * Open and close the lifts and runs, and let the snow cannons work.
      */
-    private void open()
+    void open()
     {
         snowDay = new SnowDay(country.getSnowpack(), country.getWeather(0), country.getDate(), calendar.closing());
         operation.update(editor.getResort(), isWinter(), country.getWeather(0), country.getSnowpack());
         snowmaking.plan(editor.getResort().cannons(), works::isBuilt, getDay());
+        visitors.setAmenities(town.getAmenities());
+        visitors.open(editor.getResort(), operation);
     }
 
     /**
      * Send the visitors on what is open.
      */
-    private void ski()
+    void ski()
     {
-        visitors.ski(editor.getResort(),
-                     operation,
-                     snowDay,
-                     Offer.of(operation, budget.getDearness(operation, editor.getResort())));
+        visitors.ski(snowDay, Offer.of(operation, budget.getDearness(operation, editor.getResort())));
     }
 
     /**

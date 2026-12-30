@@ -23,6 +23,7 @@ import com.b3dgs.snowcracy.difficulty.Difficulty;
 import com.b3dgs.snowcracy.maintenance.Breakdown;
 import com.b3dgs.snowcracy.operation.Works;
 import com.b3dgs.snowcracy.resort.Lift;
+import com.b3dgs.snowcracy.resort.LiftType;
 
 /**
  * All that has a price in the resort.
@@ -33,6 +34,8 @@ import com.b3dgs.snowcracy.resort.Lift;
  */
 public record Prices(LiftCosts lifts, CannonCosts cannons, BudgetRules budget)
 {
+    /** The run a path between two resorts costs as much as, in meters. */
+    private static final double PATH = 500;
     /** The file of the budget. */
     private static final ResourceKey FILE = new ResourceKey("economy/budget.json");
     /** What a cost is rounded to, in Flakes. */
@@ -88,6 +91,40 @@ public record Prices(LiftCosts lifts, CannonCosts cannons, BudgetRules budget)
     {
         return lift.middle() == null ? lifts.getCost(lift.type(), lift.length())
                                      : lifts.getBentCost(lift.type(), lift.length());
+    }
+
+    /**
+     * Get what it costs to link two resorts.
+     * 
+     * @param type The type of the cable car.
+     * @param length Its length, in meters.
+     * @return The cost, in Flakes.
+     */
+    public long getCableCost(LiftType type, double length)
+    {
+        return lifts.getCost(type, length);
+    }
+
+    /**
+     * Get what it costs to link two resorts over the ridge between them.
+     * 
+     * @param type The type of the cable car.
+     * @param length Its length, in meters.
+     * @return The cost, in Flakes, with the mast on the ridge.
+     */
+    public long getRidgeCost(LiftType type, double length)
+    {
+        return lifts.getBentCost(type, length);
+    }
+
+    /**
+     * Get what it costs to prepare a path between the lifts of two resorts, with its signs and its nets.
+     * 
+     * @return The cost, in Flakes.
+     */
+    public long getPathCost()
+    {
+        return getRunCost(PATH);
     }
 
     /**

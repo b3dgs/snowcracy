@@ -266,6 +266,14 @@ holidays and attendance, what is open or closed, available workers, the layout a
 - **P-64 Buying a neighbor** for REQ-62: a resort is bought at once, in any season, with its lifts, runs and town. It
   costs 30 % of what they cost to build. Simulated over five winters on three areas: 18 to 29 million Flakes, paid back in
   6 to 11 winters. It cannot be sold again. The player then runs it like the first one, with one budget for all.
+- **P-65 Merging with a neighbor** for REQ-62: free, once the reputation of the first resort is 70 %, which a developed one
+  reaches after about one winter. The former owners keep 15 % of what the resort earns, for good. Simulated on four areas:
+  1.3 to 1.5 million Flakes a year, against a price of 18 to 29 million to buy. It is run like one that was bought.
+- **P-66 Linking resorts** for REQ-62: a cable between the lifts of a neighbor and those of the first resort, over the
+  ridge or over the edge of the map, or a path where the lifts meet. One pass, and skiers go both ways. Simulated on four
+  areas: a gondola over the ridge costs 10 to 15 million Flakes, paid back in 3 to 6 winters on good areas; a cable car to
+  the side costs 26 to 35 million, and takes 5 to 20 winters or more. Wind and closed runs stop a link on 20 to 85 % of
+  the days of winter. Of nine pairs of resorts, two need a lift nearer to the other one first.
 
 ## Open questions
 

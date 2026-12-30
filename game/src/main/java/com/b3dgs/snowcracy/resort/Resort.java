@@ -104,6 +104,17 @@ public record Resort(Text name,
     }
 
     /**
+     * Tell whether there is a station at a place.
+     * 
+     * @param place The place.
+     * @return <code>true</code> if there is.
+     */
+    public boolean hasStation(GroundPoint place)
+    {
+        return stations.stream().anyMatch(station -> station.getPoint().isSame(place));
+    }
+
+    /**
      * Get the line of a lift.
      * 
      * @param lift The lift.

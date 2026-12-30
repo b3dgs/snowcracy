@@ -152,6 +152,10 @@ public enum Command
     REPAY("loan.repay"),
     /** Buy the resort shown. */
     BUY("sale.buy"),
+    /** Merge with the resort shown. */
+    MERGE("sale.merge"),
+    /** Link the resort shown to the first one, or give the link up. */
+    LINK("link.build"),
     /** Builds chalets. */
     CHALETS(StructureType.CHALETS),
     /** Builds a residence. */
@@ -275,8 +279,10 @@ public enum Command
                                                      DEARER);
     /** The buttons of the money, from left to right. */
     static final List<Command> MONEY = List.of(BORROW, REPAY, PRICE, CHEAPER, DEARER);
-    /** The button of a resort for sale. */
-    static final List<Command> SALES = List.of(BUY);
+    /** The buttons of a resort for sale. */
+    static final List<Command> SALES = List.of(BUY, MERGE);
+    /** The button of the link between two resorts. */
+    static final List<Command> LINKS = List.of(LINK);
     /** The buttons of what the player lives, from left to right: they have a sign and no text. */
     static final List<Command> RHYTHMS = List.of(DAY, SEASON);
     /** The buttons of the speeds, from left to right: they have a sign and no text. */
@@ -519,7 +525,7 @@ public enum Command
     public boolean isButtonOnly()
     {
         return getLiftType() != null || getStructure() != null || this == ROAD
-               || Stream.of(SNOW, ORDERS, AUTOMATIONS, MONEY, SALES, SETUP, PRESETS)
+               || Stream.of(SNOW, ORDERS, AUTOMATIONS, MONEY, SALES, LINKS, SETUP, PRESETS)
                         .anyMatch(row -> row.contains(this));
     }
 

@@ -17,7 +17,9 @@
 package com.b3dgs.snowcracy.season;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import com.b3dgs.snowcracy.calendar.Calendar;
 import com.b3dgs.snowcracy.calendar.DayHours;
@@ -142,6 +144,20 @@ final class Country
     void change()
     {
         revision++;
+    }
+
+    /**
+     * Follow what the player changed in a resort, and in those linked to it.
+     * 
+     * @param changed The resort.
+     */
+    void live(ResortDays changed)
+    {
+        final List<ResortDays> lived = isOwned(changed) ? resorts : List.of(changed);
+        lived.forEach(ResortDays::open);
+        link(lived);
+        ski(lived);
+        change();
     }
 
     /**
@@ -469,6 +485,59 @@ final class Country
             stop(Notice.WINTER_ENDS);
         }
         resorts.forEach(ResortDays::startDay);
+        link(resorts);
+        resorts.forEach(ResortDays::welcome);
+        ski(resorts);
+        resorts.forEach(ResortDays::count);
         revision++;
+    }
+
+    /**
+     * Send the visitors on what is open.
+     * 
+     * @param open The resorts, which know the ones linked to them.
+     */
+    private static void ski(List<ResortDays> open)
+    {
+        open.forEach(ResortDays::ski);
+        open.forEach(resort -> resort.getVisitors().judge());
+    }
+
+    /**
+     * Tell each resort which ones its skiers can reach today: all the cable cars leave from the first one.
+     * 
+     * @param open The resorts, the first one of the map first.
+     */
+    private static void link(List<ResortDays> open)
+    {
+        final Map<ResortDays, Double> linked = new LinkedHashMap<>();
+        for (int i = 1; i < open.size(); i++)
+        {
+            final ResortLink cable = open.get(i).getLink();
+            cable.update();
+            if (cable.isRunning())
+            {
+                linked.put(open.get(i), Double.valueOf(cable.getPlan().type().getFigures().capacity()));
+            }
+        }
+        open.get(0).setBeside(linked);
+        for (int i = 1; i < open.size(); i++)
+        {
+            final ResortDays resort = open.get(i);
+            final Map<ResortDays, Double> others = new LinkedHashMap<>();
+            final Double own = linked.get(resort);
+            if (own != null)
+            {
+                others.put(open.get(0), own);
+                linked.forEach((other, capacity) ->
+                {
+                    if (other != resort)
+                    {
+                        others.put(other, Double.valueOf(Math.min(own.doubleValue(), capacity.doubleValue())));
+                    }
+                });
+            }
+            resort.setBeside(others);
+        }
     }
 }

@@ -16,6 +16,8 @@
  */
 package com.b3dgs.snowcracy.visitors;
 
+import java.util.List;
+import java.util.Map;
 import java.util.function.ToDoubleFunction;
 
 import com.b3dgs.snowcracy.numeric.Maths;
@@ -35,6 +37,8 @@ final class DayJudge
     private static final Concern[] CONCERNS = Concern.values();
     /** The levels. */
     private static final SkiLevel[] LEVELS = SkiLevel.values();
+    /** What depends on the resort where the day is spent. */
+    private static final List<Concern> AWAY = List.of(Concern.LEVEL, Concern.SNOW, Concern.QUEUE);
     /** The worst a concern can be. */
     private static final double WORST = 0.05;
     /** A concern that is worse is a reason to complain. */
@@ -58,6 +62,8 @@ final class DayJudge
     private final Opinion rules;
     /** The concerns of each level, from 0 to 1. */
     private final double[][] opinions = new double[LEVELS.length][CONCERNS.length];
+    /** The same ones, with what is found in the resorts linked. */
+    private final double[][] joined = new double[LEVELS.length][];
     /** Whether the runs of each level are too hard, not too easy. */
     private final boolean[] hard = new boolean[LEVELS.length];
     /** How dangerous the day is for each level, 1 on good runs of its level. */
@@ -97,7 +103,44 @@ final class DayJudge
             marks[Concern.VARIETY.ordinal()] = traffic.getTrails().getKilometers(level);
             marks[Concern.PRICE.ordinal()] = 1 / Math.max(1, offer.price());
             marks[Concern.WEATHER.ordinal()] = rules.skies().get(snow.getWeather().sky()).doubleValue() - cold;
+            joined[level.ordinal()] = marks;
         }
+    }
+
+    /**
+     * Count what the skiers of the resort find in those linked to it.
+     * 
+     * @param others What is found there, and the share of the day of each level spent there.
+     */
+    void join(Map<DayJudge, double[]> others)
+    {
+        for (int level = 0; level < LEVELS.length; level++)
+        {
+            final double[] marks = opinions[level].clone();
+            for (final Map.Entry<DayJudge, double[]> other : others.entrySet())
+            {
+                add(marks, opinions[level], other.getKey().opinions[level], other.getValue()[level]);
+            }
+            joined[level] = marks;
+        }
+    }
+
+    /**
+     * Add what is found in another resort.
+     * 
+     * @param marks The opinions to change.
+     * @param own Those of the resort.
+     * @param there Those of the other one.
+     * @param share The share of the day spent there.
+     */
+    private static void add(double[] marks, double[] own, double[] there, double share)
+    {
+        for (final Concern concern : AWAY)
+        {
+            marks[concern.ordinal()] += share * (there[concern.ordinal()] - own[concern.ordinal()]);
+        }
+        // The runs are there for all, whoever skis them.
+        marks[Concern.VARIETY.ordinal()] += there[Concern.VARIETY.ordinal()];
     }
 
     /**
@@ -221,7 +264,7 @@ final class DayJudge
         {
             return Math.max(WORST, town.getMark(party));
         }
-        final double mark = opinions[party.getLevel().ordinal()][concern.ordinal()];
+        final double mark = joined[party.getLevel().ordinal()][concern.ordinal()];
         // Those who stay long want more runs.
         final double good = concern == Concern.VARIETY ? 1 - Maths.exp(-mark / (RUNS + party.getDay())) : mark;
         return Maths.clamp(good, WORST, 1);

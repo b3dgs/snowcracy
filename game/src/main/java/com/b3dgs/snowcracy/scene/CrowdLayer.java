@@ -26,6 +26,7 @@ import com.b3dgs.snowcracy.crowd.CrowdPainter;
 import com.b3dgs.snowcracy.map.MapView;
 import com.b3dgs.snowcracy.season.Season;
 import com.b3dgs.snowcracy.viewer.MapCamera;
+import com.b3dgs.snowcracy.viewer.MapViewer;
 import com.b3dgs.snowcracy.visitors.Party;
 
 /**
@@ -43,6 +44,8 @@ final class CrowdLayer
     private final Crowd crowd = new Crowd();
     /** Draws them. */
     private final CrowdPainter painter;
+    /** The cable cars that take them from a resort to another. */
+    private final LinkLayer links;
     /** The days, <code>null</code> before the first area. */
     private Season season;
     /** The view of the area. */
@@ -53,13 +56,15 @@ final class CrowdLayer
     /**
      * Create the layer.
      * 
+     * @param estate The resorts.
      * @param resources The game resources.
      * @param textures The textures of the renderer.
      */
-    CrowdLayer(Resources resources, TextureStore textures)
+    CrowdLayer(Estate estate, Resources resources, TextureStore textures)
     {
         super();
         painter = new CrowdPainter(crowd, resources, textures);
+        links = new LinkLayer(estate);
     }
 
     /**
@@ -93,6 +98,19 @@ final class CrowdLayer
                                                               : HASTE[speed];
         crowd.setNight(season.isNight());
         crowd.update(stepSeconds, haste, season.isPaused());
+        links.update(season.isPaused() ? 0 : stepSeconds);
+    }
+
+    /**
+     * Draw the cable cars between the resorts.
+     * 
+     * @param commands The frame.
+     * @param shapes Draws shapes.
+     * @param viewer The map.
+     */
+    void drawLinks(CommandBuffer commands, Shapes shapes, MapViewer viewer)
+    {
+        links.draw(commands, shapes, viewer);
     }
 
     /**

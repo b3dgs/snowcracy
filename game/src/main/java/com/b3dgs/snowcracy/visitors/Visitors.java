@@ -17,13 +17,17 @@
 package com.b3dgs.snowcracy.visitors;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import com.b3dgs.lionengine.RandomSource;
 import com.b3dgs.snowcracy.calendar.GameDate;
 import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.operation.Operation;
+import com.b3dgs.snowcracy.resort.GroundPoint;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.save.StateReader;
 import com.b3dgs.snowcracy.save.StateWriter;
@@ -77,6 +81,10 @@ public final class Visitors // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
     private static final double DAY_WEALTH = 0.7;
     /** What budgets are rounded to, in Flakes. */
     private static final int ROUND = 5;
+    /** The share of the day skiers spend away from their resort when the others are far larger. */
+    private static final double CURIOUS = 0.6;
+    /** The hours in which skiers cross to another resort. */
+    private static final double CROSSING = 3;
 
     /** What they follow. */
     private final VisitorRules rules;
@@ -94,6 +102,8 @@ public final class Visitors // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
     private Traffic traffic;
     /** What they think of the day. */
     private DayJudge judge;
+    /** The resorts linked to this one today. */
+    private List<Beside> beside = List.of();
     /** What the town can offer. */
     private Amenities amenities = Amenities.ENDLESS;
     /** What it offers today, <code>null</code> before the first day. */
@@ -134,30 +144,159 @@ public final class Visitors // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
     }
 
     /**
-     * Send the visitors on what is open.
+     * Set the resorts linked to this one today.
+     * 
+     * @param linked The resorts, none if it is alone.
+     */
+    public void setBeside(List<Beside> linked)
+    {
+        beside = List.copyOf(linked);
+    }
+
+    /**
+     * Tell whether skiers can go from the town to a station and back today.
+     * 
+     * @param place The place of the station.
+     * @return <code>true</code> if they can.
+     */
+    public boolean isReturn(GroundPoint place)
+    {
+        return trails.isReturn(place);
+    }
+
+    /**
+     * Show the visitors what is open.
      * 
      * @param resort The resort.
      * @param operation What is open.
-     * @param snow The snow and the weather, hour by hour.
-     * @param offer What the resort offers.
      */
-    public void ski(Resort resort, Operation operation, SnowDay snow, Offer offer)
+    public void open(Resort resort, Operation operation)
     {
         final Trails today = new Trails(resort, operation);
         if (trails == null || !trails.isSame(today))
         {
             trails = today;
         }
-        final int[] people = new int[LEVELS.length];
+    }
+
+    /**
+     * Send the visitors on what is open, once those of all the resorts linked know what is.
+     * 
+     * @param snow The snow and the weather, hour by hour.
+     * @param offer What the resort offers.
+     */
+    public void ski(SnowDay snow, Offer offer)
+    {
+        final double[] people = count();
+        for (final Beside other : beside)
+        {
+            final double[] away = getAway(other);
+            final double[] coming = other.visitors().getComing(this);
+            for (int i = 0; i < people.length; i++)
+            {
+                people[i] += coming[i] - away[i];
+            }
+        }
+        traffic = new Traffic(trails, Arrays.stream(people).mapToInt(count -> (int) Math.round(count)).toArray());
+        town = new TownDay(amenities, new Summary(parties), snow.getWeather().sky().isWet());
+        judge = new DayJudge(rules.opinion(), traffic, terrain, snow, offer, town);
+    }
+
+    /**
+     * Let the visitors judge their day, once those of all the resorts linked ski.
+     */
+    public void judge()
+    {
+        final double[] people = count();
+        final Map<DayJudge, double[]> others = new LinkedHashMap<>();
+        for (final Beside other : beside)
+        {
+            final double[] shares = getAway(other);
+            for (int i = 0; i < shares.length; i++)
+            {
+                shares[i] /= Math.max(1, people[i]);
+            }
+            others.put(other.visitors().judge, shares);
+        }
+        judge.join(others);
+        parties.forEach(judge::judge);
+        summary = new Summary(parties);
+    }
+
+    /**
+     * Count the visitors who stay in the resort.
+     * 
+     * @return Those of each level.
+     */
+    private double[] count()
+    {
+        final double[] people = new double[LEVELS.length];
         for (final Party party : parties)
         {
             people[party.getLevel().ordinal()] += party.getSize();
         }
-        traffic = new Traffic(trails, people);
-        town = new TownDay(amenities, new Summary(parties), snow.getWeather().sky().isWet());
-        judge = new DayJudge(rules.opinion(), traffic, terrain, snow, offer, town);
-        parties.forEach(judge::judge);
-        summary = new Summary(parties);
+        return people;
+    }
+
+    /**
+     * Count the skiers of the resort who are in another one, in the middle of the day.
+     * 
+     * @param other The other one.
+     * @return Those of each level.
+     */
+    private double[] getAway(Beside other)
+    {
+        final double[] away = count();
+        double total = 0;
+        for (final SkiLevel level : LEVELS)
+        {
+            final double there = other.visitors().trails.getKilometers(level);
+            final double all = Math.max(Double.MIN_NORMAL, getKilometers(trails, level));
+            away[level.ordinal()] *= CURIOUS * there / all;
+            total += away[level.ordinal()];
+        }
+        final double most = other.capacity() * CROSSING;
+        final double carried = total > most ? most / total : 1;
+        for (int i = 0; i < away.length; i++)
+        {
+            away[i] *= carried;
+        }
+        return away;
+    }
+
+    /**
+     * Count the skiers of the resort who are in another one.
+     * 
+     * @param visited The other one.
+     * @return Those of each level.
+     */
+    private double[] getComing(Visitors visited)
+    {
+        for (final Beside other : beside)
+        {
+            if (other.visitors() == visited)
+            {
+                return getAway(other);
+            }
+        }
+        return new double[LEVELS.length];
+    }
+
+    /**
+     * Get the length of the runs a level skis, with those of the resorts linked.
+     * 
+     * @param open What is open here.
+     * @param level The level.
+     * @return The length, in kilometers.
+     */
+    private double getKilometers(Trails open, SkiLevel level)
+    {
+        double kilometers = open.getKilometers(level);
+        for (final Beside other : beside)
+        {
+            kilometers += other.visitors().trails.getKilometers(level);
+        }
+        return kilometers;
     }
 
     /**
@@ -385,7 +524,7 @@ public final class Visitors // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
         double all = 0;
         for (final SkiLevel level : LEVELS)
         {
-            final double kilometers = open.getKilometers(level);
+            final double kilometers = getKilometers(open, level);
             final double share = rules.people().shares().get(level).doubleValue();
             shares[level.ordinal()] = share * kilometers / (kilometers + rules.market().kilometers());
             total += shares[level.ordinal()];

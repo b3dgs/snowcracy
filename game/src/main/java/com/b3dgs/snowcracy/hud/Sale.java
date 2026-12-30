@@ -17,24 +17,31 @@
 package com.b3dgs.snowcracy.hud;
 
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 
 import com.b3dgs.lionengine.StringTable;
+import com.b3dgs.snowcracy.economy.MergerRules;
 import com.b3dgs.snowcracy.overlay.Words;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.resort.Run;
 
 /**
- * A resort the player can buy.
+ * A resort the player can buy, or merge with.
  * 
  * @param resort The resort.
  * @param price Its price, in Flakes.
  * @param free The money that is not set aside for what is planned, in Flakes.
+ * @param reputation The reputation of the resort of the player, from 0 to 100.
+ * @param merger What it asks to merge.
  */
-public record Sale(Resort resort, long price, long free)
+public record Sale(Resort resort, long price, long free, long reputation, MergerRules merger)
 {
     /** The meters of a kilometer. */
     private static final double KILOMETER = 1000;
+    /** The parts of a whole told to the player. */
+    private static final double PERCENT = 100;
 
     /**
      * Tell whether the player has enough money.
@@ -47,10 +54,39 @@ public record Sale(Resort resort, long price, long free)
     }
 
     /**
+     * Tell whether the resort of the player is known well enough.
+     * 
+     * @return <code>true</code> if the resort can be merged now.
+     */
+    public boolean isWelcome()
+    {
+        return reputation >= merger.reputation();
+    }
+
+    /**
+     * Get how the player can take the resort now.
+     * 
+     * @return {@link Command#BUY}, {@link Command#MERGE}, both or none.
+     */
+    public Set<Command> getOpen()
+    {
+        final Set<Command> open = EnumSet.noneOf(Command.class);
+        if (isPayable())
+        {
+            open.add(Command.BUY);
+        }
+        if (isWelcome())
+        {
+            open.add(Command.MERGE);
+        }
+        return open;
+    }
+
+    /**
      * Get the lines of the panel.
      * 
      * @param strings The text in the language of the player.
-     * @return What is for sale, its price and what is missing.
+     * @return What is for sale, its price, what a merger asks and what is missing.
      */
     List<String> getLines(StringTable strings)
     {
@@ -70,6 +106,14 @@ public record Sale(Resort resort, long price, long free)
         if (!isPayable())
         {
             lines.add(format(strings, "sale.missing", CardText.group(price - Math.max(0, free))));
+        }
+        lines.add(format(strings, "sale.merger", Long.toString(Math.round(PERCENT * merger.share()))));
+        if (!isWelcome())
+        {
+            lines.add(format(strings,
+                             "sale.reputation",
+                             Long.toString(reputation),
+                             Long.toString(Math.round(merger.reputation()))));
         }
         return lines;
     }

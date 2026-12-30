@@ -765,6 +765,28 @@ def icon_sale_buy(canvas):
     canvas.disc(98, 33, 9.0, None)
 
 
+def icon_sale_merge(canvas):
+    """Draws a white mountain and a gold one which overlap, each with its snow cap: two resorts become one."""
+    canvas.poly(((46, 118), (86, 32), (126, 118)), GOLD, 0.0, 3.0)
+    canvas.line(((64, 72), (76, 61), (86, 72), (96, 61), (110, 72)), 7.0, None)
+    canvas.poly(((2, 118), (38, 12), (74, 118)), WHITE, 6.0, 3.0)
+    canvas.line(((18, 60), (29, 48), (38, 60), (47, 48), (58, 60)), 7.0, None)
+    canvas.clip(0, 0, SIZE, 122)
+
+
+def icon_link_build(canvas):
+    """Draws two summits, a cable from one to the other and a gold cabin hanging in the middle: a link is built."""
+    canvas.poly(((2, 122), (30, 58), (58, 122)), WHITE, 0.0, 3.0)
+    canvas.poly(((72, 122), (99, 32), (126, 122)), WHITE, 0.0, 3.0)
+    canvas.line(((30, 52), (99, 26)), 8.0, SNOW)
+    canvas.disc(30, 52, 7.0, WHITE)
+    canvas.disc(99, 26, 7.0, WHITE)
+    canvas.line(((64, 39), (64, 64)), 9.0, GOLD, 4.0)
+    canvas.box(43, 58, 85, 98, 9.0, GOLD, 5.0)
+    canvas.box(51, 67, 77, 80, 4.0, None)
+    canvas.clip(0, 0, SIZE, 122)
+
+
 # --- Town -----------------------------------------------------------------------------------------------------------
 
 def house(canvas, left, right, eave, base, rise, color, halo=0.0):
@@ -1018,6 +1040,8 @@ ICONS = (
     ("loan-borrow", icon_loan_borrow, NAVY, "a bank and an arrow leaving it, money borrowed"),
     ("loan-repay", icon_loan_repay, NAVY, "an arrow entering a bank, money paid back"),
     ("sale-buy", icon_sale_buy, NAVY, "a mountain and a key, a neighboring resort bought"),
+    ("sale-merge", icon_sale_merge, NAVY, "a white mountain and a gold one overlapping, two resorts united"),
+    ("link-build", icon_link_build, NAVY, "two summits, a cable and a cabin between them, a link built"),
     ("tool-town", icon_tool_town, NAVY, "the houses and the church of the town"),
     ("tool-road", icon_tool_road, NAVY, "a road with its middle line"),
     ("tool-mountain", icon_tool_mountain, NAVY, "the mountain and an arrow back to it"),

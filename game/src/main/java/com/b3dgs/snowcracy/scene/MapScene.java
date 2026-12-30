@@ -94,7 +94,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     private Hud hud;
     /** The settings of a new game, <code>null</code> before the scene is entered. */
     private SetupScreen setup;
-    /** The skiers, <code>null</code> before the scene is entered. */
+    /** The skiers and the cable cars between the resorts, <code>null</code> before the scene is entered. */
     private CrowdLayer crowd;
     /** The town, <code>null</code> before the scene is entered. */
     private TownScreen town;
@@ -183,7 +183,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         final NewGame game = new NewGame();
         setup = new SetupScreen(game,
                                 new SetupPanel(context.getOptions().shaders(), getTextures(), fonts, strings, game));
-        crowd = new CrowdLayer(context.getOptions().shaders(), getTextures());
+        crowd = new CrowdLayer(loader.getEstate(), context.getOptions().shaders(), getTextures());
         town = new TownScreen(context, workers, input, fonts, strings, exit);
         fit();
         context.addInput(input);
@@ -284,6 +284,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
             viewer.drawGround(commands);
             surroundings.drawBehind(commands);
             viewer.drawResort(commands);
+            crowd.drawLinks(commands, shapes, viewer);
             if (viewer.isSeen(getUsed()))
             {
                 crowd.draw(commands, shapes, viewer.getCamera(getUsed()));
@@ -814,21 +815,23 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     }
 
     /**
-     * Buy the resort shown, asked twice: it cannot be undone.
+     * Buy the resort shown or merge with it, asked twice: it cannot be undone.
+     * 
+     * @param command {@link Command#BUY} or {@link Command#MERGE}.
      */
-    private void buy()
+    private void take(Command command)
     {
         final Sale sale = loader.getEstate().getSale();
-        if (sale != null && sale.isPayable())
+        if (sale != null && sale.getOpen().contains(command))
         {
-            if (confirmation.getCommand() == Command.BUY)
+            if (confirmation.getCommand() == command)
             {
                 confirmation.clear();
-                loader.buy();
+                loader.take(command == Command.MERGE);
             }
             else
             {
-                confirm(Command.BUY);
+                confirm(command);
             }
         }
     }
@@ -933,7 +936,8 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
             case BUDGET -> showBudget();
             case RULES -> showRules();
             case EXIT -> end();
-            case BUY -> buy();
+            case BUY, MERGE -> take(command);
+            case LINK -> getSeason().getLink().toggle();
             case GREEN, BLUE, RED, BLACK -> planning.setGrade(command.getGrade());
             case SUGGESTED ->
             {
