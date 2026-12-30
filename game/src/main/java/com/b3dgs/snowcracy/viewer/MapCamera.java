@@ -71,6 +71,8 @@ public final class MapCamera implements Movable
     private int last;
     /** Whether the map slides to a panel. */
     private boolean sliding;
+    /** Whether the map shows its other side, where the panel is not. */
+    private boolean hidden;
     /** The panel the map slides to. */
     private int goal;
 
@@ -159,16 +161,40 @@ public final class MapCamera implements Movable
     }
 
     /**
+     * Turn the map to its other side, or back: what was at the left of the display is then at the right.
+     * 
+     * @param away Whether the panels of this camera are on the side that is not shown.
+     */
+    void turn(boolean away)
+    {
+        hidden = away;
+        final double x = getPictureX(width / 2);
+        final double y = getPictureY(height / 2);
+        setPanels(0, 0);
+        moveTo(frame.width() - x, y);
+    }
+
+    /**
+     * Tell whether the panel is on the side of the map that is shown.
+     * 
+     * @param shown <code>true</code> if it is.
+     */
+    void setShown(boolean shown)
+    {
+        hidden = !shown;
+    }
+
+    /**
      * Tell whether a panel is on the display or close to it.
      * 
      * @param panel The panel.
      * @param margin How far out of the display it is still close, in pixels.
      * @return <code>true</code> if it is.
      */
-    boolean isShown(int panel, double margin)
+    public boolean isShown(int panel, double margin)
     {
         final double start = left + panel * getPanelWidth(place);
-        return start < width + margin && start + getPanelWidth(place) > -margin;
+        return !hidden && start < width + margin && start + getPanelWidth(place) > -margin;
     }
 
     /**

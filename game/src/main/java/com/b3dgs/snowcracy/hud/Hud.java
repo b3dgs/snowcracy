@@ -56,6 +56,12 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
     static final double ZOOM = 2.2;
     /** The height of a small frame for a letter: it is then under the smallest one, so that the buttons leave room. */
     private static final int SMALL_LETTERS = 40;
+    /** The place of the sign to the left among the signs. */
+    private static final int LEFT = 0;
+    /** The place of the sign to the right among the signs. */
+    private static final int RIGHT = 1;
+    /** The place of the sign to the ridge among the signs. */
+    private static final int RIDGE = 2;
     /** The line under the signs where the day is on the other side, in shares of the frame. */
     private static final double SIGNS = 0.66;
     /** The space between two buttons, in letters. */
@@ -81,10 +87,8 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
     private final BudgetCard budget;
     /** The buttons of the zoom. */
     private final ZoomBar zoomBar = new ZoomBar();
-    /** The sign to the resort at the left. */
-    private final PanelSign leftSign;
-    /** The sign to the resort at the right. */
-    private final PanelSign rightSign;
+    /** The signs to the other resorts: at the left, at the right, and over the ridge. */
+    private final PanelSign[] posts;
     /** The light on the button under the pointer. */
     private final Hover hover = new Hover();
     /** The buttons of the tools. */
@@ -133,8 +137,10 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
         tag = new PriceTag(textures, fonts, strings);
         visitors = new VisitorCard(resources, textures, fonts, strings);
         budget = new BudgetCard(textures, fonts, strings);
-        leftSign = new PanelSign(textures, fonts, -1);
-        rightSign = new PanelSign(textures, fonts, 1);
+        posts = new PanelSign[]
+        {
+            new PanelSign(textures, fonts, -1), new PanelSign(textures, fonts, 1), new PanelSign(textures, fonts, 0)
+        };
         tools = ButtonRow.createButtons(textures, fonts, Command.getTools(exit));
         choices = new ChoiceRows(textures, fonts, strings, icons);
     }
@@ -282,22 +288,29 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
      * 
      * @param left The way at the left, <code>null</code> without one.
      * @param right The way at the right, <code>null</code> without one.
+     * @param across The way over the ridge, <code>null</code> without one.
      */
-    public void showWays(PanelWay left, PanelWay right)
+    public void showWays(PanelWay left, PanelWay right, PanelWay across)
     {
-        leftSign.show(left, size);
-        rightSign.show(right, size);
+        posts[LEFT].show(left, size);
+        posts[RIGHT].show(right, size);
+        posts[RIDGE].show(across, size);
         placeSigns();
     }
 
     /**
-     * Place the signs at the edges of the map, over the day on its side.
+     * Place the signs at the edges of the map, over the day on its side, and beside the tools for the one of the ridge.
      */
     private void placeSigns()
     {
         final double space = getSpace();
+        final PanelSign leftSign = posts[LEFT];
+        final PanelSign rightSign = posts[RIGHT];
+        final PanelSign ridgeSign = posts[RIDGE];
         final double line = (day.isRight() ? SIGNS * height : day.getTop()) - space;
         leftSign.setPlace(panelX, line - leftSign.getHeight());
+        // The ridge is at the top of the map.
+        ridgeSign.setPlace(toolsX - ridgeSign.getWidth() - space, size);
         final double limit = day.isRight() ? day.getTop() : height;
         final double under = Math.max(line - rightSign.getHeight(), Math.max(toolsY, zoomBar.getBottom()) + space);
         if (under + rightSign.getHeight() + space <= limit)
@@ -321,9 +334,14 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
     private boolean isShown(PanelSign sign)
     {
         final boolean free;
-        if (sign == leftSign)
+        if (sign == posts[LEFT])
         {
             free = choices.getBottom() <= sign.getTop();
+        }
+        else if (sign == posts[RIDGE])
+        {
+            // The rows of buttons start under this sign, but a wide panel can reach it.
+            free = panelX + panel.getWidth() <= sign.getLeft() || panelY >= sign.getTop() + sign.getHeight();
         }
         else
         {
@@ -341,8 +359,12 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
      */
     private Command findSign(double x, double y)
     {
-        final Command found = isShown(leftSign) ? leftSign.find(x, y) : null;
-        return found == null && isShown(rightSign) ? rightSign.find(x, y) : found;
+        Command found = null;
+        for (int i = 0; i < posts.length && found == null; i++)
+        {
+            found = isShown(posts[i]) ? posts[i].find(x, y) : null;
+        }
+        return found;
     }
 
     /**
@@ -538,13 +560,12 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
         draw(tools, commands, shapes, hover);
         day.draw(commands, shapes, hover);
         zoomBar.draw(commands, shapes, closer, farther, hover);
-        if (isShown(leftSign))
+        for (int i = 0; i < posts.length; i++)
         {
-            leftSign.draw(commands, shapes, hover);
-        }
-        if (isShown(rightSign))
-        {
-            rightSign.draw(commands, shapes, hover);
+            if (isShown(posts[i]))
+            {
+                posts[i].draw(commands, shapes, hover);
+            }
         }
         panel.draw(commands, (float) panelX, (float) panelY);
         choices.draw(commands, shapes, hover);
@@ -567,8 +588,10 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
         tag.close();
         visitors.close();
         budget.close();
-        leftSign.close();
-        rightSign.close();
+        for (final PanelSign sign : posts)
+        {
+            sign.close();
+        }
     }
 
     /**

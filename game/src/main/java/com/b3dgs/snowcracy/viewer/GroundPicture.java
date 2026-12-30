@@ -19,6 +19,7 @@ package com.b3dgs.snowcracy.viewer;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.snowcracy.map.Elevations;
+import com.b3dgs.snowcracy.map.Neighbor;
 
 /**
  * The ground of a panel of the map as the shaders read it: its heights, and the directions its slopes look at. It is
@@ -54,7 +55,8 @@ public final class GroundPicture
         this.textures = textures;
         this.ground = ground;
         this.camera = camera;
-        this.panel = panel;
+        // The other side of the map stands alone.
+        this.panel = panel == Neighbor.OPPOSITE ? 0 : panel;
         heights = textures.create(ground.getWidth(), ground.getHeight(), ground.getPixels());
         slopes = facing ? Integer.valueOf(textures.create(ground.getWidth(), ground.getHeight(), ground.getSlopes()))
                         : null;

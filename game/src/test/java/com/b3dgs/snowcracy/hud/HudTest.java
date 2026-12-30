@@ -494,21 +494,23 @@ final class HudTest
         hud.setDayPlace(right ? frameWidth : 0, right, frameHeight, frameHeight);
         hud.show(planning, season, null, null);
         assertEquals(0, countWay(frameWidth, frameHeight, Command.LEFTWARD, 0));
-        hud.showWays(way, way);
+        hud.showWays(way, way, way);
         assertTrue(countWay(frameWidth, frameHeight, Command.LEFTWARD, 0) > 0);
         assertTrue(countWay(frameWidth, frameHeight, Command.RIGHTWARD, frameWidth / 2) > 0);
         assertEquals(0, countWay(frameWidth / 2, frameHeight, Command.RIGHTWARD, 0));
+        assertTrue(countWay(frameWidth, frameHeight / 2, Command.ACROSS, 0) > 0);
         final CommandBuffer commands = new CommandBuffer(frameWidth, frameHeight, 512);
         try (Shapes shapes = new Shapes(renderer.getTextureStore()))
         {
             hud.draw(commands, shapes);
             final int both = commands.size();
-            hud.showWays(null, new PanelWay("Far resort", "Unfolding", true));
+            hud.showWays(null, new PanelWay("Far resort", "Unfolding", true), null);
             commands.clear();
             hud.draw(commands, shapes);
             assertTrue(commands.size() < both);
         }
         assertEquals(0, countWay(frameWidth, frameHeight, Command.LEFTWARD, 0));
+        assertEquals(0, countWay(frameWidth, frameHeight, Command.ACROSS, 0));
         hud.showVisitors(season, true, null);
         assertEquals(0, countWay(frameWidth, frameHeight, Command.RIGHTWARD, 0), "The card comes first");
         hud.close();

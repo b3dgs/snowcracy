@@ -22,20 +22,26 @@ import java.util.List;
 import com.b3dgs.lionengine.RandomSource;
 import com.b3dgs.snowcracy.resort.ResortPlanner;
 import com.b3dgs.snowcracy.resort.Text;
+import com.b3dgs.snowcracy.terrain.Exposure;
+import com.b3dgs.snowcracy.terrain.Fold;
 import com.b3dgs.snowcracy.terrain.MapSettings;
+import com.b3dgs.snowcracy.terrain.Ridge;
+import com.b3dgs.snowcracy.terrain.Terrain;
 
 /**
  * A resort beside the one of the player. It is known by its name and the way to it; its mountain and its lifts are
  * created when its panel of the map is unfolded.
  * 
- * @param side Its side: -1 at the left of the area of the player, 1 at its right.
- * @param far <code>true</code> beyond a deep valley, <code>false</code> on the same range, over a pass.
+ * @param side Its side: -1 at the left of the area of the player, 1 at its right, {@link #OPPOSITE} behind its ridge.
+ * @param far <code>true</code> beyond a deep valley, <code>false</code> on the same range.
  * @param settings What its area is made from.
  * @param name Its name.
  * @param share The share of its area that has lifts, from 0 to 1.
  */
 public record Neighbor(int side, boolean far, MapSettings settings, Text name, double share)
 {
+    /** The side of the neighbor of the opposite valley. */
+    public static final int OPPOSITE = 2;
     /** The chance to have a neighbor on the other side as well. */
     private static final double SECOND = 0.6;
     /** The smallest share of the area of a neighbor that has lifts. */
@@ -52,7 +58,7 @@ public record Neighbor(int side, boolean far, MapSettings settings, Text name, d
      * 
      * @param area What the area is made from.
      * @param home The name of its resort.
-     * @return The neighbors, one or two.
+     * @return The neighbors, one or two beside the area and the one of the opposite valley.
      */
     static List<Neighbor> createAll(MapSettings area, Text home)
     {
@@ -66,6 +72,9 @@ public record Neighbor(int side, boolean far, MapSettings settings, Text name, d
             // Both ways to a neighbor are then on the map.
             neighbors.add(create(area, random, -side, !far, List.of(home, neighbors.get(0).name)));
         }
+        final List<Text> taken = new ArrayList<>(List.of(home));
+        neighbors.forEach(neighbor -> taken.add(neighbor.name));
+        neighbors.add(create(area, random, OPPOSITE, false, taken));
         return List.copyOf(neighbors);
     }
 
@@ -82,13 +91,14 @@ public record Neighbor(int side, boolean far, MapSettings settings, Text name, d
     private static Neighbor create(MapSettings area, RandomSource random, int side, boolean far, List<Text> taken)
     {
         final long seed = RandomSource.mix64(area.seed() * 31 + 7 * side) >>> 24;
+        final Exposure exposure = side == OPPOSITE ? area.exposure().getOpposite() : area.exposure();
         final MapSettings settings = new MapSettings(seed,
                                                      area.maxHeight(),
                                                      area.maxSlope(),
                                                      area.flatness(),
                                                      area.trees(),
                                                      area.liftAccess(),
-                                                     area.exposure());
+                                                     exposure);
         return new Neighbor(side,
                             far,
                             settings,
@@ -104,5 +114,27 @@ public record Neighbor(int side, boolean far, MapSettings settings, Text name, d
     public int getBeds()
     {
         return (int) Math.round(VILLAGE + TOWN * share);
+    }
+
+    /**
+     * Tell whether it is in the opposite valley.
+     * 
+     * @return <code>true</code> behind the ridge, <code>false</code> beside the area.
+     */
+    public boolean isOpposite()
+    {
+        return side == OPPOSITE;
+    }
+
+    /**
+     * Create the ground of the neighbor.
+     * 
+     * @param first The ground of the area of the player.
+     * @return The ground, which goes on from the first one, or is behind its ridge.
+     */
+    Terrain createTerrain(Terrain first)
+    {
+        return isOpposite() ? new Terrain(settings, new Ridge(first))
+                            : new Terrain(settings, new Fold(first, side, far));
     }
 }

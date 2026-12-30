@@ -197,7 +197,9 @@ public enum Command
     /** Shows the resort at the left, where the map unfolds. */
     LEFTWARD(""),
     /** Shows the resort at the right, where the map unfolds. */
-    RIGHTWARD("");
+    RIGHTWARD(""),
+    /** Turns the map to the resort of the opposite valley, or back. */
+    ACROSS("");
 
     /** The buttons of the tools, from top to bottom: the one that ends the game stays the last one. */
     static final List<Command> TOOLS = List.of(LIFT,

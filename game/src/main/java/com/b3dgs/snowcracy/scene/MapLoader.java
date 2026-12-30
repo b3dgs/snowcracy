@@ -218,7 +218,7 @@ final class MapLoader
         final PisteMap area = map;
         final Season days = season;
         final Start first = start;
-        back = viewer.getCamera().getPanel();
+        back = viewer.getPanel();
         next = workers.submit(() -> prepare(area, days, first, place), this::show);
     }
 

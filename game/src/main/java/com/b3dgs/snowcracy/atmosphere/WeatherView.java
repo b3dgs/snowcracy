@@ -30,8 +30,8 @@ final class WeatherView
 {
     /** The height of the display, in units. */
     static final double HEIGHT = 10;
-    /** The most panels of a map: the first one is in the middle. */
-    private static final int PANELS = 3;
+    /** The most panels of a map: the left one, the first one, the right one and the one on the other side. */
+    private static final int PANELS = 4;
 
     /** The camera. */
     private final MapCamera camera;
@@ -212,7 +212,8 @@ final class WeatherView
     {
         for (int i = 0; i < PANELS; i++)
         {
-            if (grounds[i] != null && grounds[i].contains(cameras[i].getPictureX(x), cameras[i].getPictureY(y)))
+            if (grounds[i] != null && cameras[i].isShown(0, 0)
+                && grounds[i].contains(cameras[i].getPictureX(x), cameras[i].getPictureY(y)))
             {
                 return i;
             }

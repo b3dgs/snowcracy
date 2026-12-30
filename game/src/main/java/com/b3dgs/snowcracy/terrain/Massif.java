@@ -82,8 +82,9 @@ final class Massif
      * @param random The generator of the area.
      * @param rise The height of the highest summit over the valley, in meters.
      * @param fold The fold with another panel of the map, <code>null</code> for the first one.
+     * @param ridge The ridge with the opposite valley, <code>null</code> without one.
      */
-    Massif(MapSettings settings, Noise noise, RandomSource random, double rise, Fold fold)
+    Massif(MapSettings settings, Noise noise, RandomSource random, double rise, Fold fold, Ridge ridge)
     {
         super();
         this.noise = noise;
@@ -100,7 +101,7 @@ final class Massif
         benchPhase = random.nextDouble();
         access = 0.34 * settings.liftAccess();
         even = Maths.mix(0.8, 0.52, roughness);
-        summits = createSummits(random, rise);
+        summits = ridge == null ? createSummits(random, rise) : ridge.getSummits();
         spurs = createSpurs(random, rise, summits);
         sideValleys = addGap(createSideValleys(random, summits), fold);
         villageU = findVillage(random);
@@ -238,6 +239,27 @@ final class Massif
             return fold.getFirst().getFloor(fold.getFirstU(u, 0.172));
         }
         return 70 * (flowLeft ? u : 1 - u);
+    }
+
+    /**
+     * Get the summits.
+     * 
+     * @return The summits, from left to right.
+     */
+    Summit[] getSummits()
+    {
+        return summits.clone();
+    }
+
+    /**
+     * Get the place of the ridge.
+     * 
+     * @param u The place from left to right.
+     * @return The place from front to back.
+     */
+    double getCrestV(double u)
+    {
+        return getCrest(u).v();
     }
 
     /**
@@ -500,7 +522,7 @@ final class Massif
      * @param height Its height over the valley, in meters.
      * @param pass The depth of the pass at its right, in meters.
      */
-    private record Summit(double u, double v, double height, double pass)
+    record Summit(double u, double v, double height, double pass)
     {
         // Values only.
     }

@@ -17,6 +17,7 @@
 package com.b3dgs.snowcracy.viewer;
 
 import com.b3dgs.lionengine.render.TextureStore;
+import com.b3dgs.snowcracy.map.Neighbor;
 import com.b3dgs.snowcracy.overlay.MapOverlay;
 import com.b3dgs.snowcracy.painting.Look;
 
@@ -84,7 +85,7 @@ final class MapPanel
     {
         if (number != 0)
         {
-            camera.follow(map, number);
+            camera.follow(map, number == Neighbor.OPPOSITE ? 0 : number);
         }
     }
 

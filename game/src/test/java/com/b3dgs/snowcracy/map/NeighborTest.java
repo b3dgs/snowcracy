@@ -31,6 +31,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 import com.b3dgs.snowcracy.painting.Look;
+import com.b3dgs.snowcracy.resort.Peak;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.resort.Text;
 import com.b3dgs.snowcracy.terrain.MapSettings;
@@ -82,7 +83,7 @@ final class NeighborTest
     }
 
     /**
-     * Test that an area always has the same neighbors, one or two, on their own sides and with their own names, and that
+     * Test that an area always has the same neighbors, one or two beside it and one behind its ridge, on their own sides and with their own names, and that
      * both ways to them exist.
      */
     @Test
@@ -98,15 +99,25 @@ final class NeighborTest
             final Set<Text> names = new HashSet<>(List.of(HOME));
             for (final Neighbor neighbor : neighbors)
             {
-                assertEquals(1, Math.abs(neighbor.side()));
+                if (neighbor.isOpposite())
+                {
+                    assertFalse(neighbor.far());
+                    assertEquals(MapSettings.of(seed).exposure().getOpposite(), neighbor.settings().exposure());
+                }
+                else
+                {
+                    assertEquals(1, Math.abs(neighbor.side()));
+                    assertEquals(MapSettings.of(seed).exposure(), neighbor.settings().exposure());
+                }
                 assertTrue(sides.add(Integer.valueOf(neighbor.side())));
                 assertTrue(names.add(neighbor.name()));
                 assertTrue(neighbor.share() > 0 && neighbor.share() < 1);
                 assertNotEquals(seed, neighbor.settings().seed());
                 far += neighbor.far() ? 1 : 0;
             }
-            two += neighbors.size() - 1;
-            assertFalse(neighbors.isEmpty());
+            two += neighbors.size() - 2;
+            assertTrue(neighbors.get(neighbors.size() - 1).isOpposite());
+            assertTrue(neighbors.size() >= 2);
         }
         assertTrue(two > 30 && two < 90);
         assertTrue(far > 40);
@@ -151,5 +162,41 @@ final class NeighborTest
 
         // What the player sees does not change when the map unfolds.
         assertArrayEquals(first, home.createView(WIDTH, HEIGHT).drawGround(new Look(SnowDepths.DEEP, 0)));
+    }
+
+    /**
+     * Test that the opposite valley is behind the ridge of the area: the same summits, with the same names and the same
+     * altitudes, on the other side of the picture.
+     */
+    @Test
+    void testOpposite()
+    {
+        final PisteMap home = TestArea.create(Start.DEVELOPED);
+        final List<Neighbor> neighbors = home.getNeighbors();
+        final Neighbor neighbor = neighbors.get(neighbors.size() - 1);
+        final PisteMap map = home.createNeighbor(neighbor);
+        final Terrain ground = map.getTerrain();
+        assertTrue(ground.isOpposite());
+        assertFalse(home.getTerrain().isOpposite());
+        assertEquals(home.getTerrain().getBase(), ground.getBase());
+
+        final Resort resort = map.getEditor().getResort();
+        assertEquals(neighbor.name(), resort.name());
+        assertFalse(resort.lifts().isEmpty());
+        assertFalse(resort.runs().isEmpty());
+        int same = 0;
+        for (final Peak peak : resort.peaks())
+        {
+            for (final Peak other : home.getEditor().getResort().peaks())
+            {
+                if (peak.name().equals(other.name()))
+                {
+                    assertEquals(other.altitude(), peak.altitude());
+                    assertEquals(Terrain.SIZE - other.x(), peak.x(), 500, "Left and right are swapped");
+                    same++;
+                }
+            }
+        }
+        assertTrue(same >= 2, "Summits of the ridge seen from both sides: " + same);
     }
 }

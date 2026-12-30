@@ -246,11 +246,6 @@ holidays and attendance, what is open or closed, available workers, the layout a
 - **P-51 Costs of the repairs**: 5 % of the price of the lift for an overhaul, 0.2 % for a short repair and 1.5 % for a
   long one, and 500 Flakes for the call. Simulated on four ready-made resorts over six winters: up to about 24 breakdowns
   a winter, and 0.04 to 3 million a year, beside an upkeep of 3.2 to 4 million.
-- **P-63 Snow by the hour** for REQ-53: the sun loosens the east first and softens the west last, from its place in the
-  sky, with the temperature, the clouds and the date. The skiers judge the mean of the day. Their opinion is 90 % for
-  packed, 80 % for soft, 75 % for hard, 55 % for wet and 45 % for icy snow. Simulated over two winters on three mountains
-  facing each side, the visitors, their satisfaction and the money of the resort stay within 1 % of a snow without
-  hours, with 4 % fewer accidents.
 
 - **P-60 Neighbors on the map** for REQ-65: an area has one or two neighbors, one on a side at most, always the same for
   the same area. A yellow signpost at the edge of the map names the next resort. The first press creates its mountain
@@ -258,6 +253,14 @@ holidays and attendance, what is open or closed, available workers, the layout a
   of the player.
 - **P-61 Neighbors that wait** for Q-16: they are invented, do not compete for skiers, and wait to be bought or merged.
   For now they can only be looked at.
+- **P-62 Behind the ridge** for REQ-66: every area has one resort in its opposite valley. A signpost at the top of the map
+  leads there, over the ridge, and the map turns over like a sheet of paper. The same summits are seen from behind, left
+  and right swapped, and the slopes, the exposure and the sun are those of the other side.
+- **P-63 Snow by the hour** for REQ-53: the sun loosens the east first and softens the west last, from its place in the
+  sky, with the temperature, the clouds and the date. The skiers judge the mean of the day. Their opinion is 90 % for
+  packed, 80 % for soft, 75 % for hard, 55 % for wet and 45 % for icy snow. Simulated over two winters on three mountains
+  facing each side, the visitors, their satisfaction and the money of the resort stay within 1 % of a snow without
+  hours, with 4 % fewer accidents.
 
 ## Open questions
 
