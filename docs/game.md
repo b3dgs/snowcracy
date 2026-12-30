@@ -171,6 +171,10 @@ Each button with a text has an icon before it, fainter when the button does noth
 of the text: `tool.lift` has `images/buttons/tool-lift.png`, so a new button only needs its picture. They are square, over
 a clear ground, and drawn by `python3 -I scripts/generate-button-icons.py`: change the script, not the files.
 
+The button under the pointer lights up in 0.1 s (`Hover`), with or without a text, unless it does nothing now or the map
+is being moved. Each button draws this light over its plate, so a new kind of button does it too.
+The view of the town and the screen of a new game light their buttons the same way, with the - and + of each slider.
+
 ## Types of lifts
 
 The game suggests a type from the length and the rise of a lift, and the player can ask another one (REQ-28). A lift

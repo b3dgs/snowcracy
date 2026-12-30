@@ -158,12 +158,13 @@ final class ChoiceRows
      * 
      * @param commands The frame.
      * @param shapes Draws the plates.
+     * @param hover The light under the pointer.
      */
-    void draw(CommandBuffer commands, Shapes shapes)
+    void draw(CommandBuffer commands, Shapes shapes, Hover hover)
     {
         for (int i = 0; i < rows.size(); i++)
         {
-            rows.get(i).draw(commands, shapes);
+            rows.get(i).draw(commands, shapes, hover);
         }
     }
 
@@ -422,6 +423,7 @@ final class ChoiceRows
     private void show(Button button, int ground, boolean on)
     {
         final String key = button.getCommand().getKey();
+        button.setOn(on);
         button.getLabel()
               .show(icons.get(key, on), List.of(strings.get(key)), size, ground, on ? Hud.TEXT : Hud.OFF);
     }

@@ -36,7 +36,7 @@ import com.b3dgs.snowcracy.visitors.Party;
  * choices for what is placed or selected, and the day at the bottom. The pictures are made when something changes, and
  * only drawn at each frame.
  */
-public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|TrailingComment
+public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanOut|TrailingComment
 {
     /** The color of the plates. */
     static final int PLATE = 0xFF122C5C;
@@ -79,6 +79,8 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|T
     private final BudgetCard budget;
     /** The buttons of the zoom. */
     private final ZoomBar zoomBar = new ZoomBar();
+    /** The light on the button under the pointer. */
+    private final Hover hover = new Hover();
     /** The buttons of the tools. */
     private final List<Button> tools;
     /** The buttons for what is drawn or selected. */
@@ -239,6 +241,7 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|T
                         size,
                         ground,
                         on ? TEXT : OFF);
+            button.setOn(on);
             button.setLook(ground, command == getUsed(planning.getTool()));
         }
         place(tools);
@@ -387,6 +390,26 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|T
     }
 
     /**
+     * Light the button under the pointer.
+     * 
+     * @param x The column, in pixels.
+     * @param y The line, in pixels.
+     * @param seconds The time since the last call, in seconds.
+     */
+    public void light(double x, double y, double seconds)
+    {
+        hover.update(find(x, y), x, y, seconds);
+    }
+
+    /**
+     * Light no button: the pointer is not there, or not free to press one.
+     */
+    public void unlight()
+    {
+        hover.clear();
+    }
+
+    /**
      * Tell whether a point is on the panel or on a button.
      * 
      * @param x The column, in pixels.
@@ -421,11 +444,11 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|T
      */
     public void draw(CommandBuffer commands, Shapes shapes)
     {
-        draw(tools, commands, shapes);
-        day.draw(commands, shapes);
-        zoomBar.draw(commands, shapes, closer, farther);
+        draw(tools, commands, shapes, hover);
+        day.draw(commands, shapes, hover);
+        zoomBar.draw(commands, shapes, closer, farther, hover);
         panel.draw(commands, (float) panelX, (float) panelY);
-        choices.draw(commands, shapes);
+        choices.draw(commands, shapes, hover);
         card.draw(commands, shapes);
         visitors.draw(commands, shapes);
         budget.draw(commands, shapes);
@@ -535,12 +558,13 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|T
      * @param buttons The buttons.
      * @param commands The frame.
      * @param shapes Draws the plates.
+     * @param hover The light under the pointer.
      */
-    private static void draw(List<Button> buttons, CommandBuffer commands, Shapes shapes)
+    private static void draw(List<Button> buttons, CommandBuffer commands, Shapes shapes, Hover hover)
     {
         for (int i = 0; i < buttons.size(); i++)
         {
-            buttons.get(i).draw(commands, shapes);
+            buttons.get(i).draw(commands, shapes, hover);
         }
     }
 }

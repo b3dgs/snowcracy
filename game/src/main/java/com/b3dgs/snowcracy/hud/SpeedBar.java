@@ -163,8 +163,9 @@ final class SpeedBar
      * 
      * @param commands The frame.
      * @param shapes Draws the shapes.
+     * @param hover The light under the pointer.
      */
-    void draw(CommandBuffer commands, Shapes shapes)
+    void draw(CommandBuffer commands, Shapes shapes, Hover hover)
     {
         sign.open(commands, shapes);
         final int lived = Command.RHYTHMS.indexOf(rhythm == Rhythm.DAY ? Command.DAY : Command.SEASON);
@@ -187,6 +188,7 @@ final class SpeedBar
             {
                 drawSheet();
             }
+            hover.draw(commands, shapes, x, top, side, side);
             if (i == used || i == lived)
             {
                 shapes.color(Button.FRAME)

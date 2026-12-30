@@ -93,7 +93,7 @@ final class SeasonPanelTest
     {
         panel.show(season, map.getEditor().getResort(), SIZE);
         final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 256);
-        panel.draw(commands, new Shapes(renderer.getTextureStore()));
+        panel.draw(commands, new Shapes(renderer.getTextureStore()), new Hover());
         renderer.present(commands);
         final int small = (int) Math.ceil(1.95 * SIZE) - (int) (0.6 * SIZE);
         final int large = (int) Math.ceil(1.95 * 1.6 * SIZE) - (int) (0.6 * 1.6 * SIZE);

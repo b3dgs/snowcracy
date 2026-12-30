@@ -70,6 +70,8 @@ public final class SetupPanel
     private final List<SetupRow> rows = new ArrayList<>();
     /** The buttons. */
     private final ButtonRow buttons;
+    /** Lights the button under the pointer. */
+    private final Hover hover = new Hover();
     /** The size of the letters asked, in pixels. */
     private int wished;
     /** The size of the letters that fits, in pixels. */
@@ -116,7 +118,7 @@ public final class SetupPanel
                 final List<SetupRow> lines = new ArrayList<>();
                 section.settings().forEach(setting -> lines.add(new SetupRow(setting, textures, fonts)));
                 rows.addAll(lines);
-                column.add(new SetupColumn.Block(section.key(), new Label(textures, fonts), lines));
+                column.add(section.key(), new Label(textures, fonts), lines);
             }
             columns.add(column);
         }
@@ -162,6 +164,26 @@ public final class SetupPanel
     public Command find(double pointX, double pointY)
     {
         return buttons.find(pointX, pointY);
+    }
+
+    /**
+     * Light the button at a point, or the one that changes a setting.
+     * 
+     * @param pointX The column, in pixels.
+     * @param pointY The line, in pixels.
+     * @param seconds The time since the last call, in seconds.
+     */
+    public void light(double pointX, double pointY, double seconds)
+    {
+        hover.update(getButton(pointX, pointY), pointX, pointY, seconds);
+    }
+
+    /**
+     * Light no button: the pointer is not there, or not free to press one.
+     */
+    public void unlight()
+    {
+        hover.clear();
     }
 
     /**
@@ -265,10 +287,10 @@ public final class SetupPanel
         }
         for (int i = 0; i < rows.size(); i++)
         {
-            rows.get(i).draw(commands, shapes, i == focus);
+            rows.get(i).draw(commands, shapes, i == focus, hover);
         }
         help.draw(commands, left, (float) helpY);
-        buttons.draw(commands, shapes);
+        buttons.draw(commands, shapes, hover);
     }
 
     /**
@@ -342,6 +364,23 @@ public final class SetupPanel
                         Hud.TEXT);
             button.setLook(ground, command == Command.SETUP_START);
         }
+    }
+
+    /**
+     * Get what tells the button at a point from the others.
+     * 
+     * @param pointX The column, in pixels.
+     * @param pointY The line, in pixels.
+     * @return Its command, or the place of its row counted down or up, <code>null</code> if there is none.
+     */
+    private Object getButton(double pointX, double pointY)
+    {
+        final int row = findRow(pointX, pointY);
+        if (row == NONE || !isControl(row, pointX) || getSteps(row, pointX) == SetupRow.SLIDER)
+        {
+            return find(pointX, pointY);
+        }
+        return Integer.valueOf((row + 1) * getSteps(row, pointX));
     }
 
     /**
