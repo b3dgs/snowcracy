@@ -278,7 +278,7 @@
     "hint.lift_confirm": "Cliquez encore au même endroit pour valider la remontée, ou ailleurs pour continuer.",
     "hint.lift_turn": "Cliquez pour continuer : la remontée tourne au dernier endroit cliqué.",
     "hint.lift_station": "Cliquez pour continuer, avec une gare intermédiaire au dernier endroit cliqué.",
-    "hint.lift_move": "Cliquez pour déplacer ici l’extrémité de la remontée.",
+    "hint.lift_full": "Cette remontée n’a pas d’autre virage : recliquez au dernier endroit pour la valider, ou clic droit pour revenir.",
     "hint.run_first": "Cliquez sur le haut de la piste : une gare ou une autre piste.",
     "hint.run_next": "Cliquez sur une gare ou une piste pour finir, ou sur la neige pour ajouter un virage.",
     "hint.cannon_none": "Placez d’abord une piste : les canons à neige se mettent au bord.",

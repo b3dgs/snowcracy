@@ -278,7 +278,7 @@
     "hint.lift_confirm": "Click the same place again to plan the lift, or elsewhere to go on.",
     "hint.lift_turn": "Click to go on: the lift turns at the last place clicked.",
     "hint.lift_station": "Click to go on, with a mid station at the last place clicked.",
-    "hint.lift_move": "Click to move the end of the lift here.",
+    "hint.lift_full": "This lift has no other turn: click the last place again to plan it, or right-click to step back.",
     "hint.run_first": "Click the top of the run: a station or another run.",
     "hint.run_next": "Click a station or a run to end it, or the snow to add a bend.",
     "hint.cannon_none": "Place a ski run first: snow cannons stand beside it.",

@@ -278,7 +278,7 @@
     "hint.lift_confirm": "Clicca di nuovo sullo stesso punto per pianificare l’impianto, o altrove per continuare.",
     "hint.lift_turn": "Clicca per continuare: l’impianto gira nell’ultimo punto cliccato.",
     "hint.lift_station": "Clicca per continuare, con una stazione intermedia nell’ultimo punto cliccato.",
-    "hint.lift_move": "Clicca per spostare qui l’estremità dell’impianto.",
+    "hint.lift_full": "Questo impianto non ha altre curve: clicca di nuovo sull’ultimo punto per pianificarlo, o clic destro per tornare indietro.",
     "hint.run_first": "Clicca sulla partenza della pista: una stazione o un’altra pista.",
     "hint.run_next": "Clicca su una stazione o una pista per finire, o sulla neve per aggiungere una curva.",
     "hint.cannon_none": "Posiziona prima una pista: i cannoni da neve stanno al suo bordo.",
