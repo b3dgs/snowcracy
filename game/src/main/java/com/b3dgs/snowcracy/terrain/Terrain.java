@@ -644,7 +644,7 @@ public final class Terrain
         final double over = Math.abs(difference) - Math.min(steps[first], steps[second]);
         if (over > 0)
         {
-            final float moved = (float) Math.copySign(over * 0.25, difference);
+            final float moved = Maths.round(Math.copySign(over * 0.25, difference));
             heights[first] -= moved;
             heights[second] += moved;
         }
@@ -680,9 +680,10 @@ public final class Terrain
      */
     private void raise(float[] heights)
     {
+        final float floor = Maths.round(base);
         for (int i = 0; i < heights.length; i++)
         {
-            heights[i] += (float) base;
+            heights[i] += floor;
         }
     }
 }
