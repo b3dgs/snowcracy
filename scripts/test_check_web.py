@@ -53,7 +53,7 @@ class CheckWebTest(unittest.TestCase):
         self.assertEqual(["first scene check sky failed: A blue sky. Coverage display 0.000"], problems)
 
     def test_wait(self):
-        """The first result that passes or tells an error, else the last one."""
+        """The first result that passes, tells an error or a long stop (the longest since the start), else the last one."""
         def wait(*results):
             waiting = queue.Queue()
             for one in results:
@@ -65,6 +65,7 @@ class CheckWebTest(unittest.TestCase):
         self.assertEqual(loading, wait(loading))
         self.assertEqual(result(), wait(loading, result(), lost))
         self.assertEqual(lost, wait(loading, lost, result()))
+        self.assertEqual(result(stop=5.5), wait(loading, result(stop=5.5), result()))
         self.assertFalse(wait(result(started=False), result())["started"])
 
     def test_development_files(self):

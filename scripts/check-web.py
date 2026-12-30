@@ -157,10 +157,11 @@ def judge(result, check):
 
 
 def wait(results, check, timeout):
-    """Return the first result that passes or tells an error, or the last one at the end of the time, None without one."""
+    """Return the first result that passes or cannot pass any more, or the last one at the end of the time, None without."""
     deadline = time.monotonic() + timeout
     result = None
-    while result is None or (judge(result, check) and result["started"] and not result["errors"]):
+    while result is None or (judge(result, check) and result["started"] and not result["errors"]
+                             and result["stop"] <= LONGEST_STOP):
         try:
             result = results.get(timeout=max(0, deadline - time.monotonic()))
         except queue.Empty:
