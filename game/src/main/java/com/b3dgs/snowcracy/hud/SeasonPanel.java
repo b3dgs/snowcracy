@@ -227,10 +227,11 @@ final class SeasonPanel
      * 
      * @param commands The frame.
      * @param shapes Draws the shapes.
+     * @param hover The light under the pointer.
      */
-    void draw(CommandBuffer commands, Shapes shapes)
+    void draw(CommandBuffer commands, Shapes shapes, Hover hover)
     {
-        time.draw(commands, shapes);
+        time.draw(commands, shapes, hover);
         sign.open(commands, shapes);
         shapes.color(Hud.PLATE).fillRectangle(commands, (float) x, (float) y, (float) width, (float) height);
         // The money is the last line of the summary, after its sign.

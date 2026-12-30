@@ -135,10 +135,11 @@ final class TimeBar
      * 
      * @param commands The frame.
      * @param shapes Draws the shapes.
+     * @param hover The light under the pointer.
      */
-    void draw(CommandBuffer commands, Shapes shapes)
+    void draw(CommandBuffer commands, Shapes shapes, Hover hover)
     {
-        speeds.draw(commands, shapes);
+        speeds.draw(commands, shapes, hover);
         clocks.draw(commands, shapes);
     }
 

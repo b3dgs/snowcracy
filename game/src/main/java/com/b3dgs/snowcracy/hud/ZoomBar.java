@@ -100,8 +100,9 @@ final class ZoomBar
      * @param shapes Draws the shapes.
      * @param closer Whether the map can be looked at closer.
      * @param farther Whether the map can be looked at from farther.
+     * @param hover The light under the pointer.
      */
-    void draw(CommandBuffer commands, Shapes shapes, boolean closer, boolean farther)
+    void draw(CommandBuffer commands, Shapes shapes, boolean closer, boolean farther, Hover hover)
     {
         final double x = left + side / 2;
         final double first = top + side / 2;
@@ -118,5 +119,13 @@ final class ZoomBar
         sign.rectangle(-HALF, -HALF, 1, 1);
         sign.color(farther ? Sign.WHITE : OFF);
         sign.rectangle(-LENGTH / 2, -THICKNESS / 2, LENGTH, THICKNESS);
+        if (closer)
+        {
+            hover.draw(commands, shapes, left, top, side, side);
+        }
+        if (farther)
+        {
+            hover.draw(commands, shapes, left, top + side + space, side, side);
+        }
     }
 }
