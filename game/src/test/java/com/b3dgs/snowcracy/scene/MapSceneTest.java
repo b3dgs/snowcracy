@@ -62,6 +62,7 @@ import com.b3dgs.snowcracy.planning.Tool;
 import com.b3dgs.snowcracy.resort.GroundPoint;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.resort.Station;
+import com.b3dgs.snowcracy.season.Notice;
 import com.b3dgs.snowcracy.season.Season;
 import com.b3dgs.snowcracy.terrain.MapSettings;
 import com.b3dgs.snowcracy.town.StructureType;
@@ -1183,6 +1184,40 @@ final class MapSceneTest
             press(scene, PointerButton.LEFT);
             press(scene, PointerButton.LEFT);
         }
+    }
+
+    /**
+     * Test that a neighbor can be bought on the day the winter ends, when the player reads the report of a winter the
+     * neighbor did not live.
+     */
+    @Test
+    void testBuyAfterWinter()
+    {
+        final MapScene scene = start(open(store));
+        iterate(5);
+        startDeveloped(scene);
+        iterate(20);
+        final Season home = scene.getSeason();
+        while (home.getNotice() != Notice.WINTER_ENDS)
+        {
+            home.setSpeed(2);
+            while (!home.isPaused())
+            {
+                home.update(STEP, false);
+            }
+        }
+        while (home.getBudget().getTreasury().canBorrow())
+        {
+            home.getBudget().getTreasury().borrow();
+        }
+        press(scene, Key.X);
+        iterate(150);
+        buy(scene);
+        iterate(5);
+        final Season bought = scene.getSeason();
+        assertNotSame(home, bought, "Money: " + home.getBudget().getCash());
+        assertEquals(Notice.WINTER_ENDS, bought.getNotice());
+        assertNull(bought.getReport().getAccounts());
     }
 
     /**
