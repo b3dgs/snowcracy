@@ -26,9 +26,11 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.StringTable;
 import com.b3dgs.snowcracy.Game;
+import com.b3dgs.snowcracy.calendar.Rhythm;
 import com.b3dgs.snowcracy.map.PisteMap;
 import com.b3dgs.snowcracy.map.Start;
 import com.b3dgs.snowcracy.map.TestArea;
+import com.b3dgs.snowcracy.operation.Status;
 import com.b3dgs.snowcracy.planning.Selection;
 import com.b3dgs.snowcracy.resort.CannonMode;
 import com.b3dgs.snowcracy.resort.CannonType;
@@ -161,4 +163,54 @@ final class SeasonTextTest
             check(new SeasonText(Strings.load(Game.createResources(), language)).getNotice(season, resort));
         }
     }
+
+    /**
+     * Test that the lifts are told closed in the night of a day lived from hour to hour, in each language.
+     */
+    @Test
+    void testNight()
+    {
+        season.setSpeed(2);
+        while (season.getOperation().countRuns() == 0)
+        {
+            season.setSpeed(2);
+            season.update(DAY, false);
+        }
+        season.setRhythm(Rhythm.DAY);
+        season.setSpeed(3);
+        final Selection run = new Selection(false, findOpen());
+        final StringTable strings = Strings.load(Game.createResources(), Strings.REFERENCE);
+        final SeasonText text = new SeasonText(strings);
+        while (season.isNight())
+        {
+            season.update(DAY, false);
+        }
+        assertTrue(text.getStatus(season, run).contains(strings.get("status.open")));
+        while (!season.isNight())
+        {
+            season.update(DAY, false);
+        }
+        assertTrue(text.getLines(season, resort).contains("Closed for the night, opens at 9:00"));
+        assertEquals("Closed for the night, opens at 9:00", text.getStatus(season, run).get(0));
+        for (final String language : Strings.LANGUAGES)
+        {
+            check(new SeasonText(Strings.load(Game.createResources(), language)).getLines(season, resort));
+        }
+    }
+
+    /**
+     * Find a run that is open.
+     * 
+     * @return Its index.
+     */
+    private int findOpen()
+    {
+        int index = 0;
+        while (season.getOperation().getRun(index) != Status.OPEN)
+        {
+            index++;
+        }
+        return index;
+    }
+
 }

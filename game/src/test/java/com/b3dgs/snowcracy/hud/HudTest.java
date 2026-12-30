@@ -31,6 +31,7 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.StringTable;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 import com.b3dgs.snowcracy.Game;
+import com.b3dgs.snowcracy.calendar.Rhythm;
 import com.b3dgs.snowcracy.map.MapView;
 import com.b3dgs.snowcracy.map.PisteMap;
 import com.b3dgs.snowcracy.map.Start;
@@ -114,7 +115,16 @@ final class HudTest
     {
         hud.show(planning, season, Start.EMPTY, null, null);
         final Set<Command> expected = EnumSet.copyOf(Command.TOOLS);
+        expected.addAll(Command.RHYTHMS);
         expected.addAll(Command.SPEEDS);
+        season.setRhythm(Rhythm.DAY);
+        hud.show(planning, season, Start.EMPTY, null, null);
+        final Set<Command> lived = EnumSet.copyOf(expected);
+        lived.addAll(EnumSet.of(Command.CLOSER, Command.FARTHER));
+        assertEquals(lived, findAll());
+        expected.remove(Command.FASTEST);
+        season.setRhythm(Rhythm.SEASON);
+        hud.show(planning, season, Start.EMPTY, null, null);
         expected.addAll(EnumSet.of(Command.CLOSER, Command.FARTHER));
         assertEquals(expected, findAll());
         assertTrue(hud.contains(PANEL + 1, PANEL + 1));
@@ -243,4 +253,41 @@ final class HudTest
         assertTrue(text.getLines(planning, season, null).get(1).contains("1"));
         hud.close();
     }
+
+    /**
+     * Test that the clocks are over the day, on both sides of the map, and change without another picture.
+     */
+    @Test
+    void testClocks()
+    {
+        for (final boolean right : new boolean[]
+        {
+            false, true
+        })
+        {
+            hud.setDayPlace(right ? WIDTH : 0, right, HEIGHT, HEIGHT);
+            season.setRhythm(right ? Rhythm.DAY : Rhythm.SEASON);
+            hud.show(planning, season, Start.EMPTY, null, null);
+            int buttons = 0;
+            int plates = 0;
+            int y = HEIGHT - 1;
+            while (hud.find(right ? WIDTH - 500.0 : 5, y) != Command.DAY && y > 0)
+            {
+                y--;
+                if (right && hud.find(WIDTH - 480.0, y) != null)
+                {
+                    break;
+                }
+            }
+            for (int x = 0; x < WIDTH; x++)
+            {
+                buttons += hud.find(x, y) == null ? 0 : 1;
+                plates += hud.contains(x, y) && hud.find(x, y) == null ? 1 : 0;
+            }
+            assertTrue(buttons > 0);
+            assertTrue(plates > 100, "The clocks stop the clicks");
+        }
+        hud.close();
+    }
+
 }

@@ -162,6 +162,23 @@ final class Label
     }
 
     /**
+     * Draw some columns of the text.
+     * 
+     * @param commands The frame.
+     * @param from The first column of the label drawn, in pixels.
+     * @param columns The number of columns.
+     * @param x The first column on the frame, in pixels.
+     * @param y The first line on the frame, in pixels.
+     */
+    void drawPart(CommandBuffer commands, int from, int columns, float x, float y)
+    {
+        if (texture != null)
+        {
+            commands.add(texture.intValue(), from, 0, columns, height).position(x, y);
+        }
+    }
+
+    /**
      * Get the width.
      * 
      * @return The width, in pixels.
