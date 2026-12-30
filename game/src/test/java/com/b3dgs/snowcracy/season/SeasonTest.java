@@ -382,6 +382,29 @@ final class SeasonTest
     }
 
     /**
+     * Test that a free mountain costs the right to build there, and that a cable links it once the player built lifts
+     * and runs.
+     */
+    @Test
+    void testFree()
+    {
+        final Neighbor behind = map.getNeighbors().get(map.getNeighbors().size() - 1);
+        final Neighbor free = new Neighbor(behind.side(), false, behind.settings(), behind.name(), 0);
+        final PisteMap beside = map.createNeighbor(free);
+        final Season other = season.prepare(beside.getTerrain(), beside.getEditor(), free.share());
+        final long price = other.getPrice();
+        assertEquals(Math.round(season.getRules().prices().budget().concession()), price);
+        borrow(price);
+        final long money = season.getFree();
+        assertTrue(season.buy(other));
+        assertEquals(money - price, season.getFree());
+        assertEquals(price, season.getBudget().getCurrent().get(Entry.RESORTS));
+        assertNull(other.getLink().getOffer(), "No station yet");
+        run(season);
+        assertEquals(0, other.getVisitors().getSummary().getPeople(), "Nobody comes without lifts");
+    }
+
+    /**
      * Test that lifts that arrive at the same place need no cable: a path is enough, far cheaper.
      */
     @Test

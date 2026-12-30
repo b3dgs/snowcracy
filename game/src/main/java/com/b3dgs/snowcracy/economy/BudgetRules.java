@@ -32,6 +32,7 @@ import com.b3dgs.snowcracy.numeric.Maths;
  * @param developed The money at the start with a resort already built.
  * @param runMeter The price of a meter of run.
  * @param resort The price of a resort for another one, in shares of what it cost to build.
+ * @param concession The price of the right to build on a free mountain, in Flakes.
  * @param merger What a resort asks to merge instead.
  * @param income What the visitors pay.
  * @param fare The prices of the lifts the player can choose.
@@ -43,6 +44,7 @@ public record BudgetRules(double empty,
                           double developed,
                           double runMeter,
                           double resort,
+                          double concession,
                           MergerRules merger,
                           Income income,
                           FareRules fare,
@@ -76,6 +78,11 @@ public record BudgetRules(double empty,
                                                               .description("Price of a resort, in shares of its cost.")
                                                               .min(0.0)
                                                               .required();
+    /** Price of a free mountain. */
+    private static final Parameter<Double> CONCESSION_KEY = SCHEMA.real("concession")
+                                                                  .description("Price to build on a free mountain.")
+                                                                  .min(0.0)
+                                                                  .required();
     /** What a merger asks. */
     private static final Parameter<Configuration> MERGER_KEY = SCHEMA.object("merger", MergerRules.SCHEMA)
                                                                      .description("What a resort asks to merge.")
@@ -116,6 +123,7 @@ public record BudgetRules(double empty,
                                                   DEVELOPED_KEY.readDouble(file),
                                                   RUN_KEY.readDouble(file),
                                                   RESORT_KEY.readDouble(file),
+                                                  CONCESSION_KEY.readDouble(file),
                                                   MergerRules.read(MERGER_KEY.read(file)),
                                                   Income.read(INCOME_KEY.read(file)),
                                                   FareRules.read(FARE_KEY.read(file)),
@@ -139,6 +147,7 @@ public record BudgetRules(double empty,
                                developed * cash,
                                runMeter * difficulty.getFactor(Weight.BUILDING),
                                resort,
+                               concession * difficulty.getFactor(Weight.BUILDING),
                                merger,
                                income,
                                fare,

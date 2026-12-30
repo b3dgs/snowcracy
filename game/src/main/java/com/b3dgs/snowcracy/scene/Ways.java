@@ -193,6 +193,10 @@ final class Ways
         {
             note = "way.unfolding";
         }
+        else if (neighbor.isFree())
+        {
+            note = "way.free";
+        }
         else
         {
             note = neighbor.far() ? "way.far" : "way.pass";

@@ -123,13 +123,15 @@ public final class Budget
 
     /**
      * Get the price of the resort for another one: a share of what its lifts, its runs, its snow cannons and its town
-     * cost.
+     * cost. A mountain without lifts only costs the right to build there.
      * 
      * @return The price, in Flakes, rounded to thousands.
      */
     public long getPrice()
     {
-        return Math.round(prices.budget().resort() * getValue() / KILOMETER) * (long) KILOMETER;
+        final BudgetRules rules = prices.budget();
+        final double price = plan.get().lifts().isEmpty() ? rules.concession() : rules.resort() * getValue();
+        return Math.round(price / KILOMETER) * (long) KILOMETER;
     }
 
     /**

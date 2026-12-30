@@ -79,7 +79,7 @@ public final class PisteMap
                                                         new Panorama(terrain, PLAN_WIDTH, PLAN_HEIGHT),
                                                         first.built,
                                                         neighbor.name());
-        built = planner.plan(neighbor.share());
+        built = neighbor.isFree() ? planner.planTown() : planner.plan(neighbor.share());
         editor = planner.createEditor(built);
     }
 

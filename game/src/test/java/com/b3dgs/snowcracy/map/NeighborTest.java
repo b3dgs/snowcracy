@@ -111,13 +111,15 @@ final class NeighborTest
                 }
                 assertTrue(sides.add(Integer.valueOf(neighbor.side())));
                 assertTrue(names.add(neighbor.name()));
-                assertTrue(neighbor.share() > 0 && neighbor.share() < 1);
+                assertTrue(neighbor.isFree() || neighbor.share() > 0 && neighbor.share() < 1);
+                assertFalse(neighbor.isFree() && neighbor.isOpposite());
+                two += neighbor.isFree() ? 0 : 1;
                 assertNotEquals(seed, neighbor.settings().seed());
                 far += neighbor.far() ? 1 : 0;
             }
-            two += neighbors.size() - 2;
+            two -= 2;
             assertTrue(neighbors.get(neighbors.size() - 1).isOpposite());
-            assertTrue(neighbors.size() >= 2);
+            assertEquals(3, neighbors.size());
         }
         assertTrue(two > 30 && two < 90);
         assertTrue(far > 40);
@@ -162,6 +164,23 @@ final class NeighborTest
 
         // What the player sees does not change when the map unfolds.
         assertArrayEquals(first, home.createView(WIDTH, HEIGHT).drawGround(new Look(SnowDepths.DEEP, 0)));
+    }
+
+    /**
+     * Test that a free mountain has a village and nothing else.
+     */
+    @Test
+    void testFree()
+    {
+        final PisteMap home = TestArea.create(Start.DEVELOPED);
+        final Neighbor neighbor = new Neighbor(1, true, MapSettings.of(7), new Text("town.3"), 0);
+        final Resort resort = home.createNeighbor(neighbor).getEditor().getResort();
+
+        assertTrue(neighbor.isFree());
+        assertEquals(neighbor.name(), resort.name());
+        assertTrue(resort.lifts().isEmpty());
+        assertTrue(resort.runs().isEmpty());
+        assertEquals(1, resort.stations().size());
     }
 
     /**

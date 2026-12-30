@@ -817,7 +817,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     /**
      * Buy the resort shown or merge with it, asked twice: it cannot be undone.
      * 
-     * @param command {@link Command#BUY} or {@link Command#MERGE}.
+     * @param command {@link Command#BUY}, {@link Command#MERGE} or {@link Command#OPEN_AREA}.
      */
     private void take(Command command)
     {
@@ -936,7 +936,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
             case BUDGET -> showBudget();
             case RULES -> showRules();
             case EXIT -> end();
-            case BUY, MERGE -> take(command);
+            case BUY, MERGE, OPEN_AREA -> take(command);
             case LINK -> getSeason().getLink().toggle();
             case GREEN, BLUE, RED, BLACK -> planning.setGrade(command.getGrade());
             case SUGGESTED ->

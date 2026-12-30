@@ -69,9 +69,10 @@ an enlarged picture: each closeness is painted again with its own details, one p
 
 ## Neighboring resorts
 
-An area has one or two neighbors, at its left and at its right, and one in the opposite valley, the same each time
-(`Neighbor`). While the whole map is shown, a yellow signpost at its edge names each one and tells what is between: a
-pass, a far valley, or the ridge at the top of the map.
+An area has a neighbor at its left, one at its right, and one in the opposite valley, the same each time (`Neighbor`).
+The one in the opposite valley is a resort, and so is one of the others at least: the last one can be a free mountain.
+While the whole map is shown, a yellow signpost at its edge names each one and tells what is between, a pass, a far
+valley, or the ridge at the top of the map, or that the mountain is free.
 
 - A press on the sign, or Page up and Page down for the left and the right, unfolds the map: the mountain of the neighbor
   is created and painted by a worker while the days go on, then the map slides there. The next time it only slides. The
@@ -85,6 +86,10 @@ pass, a far valley, or the ridge at the top of the map.
 - **Merging.** A second button merges instead: nothing is paid, and the former owners keep a share of what the resort
   earns, every day (`MergerRules`, `merger` of `budget.json`). They accept when the reputation of the first resort is
   high enough; until then the button is grey and the panel tells the reputation it takes. It is pressed twice too.
+- **Opening a free mountain.** Nobody built lifts there: it has a village, its ground and nothing else, and its sign tells
+  it. The right to build there is paid at once (`concession` of `budget.json`), with a button pressed twice, and there is
+  nothing to merge with. The player then builds its lifts, its runs and its town from nothing, and can link it as any
+  other resort once it has lifts. Its village costs its upkeep and its offices from the first day.
 - **Several resorts.** `Estate` keeps the resorts of the map. One that was bought, or that merged, takes the colors of the first, and is
   run the same way while it is the one shown: its lifts, runs, snow cannons, town, visitors, orders and price of the
   lifts. All live at the same time, with the same days, weather and money (`Country`, `Treasury`). The tool in hand goes

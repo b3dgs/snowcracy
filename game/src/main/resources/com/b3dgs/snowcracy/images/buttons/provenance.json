@@ -585,6 +585,17 @@
       ],
       "comment": "Icon of a button, a white mountain and a gold one overlapping, two resorts united, drawn by scripts/generate-button-icons.py"
     },
+    "sale-open.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a bare mountain and a flag planted on it, a ski area opened, drawn by scripts/generate-button-icons.py"
+    },
     "link-build.png": {
       "author": "Byron 3D Games Studio",
       "source": "generated",
