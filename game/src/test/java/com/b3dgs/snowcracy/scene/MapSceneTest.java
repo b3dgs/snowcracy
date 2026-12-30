@@ -132,7 +132,7 @@ final class MapSceneTest
             {
                 throw new IllegalStateException("Expected by the test");
             }
-            return TestArea.create(Start.DEVELOPED);
+            return map.createNeighbor(neighbor);
         }
 
         @Override
@@ -1218,6 +1218,58 @@ final class MapSceneTest
         assertNotSame(home, bought, "Money: " + home.getBudget().getCash());
         assertEquals(Notice.WINTER_ENDS, bought.getNotice());
         assertNull(bought.getReport().getAccounts());
+    }
+
+    /**
+     * Test that the player merges with the resort of the opposite valley once the first one is well known, then links both
+     * and gives the link up.
+     */
+    @Test
+    void testMerge()
+    {
+        final MapScene scene = start(open(store));
+        iterate(5);
+        startDeveloped(scene);
+        iterate(20);
+        final Season home = scene.getSeason();
+        for (int i = 0; i < 20 && home.getFame() < 70; i++)
+        {
+            home.setSpeed(2);
+            while (!home.isPaused())
+            {
+                home.update(STEP, false);
+            }
+        }
+        final long cash = home.getBudget().getCash();
+        press(scene, Key.X);
+        iterate(150);
+        for (double y = 100; y < HEIGHT / 2.0 && scene.getSeason() == home; y += 15)
+        {
+            // At the right of the button that buys it.
+            scene.getInput().setPointer(0, 200, y, true);
+            press(scene, PointerButton.LEFT);
+            press(scene, PointerButton.LEFT);
+        }
+        final Season merged = scene.getSeason();
+        assertNotSame(home, merged, "Reputation: " + home.getFame());
+        assertEquals(cash, home.getBudget().getCash(), "Nothing is paid");
+
+        while (home.getBudget().getTreasury().canBorrow())
+        {
+            home.getBudget().getTreasury().borrow();
+        }
+        merged.refresh();
+        iterate(5);
+        assertTrue(merged.getLink().isPossible());
+        for (double y = 100; y < HEIGHT / 2.0 && !merged.getLink().isPlanned(); y += 15)
+        {
+            scene.getInput().setPointer(0, 60, y, true);
+            press(scene, PointerButton.LEFT);
+        }
+        assertTrue(merged.getLink().isPlanned());
+        iterate(5);
+        merged.getLink().toggle();
+        assertFalse(merged.getLink().isPlanned());
     }
 
     /**

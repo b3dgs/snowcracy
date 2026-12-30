@@ -145,6 +145,17 @@ final class Estate
     }
 
     /**
+     * Merge with the resort shown.
+     * 
+     * @return <code>true</code> if it was merged.
+     */
+    boolean merge()
+    {
+        final Partner partner = partners[visited + 1];
+        return partner != null && getSeason().merge(partner.season());
+    }
+
+    /**
      * Get what the resort shown costs.
      * 
      * @return The offer, <code>null</code> if it is not for sale.
@@ -160,7 +171,12 @@ final class Estate
         else
         {
             final Resort resort = partner.map().getEditor().getResort();
-            sale = new Sale(resort, partner.season().getPrice(), getSeason().getFree());
+            final Season own = getSeason();
+            sale = new Sale(resort,
+                            partner.season().getPrice(),
+                            own.getFree(),
+                            own.getFame(),
+                            own.getRules().prices().budget().merger());
         }
         return sale;
     }
@@ -175,6 +191,17 @@ final class Estate
     {
         final Partner partner = partners[panel + 1];
         return partner != null && getFirst().season().isOwned(partner.season());
+    }
+
+    /**
+     * Get the picture of a panel.
+     * 
+     * @param panel The panel.
+     * @return The picture, <code>null</code> if it is not unfolded.
+     */
+    MapView getView(int panel)
+    {
+        return views[panel + 1];
     }
 
     /**

@@ -337,6 +337,17 @@ public final class Terrain
     }
 
     /**
+     * Get the place of the ridge.
+     * 
+     * @param u The place from left to right.
+     * @return The place from front to back.
+     */
+    public double getCrestV(double u)
+    {
+        return massif.getCrestV(u);
+    }
+
+    /**
      * Get the fold with the first panel of the map.
      * 
      * @return The fold, <code>null</code> on the first panel.

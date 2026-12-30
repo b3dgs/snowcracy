@@ -26,15 +26,24 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.snowcracy.calendar.GameDate;
 import com.b3dgs.snowcracy.calendar.Rhythm;
+import com.b3dgs.snowcracy.economy.Budget;
 import com.b3dgs.snowcracy.economy.Entry;
+import com.b3dgs.snowcracy.economy.Ledger;
+import com.b3dgs.snowcracy.economy.MergerRules;
+import com.b3dgs.snowcracy.link.LinkPlan;
 import com.b3dgs.snowcracy.map.Neighbor;
 import com.b3dgs.snowcracy.map.PisteMap;
 import com.b3dgs.snowcracy.map.Start;
 import com.b3dgs.snowcracy.map.TestArea;
 import com.b3dgs.snowcracy.operation.Status;
 import com.b3dgs.snowcracy.resort.GroundPoint;
+import com.b3dgs.snowcracy.resort.LiftType;
+import com.b3dgs.snowcracy.resort.Station;
+import com.b3dgs.snowcracy.save.StateReader;
+import com.b3dgs.snowcracy.save.StateWriter;
 
 /**
  * Test {@link Season}.
@@ -281,6 +290,143 @@ final class SeasonTest
         assertTrue(other.getReport().getOpenDays() > 0);
         assertEquals(season.getBudget().getCash(), other.getBudget().getCash());
         assertEquals(season.getReport().getAccounts(), other.getReport().getAccounts());
+    }
+
+    /**
+     * Test that a neighbor merges for nothing with a resort that is known well enough, and that its owners then keep
+     * their share of what it earns, in a saved game too.
+     */
+    @Test
+    void testMerge()
+    {
+        final Neighbor neighbor = map.getNeighbors().get(0);
+        final PisteMap beside = map.createNeighbor(neighbor);
+        final Season other = season.prepare(beside.getTerrain(), beside.getEditor(), neighbor.share());
+        final MergerRules rules = season.getRules().prices().budget().merger();
+        assertTrue(season.getFame() < rules.reputation());
+        assertFalse(season.merge(other), "Nobody knows the resort yet");
+        assertFalse(season.isOwned(other));
+        for (int i = 0; i < 20 && season.getFame() < rules.reputation(); i++)
+        {
+            run(season);
+        }
+        final long cash = season.getBudget().getCash();
+        assertTrue(season.merge(other), "Reputation " + season.getFame());
+        assertTrue(season.isOwned(other));
+        assertFalse(season.merge(other), "It is already merged");
+        assertEquals(cash, season.getBudget().getCash());
+
+        while (season.isWinter())
+        {
+            run(season);
+        }
+        run(season);
+        run(season);
+        final Ledger accounts = season.getBudget().getLast();
+        final long earned = accounts.get(Entry.PASSES) + accounts.get(Entry.SHOPS) + accounts.get(Entry.RENTS);
+        final long kept = accounts.get(Entry.PARTNERS);
+        assertTrue(kept > 0);
+        assertTrue(kept < rules.share() * earned, "Only what the resort merged earns is shared");
+        final StateWriter writer = new StateWriter();
+        other.getBudget().write(writer);
+        assertTrue(new StateReader(new JsonReader().read(writer.end(), "test").asObject()).getBoolean("merged", false));
+    }
+
+    /**
+     * Test that a cable car links two resorts: it is paid and built with the works of the winter, it runs when skiers can
+     * reach it on both sides, the pass then opens the runs of both, and it is in the saved game.
+     */
+    @Test
+    void testLink()
+    {
+        final Neighbor behind = map.getNeighbors().get(map.getNeighbors().size() - 1);
+        final PisteMap beside = map.createNeighbor(behind);
+        final Season other = season.prepare(beside.getTerrain(), beside.getEditor(), behind.share());
+        season.join(other);
+        assertNull(season.getLink(), "The first resort has no link of its own");
+        final ResortLink link = other.getLink();
+        final LinkPlan offer = link.getOffer();
+        assertTrue(offer.isBent(), "It goes over the ridge");
+        assertTrue(map.getEditor().getResort().hasStation(offer.getStart()));
+        assertTrue(beside.getEditor().getResort().hasStation(offer.end()));
+        final long price = link.getPrice(offer);
+        borrow(price);
+        final long free = other.getFree();
+        assertTrue(link.isPossible(), "Price " + price + " with " + free);
+
+        link.toggle();
+        assertTrue(link.isPlanned());
+        assertEquals(free - price, other.getFree());
+        assertEquals(free - price, season.getFree(), "The money is the same in both");
+        link.toggle();
+        assertEquals(LinkStatus.NONE, link.getStatus());
+        assertEquals(free, other.getFree());
+        link.toggle();
+        run(season);
+        assertEquals(price, link.getValue());
+        assertEquals(0, link.getPlanned());
+
+        final int running = countLinked(link, other);
+        assertTrue(running > 0);
+        assertEquals(LinkStatus.SEASON, link.getStatus());
+
+        final StateWriter writer = new StateWriter();
+        other.write(writer);
+        final PisteMap same = map.createNeighbor(behind);
+        final Season read = season.prepare(same.getTerrain(), same.getEditor(), behind.share());
+        season.join(read);
+        read.read(new StateReader(new JsonReader().read(writer.end(), "test").asObject()));
+        assertEquals(offer, read.getLink().getPlan());
+        assertEquals(price, read.getLink().getValue());
+        assertEquals(LinkStatus.SEASON, read.getLink().getStatus());
+    }
+
+    /**
+     * Test that lifts that arrive at the same place need no cable: a path is enough, far cheaper.
+     */
+    @Test
+    void testPath()
+    {
+        final Neighbor behind = map.getNeighbors().get(map.getNeighbors().size() - 1);
+        final PisteMap beside = map.createNeighbor(behind);
+        final Season other = season.prepare(beside.getTerrain(), beside.getEditor(), behind.share());
+        season.join(other);
+        final ResortLink link = other.getLink();
+        final LinkPlan offer = link.getOffer();
+        final Station top = offer.stations().get(1);
+        final LinkPlan path = new LinkPlan(List.of(top, top, top), offer.end(), LiftType.GONDOLA);
+
+        assertFalse(offer.isPath());
+        assertTrue(path.isPath());
+        assertTrue(link.getPrice(path) > 0);
+        assertTrue(link.getPrice(path) < link.getPrice(offer) / 20);
+    }
+
+    /**
+     * Let a winter pass and check the price of the pass while a cable car runs.
+     * 
+     * @param link The cable car.
+     * @param other The neighbor.
+     * @return The number of steps when it runs.
+     */
+    private int countLinked(ResortLink link, Season other)
+    {
+        final Budget budget = season.getBudget();
+        int running = 0;
+        season.setSpeed(2);
+        while (!season.isPaused())
+        {
+            season.update(STEP, false);
+            if (link.isRunning())
+            {
+                running++;
+                final double all = budget.getOpen(season.getOperation())
+                                   + other.getBudget().getOpen(other.getOperation());
+                assertEquals(budget.getPrices().budget().income().getPass(all),
+                             budget.getUsualPass(season.getOperation(), map.getEditor().getResort()));
+            }
+        }
+        return running;
     }
 
     /**

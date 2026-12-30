@@ -66,7 +66,7 @@ final class CrowdLayerTest
      */
     private int count(Season season, MapView view)
     {
-        final CrowdLayer layer = new CrowdLayer(Game.createResources(), renderer.getTextureStore());
+        final CrowdLayer layer = new CrowdLayer(new Estate(), Game.createResources(), renderer.getTextureStore());
         final Shapes shapes = new Shapes(renderer.getTextureStore());
         final MapCamera camera = new MapCamera();
         camera.setFrame(PictureFrame.of(WIDTH, HEIGHT), WIDTH, HEIGHT);

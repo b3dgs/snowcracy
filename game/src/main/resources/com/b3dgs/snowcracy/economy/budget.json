@@ -5,6 +5,10 @@
   "developed": 5000000.0,
   "runMeter": 150.0,
   "resort": 0.3,
+  "merger": {
+    "reputation": 70.0,
+    "share": 0.15
+  },
   "income": {
     "leastPass": 15.0,
     "mostPass": 65.0,

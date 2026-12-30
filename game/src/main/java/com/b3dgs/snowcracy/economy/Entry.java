@@ -43,6 +43,8 @@ public enum Entry
     WORKS("budget.works", false),
     /** The resorts bought. */
     RESORTS("budget.resorts", false),
+    /** What the owners of the resorts merged keep. */
+    PARTNERS("budget.partners", false),
     /** The money the bank lends. */
     BORROWED("budget.borrowed", true),
     /** The interest of the loans. */

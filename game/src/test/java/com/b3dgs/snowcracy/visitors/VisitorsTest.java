@@ -142,7 +142,9 @@ final class VisitorsTest
     {
         final Visitors crowd = RULES.visitors().create(terrain);
         crowd.come(editor.getResort(), operation, getDay(weekday), holidays, weather, 1);
-        crowd.ski(editor.getResort(), operation, getSnow(weather), Offer.USUAL);
+        crowd.open(editor.getResort(), operation);
+        crowd.ski(getSnow(weather), Offer.USUAL);
+        crowd.judge();
         return crowd.getSummary();
     }
 
@@ -331,7 +333,9 @@ final class VisitorsTest
         final Resort resort = editor.getResort();
         visitors.come(resort, operation, getDay(GameDate.SATURDAY), true, FINE, 1);
         open(false);
-        visitors.ski(resort, operation, getSnow(FINE), Offer.USUAL);
+        visitors.open(resort, operation);
+        visitors.ski(getSnow(FINE), Offer.USUAL);
+        visitors.judge();
         assertEquals(Reason.CLOSED, visitors.getSummary().getReason());
         final double reputation = visitors.getReputation();
         visitors.end(new GameDate(0));
@@ -347,7 +351,9 @@ final class VisitorsTest
         final Resort resort = editor.getResort();
         visitors.start();
         visitors.come(resort, operation, getDay(GameDate.SATURDAY), true, FINE, 1);
-        visitors.ski(resort, operation, getSnow(FINE), Offer.USUAL);
+        visitors.open(resort, operation);
+        visitors.ski(getSnow(FINE), Offer.USUAL);
+        visitors.judge();
         final Summary first = visitors.getSummary();
         assertTrue(first.getSatisfaction() > 0.5);
         final Party guest = visitors.getParties().get(0);
@@ -402,7 +408,9 @@ final class VisitorsTest
             final Visitors crowd = RULES.visitors().create(terrain);
             crowd.come(resort, operation, getDay(GameDate.SUNDAY), false, FINE, prices[i]);
             people[i] = crowd.getSummary().getPeople();
-            crowd.ski(resort, operation, getSnow(FINE), new Offer(prices[i], run -> false));
+            crowd.open(resort, operation);
+            crowd.ski(getSnow(FINE), new Offer(prices[i], run -> false));
+            crowd.judge();
             people[i] = crowd.getSummary().getPeople();
             opinions[i] = crowd.getSummary().getSatisfaction();
             assertEquals(i == 2, crowd.getSummary().getReason() == Reason.PRICE);

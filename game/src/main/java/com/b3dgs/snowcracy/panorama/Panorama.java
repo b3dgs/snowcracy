@@ -379,7 +379,19 @@ public final class Panorama
      */
     public double getY(double u, double v)
     {
-        return getGround(v) - (getAltitude(u, v) - terrain.getBase()) / 1000 * getLift(v);
+        return getLine(v, getAltitude(u, v));
+    }
+
+    /**
+     * Get the line of a place that is not on this ground.
+     * 
+     * @param v The place from front to back.
+     * @param altitude Its altitude, in meters.
+     * @return The line, in pixels.
+     */
+    public double getLine(double v, double altitude)
+    {
+        return getGround(v) - (altitude - terrain.getBase()) / 1000 * getLift(v);
     }
 
     /**

@@ -574,6 +574,28 @@
       ],
       "comment": "Icon of a button, a mountain and a key, a neighboring resort bought, drawn by scripts/generate-button-icons.py"
     },
+    "sale-merge.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a white mountain and a gold one overlapping, two resorts united, drawn by scripts/generate-button-icons.py"
+    },
+    "link-build.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, two summits, a cable and a cabin between them, a link built, drawn by scripts/generate-button-icons.py"
+    },
     "tool-town.png": {
       "author": "Byron 3D Games Studio",
       "source": "generated",

@@ -55,6 +55,8 @@ final class PlanningText
     private final SeasonText days;
     /** What is told about the state of the lifts. */
     private final MaintenanceText lifts;
+    /** The lines of the link with the first resort. */
+    private final LinkText links;
 
     /**
      * Create the text.
@@ -67,6 +69,7 @@ final class PlanningText
         this.strings = strings;
         days = new SeasonText(strings);
         lifts = new MaintenanceText(strings);
+        links = new LinkText(strings);
     }
 
     /**
@@ -113,15 +116,26 @@ final class PlanningText
             {
                 case RULES -> addRules(lines, season, planning.getEditor().getResort());
                 case MONEY -> addMoney(lines, season, planning.getEditor().getResort());
-                default ->
-                {
-                    lines.addAll(days.getNotice(season, planning.getEditor().getResort()));
-                    lifts.addResort(lines, season, planning.getEditor().getResort());
-                    addResort(lines, planning);
-                }
+                default -> addDay(lines, season, planning);
             }
         }
         return lines;
+    }
+
+    /**
+     * Tell what is new in the resort, and what can be done.
+     * 
+     * @param lines The lines to add to.
+     * @param season The days.
+     * @param planning What the player does.
+     */
+    private void addDay(List<String> lines, Season season, Planning planning)
+    {
+        final Resort resort = planning.getEditor().getResort();
+        lines.addAll(days.getNotice(season, resort));
+        lifts.addResort(lines, season, resort);
+        addResort(lines, planning);
+        links.addLink(lines, season);
     }
 
     /**

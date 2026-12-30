@@ -16,7 +16,9 @@
  */
 package com.b3dgs.snowcracy.visitors;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -25,6 +27,7 @@ import java.util.TreeSet;
 
 import com.b3dgs.snowcracy.operation.Operation;
 import com.b3dgs.snowcracy.operation.Status;
+import com.b3dgs.snowcracy.resort.GroundPoint;
 import com.b3dgs.snowcracy.resort.Lift;
 import com.b3dgs.snowcracy.resort.LiftFamily;
 import com.b3dgs.snowcracy.resort.Resort;
@@ -131,6 +134,52 @@ public final class Trails
     {
         return legs.equals(other.legs) && resort.stations().equals(other.resort.stations())
                && resort.lifts().equals(other.resort.lifts());
+    }
+
+    /**
+     * Tell whether skiers can go from the town to a station and back.
+     * 
+     * @param place The place of the station.
+     * @return <code>true</code> if they can, <code>false</code> also if there is no station there.
+     */
+    boolean isReturn(GroundPoint place)
+    {
+        for (int i = 0; i < resort.stations().size(); i++)
+        {
+            if (resort.stations().get(i).getPoint().isSame(place))
+            {
+                return isWay(0, i) && isWay(i, 0);
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Tell whether there is a way between two nodes.
+     * 
+     * @param from The first one.
+     * @param to The second one.
+     * @return <code>true</code> if there is.
+     */
+    private boolean isWay(int from, int to)
+    {
+        final boolean[] reached = new boolean[exits.size()];
+        final Deque<Integer> next = new ArrayDeque<>();
+        reached[from] = true;
+        next.add(Integer.valueOf(from));
+        while (!next.isEmpty() && !reached[to])
+        {
+            for (final Integer exit : exits.get(next.remove().intValue()))
+            {
+                final int node = legs.get(exit.intValue()).to();
+                if (!reached[node])
+                {
+                    reached[node] = true;
+                    next.add(Integer.valueOf(node));
+                }
+            }
+        }
+        return reached[to];
     }
 
     /**

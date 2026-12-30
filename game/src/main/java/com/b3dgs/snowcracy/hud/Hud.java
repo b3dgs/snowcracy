@@ -28,6 +28,7 @@ import com.b3dgs.snowcracy.overlay.Fonts;
 import com.b3dgs.snowcracy.planning.Planning;
 import com.b3dgs.snowcracy.planning.Tool;
 import com.b3dgs.snowcracy.resort.Resort;
+import com.b3dgs.snowcracy.season.ResortLink;
 import com.b3dgs.snowcracy.season.Season;
 import com.b3dgs.snowcracy.visitors.Party;
 
@@ -274,8 +275,8 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
         day.setTools(width, toolsY);
         day.show(season, planning.getEditor().getResort(), size);
         final double limit = placeZoom();
-        final boolean offered = getPage() == Page.SALE && planning.getTool() == Tool.SELECT
-                                && planning.getSelection() == null;
+        final boolean idle = planning.getTool() == Tool.SELECT && planning.getSelection() == null;
+        final boolean offered = idle && getPage() == Page.SALE;
         panel.show(offered ? sale.getLines(strings) : lines.getLines(planning, season, getPage(), warning),
                    size,
                    PLATE,
@@ -284,7 +285,11 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
         choices.show(planning, season, getPage(), size);
         if (offered)
         {
-            choices.showSale(sale.isPayable(), confirmed == Command.BUY);
+            choices.showSale(sale.getOpen(), confirmed);
+        }
+        else if (idle)
+        {
+            showLink(season.getLink());
         }
         card.show(planning, season.getBudget().getPrices(), size);
         tag.show(planning, season, size);
@@ -292,6 +297,19 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
         card.setPlace(panelX, choices.getBottom(), width - (1 + ZOOM) * size - 2 * getSpace(), toolsY + getSpace());
         card.fit(height, toolsX - getSpace());
         placeSigns();
+    }
+
+    /**
+     * Show the button of the link with the first resort, if there is something to ask.
+     * 
+     * @param link The link, <code>null</code> in the first resort.
+     */
+    private void showLink(ResortLink link)
+    {
+        if (link != null && getPage() == Page.RESORT && link.isOffered())
+        {
+            choices.showLink(link.isPossible(), link.isPlanned());
+        }
     }
 
     /**

@@ -82,11 +82,30 @@ pass, a far valley, or the ridge at the top of the map.
 - **Buying.** The panel at the top left tells what is for sale, its price, the money that is not set aside for works, and
   what is missing (`Sale`). Its button is pressed twice within 4 seconds, as nothing gives the money back, and it is grey
   without enough money. The price is that of the [budget](#budget).
-- **Several resorts.** `Estate` keeps the resorts of the map. One that was bought takes the colors of the first, and is
+- **Merging.** A second button merges instead: nothing is paid, and the former owners keep a share of what the resort
+  earns, every day (`MergerRules`, `merger` of `budget.json`). They accept when the reputation of the first resort is
+  high enough; until then the button is grey and the panel tells the reputation it takes. It is pressed twice too.
+- **Several resorts.** `Estate` keeps the resorts of the map. One that was bought, or that merged, takes the colors of the first, and is
   run the same way while it is the one shown: its lifts, runs, snow cannons, town, visitors, orders and price of the
   lifts. All live at the same time, with the same days, weather and money (`Country`, `Treasury`). The tool in hand goes
   with the player from one to the other, but a line half drawn is finished or given up first. While a resort for sale is
   shown, the panels are those of the first one.
+- **Links.** A neighbor of the player can be linked to the first resort, from the panel shown over it: the panel tells
+  what the link is, its length, its duration and its price, and a button asks for it (`ResortLink`). It is planned with
+  the works, can be given up until then, and is built before the winter. There is one link for a neighbor.
+  - `LinkFinder` looks for the shortest cable between two stations from which ski runs start, one of each resort. It
+    passes over the ridge or over the edge of the map (`Border`), at most 60 m under the ground between its masts. It is
+    a gondola up to 3 km, and a cable car if it is longer or steeper. The offer follows the lifts the player places: a
+    lift nearer to the other resort makes the cable shorter, or possible when nothing could reach it.
+  - Lifts that arrive less than 150 m from each other need no cable: a path links them, for the price of 500 m of run. A
+    yellow mark shows it.
+  - The link runs in winter, when the wind at its highest point allows it, and when skiers can go to it from the town and
+    come back, on both sides. The panel says why when it is closed.
+  - One pass then opens both resorts: its usual price counts the kilometers of open runs of all the linked resorts. Up
+    to 60 % of the skiers of each resort spend a part of the day in the others, in proportion to the runs there and
+    within what the link carries. They queue there, and judge the day by both. Neighbors linked to the first resort are
+    linked to each other through it.
+  - `LinkLayer` draws the cable, its stations and its cabins over the map, on both sides of the range.
 - The signs leave their place to the cards and to the buttons of what is drawn.
 - Each resort has its own panel: a `PisteMap` with its ground, its lifts and its pictures, as large as the first one. Its
   ground goes on from the one of the player (`Fold`): near the edge it takes the same altitudes, and it has the same
@@ -99,7 +118,7 @@ pass, a far valley, or the ridge at the top of the map.
   names and altitudes, left and right swapped, over slopes of their own. This side looks the other way: the compass, the
   sun and the moon follow. The same sign, the same key or a tool brings the map back, and the signs of the sides are not
   shown there.
-- A resort that was bought is in the saved game (`Partner`), and the sign unfolds it as it was left. Nothing of one for
+- A resort of the player is in the saved game (`Partner`) with its link, and the sign unfolds it as it was left. Nothing of one for
   sale is saved: the sign unfolds the same one again. A display of another size shows again
   the panel in its middle, on the same side.
 
@@ -540,6 +559,7 @@ rest (P-17 to P-19).
 - **Costs.** Each day has the staff and the power of the open lifts, the grooming of the open runs, the water and the
   electricity of the snow cannons, the upkeep of all that is built, and the offices, in summer too. The repairs and the
   overhauls of the lifts come when they are needed ([Wear and breakdowns](#wear-and-breakdowns)).
+- **Partners.** The former owners of a resort that merged take their share of the lifts, the shops and the rents each day.
 - **Debt.** The money can go under 0. The resort goes on, but nothing more can be planned until it is over 0 again.
 
 - **Loans.** The bank lends 1 million at a time, up to 5 million and 30 % of the price of what is built. Each day the
@@ -675,14 +695,14 @@ the class it tests. The shared logic of the `game` module:
 | Package | Role | May call |
 |---|---|---|
 | `com.b3dgs.snowcracy` | `Game`, what the launchers and the editor call: update rate, resources, launch options, first scene. It holds no rule of the game | All the packages below |
-| `com.b3dgs.snowcracy.scene` | The scenes: their state and the frame they draw. `MapScene`, `TownScreen`, `SetupScreen` | `atmosphere`, `daylight`, `hud`, `setup`, `difficulty`, `planning`, `town`, `townview`, `crowd`, `visitors`, `season`, `viewer`, `map`, `overlay`, `resort`, `save`, `strings`, `terrain`, the engine |
-| `com.b3dgs.snowcracy.hud` | The buttons, the panel, the cards of a lift, of snow cannons, of the visitors and of the budget, the day over the map, those of the town, and the panel of a new game: `Hud`, `TownHud`, `SeasonPanel`, `PriceTag`, `DataCard`, `VisitorCard`, `BudgetCard`, `TownCard`, `SetupPanel` | `setup`, `difficulty`, `planning`, `town`, `season`, `visitors`, `economy`, `snowmaking`, `operation`, `maintenance`, `weather`, `calendar`, `map`, `terrain`, `overlay`, `resort`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.scene` | The scenes: their state and the frame they draw. `MapScene`, `TownScreen`, `SetupScreen` | `atmosphere`, `daylight`, `hud`, `setup`, `difficulty`, `planning`, `town`, `townview`, `crowd`, `visitors`, `season`, `viewer`, `map`, `overlay`, `link`, `resort`, `save`, `strings`, `terrain`, the engine |
+| `com.b3dgs.snowcracy.hud` | The buttons, the panel, the cards of a lift, of snow cannons, of the visitors and of the budget, the day over the map, those of the town, and the panel of a new game: `Hud`, `TownHud`, `SeasonPanel`, `PriceTag`, `DataCard`, `VisitorCard`, `BudgetCard`, `TownCard`, `SetupPanel` | `setup`, `difficulty`, `planning`, `town`, `season`, `visitors`, `economy`, `snowmaking`, `operation`, `maintenance`, `weather`, `calendar`, `map`, `terrain`, `overlay`, `link`, `resort`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.setup` | The settings the player chooses for a new game: `NewGame`, `Setting`, `Section` | `difficulty`, `map`, `terrain`, `numeric` |
 | `com.b3dgs.snowcracy.planning` | What the player does on the map, and its marks: `Planning`, `PlanningMarks` | `viewer`, `map`, `overlay`, `operation`, `maintenance`, `resort`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.townlife` | Who goes through the streets of the town, why and when: `TownLife`, `Moment`, `Errand` | `season`, `town`, `calendar`, `weather`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.townview` | The picture of the town and how close it is seen: `TownView`, `TownCamera`, `TownSheet`, `LifePainter` | `town`, `townlife`, `viewer`, `daylight`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.crowd` | The skiers who move on the map: `Crowd`, `CrowdPainter` | `visitors`, `viewer`, `map`, `overlay`, `resort`, `numeric`, the engine |
-| `com.b3dgs.snowcracy.season` | The days of a resort, and what they change: `Season`, `SeasonRules`. What the resorts of the player share, the time, the weather and the snow, is in `Country`, and what the days change in one of them in `ResortDays` | `difficulty`, `town`, `economy`, `visitors`, `calendar`, `weather`, `operation`, `maintenance`, `snowmaking`, `resort`, `terrain`, `save`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.season` | The days of a resort, and what they change: `Season`, `SeasonRules`. What the resorts of the player share, the time, the weather and the snow, is in `Country`, and what the days change in one of them in `ResortDays` | `difficulty`, `town`, `economy`, `visitors`, `calendar`, `weather`, `operation`, `maintenance`, `snowmaking`, `link`, `resort`, `terrain`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.visitors` | Who comes, where they ski and what they think: `Visitors`, `Traffic`, `DayJudge`, `VisitorRules` | `difficulty`, `town`, `operation`, `weather`, `calendar`, `resort`, `terrain`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.town` | The town, its buildings, roads and services, and what the player does there: `TownEditor`, `TownPlanning`, `TownRules`, `Amenities` | `difficulty`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.operation` | What is built, what is open and what the player asks: `Works`, `Operation`, `Orders`, `OperationRules` | `maintenance`, `snowmaking`, `weather`, `resort`, `terrain`, `save`, `numeric`, the engine |
@@ -699,6 +719,7 @@ the class it tests. The shared logic of the `game` module:
 | `com.b3dgs.snowcracy.overlay` | Runs, lifts, snow cannons, names, symbols and legend over the picture: `MapOverlay`, and the outline fonts | `resort`, `panorama`, `terrain`, `numeric` |
 | `com.b3dgs.snowcracy.painting` | The picture of the mountain, the forest and the town: `MapPainter` | `resort`, `panorama`, `terrain`, `numeric` |
 | `com.b3dgs.snowcracy.resort` | The lifts, runs, snow cannons, town, services and names of an area, generated or placed by the player: `ResortPlanner`, `ResortEditor`, `Resort`, `Access` | `panorama`, `terrain`, `save`, `numeric` |
+| `com.b3dgs.snowcracy.link` | Where a cable can link two resorts: `LinkFinder`, `LinkPlan`, `Border` | `resort`, `terrain`, `save`, `numeric` |
 | `com.b3dgs.snowcracy.panorama` | The view of the area from the front: `Panorama` | `terrain`, `numeric` |
 | `com.b3dgs.snowcracy.terrain` | The ground of an area: `MapSettings`, `Terrain` | `save`, `numeric` |
 | `com.b3dgs.snowcracy.numeric` | Grids, noise and functions with the same result on every system, and `Pause`, which cuts a long computation into slices | The engine |

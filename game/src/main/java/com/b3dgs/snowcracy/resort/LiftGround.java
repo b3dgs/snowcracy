@@ -97,7 +97,7 @@ final class LiftGround
             {
                 final double share = j / (double) POINTS;
                 final double cable = Maths.mix(bottom, top, share) + 60;
-                if (getAltitude(mix(line.get(i - 1), line.get(i), share)) > cable)
+                if (getAltitude(line.get(i - 1).mix(line.get(i), share)) > cable)
                 {
                     return false;
                 }
@@ -123,7 +123,7 @@ final class LiftGround
             GroundPoint before = line.get(i - 1);
             for (int j = 1; j <= count; j++)
             {
-                final GroundPoint point = mix(line.get(i - 1), line.get(i), j / (double) count);
+                final GroundPoint point = line.get(i - 1).mix(line.get(i), j / (double) count);
                 final double slope = (getAltitude(point) - getAltitude(before)) * count / Math.max(1, distance);
                 if (slope > maxSlope || slope < -0.08 || survey.isBlocked(point.toCell()))
                 {
@@ -133,18 +133,5 @@ final class LiftGround
             }
         }
         return true;
-    }
-
-    /**
-     * Get a point between two others.
-     * 
-     * @param from The first.
-     * @param to The second.
-     * @param share The share of the way.
-     * @return The point.
-     */
-    private static GroundPoint mix(GroundPoint from, GroundPoint to, double share)
-    {
-        return new GroundPoint(Maths.mix(from.x(), to.x(), share), Maths.mix(from.y(), to.y(), share));
     }
 }

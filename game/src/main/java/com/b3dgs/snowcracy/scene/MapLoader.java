@@ -147,11 +147,13 @@ final class MapLoader
     }
 
     /**
-     * Buy the resort shown, which is then drawn like the first one.
+     * Buy the resort shown or merge with it: it is then drawn like the first one.
+     * 
+     * @param merged Whether to merge with it.
      */
-    void buy()
+    void take(boolean merged)
     {
-        if (getEstate().buy())
+        if (merged ? getEstate().merge() : getEstate().buy())
         {
             viewer.setOverlay(viewer.getPanel(), overlay);
         }
