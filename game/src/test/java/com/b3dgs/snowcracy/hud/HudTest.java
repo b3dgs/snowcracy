@@ -31,6 +31,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 import com.b3dgs.lionengine.StringTable;
+import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 import com.b3dgs.snowcracy.Game;
 import com.b3dgs.snowcracy.calendar.Rhythm;
@@ -151,6 +153,57 @@ final class HudTest
         final Set<Command> cannons = EnumSet.copyOf(expected);
         cannons.addAll(Command.SNOW);
         assertEquals(cannons, findAll());
+        hud.close();
+    }
+
+    /**
+     * Count what is drawn.
+     * 
+     * @return The number of commands of the frame.
+     */
+    private int count()
+    {
+        final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 4096);
+        try (Shapes shapes = new Shapes(renderer.getTextureStore()))
+        {
+            hud.draw(commands, shapes);
+        }
+        return commands.size();
+    }
+
+    /**
+     * Test that each button that does something is lit under the pointer, and only then.
+     */
+    @Test
+    void testLight()
+    {
+        planning.choose(Tool.LIFT);
+        hud.show(planning, season, null, null);
+        hud.setZoom(true, false);
+        final int plain = count();
+        final Set<Command> lit = EnumSet.noneOf(Command.class);
+        for (int x = 5; x < WIDTH; x += 10)
+        {
+            for (int y = 5; y < HEIGHT; y += 10)
+            {
+                if (hud.find(x, y) != null)
+                {
+                    hud.light(x, y, 1);
+                    hud.light(x, y, 1);
+                    if (count() > plain)
+                    {
+                        lit.add(hud.find(x, y));
+                    }
+                }
+            }
+        }
+        final Set<Command> expected = findAll();
+        expected.removeAll(EnumSet.of(Command.REMOVE, Command.UNDO, Command.FARTHER));
+        assertEquals(expected, lit);
+
+        hud.light(WIDTH - 40.0, 30, 1);
+        hud.unlight();
+        assertEquals(plain, count());
         hud.close();
     }
 

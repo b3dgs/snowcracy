@@ -142,8 +142,9 @@ final class ButtonRow
      * 
      * @param commands The frame.
      * @param shapes Draws the plates.
+     * @param hover The light under the pointer.
      */
-    void draw(CommandBuffer commands, Shapes shapes)
+    void draw(CommandBuffer commands, Shapes shapes, Hover hover)
     {
         if (shown)
         {
@@ -151,7 +152,7 @@ final class ButtonRow
             {
                 if (buttons.get(i).isPresent())
                 {
-                    buttons.get(i).draw(commands, shapes);
+                    buttons.get(i).draw(commands, shapes, hover);
                 }
             }
         }

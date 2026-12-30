@@ -52,11 +52,13 @@ final class SetupColumn
     /**
      * Add a section under the others.
      * 
-     * @param block The section.
+     * @param key The key of its title.
+     * @param title Its title.
+     * @param rows Its settings.
      */
-    void add(Block block)
+    void add(String key, Label title, List<SetupRow> rows)
     {
-        blocks.add(block);
+        blocks.add(new Block(key, title, rows));
     }
 
     /**
@@ -163,7 +165,7 @@ final class SetupColumn
      * @param title Its title.
      * @param rows Its settings.
      */
-    record Block(String key, Label title, List<SetupRow> rows)
+    private record Block(String key, Label title, List<SetupRow> rows)
     {
         // Values only.
     }

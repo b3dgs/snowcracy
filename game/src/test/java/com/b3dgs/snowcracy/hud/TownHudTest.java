@@ -26,6 +26,8 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.StringTable;
+import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 import com.b3dgs.snowcracy.Game;
@@ -142,6 +144,65 @@ final class TownHudTest
         hud.toggleBudget();
         hud.show(planning, season, resort, Command.EXIT, "hud.unsaved");
         assertEquals(expected, findAll(hud));
+        hud.close();
+    }
+
+    /**
+     * Count what is drawn.
+     * 
+     * @param hud The buttons.
+     * @param renderer The renderer.
+     * @return The number of commands of the frame.
+     */
+    private static int count(TownHud hud, RecordingBackend renderer)
+    {
+        final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 4096);
+        try (Shapes shapes = new Shapes(renderer.getTextureStore()))
+        {
+            hud.draw(commands, shapes);
+        }
+        return commands.size();
+    }
+
+    /**
+     * Test that each button that does something is lit under the pointer, and only then.
+     */
+    @Test
+    void testLight()
+    {
+        final RecordingBackend renderer = new RecordingBackend();
+        final TownHud hud = new TownHud(resources,
+                                        renderer.getTextureStore(),
+                                        fonts,
+                                        Strings.load(resources, Strings.REFERENCE),
+                                        true);
+        hud.setFrame(WIDTH, HEIGHT);
+        season.setRhythm(Rhythm.DAY);
+        hud.show(planning, season, resort, null, null);
+        hud.setZoom(true, false);
+        final int plain = count(hud, renderer);
+        final Set<Command> lit = EnumSet.noneOf(Command.class);
+        for (int i = 0; i < WIDTH / 10 * (HEIGHT / 10); i++)
+        {
+            final int x = i % (WIDTH / 10) * 10;
+            final int y = i / (WIDTH / 10) * 10;
+            final Command command = hud.find(x, y);
+            if (command != null && !lit.contains(command))
+            {
+                hud.light(x, y, 1);
+                hud.light(x, y, 1);
+                if (count(hud, renderer) > plain)
+                {
+                    lit.add(command);
+                }
+            }
+        }
+        final Set<Command> expected = findAll(hud);
+        expected.removeAll(EnumSet.of(Command.REMOVE, Command.UNDO, Command.FARTHER));
+        assertEquals(expected, lit);
+
+        hud.unlight();
+        assertEquals(plain, count(hud, renderer));
         hud.close();
     }
 
