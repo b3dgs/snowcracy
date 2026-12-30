@@ -25,6 +25,7 @@ import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.snowcracy.economy.CannonCosts;
 import com.b3dgs.snowcracy.economy.LiftCosts;
+import com.b3dgs.snowcracy.economy.Prices;
 import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.overlay.Fonts;
 import com.b3dgs.snowcracy.planning.Planning;
@@ -62,6 +63,8 @@ final class DataCard
     private final Label names;
     /** The values of the figures. */
     private final Label values;
+    /** What things cost, <code>null</code> before the first text. */
+    private Prices prices;
     /** The text shown, <code>null</code> for none. */
     private CardText text;
     /** The column at the left of the map, in pixels. */
@@ -109,10 +112,18 @@ final class DataCard
      * Show the lift or the snow cannons the player draws or has selected, if there are.
      * 
      * @param planning What the player is doing.
+     * @param costs What things cost.
      * @param size The size of the letters, in pixels.
      */
-    void show(Planning planning, int size)
+    void show(Planning planning, Prices costs, int size)
     {
+        if (!costs.equals(prices))
+        {
+            prices = costs;
+            texts.forEach(other -> other.setPrices(costs));
+            // Other costs may need more room.
+            letter = 0;
+        }
         text = null;
         for (final CardText other : texts)
         {

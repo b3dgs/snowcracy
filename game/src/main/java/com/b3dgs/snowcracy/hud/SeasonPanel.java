@@ -26,56 +26,64 @@ import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.snowcracy.overlay.Fonts;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.season.Season;
-import com.b3dgs.snowcracy.weather.Sky;
-import com.b3dgs.snowcracy.weather.Weather;
-import com.b3dgs.snowcracy.weather.WeatherSource;
 
 /**
- * The day at the bottom of the map: the date, the snow, what is open, the weather of the next days, and over it the
- * buttons of the time and the clocks.
+ * Shows the day as the snow report at the entrance of a resort: the date with the money and the visitors, then the snow
+ * and what is open in large figures, beside the forecast in signs. The buttons of the time are over it. Its size only
+ * follows the language and the size of the letters.
  */
 final class SeasonPanel
 {
-    /** The days of the forecast, the current one first. */
-    private static final int DAYS = WeatherSource.FORECAST + 1;
-    /** The color of the summary. */
-    private static final int TEXT = 0xFFFFFFFF;
-    /** The width of a day of the forecast, in letters. */
-    private static final double DAY_WIDTH = 3.6;
-    /** The size of a sign, in letters. */
-    private static final double ICON_SIZE = 2.9;
-    /** The line of the middle of the signs, in shares of the height left over the texts. */
-    private static final double MIDDLE = 0.6;
     /** The highest line of the buttons over the legend, in shares of the height of the display. */
     private static final double HIGHEST = 0.6;
 
-    /** The height of the line of the money, in letters: the texts over it must not cover it. */
-    private static final double LINE = 1.95;
-    /** The place of the sign of the currency, in letters. */
-    private static final double FLAKE = 1.6;
-    /** The place of the money after this sign, in letters. */
-    private static final double INDENT = 1.5;
-    /** The middle of the line of the money, in letters. */
-    private static final double FIRST = 1.25;
+    /** The height of the date, of the money and of the visitors, in letters. */
+    private static final double HEAD = 3.7;
+    /** The height of the figures, in letters. */
+    private static final double BODY = 5.7;
+    /** The line of the date, in letters. */
+    private static final double DATE_LINE = 1.6;
+    /** The line of the season, in letters. */
+    private static final double PERIOD_LINE = 3.1;
+    /** The space around the texts, in letters. */
+    private static final double MARGIN = 0.9;
+    /** The space between two texts of a row, in letters. */
+    private static final double SPACE = 1.4;
+    /** The room for the sign of the currency before the money, in letters. */
+    private static final double INDENT = 2.1;
+    /** The size of this sign against the letters. */
+    private static final double FLAKE = 1.3;
+    /** The middle of the sign, in letters. */
+    private static final double FLAKE_X = 0.9;
+    /** The line of its middle, in letters. */
+    private static final double FLAKE_Y = 1.12;
+    /** The width of the edge of the board, in letters. */
+    private static final double EDGE = 0.2;
+    /** The color of the board. */
+    private static final int BOARD_COLOR = 0xFFF6F9FD;
+    /** The color of the small texts of the board. */
+    private static final int BOARD_FAINT = 0xFF44587F;
+    /** The color of the small texts over the dark ground. */
+    private static final int FAINT = 0xFFB9C8E6;
 
+    /** The fonts. */
+    private final Fonts fonts;
     /** The texts. */
     private final SeasonText lines;
-    /** The text of the day. */
-    private final Label summary;
+    /** The date. */
+    private final Label date;
+    /** The season, or what stops the skiers. */
+    private final Label period;
     /** The money. */
-    private final Label money;
-    /** The texts of the forecast. */
-    private final List<Label> labels = new ArrayList<>();
+    private final ReportFigure money;
+    /** The visitors. */
+    private final ReportFigure visitors;
+    /** The snow and what is open. */
+    private final List<ReportFigure> figures = new ArrayList<>();
+    /** The forecast. */
+    private final Forecast forecast;
     /** The buttons of the time and the clocks. */
     private final TimeBar time;
-    /** Draws the signs. */
-    private final WeatherIcon icon = new WeatherIcon();
-    /** Draws the shapes of the signs. */
-    private final Sign sign = new Sign();
-    /** What the sky does on each day. */
-    private final Sky[] skies = new Sky[DAYS];
-    /** Whether snow falls on each day, rather than rain. */
-    private final boolean[] snows = new boolean[DAYS];
     /** The place left by the map. */
     private Place place = new Place(0, false, 0, 0);
     /** The height of the display, in pixels. */
@@ -84,14 +92,24 @@ final class SeasonPanel
     private double x;
     /** The first line, in pixels. */
     private double y;
+    /** The width of the frame, in pixels. */
+    private double frame;
+    /** The line under the buttons of the tools, in pixels. */
+    private double tools;
+    /** Whether the panel is at the right of the frame. */
+    private boolean right;
     /** The width, in pixels. */
     private double width;
-    /** The width of the summary and of the money, in pixels. */
-    private double texts;
+    /** The room for the date and the season, in pixels. */
+    private double dates;
+    /** The width of the light part of the board, in pixels. */
+    private double board;
+    /** The space between two figures of the board, in pixels. */
+    private double gap;
     /** The height, in pixels. */
     private double height;
     /** The size of the letters, in pixels. */
-    private double letter = 1;
+    private int letter;
 
     /**
      * Create the panel.
@@ -103,15 +121,15 @@ final class SeasonPanel
     SeasonPanel(TextureStore textures, Fonts fonts, StringTable strings)
     {
         super();
+        this.fonts = fonts;
         lines = new SeasonText(strings);
-        summary = new Label(textures, fonts);
-        money = new Label(textures, fonts);
+        date = new Label(textures, fonts);
+        period = new Label(textures, fonts);
+        money = new ReportFigure(textures, fonts, false);
+        visitors = new ReportFigure(textures, fonts, false);
+        lines.getWidestFigures().forEach(figure -> figures.add(new ReportFigure(textures, fonts, true)));
+        forecast = new Forecast(textures, fonts);
         time = new TimeBar(textures, fonts, strings);
-        for (int i = 0; i < DAYS; i++)
-        {
-            labels.add(new Label(textures, fonts));
-            skies[i] = Sky.CLEAR;
-        }
     }
 
     /**
@@ -135,6 +153,18 @@ final class SeasonPanel
     }
 
     /**
+     * Give the place of the buttons of the tools, that the panel does not cover.
+     * 
+     * @param frameWidth The width of the frame, in pixels.
+     * @param bottom The line under the buttons, in pixels.
+     */
+    void setTools(double frameWidth, double bottom)
+    {
+        frame = frameWidth;
+        tools = bottom;
+    }
+
+    /**
      * Give the hours.
      * 
      * @param resort The time at the resort, in minutes since midnight.
@@ -154,27 +184,77 @@ final class SeasonPanel
      */
     void show(Season season, Resort resort, int size)
     {
-        letter = size;
-        summary.show(lines.getLines(season, resort), size, Hud.PLATE, TEXT);
-        money.show(List.of(lines.getMoney(season, resort)),
-                   size,
+        measure(size);
+        final List<String> texts = lines.getLines(season);
+        date.show(List.of(texts.get(0)), size, Hud.PLATE, Hud.TEXT);
+        period.show(List.of(texts.get(1)), size, Hud.PLATE, FAINT);
+        money.show(lines.getMoney(season, resort),
                    Hud.PLATE,
-                   season.getBudget().getCash() < 0 ? Hud.DEBT : TEXT);
-        final double middle = SeasonText.getMiddle(season);
-        for (int i = 0; i < DAYS; i++)
+                   season.getBudget().getCash() < 0 ? Hud.DEBT : Hud.TEXT,
+                   FAINT);
+        visitors.show(lines.getVisitors(season), Hud.PLATE, Hud.TEXT, FAINT);
+        final List<SeasonText.Figure> shown = lines.getFigures(season, resort);
+        for (int i = 0; i < figures.size(); i++)
         {
-            final Weather weather = season.getWeather(i);
-            skies[i] = weather.sky();
-            snows[i] = weather.isSnow(middle);
-            labels.get(i).show(lines.getForecast(season, i), size, Hud.PLATE, TEXT);
+            figures.get(i).show(shown.get(i), BOARD_COLOR, Hud.PLATE, BOARD_FAINT);
         }
-        texts = Math.max(summary.getWidth(), money.getWidth() + INDENT * size);
-        width = texts + (DAYS * DAY_WIDTH + 1) * size;
-        height = summary.getHeight() + LINE * size;
+        forecast.show(season, lines, size);
         time.show(season, size);
-        x = Math.floor(place.right() ? place.edge() - width : place.edge());
         y = Math.floor(getBottom(height + time.getHeight()) - height);
-        time.setPlace(place.right() ? x + width : x, place.right(), y);
+        // The buttons come before the town.
+        right = place.right() && getTop() >= tools;
+        final double left = place.right() ? frame - place.edge() : place.edge();
+        x = Math.floor(right ? place.edge() - width : left);
+        time.setPlace(right ? x + width : x, right, y);
+    }
+
+    /**
+     * Get the first line of the panel and of its buttons.
+     * 
+     * @return The line, in pixels.
+     */
+    double getTop()
+    {
+        return y - time.getHeight();
+    }
+
+    /**
+     * Tell whether the panel is at the right of the frame, under the buttons of the tools.
+     * 
+     * @return <code>true</code> if it is.
+     */
+    boolean isRight()
+    {
+        return right;
+    }
+
+    /**
+     * Take the room for the widest texts, once for each size of the letters: nothing moves when a figure changes.
+     * 
+     * @param size The size of the letters, in pixels.
+     */
+    private void measure(int size)
+    {
+        if (size != letter)
+        {
+            letter = size;
+            dates = (double) CardText.getWidth(fonts, lines.getWidestLines(), size) - 2 * size;
+            money.measure(List.of(lines.getWidestMoney()), size);
+            visitors.measure(List.of(lines.getWidestVisitors()), size);
+            final List<List<SeasonText.Figure>> widest = lines.getWidestFigures();
+            double room = 0;
+            for (int i = 0; i < figures.size(); i++)
+            {
+                figures.get(i).measure(widest.get(i), size);
+                room += figures.get(i).getWidth();
+            }
+            final double head = dates + money.getWidth() + visitors.getWidth() + (INDENT + 2 * SPACE) * size;
+            final double least = room + (figures.size() - 1) * SPACE * size;
+            width = Math.ceil(Math.max(head, least + Forecast.WIDTH * size) + 2 * MARGIN * size);
+            board = Math.floor(width - Forecast.WIDTH * size);
+            gap = (board - 2 * MARGIN * size - room) / (figures.size() - 1);
+            height = Math.ceil((HEAD + BODY) * size);
+        }
     }
 
     /**
@@ -232,21 +312,26 @@ final class SeasonPanel
     void draw(CommandBuffer commands, Shapes shapes, Hover hover)
     {
         time.draw(commands, shapes, hover);
-        sign.open(commands, shapes);
         shapes.color(Hud.PLATE).fillRectangle(commands, (float) x, (float) y, (float) width, (float) height);
-        // The money is the last line of the summary, after its sign.
-        final double line = Math.floor(y + height - money.getHeight());
-        money.draw(commands, (float) Math.floor(x + INDENT * letter), (float) line);
-        summary.draw(commands, (float) x, (float) y);
-        Flake.draw(commands, shapes, x + FLAKE * letter, line + FIRST * letter, letter);
-        for (int i = 0; i < DAYS; i++)
+        final double top = Math.floor(y + HEAD * letter);
+        final double left = x + MARGIN * letter;
+        date.drawLine(commands, left, y + DATE_LINE * letter);
+        period.drawLine(commands, left, y + PERIOD_LINE * letter);
+        final double purse = left + dates + SPACE * letter;
+        money.draw(commands, purse + INDENT * letter, y);
+        Flake.draw(commands, shapes, purse + FLAKE_X * letter, y + FLAKE_Y * letter, FLAKE * letter);
+        visitors.draw(commands, purse + (INDENT + SPACE) * letter + money.getWidth(), y);
+        forecast.draw(commands, shapes, x + board, top);
+        final double edge = Math.ceil(EDGE * letter);
+        final double boardWidth = board - edge;
+        final double boardHeight = y + height - top - edge;
+        shapes.color(BOARD_COLOR)
+              .fillRectangle(commands, (float) (x + edge), (float) top, (float) boardWidth, (float) boardHeight);
+        double column = left;
+        for (int i = 0; i < figures.size(); i++)
         {
-            final Label label = labels.get(i);
-            final double middle = x + texts + (i + 1.0 / 2) * DAY_WIDTH * letter;
-            final double top = y + height - label.getHeight();
-            label.draw(commands, (float) Math.floor(middle - label.getWidth() / 2.0), (float) top);
-            sign.start(middle, y + (top - y) * MIDDLE, ICON_SIZE * letter);
-            icon.draw(sign, skies[i], snows[i]);
+            figures.get(i).draw(commands, column, top);
+            column += figures.get(i).getWidth() + gap;
         }
     }
 
@@ -255,10 +340,13 @@ final class SeasonPanel
      */
     void close()
     {
-        summary.close();
+        date.close();
+        period.close();
         money.close();
+        visitors.close();
+        figures.forEach(ReportFigure::close);
         time.close();
-        labels.forEach(Label::close);
+        forecast.close();
     }
 
     /**

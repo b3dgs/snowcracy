@@ -16,7 +16,10 @@
  */
 package com.b3dgs.snowcracy.hud;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
@@ -44,10 +47,17 @@ final class SeasonPanelTest
     private static final int HEIGHT = 800;
     /** The size of the letters. */
     private static final int SIZE = 20;
-    /** The height of a text of one line, in letters. */
-    private static final double PLATE = 2.5;
-    /** The first line of its tallest letters, those with an accent, in letters. */
-    private static final double TOP = 0.6;
+    /** Longer than any day at the highest speed, in seconds. */
+    private static final double DAY = 0.2;
+
+    /** The game resources. */
+    private final Resources resources = Game.createResources();
+    /** The area. */
+    private final PisteMap map = TestArea.create(Start.DEVELOPED);
+    /** Its days. */
+    private final Season season = TestArea.createSeason(map, true);
+    /** The textures. */
+    private final RecordingBackend renderer = new RecordingBackend();
 
     /**
      * Create the test.
@@ -58,39 +68,105 @@ final class SeasonPanelTest
     }
 
     /**
-     * Test that the texts of the day, drawn after the money, do not cover its letters.
+     * Create the panel at the bottom left of the display.
+     * 
+     * @param language The language.
+     * @return The panel.
      */
-    @Test
-    void testMoney()
+    private SeasonPanel createPanel(String language)
     {
-        final Resources resources = Game.createResources();
-        final PisteMap map = TestArea.create(Start.EMPTY);
-        final Season season = TestArea.createSeason(map, false);
-        final RecordingBackend renderer = new RecordingBackend();
         final SeasonPanel panel = new SeasonPanel(renderer.getTextureStore(),
                                                   Fonts.load(resources),
-                                                  Strings.load(resources, Strings.REFERENCE));
+                                                  Strings.load(resources, language));
         panel.setDisplay(HEIGHT);
         panel.setPlace(new SeasonPanel.Place(0, false, HEIGHT, HEIGHT));
+        return panel;
+    }
+
+    /**
+     * Draw the panel.
+     * 
+     * @param panel The panel.
+     * @return The texts drawn: the clocks and the shapes are of other heights.
+     */
+    private List<RecordedCommand> draw(SeasonPanel panel)
+    {
         panel.show(season, map.getEditor().getResort(), SIZE);
-        final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 64);
+        final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 256);
         panel.draw(commands, new Shapes(renderer.getTextureStore()), new Hover());
         renderer.present(commands);
+        final int small = (int) Math.ceil(1.95 * SIZE) - (int) (0.6 * SIZE);
+        final int large = (int) Math.ceil(1.95 * 1.6 * SIZE) - (int) (0.6 * 1.6 * SIZE);
+        return renderer.getLastFrame()
+                       .stream()
+                       .filter(command -> command.getSourceHeight() == small || command.getSourceHeight() == large)
+                       .toList();
+    }
 
-        double top = Double.NaN;
-        double bottom = Double.NaN;
-        for (final RecordedCommand command : renderer.getLastFrame())
+    /**
+     * Get the width of the panel.
+     * 
+     * @param panel The panel.
+     * @return The width, in pixels.
+     */
+    private static int getWidth(SeasonPanel panel)
+    {
+        int width = 0;
+        while (panel.contains(width, HEIGHT - 1.0))
         {
-            if (command.getSourceHeight() == (int) (PLATE * SIZE))
-            {
-                top = command.getY() + TOP * SIZE;
-            }
-            else if (command.getX() == 0 && command.getSourceHeight() > PLATE * SIZE)
-            {
-                bottom = command.getY() + command.getSourceHeight();
-            }
+            width++;
         }
-        assertTrue(bottom <= top, bottom + " over " + top);
-        panel.close();
+        return width;
+    }
+
+    /**
+     * Test that no text of the report covers another one nor leaves the panel, whose size stays the same all the winter,
+     * in each language.
+     */
+    @Test
+    void testTexts()
+    {
+        season.setSpeed(2);
+        while (!season.isPaused())
+        {
+            season.update(DAY, false);
+        }
+        for (final String language : Strings.LANGUAGES)
+        {
+            final SeasonPanel panel = createPanel(language);
+            draw(panel);
+            final int width = getWidth(panel);
+            for (int day = 0; day < 40; day++)
+            {
+                season.setSpeed(2);
+                season.update(DAY, false);
+                final List<RecordedCommand> texts = draw(panel);
+                assertTrue(texts.size() >= 20, texts.size() + " texts");
+                for (int i = 0; i < texts.size(); i++)
+                {
+                    final RecordedCommand text = texts.get(i);
+                    assertTrue(text.getX() + text.getSourceWidth() <= width, language);
+                    assertTrue(texts.stream().skip(i + 1L).noneMatch(other -> isOver(text, other)), language);
+                }
+                assertEquals(width, getWidth(panel), language);
+            }
+            panel.close();
+        }
+    }
+
+    /**
+     * Tell whether a text covers the letters of another one.
+     * 
+     * @param a The first text.
+     * @param b The second text.
+     * @return <code>true</code> if it does.
+     */
+    private static boolean isOver(RecordedCommand a, RecordedCommand b)
+    {
+        // The room for the accents over a text and for the tails under it may meet the one of the next line.
+        final double tail = 0.35 * SIZE;
+        return a.getX() < b.getX() + b.getSourceWidth() && b.getX() < a.getX() + a.getSourceWidth()
+               && a.getY() + tail < b.getY() + b.getSourceHeight() - tail
+               && b.getY() + tail < a.getY() + a.getSourceHeight() - tail;
     }
 }
