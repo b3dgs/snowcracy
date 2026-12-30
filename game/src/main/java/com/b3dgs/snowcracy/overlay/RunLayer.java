@@ -20,13 +20,14 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
+import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.resort.Grade;
 import com.b3dgs.snowcracy.resort.Path;
 import com.b3dgs.snowcracy.resort.Run;
 import com.b3dgs.snowcracy.terrain.Terrain;
 
 /**
- * Draws the runs: their lines, dashed behind the relief, arrows down and names.
+ * Draws the runs: their lines, dashed behind the relief, the signs of their grades, arrows down and names.
  */
 final class RunLayer
 {
@@ -99,6 +100,34 @@ final class RunLayer
             else if (length >= 90 * unit)
             {
                 drawArrow(item, 0.8 * length);
+            }
+        }
+    }
+
+    /**
+     * Draw the sign of the grade of each run near its top, and again along it where it is seen closer. The names go
+     * elsewhere.
+     */
+    void drawSigns()
+    {
+        final double unit = sheet.unit();
+        final GradeSymbol symbol = new GradeSymbol(sheet.pen());
+        for (final Item item : items)
+        {
+            final double length = item.route.getLength();
+            final int repeats = sheet.getRepeats(length, 260);
+            final double part = length / repeats;
+            // Under the station, and never in the half where the runs that end meet.
+            final double first = Maths.clamp(24 * unit, 0.12 * part, 0.3 * part);
+            for (int i = 0; i < repeats; i++)
+            {
+                final Route.Mark mark = item.route.getMark(i * part + first);
+                if (mark.visible())
+                {
+                    symbol.draw(item.run.grade(), Placement.at(mark.x(), mark.y(), unit));
+                    final double reach = GradeSymbol.REACH * unit;
+                    sheet.room().take(new Box(mark.x() - reach, mark.y() - reach, 2 * reach, 2 * reach));
+                }
             }
         }
     }

@@ -34,7 +34,9 @@ final class Legend
     // CHECKSTYLE OFF: MagicNumber (the places of the texts and symbols, each read once beside what it does)
 
     /** The height of the day and of its buttons, in units. */
-    private static final double DAY_HEIGHT = 215;
+    private static final double DAY_HEIGHT = 200;
+    /** The width of the day, in units. */
+    private static final double DAY_WIDTH = 800;
     /** The size of the texts, in units. */
     private static final double SIZE = 11.5;
     /** The size of the symbols against those of the map. */
@@ -111,7 +113,9 @@ final class Legend
     Box getDay()
     {
         final double height = DAY_HEIGHT * sheet.unit();
-        return new Box(box.x(), box.y() - height, box.width(), height);
+        final double width = Math.max(box.width(), DAY_WIDTH * sheet.unit());
+        final boolean onLeft = box.x() < sheet.pen().getWidth() / 2.0;
+        return new Box(onLeft ? box.x() : box.getRight() - width, box.y() - height, width, height);
     }
 
     /**
@@ -175,10 +179,11 @@ final class Legend
     }
 
     /**
-     * Draw the grades of the runs.
+     * Draw the grades of the runs, each with its sign on its line.
      */
     private void drawGrades()
     {
+        final GradeSymbol symbol = new GradeSymbol(sheet.pen());
         for (final Grade grade : Grade.values())
         {
             final int row = grade.ordinal() + 1;
@@ -186,6 +191,7 @@ final class Legend
                              getSymbol(0, row),
                              2.6 * sheet.unit(),
                              grade.getColor());
+            symbol.draw(grade, getSymbol(13, row));
             drawText(grade.getKey(), 34, row);
         }
     }

@@ -71,6 +71,8 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|T
     private final SeasonPanel day;
     /** The lift or the snow cannons drawn or selected. */
     private final DataCard card;
+    /** The price of what is drawn. */
+    private final PriceTag tag;
     /** The card of the visitors. */
     private final VisitorCard visitors;
     /** The card of the budget. */
@@ -120,6 +122,7 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|T
         panel = new Label(textures, fonts);
         day = new SeasonPanel(textures, fonts, strings);
         card = new DataCard(resources, textures, fonts, strings);
+        tag = new PriceTag(textures, fonts, strings);
         visitors = new VisitorCard(resources, textures, fonts, strings);
         budget = new BudgetCard(textures, fonts, strings);
         tools = ButtonRow.createButtons(textures, fonts, Command.getTools(exit));
@@ -164,6 +167,7 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|T
         panelX = x;
         panelY = y;
         day.setDisplay(frameHeight);
+        tag.setFrame(frameWidth, frameHeight);
     }
 
     /**
@@ -238,14 +242,17 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|T
             button.setLook(ground, command == getUsed(planning.getTool()));
         }
         place(tools);
+        day.setTools(width, toolsY);
+        day.show(season, planning.getEditor().getResort(), size);
+        final double limit = placeZoom();
         panel.show(lines.getLines(planning, season, getPage(), warning), size, PLATE, TEXT);
-        choices.setPlace(panelX, panelY + panel.getHeight() + getSpace(), toolsX - size, getSpace());
+        choices.setPlace(panelX, panelY + panel.getHeight() + getSpace(), limit, getSpace());
         choices.show(planning, season, getPage(), size);
         card.show(planning, season.getBudget().getPrices(), size);
+        tag.show(planning, season, size);
         // The buttons of the zoom stay at its right.
         card.setPlace(panelX, choices.getBottom(), width - (1 + ZOOM) * size - 2 * getSpace(), toolsY + getSpace());
         card.fit(height, toolsX - getSpace());
-        day.show(season, planning.getEditor().getResort(), size);
     }
 
     /**
@@ -368,7 +375,7 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|T
     }
 
     /**
-     * Follow the pointer: the card goes away from it.
+     * Follow the pointer: the card goes away from it, and the price stays beside it.
      * 
      * @param x The column, in pixels.
      * @param y The line, in pixels.
@@ -376,6 +383,7 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|T
     public void move(double x, double y)
     {
         card.avoid(x, y);
+        tag.move(x, y);
     }
 
     /**
@@ -394,6 +402,18 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|T
     }
 
     /**
+     * Tell whether a point is on the day.
+     * 
+     * @param x The column, in pixels.
+     * @param y The line, in pixels.
+     * @return <code>true</code> if it is.
+     */
+    boolean isOnDay(double x, double y)
+    {
+        return day.contains(x, y);
+    }
+
+    /**
      * Draw the buttons and the panel.
      * 
      * @param commands The frame.
@@ -409,6 +429,7 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|T
         card.draw(commands, shapes);
         visitors.draw(commands, shapes);
         budget.draw(commands, shapes);
+        tag.draw(commands, shapes);
     }
 
     /**
@@ -421,13 +442,13 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|T
         tools.forEach(button -> button.getLabel().close());
         choices.close();
         card.close();
+        tag.close();
         visitors.close();
         budget.close();
     }
 
     /**
-     * Place the buttons of the tools, all as wide as the widest one, and those of the zoom under them, or beside them
-     * on a low display.
+     * Place the buttons of the tools, all as wide as the widest one.
      * 
      * @param buttons The buttons.
      */
@@ -435,10 +456,21 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|T
     {
         toolsX = Button.stack(buttons, width, size, getSpace());
         toolsY = Button.getBottom(buttons, size, getSpace());
+    }
+
+    /**
+     * Place the buttons of the zoom under those of the tools, or beside them where the frame or the day leaves no room.
+     * 
+     * @return The column that the buttons under the panel do not pass, in pixels.
+     */
+    private double placeZoom()
+    {
         final double space = getSpace();
-        final boolean under = toolsY + 2 * (ZOOM * size + space) <= height;
+        final double needed = 2 * (ZOOM * size + space);
+        final boolean under = toolsY + needed <= (day.isRight() ? day.getTop() : height);
         final double right = under ? (double) width - size : toolsX - space;
         zoomBar.setPlace(right, under ? toolsY + space : size, ZOOM * size, space);
+        return under ? toolsX - size : right - ZOOM * size - size;
     }
 
     /**
