@@ -31,8 +31,8 @@ public enum LiftStep
     TURN("hint.lift_turn"),
     /** It goes on: the last point becomes a mid station. */
     STATION("hint.lift_station"),
-    /** It moves the last point: the lift cannot turn there, or turns already. */
-    MOVE("hint.lift_move");
+    /** It does nothing: the lift has all the points its type allows. */
+    FULL("hint.lift_full");
 
     /** The key of its text. */
     private final String key;

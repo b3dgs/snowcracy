@@ -489,6 +489,18 @@ public final class Planning
     }
 
     /**
+     * Tell whether what is drawn cannot go on from its last point to the pointer. What is placed stays as it is.
+     * 
+     * @return <code>true</code> if it cannot.
+     */
+    public boolean isStopped()
+    {
+        // A run without enough money has its whole line.
+        final boolean ended = run != null && run.problem() != Problem.NONE && run.problem() != Problem.MONEY;
+        return tool == Tool.LIFT ? lifts.isStopped() : ended && target != null;
+    }
+
+    /**
      * Get what the next click does for the lift drawn.
      * 
      * @return The step.
@@ -728,11 +740,14 @@ public final class Planning
         run = null;
         lifts.draft(editor, target);
         cannons.draft(editor);
-        if (target != null && tool == Tool.RUN && !points.isEmpty())
+        if (tool == Tool.RUN)
         {
             final List<GroundPoint> line = new ArrayList<>(points);
-            line.add(target);
-            run = editor.draftRun(line, wished);
+            if (target != null)
+            {
+                line.add(target);
+            }
+            run = line.size() > 1 ? editor.draftRun(line, wished) : null;
         }
         revision++;
     }

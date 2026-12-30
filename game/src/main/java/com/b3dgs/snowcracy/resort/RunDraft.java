@@ -30,11 +30,30 @@ public record RunDraft(Grade grade, Path path, RunProfile profile, Problem probl
      * Create a run that cannot be planned.
      * 
      * @param problem The reason.
+     * @param line The line of the parts before the one refused, <code>null</code> if there is none.
+     * @param wished The level asked, <code>null</code> for the suggested one.
      * @return The draft.
      */
-    static RunDraft refuse(Problem problem)
+    static RunDraft refuse(Problem problem, RunLine line, Grade wished)
     {
-        return new RunDraft(null, null, null, problem);
+        return line == null ? new RunDraft(null, null, null, problem) : create(line, wished, problem);
+    }
+
+    /**
+     * Create a run from its line.
+     * 
+     * @param line The line.
+     * @param wished The level asked, <code>null</code> for the suggested one.
+     * @param problem Why it cannot be planned, {@link Problem#NONE} if it can.
+     * @return The run.
+     */
+    static RunDraft create(RunLine line, Grade wished, Problem problem)
+    {
+        final RunProfile profile = line.createProfile();
+        return new RunDraft(wished == null ? profile.getSuggestedGrade() : wished,
+                            new Path(line.points()),
+                            profile,
+                            problem);
     }
 
     /**

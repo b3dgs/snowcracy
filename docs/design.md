@@ -62,7 +62,8 @@ holidays and attendance, what is open or closed, available workers, the layout a
   size, with room for the longest texts, length and cost.
 - **REQ-29 Lines of the lifts.** A ski lift can turn by 30° to 90°. A chairlift can have an old-style mid station.
   Both are drawn with the lift, not as a mode apart: a click elsewhere goes on, with a pillar for the angle if it is
-  allowed, and a second click on the same place plans the lift.
+  allowed, and a second click on the same place plans the lift. A point placed stays there and is the start of the next
+  part, for a lift as for a run.
 
 ### The town
 

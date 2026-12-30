@@ -17,16 +17,22 @@
 package com.b3dgs.snowcracy.resort;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import com.b3dgs.snowcracy.numeric.Pause;
 
 /**
- * Finds the way down of the runs the player draws, from a point to the next one, on the real slopes.
+ * Finds the way down of the runs the player draws, from a point to the next one, on the real slopes. Each part depends
+ * on its two points only: what is placed stays where it is, wherever the run goes on.
  */
 final class RunSurveyor
 {
     // CHECKSTYLE OFF: MagicNumber (limits of a run, each read once beside what it limits)
+
+    /** How much a part may go up, in meters: a run may cross a dip. */
+    private static final double CLIMB = 9;
 
     /** The ground. */
     private final Survey survey;
@@ -34,6 +40,10 @@ final class RunSurveyor
     private final RouteFinder finder = new RouteFinder(Pause.NONE);
     /** Rounds them. */
     private final RunShaper shaper;
+    /** The parts of the last run found, not to find again those that stay. */
+    private Map<Part, RunLine> known = Map.of();
+    /** The resort of these parts. */
+    private Resort seen;
 
     /**
      * Create the surveyor.
@@ -62,62 +72,90 @@ final class RunSurveyor
         {
             straight += points.get(i - 1).getDistance(points.get(i));
         }
-        final int start = points.get(0).toCell();
-        final int end = points.get(points.size() - 1).toCell();
-        final RunDraft draft;
-        if (straight < 150 || start == end)
+        final int count = points.size() - 1;
+        final double start = survey.getAltitude(points.get(0).toCell());
+        final double last = survey.getAltitude(points.get(count - 1).toCell());
+        final double end = survey.getAltitude(points.get(count).toCell());
+        final Problem problem;
+        if (straight < 150)
         {
-            draft = RunDraft.refuse(Problem.SHORT);
-        }
-        else if (survey.getAltitude(end) > survey.getAltitude(start) - 10)
-        {
-            draft = RunDraft.refuse(Problem.UPHILL);
+            problem = Problem.SHORT;
         }
         else
         {
-            draft = create(findLine(points, wished, straight, createUse(resort)), wished);
+            problem = end > Math.min(start - 10, last + CLIMB) ? Problem.UPHILL : Problem.NONE;
+        }
+        final List<GroundPoint> placed = problem == Problem.NONE ? points : points.subList(0, count);
+        final List<RunLine> parts = findParts(placed, wished, resort);
+        final RunDraft draft;
+        if (parts.size() == count)
+        {
+            draft = RunDraft.create(join(parts), wished, Problem.NONE);
+        }
+        else
+        {
+            draft = RunDraft.refuse(problem == Problem.NONE ? Problem.NO_WAY : problem, join(parts), wished);
         }
         return draft;
     }
 
     /**
-     * Create a run from its line.
+     * Join parts.
      * 
-     * @param line The line, <code>null</code> if there is none.
-     * @param wished The level asked, <code>null</code> for the suggested one.
-     * @return The run.
+     * @param parts The parts.
+     * @return Their line, <code>null</code> if there are none.
      */
-    private static RunDraft create(RunLine line, Grade wished)
+    private RunLine join(List<RunLine> parts)
     {
-        if (line == null)
-        {
-            return RunDraft.refuse(Problem.NO_WAY);
-        }
-        final RunProfile profile = line.createProfile();
-        return new RunDraft(wished == null ? profile.getSuggestedGrade() : wished,
-                            new Path(line.points()),
-                            profile,
-                            Problem.NONE);
+        return parts.isEmpty() ? null : RunLine.join(parts, survey.getTerrain());
     }
 
     /**
-     * Find the line of a run.
+     * Find the parts of a run, up to the first one without a way.
      * 
      * @param points The points it goes through.
      * @param wished The level asked, <code>null</code> for the gentlest.
-     * @param straight The distance along the points, in meters.
+     * @param resort The resort.
+     * @return The parts found.
+     */
+    private List<RunLine> findParts(List<GroundPoint> points, Grade wished, Resort resort)
+    {
+        final Map<Part, RunLine> before = resort.equals(seen) ? known : Map.of();
+        final Network use = createUse(resort);
+        final List<RunLine> lines = new ArrayList<>();
+        known = new HashMap<>();
+        seen = resort;
+        for (int i = 1; i < points.size(); i++)
+        {
+            final Part part = new Part(points.get(i - 1), points.get(i), wished);
+            final RunLine line = before.containsKey(part) ? before.get(part) : findLine(part, use);
+            known.put(part, line);
+            if (line == null)
+            {
+                break;
+            }
+            lines.add(line);
+        }
+        return lines;
+    }
+
+    /**
+     * Find the line of a part.
+     * 
+     * @param part The part.
      * @param use The ground the other runs use.
      * @return The line, <code>null</code> when there is none.
      */
-    private RunLine findLine(List<GroundPoint> points, Grade wished, double straight, Network use)
+    private RunLine findLine(Part part, Network use)
     {
+        final double straight = part.from.getDistance(part.to);
         RunLine shortest = null;
         for (final RunLevel level : RunLevel.values())
         {
-            if (wished == null || level.getGrade() == wished)
+            if (part.wished == null || level.getGrade() == part.wished)
             {
-                final RunLine line = findLine(points, level, use);
-                if (line != null && line.length() <= straight * 1.6 + 250)
+                final RunLine line = findLine(part, level, use);
+                if (line != null && line.length() <= straight * 1.6 + Math.min(250, straight))
                 {
                     return line;
                 }
@@ -131,39 +169,27 @@ final class RunSurveyor
     }
 
     /**
-     * Find the line of a run of a level.
+     * Find the line of a part for a level.
      * 
-     * @param points The points it goes through.
+     * @param part The part.
      * @param level The level.
      * @param use The ground the other runs use.
      * @return The line, <code>null</code> when there is none.
      */
-    private RunLine findLine(List<GroundPoint> points, RunLevel level, Network use)
+    private RunLine findLine(Part part, RunLevel level, Network use)
     {
-        final RunRule rule = new RunRule(survey, use, level, 0);
-        final List<Integer> cells = new ArrayList<>();
-        for (int i = 1; i < points.size(); i++)
+        final int from = part.from.toCell();
+        final int to = part.to.toCell();
+        final int[] cells = from == to ? new int[]
         {
-            final int from = points.get(i - 1).toCell();
-            final int to = points.get(i).toCell();
-            final int[] part = from == to ? new int[]
-            {
-                from
-            } : finder.find(from, to, rule);
-            if (part.length == 0)
-            {
-                return null;
-            }
-            for (int j = cells.isEmpty() ? 0 : 1; j < part.length; j++)
-            {
-                cells.add(Integer.valueOf(part[j]));
-            }
-        }
-        return shaper.round(cells.stream().mapToInt(Integer::intValue).toArray(),
-                            points.get(0).toPlace(),
-                            points.get(points.size() - 1).toPlace(),
-                            level,
-                            RunShaper.Tolerance.DRAWN);
+            from
+        } : finder.find(from, to, new RunRule(survey, use, level, 0));
+        return cells.length == 0 ? null
+                                 : shaper.round(cells,
+                                                part.from.toPlace(),
+                                                part.to.toPlace(),
+                                                level,
+                                                RunShaper.Tolerance.DRAWN);
     }
 
     /**
@@ -183,5 +209,17 @@ final class RunSurveyor
             }
         }
         return network;
+    }
+
+    /**
+     * A part of a run between two points.
+     * 
+     * @param from The first point.
+     * @param to The last point.
+     * @param wished The level asked, <code>null</code> for the gentlest.
+     */
+    private record Part(GroundPoint from, GroundPoint to, Grade wished)
+    {
+        // Values only.
     }
 }

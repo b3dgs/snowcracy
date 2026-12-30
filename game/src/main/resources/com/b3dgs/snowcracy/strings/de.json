@@ -278,7 +278,7 @@
     "hint.lift_confirm": "Klicke noch einmal auf dieselbe Stelle, um den Lift zu planen, oder woanders, um weiterzugehen.",
     "hint.lift_turn": "Klicke, um weiterzugehen: Der Lift dreht an der zuletzt geklickten Stelle.",
     "hint.lift_station": "Klicke, um weiterzugehen, mit einer Mittelstation an der zuletzt geklickten Stelle.",
-    "hint.lift_move": "Klicke, um das Ende des Lifts hierher zu verschieben.",
+    "hint.lift_full": "Dieser Lift hat keine weitere Kurve: Klicke die letzte Stelle noch einmal an, um ihn zu planen, oder rechts, um zurückzugehen.",
     "hint.run_first": "Klicke auf den Start der Piste: eine Station oder eine andere Piste.",
     "hint.run_next": "Klicke zum Beenden auf eine Station oder Piste, oder auf den Schnee für eine Kurve.",
     "hint.cannon_none": "Setze zuerst eine Piste: Schneekanonen stehen an ihrem Rand.",

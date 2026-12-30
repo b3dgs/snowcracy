@@ -206,6 +206,59 @@ final class PlanningTest
     }
 
     /**
+     * Get the part of a line up to a place.
+     * 
+     * @param path The line.
+     * @param end The place.
+     * @return The points, the place last.
+     */
+    private static List<GroundPoint> getPart(Path path, GroundPoint end)
+    {
+        final List<GroundPoint> part = new ArrayList<>();
+        for (int i = 0; i <= path.getNearest(end); i++)
+        {
+            part.add(path.getPoint(i));
+        }
+        return part;
+    }
+
+    /**
+     * Test that what is placed of a run stays where it is, wherever the pointer goes.
+     */
+    @Test
+    void testLocked()
+    {
+        build();
+        final Path path = getResort().runs().get(0).path();
+        final GroundPoint start = getResort().stations().get(1).getPoint();
+        final GroundPoint middle = path.getPoint(path.size() / 2);
+        planning.undo();
+        planning.choose(Tool.RUN);
+        planning.choose(Tool.RUN);
+        click(start);
+        click(middle);
+        final GroundPoint placed = planning.getPoints().get(1);
+        planning.leave();
+        final List<GroundPoint> locked = getPart(planning.getRun().path(), placed);
+        assertEquals(0, placed.getDistance(locked.get(locked.size() - 1)), 0.01);
+
+        int found = 0;
+        for (int i = path.size() / 2 + 8; i < path.size(); i += 4)
+        {
+            for (int side = -600; side <= 600; side += 300)
+            {
+                move(new GroundPoint(path.getX(i) + side, path.getY(i)));
+                assertEquals(locked, getPart(planning.getRun().path(), placed));
+                found += planning.getRun().problem() == Problem.NONE ? 1 : 0;
+            }
+        }
+        assertTrue(found > 5, "It goes on to most places");
+        move(start);
+        assertEquals(Problem.UPHILL, planning.getRun().problem());
+        assertEquals(locked, getPart(planning.getRun().path(), placed));
+    }
+
+    /**
      * Get the points of a run that can be seen.
      * 
      * @param path The line of the run.
@@ -412,8 +465,9 @@ final class PlanningTest
         assertEquals(2, planning.getPoints().size());
         planning.click();
 
-        move(getPlace(0.98, 0.1));
-        assertEquals(LiftStep.MOVE, planning.getLiftStep(), "There is one mid station only");
+        click(getPlace(0.98, 0.1));
+        assertEquals(LiftStep.FULL, planning.getLiftStep(), "There is one mid station only");
+        assertEquals(3, planning.getPoints().size());
         assertTrue(getResort().lifts().isEmpty());
         click(top);
         final Lift lift = getResort().lifts().get(0);
@@ -423,7 +477,7 @@ final class PlanningTest
     }
 
     /**
-     * Test that a ski lift turns where the player goes on with enough of an angle, else its end moves.
+     * Test that a ski lift turns where the player goes on with enough of an angle, and that no point placed moves.
      */
     @Test
     void testTurn()
@@ -433,11 +487,14 @@ final class PlanningTest
         click(town);
         final GroundPoint near = getPlace(0.3, 0);
         click(near);
-        assertEquals(2, planning.getPoints().size());
+        final List<GroundPoint> placed = planning.getPoints();
+        assertEquals(2, placed.size());
 
         move(getPlace(0.6, 0));
-        assertEquals(LiftStep.MOVE, planning.getLiftStep());
-        assertNull(planning.getLift().middle());
+        assertEquals(Problem.TURN, planning.getLift().problem());
+        assertEquals(placed.get(1), planning.getLift().middle().getPoint());
+        planning.click();
+        assertEquals(placed, planning.getPoints());
         move(getPlace(0.5, 0.2));
         assertEquals(LiftStep.TURN, planning.getLiftStep());
         assertEquals(45, planning.getLift().getTurn(), 5);
@@ -445,7 +502,7 @@ final class PlanningTest
     }
 
     /**
-     * Test that a cabin lift has no middle: its end moves, and the type takes back the turn being drawn.
+     * Test that a cabin lift has no middle: its end stays, and the type takes back the turn being drawn.
      */
     @Test
     void testStraight()
@@ -458,12 +515,12 @@ final class PlanningTest
         planning.setLiftType(LiftType.GONDOLA, i -> false);
         assertEquals(2, planning.getPoints().size());
 
-        final GroundPoint other = getPlace(0.95, 0.1);
-        move(other);
-        assertEquals(LiftStep.MOVE, planning.getLiftStep());
-        planning.click();
-        assertEquals(2, planning.getPoints().size());
-        planning.click();
+        final List<GroundPoint> placed = planning.getPoints();
+        click(getPlace(0.95, 0.1));
+        assertEquals(LiftStep.FULL, planning.getLiftStep());
+        assertEquals(placed, planning.getPoints());
+        assertEquals(Problem.NONE, planning.getLift().problem(), "It is drawn as it is");
+        click(top);
         assertEquals(1, getResort().lifts().size());
         assertNull(getResort().lifts().get(0).middle());
     }

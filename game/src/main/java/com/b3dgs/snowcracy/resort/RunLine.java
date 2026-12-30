@@ -134,9 +134,39 @@ record RunLine(List<Place> points, double length, double drop, double steepest, 
                 points.add(line[i]);
             }
         }
+        return measure(points, terrain);
+    }
+
+    /**
+     * Join lines, each one from the end of the one before. None of their points moves.
+     * 
+     * @param lines The lines, one at least.
+     * @param terrain The ground.
+     * @return The line.
+     */
+    static RunLine join(List<RunLine> lines, Terrain terrain)
+    {
+        final List<Place> points = new ArrayList<>(lines.get(0).points);
+        for (int i = 1; i < lines.size(); i++)
+        {
+            final List<Place> next = lines.get(i).points;
+            points.addAll(next.subList(1, next.size()));
+        }
+        return measure(points, terrain);
+    }
+
+    /**
+     * Measure points.
+     * 
+     * @param points The points.
+     * @param terrain The ground.
+     * @return The line.
+     */
+    private static RunLine measure(List<Place> points, Terrain terrain)
+    {
         final double[] altitudes = new double[points.size()];
         final double[] distances = new double[points.size()];
-        altitudes[0] = terrain.getAltitude(line[0].u(), line[0].v());
+        altitudes[0] = terrain.getAltitude(points.get(0).u(), points.get(0).v());
         double length = 0;
         double lowest = altitudes[0];
         double climb = 0;

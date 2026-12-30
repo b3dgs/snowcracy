@@ -222,22 +222,26 @@ public final class PlanningMarks
         final LiftDraft lift = planning.getLift();
         final RunDraft run = planning.getRun();
         final List<GroundPoint> points = planning.getPoints();
-        if (lift != null)
+        if (lift != null && !planning.isStopped())
         {
             final List<GroundPoint> line = lift.getLine();
             addLine(line, EDGE, EDGE_WIDTH);
             addLine(line, lift.problem() == Problem.NONE ? LIFT : REFUSED, WIDTH);
         }
-        else if (run != null && run.problem() == Problem.NONE)
+        else if (run != null && run.path() != null)
         {
+            // What is already placed stays as it is, whatever the last part is.
             addPath(run.path(), EDGE, EDGE_WIDTH);
-            addPath(run.path(), run.grade().getColor(), WIDTH);
+            addPath(run.path(), run.problem() == Problem.MONEY ? REFUSED : run.grade().getColor(), WIDTH);
         }
-        else if (!points.isEmpty() && planning.getCannons() == null && planning.getTarget() != null)
+        else if (points.size() > 1)
         {
-            final List<GroundPoint> line = new ArrayList<>(points);
-            line.add(planning.getTarget());
-            addLine(line, run == null ? LIFT : REFUSED, WIDTH);
+            addLine(points, EDGE, EDGE_WIDTH);
+            addLine(points, LIFT, WIDTH);
+        }
+        if (planning.isStopped())
+        {
+            addLine(List.of(points.get(points.size() - 1), planning.getTarget()), REFUSED, WIDTH);
         }
         if (planning.getLiftEnd() != null)
         {
