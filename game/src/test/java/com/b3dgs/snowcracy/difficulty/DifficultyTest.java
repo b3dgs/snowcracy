@@ -188,6 +188,32 @@ final class DifficultyTest
     }
 
     /**
+     * Test that the presets are between the bounds, that the balanced one is the usual game, and that the others are
+     * really easier and harder over a winter.
+     */
+    @Test
+    void testPresets()
+    {
+        assertEquals(Difficulty.USUAL, Preset.BALANCED.getDifficulty());
+        for (final Preset preset : Preset.values())
+        {
+            for (final Weight weight : Weight.values())
+            {
+                assertEquals(weight.getPercent(preset), preset.getDifficulty().getPercent(weight), weight.name());
+                assertEquals(0, weight.getPercent(preset) % Weight.STEP, weight.name());
+            }
+        }
+        final Season relaxed = play(RULES.weigh(Preset.RELAXED.getDifficulty()));
+        final Season usual = play(RULES);
+        final Season realistic = play(RULES.weigh(Preset.REALISTIC.getDifficulty()));
+        assertTrue(relaxed.getBudget().getCash() > usual.getBudget().getCash());
+        assertTrue(usual.getBudget().getCash() > realistic.getBudget().getCash());
+        final double opinion = usual.getReport().getAttendance().getSatisfaction();
+        assertTrue(relaxed.getReport().getAttendance().getSatisfaction() > opinion);
+        assertTrue(realistic.getReport().getAttendance().getSatisfaction() < opinion);
+    }
+
+    /**
      * Test the money and the opinions of the weights over a winter.
      */
     @Test

@@ -24,40 +24,42 @@ import java.util.Locale;
  */
 public enum Weight
 {
+    // CHECKSTYLE OFF: MagicNumber (the values of each preset)
     /** The snow and the rain that fall. */
-    SNOWFALL(WeightGroup.WEATHER, Percent.HALF, Percent.DOUBLE),
+    SNOWFALL(WeightGroup.WEATHER, Percent.HALF, Percent.DOUBLE, 120, 100),
     /** How far from normal the warm and the cold days go. */
-    SPELLS(WeightGroup.WEATHER, Percent.NONE, Percent.DOUBLE),
+    SPELLS(WeightGroup.WEATHER, Percent.NONE, Percent.DOUBLE, 70, 120),
     /** How often the fine weather lasts, without snow. */
-    DROUGHTS(WeightGroup.WEATHER, Percent.NONE, Percent.TRIPLE),
+    DROUGHTS(WeightGroup.WEATHER, Percent.NONE, Percent.TRIPLE, 50, 130),
     /** How often a day of bad weather is a storm. */
-    STORMS(WeightGroup.WEATHER, Percent.NONE, Percent.TRIPLE),
+    STORMS(WeightGroup.WEATHER, Percent.NONE, Percent.TRIPLE, 50, 130),
     /** How different the winters are. */
-    WINTERS(WeightGroup.WEATHER, Percent.NONE, Percent.TRIPLE),
+    WINTERS(WeightGroup.WEATHER, Percent.NONE, Percent.TRIPLE, 50, 150),
     /** The money at the start. */
-    CASH(WeightGroup.MONEY, Percent.HALF, Percent.TRIPLE),
+    CASH(WeightGroup.MONEY, Percent.HALF, Percent.TRIPLE, 150, 80),
     /** The price of all that is built. */
-    BUILDING(WeightGroup.MONEY, Percent.HALF, Percent.DOUBLE),
+    BUILDING(WeightGroup.MONEY, Percent.HALF, Percent.DOUBLE, 80, 120),
     /** What it costs to run the resort. */
-    RUNNING(WeightGroup.MONEY, Percent.HALF, Percent.DOUBLE),
+    RUNNING(WeightGroup.MONEY, Percent.HALF, Percent.DOUBLE, 80, 110),
     /** What the visitors may spend. */
-    SPENDING(WeightGroup.MONEY, Percent.HALF, Percent.DOUBLE),
+    SPENDING(WeightGroup.MONEY, Percent.HALF, Percent.DOUBLE, 120, 100),
     /** What the bank asks for its loans. */
-    INTEREST(WeightGroup.MONEY, Percent.NONE, Percent.TRIPLE),
+    INTEREST(WeightGroup.MONEY, Percent.NONE, Percent.TRIPLE, 50, 150),
     /** How many people think of coming. */
-    CROWDS(WeightGroup.VISITORS, Percent.HALF, Percent.DOUBLE),
+    CROWDS(WeightGroup.VISITORS, Percent.HALF, Percent.DOUBLE, 120, 100),
     /** How much what is wrong counts in their opinion. */
-    DEMANDS(WeightGroup.VISITORS, Percent.NONE, Percent.DOUBLE),
+    DEMANDS(WeightGroup.VISITORS, Percent.NONE, Percent.DOUBLE, 70, 130),
     /** How much the price of the lifts keeps them away. */
-    PRICE(WeightGroup.VISITORS, Percent.NONE, Percent.DOUBLE),
+    PRICE(WeightGroup.VISITORS, Percent.NONE, Percent.DOUBLE, 70, 120),
     /** How often they hurt themselves. */
-    ACCIDENTS(WeightGroup.VISITORS, Percent.NONE, Percent.TRIPLE),
+    ACCIDENTS(WeightGroup.VISITORS, Percent.NONE, Percent.TRIPLE, 50, 130),
     /** How fast the lifts wear. */
-    WEAR(WeightGroup.LIFTS, Percent.HALF, Percent.DOUBLE),
+    WEAR(WeightGroup.LIFTS, Percent.HALF, Percent.DOUBLE, 70, 130),
     /** How often the lifts break down. */
-    BREAKDOWNS(WeightGroup.LIFTS, Percent.NONE, Percent.TRIPLE),
+    BREAKDOWNS(WeightGroup.LIFTS, Percent.NONE, Percent.TRIPLE, 50, 150),
     /** What the repairs and the overhauls cost. */
-    REPAIRS(WeightGroup.LIFTS, Percent.HALF, Percent.TRIPLE);
+    REPAIRS(WeightGroup.LIFTS, Percent.HALF, Percent.TRIPLE, 70, 130);
+    // CHECKSTYLE ON: MagicNumber
 
     /** What each weight is changed by, in percent. */
     public static final int STEP = 10;
@@ -70,6 +72,10 @@ public enum Weight
     private final int least;
     /** The most, in percent. */
     private final int most;
+    /** The value of a relaxed game, in percent. */
+    private final int relaxed;
+    /** The value of a realistic game, in percent. */
+    private final int realistic;
 
     /**
      * Create a weight.
@@ -77,12 +83,16 @@ public enum Weight
      * @param group What it is about.
      * @param least The least, in percent.
      * @param most The most, in percent.
+     * @param relaxed The value of a relaxed game, in percent.
+     * @param realistic The value of a realistic game, in percent.
      */
-    Weight(WeightGroup group, int least, int most)
+    Weight(WeightGroup group, int least, int most, int relaxed, int realistic)
     {
         this.group = group;
         this.least = least;
         this.most = most;
+        this.relaxed = relaxed;
+        this.realistic = realistic;
     }
 
     /**
@@ -113,6 +123,22 @@ public enum Weight
     public int getMost()
     {
         return most;
+    }
+
+    /**
+     * Get its value in a preset.
+     * 
+     * @param preset The preset.
+     * @return The weight, in percent.
+     */
+    public int getPercent(Preset preset)
+    {
+        return switch (preset)
+        {
+            case RELAXED -> relaxed;
+            case BALANCED -> USUAL;
+            case REALISTIC -> realistic;
+        };
     }
 
     /**

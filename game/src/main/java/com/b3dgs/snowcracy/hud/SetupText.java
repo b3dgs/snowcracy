@@ -21,15 +21,22 @@ import java.util.List;
 import java.util.Locale;
 
 import com.b3dgs.lionengine.StringTable;
+import com.b3dgs.snowcracy.difficulty.Preset;
 import com.b3dgs.snowcracy.setup.Setting;
 import com.b3dgs.snowcracy.setup.Unit;
 import com.b3dgs.snowcracy.terrain.Exposure;
+import com.b3dgs.snowcracy.terrain.MapSettings;
 
 /**
  * The texts of the settings of a new game.
  */
 final class SetupText
 {
+    /** The end of the key of a sentence. */
+    private static final String HELP = ".help";
+    /** All of something, in percents. */
+    private static final int PERCENT = 100;
+
     /** The texts. */
     private final StringTable strings;
 
@@ -63,7 +70,50 @@ final class SetupText
      */
     String getHelp(Setting setting)
     {
-        return strings.get(setting.getKey() + ".help");
+        return strings.get(setting.getKey() + HELP);
+    }
+
+    /**
+     * Get what a preset is.
+     * 
+     * @param preset The preset, <code>null</code> for the values of the player.
+     * @return The sentence.
+     */
+    String getHelp(Preset preset)
+    {
+        return strings.get((preset == null ? "setup.custom" : preset.getKey()) + HELP);
+    }
+
+    /**
+     * Get what the presets are.
+     * 
+     * @return The sentences, the one for the values of the player too.
+     */
+    List<String> getPresetHelps()
+    {
+        final List<String> helps = new ArrayList<>(List.of(getHelp((Preset) null)));
+        for (final Preset preset : Preset.values())
+        {
+            helps.add(getHelp(preset));
+        }
+        return helps;
+    }
+
+    /**
+     * Get a mountain in a few words.
+     * 
+     * @param mountain The mountain.
+     * @return The sentence.
+     */
+    String getMountain(MapSettings mountain)
+    {
+        return strings.append(new StringBuilder(),
+                              "setup.summary",
+                              getValue(Unit.METERS, (int) Math.round(mountain.maxHeight())),
+                              getValue(Unit.PERCENT, (int) Math.round(mountain.maxSlope())),
+                              getValue(Unit.PERCENT, (int) Math.round(mountain.trees() * PERCENT)),
+                              getValue(Unit.EXPOSURE, mountain.exposure().ordinal()))
+                      .toString();
     }
 
     /**

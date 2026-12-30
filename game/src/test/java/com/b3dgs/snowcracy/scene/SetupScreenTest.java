@@ -16,9 +16,11 @@
  */
 package com.b3dgs.snowcracy.scene;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.EnumSet;
@@ -33,6 +35,7 @@ import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 import com.b3dgs.snowcracy.Game;
 import com.b3dgs.snowcracy.difficulty.Difficulty;
+import com.b3dgs.snowcracy.difficulty.Preset;
 import com.b3dgs.snowcracy.hud.Command;
 import com.b3dgs.snowcracy.hud.SetupPanel;
 import com.b3dgs.snowcracy.map.Start;
@@ -137,18 +140,34 @@ final class SetupScreenTest
      */
     private boolean click(Command command)
     {
+        final double[] place = find(panel, command);
+        input.setPointer(0, place[0], place[1], true);
+        input.press(PointerButton.LEFT);
+        final boolean started = step();
+        input.release(PointerButton.LEFT);
+        step();
+        return started;
+    }
+
+    /**
+     * Find a button.
+     * 
+     * @param other The panel.
+     * @param command The command.
+     * @return The column and the line of its first pixel.
+     */
+    private static double[] find(SetupPanel other, Command command)
+    {
         for (int y = 0; y < HEIGHT; y++)
         {
             for (int x = 0; x < WIDTH; x++)
             {
-                if (panel.find(x, y) == command)
+                if (other.find(x, y) == command)
                 {
-                    input.setPointer(0, x, y, true);
-                    input.press(PointerButton.LEFT);
-                    final boolean started = step();
-                    input.release(PointerButton.LEFT);
-                    step();
-                    return started;
+                    return new double[]
+                    {
+                        x, y
+                    };
                 }
             }
         }
@@ -161,6 +180,7 @@ final class SetupScreenTest
     @Test
     void testDrag()
     {
+        click(Command.SETUP_MORE);
         final double[] place = find(1, 0);
         input.setPointer(0, place[0], place[1], true);
         input.press(PointerButton.LEFT);
@@ -203,18 +223,87 @@ final class SetupScreenTest
     }
 
     /**
+     * Press a key for a step.
+     * 
+     * @param key The key.
+     */
+    private void press(int key)
+    {
+        input.press(key);
+        step();
+        input.release(key);
+        step();
+    }
+
+    /**
+     * Test that the presets are the first choice, and that the other settings are one button or one key away.
+     */
+    @Test
+    void testPages()
+    {
+        assertEquals(2, panel.getCount());
+        assertEquals(Preset.BALANCED, game.getPreset());
+        click(Command.SETUP_REALISTIC);
+        assertEquals(Preset.REALISTIC.getDifficulty(), screen.getRequest().difficulty());
+        click(Command.SETUP_MORE);
+        assertEquals(game.getSettings().size(), panel.getCount());
+        assertEquals(Preset.REALISTIC, game.getPreset());
+        press(Key.N);
+        assertEquals(2, panel.getCount());
+        press(Key.N);
+        click(Command.SETUP_RELAXED);
+        click(Command.SETUP_FEWER);
+        assertEquals(2, panel.getCount());
+        assertEquals(Preset.RELAXED.getDifficulty(), screen.getRequest().difficulty());
+        screen.open(screen.getRequest(), 1);
+        assertEquals(Preset.RELAXED, game.getPreset());
+        screen.release();
+    }
+
+    /**
+     * Test that the panel keeps its size when the pointer goes over the presets, whatever the length of the sentences.
+     */
+    @Test
+    void testSize()
+    {
+        for (final String language : Strings.LANGUAGES)
+        {
+            final SetupPanel other = create(language);
+            other.show(SetupPanel.PRESETS, null, LETTER, WIDTH, HEIGHT);
+            final double[] place = find(other, Command.SETUP_START);
+            for (final Preset preset : Preset.values())
+            {
+                other.setHint(preset);
+                other.show(SetupPanel.PRESETS, null, LETTER, WIDTH, HEIGHT);
+                assertArrayEquals(place, find(other, Command.SETUP_START), language);
+            }
+            other.show(0, null, LETTER, WIDTH, HEIGHT);
+            assertArrayEquals(place, find(other, Command.SETUP_START), language);
+            other.close();
+        }
+    }
+
+    /**
      * Test that the keys go from row to row, around the ends.
      */
     @Test
     void testKeys()
     {
-        input.press(Key.UP);
-        step();
-        input.release(Key.UP);
-        input.press(Key.LEFT);
-        step();
+        click(Command.SETUP_MORE);
+        press(Key.UP);
+        press(Key.LEFT);
         assertTrue(panel.getSetting(panel.getCount() - 1).isChanged());
-        input.release(Key.LEFT);
+        assertNull(game.getPreset());
+        press(Key.DOWN);
+        press(Key.RIGHT);
+        assertEquals(Preset.BALANCED, game.getPreset(), "Back to the last preset");
+        press(Key.RIGHT);
+        assertEquals(Preset.REALISTIC, game.getPreset());
+        press(Key.RIGHT);
+        assertEquals(Preset.REALISTIC, game.getPreset());
+        press(Key.DOWN);
+        press(Key.RIGHT);
+        assertEquals(AreaRequest.FIRST.settings().seed() + 2, game.getMountain().seed());
         input.press(Key.ENTER);
         assertTrue(step());
         input.press(Key.ESCAPE);
@@ -232,6 +321,8 @@ final class SetupScreenTest
         assertFalse(click(Command.SETUP_RANDOM));
         final MapSettings random = game.getMountain();
         assertNotEquals(MapSettings.of(random.seed()), random);
+        assertFalse(click(Command.SETUP_RELAXED));
+        assertFalse(click(Command.SETUP_MORE));
         assertFalse(click(Command.SETUP_RESET));
         assertEquals(MapSettings.of(random.seed()), game.getMountain());
         assertEquals(Start.EMPTY, screen.getRequest().start());
@@ -269,7 +360,10 @@ final class SetupScreenTest
     @Test
     void testLight()
     {
-        final int plain = count(0, 0);
+        click(Command.SETUP_MORE);
+        final int presets = count(0, 0);
+        // The row in use is on a plate.
+        final int plain = count(find(0, 0));
         for (int row = 0; row < panel.getCount(); row++)
         {
             assertTrue(count(find(row, -1)) > plain);
@@ -282,14 +376,19 @@ final class SetupScreenTest
             for (int x = 5; x < WIDTH; x += 10)
             {
                 final Command command = panel.find(x, y);
-                if (command != null && !lit.contains(command) && count(x, y) > plain)
+                final int dark = command == null || command.getPreset() == null ? plain : presets;
+                if (command != null && !lit.contains(command) && count(x, y) > dark)
                 {
                     lit.add(command);
                 }
             }
         }
-        assertEquals(EnumSet.of(Command.SETUP_START,
+        assertEquals(EnumSet.of(Command.SETUP_RELAXED,
+                                Command.SETUP_BALANCED,
+                                Command.SETUP_REALISTIC,
+                                Command.SETUP_START,
                                 Command.SETUP_RANDOM,
+                                Command.SETUP_FEWER,
                                 Command.SETUP_RESET,
                                 Command.SETUP_CANCEL),
                      lit);
@@ -313,28 +412,48 @@ final class SetupScreenTest
             final SetupPanel other = create(language);
             for (final int height : new int[]
             {
-                360, HEIGHT
+                360, -360, HEIGHT, -HEIGHT
             })
             {
-                final int width = height * WIDTH / HEIGHT;
-                other.show(0, null, LETTER, width, height);
-                boolean start = false;
-                boolean cancel = false;
-                boolean last = false;
-                for (int y = 0; y < height; y += 2)
+                if (height < 0)
                 {
-                    for (int x = 0; x < width; x += 2)
-                    {
-                        start |= other.find(x, y) == Command.SETUP_START;
-                        cancel |= other.find(x, y) == Command.SETUP_CANCEL;
-                        last |= other.findRow(x, y) == other.getCount() - 1;
-                    }
+                    other.showAll();
                 }
-                assertTrue(start && cancel && last, language);
-                assertEquals(SetupPanel.NONE, other.findRow(0, height / 2.0), language);
-                assertEquals(SetupPanel.NONE, other.findRow(width - 1.0, height / 2.0), language);
+                else
+                {
+                    other.showFirst();
+                }
+                checkFits(other, Math.abs(height), language);
             }
             other.close();
         }
+    }
+
+    /**
+     * Check that all the rows and buttons are in the frame.
+     * 
+     * @param other The panel.
+     * @param height The height of the frame.
+     * @param language The language.
+     */
+    private static void checkFits(SetupPanel other, int height, String language)
+    {
+        final int width = height * WIDTH / HEIGHT;
+        other.show(0, null, LETTER, width, height);
+        boolean start = false;
+        boolean cancel = false;
+        boolean last = false;
+        for (int y = 0; y < height; y += 2)
+        {
+            for (int x = 0; x < width; x += 2)
+            {
+                start |= other.find(x, y) == Command.SETUP_START;
+                cancel |= other.find(x, y) == Command.SETUP_CANCEL;
+                last |= other.findRow(x, y) == other.getCount() - 1;
+            }
+        }
+        assertTrue(start && cancel && last, language);
+        assertEquals(SetupPanel.NONE, other.findRow(0, height / 2.0), language);
+        assertEquals(SetupPanel.NONE, other.findRow(width - 1.0, height / 2.0), language);
     }
 }

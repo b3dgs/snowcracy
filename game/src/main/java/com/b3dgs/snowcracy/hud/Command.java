@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.stream.Stream;
 
+import com.b3dgs.snowcracy.difficulty.Preset;
 import com.b3dgs.snowcracy.operation.Automation;
 import com.b3dgs.snowcracy.operation.Order;
 import com.b3dgs.snowcracy.resort.CannonMode;
@@ -61,6 +62,16 @@ public enum Command
     SETUP_START("setup.start"),
     /** Draws the mountain of the game that is prepared. */
     SETUP_RANDOM("setup.random"),
+    /** Takes the gentle preset. */
+    SETUP_RELAXED(Preset.RELAXED),
+    /** Takes the usual preset. */
+    SETUP_BALANCED(Preset.BALANCED),
+    /** Takes the hard preset. */
+    SETUP_REALISTIC(Preset.REALISTIC),
+    /** Shows all the settings. */
+    SETUP_MORE("setup.more"),
+    /** Shows the first settings only. */
+    SETUP_FEWER("setup.fewer"),
     /** Goes back to the usual settings. */
     SETUP_RESET("setup.reset"),
     /** Goes back to the resort, without another game. */
@@ -217,7 +228,14 @@ public enum Command
                                                    ICE_RINK,
                                                    POOL);
     /** The buttons under the settings of a new game, from left to right. */
-    static final List<Command> SETUP = List.of(SETUP_START, SETUP_RANDOM, SETUP_RESET, SETUP_CANCEL);
+    static final List<Command> SETUP = List.of(SETUP_START,
+                                               SETUP_RANDOM,
+                                               SETUP_MORE,
+                                               SETUP_FEWER,
+                                               SETUP_RESET,
+                                               SETUP_CANCEL);
+    /** The buttons of the presets of a new game, from left to right. */
+    static final List<Command> PRESETS = List.of(SETUP_RELAXED, SETUP_BALANCED, SETUP_REALISTIC);
     /** The buttons of the levels, from left to right. */
     static final List<Command> LEVELS = List.of(SUGGESTED, GREEN, BLUE, RED, BLACK);
     /** The buttons of the types of lifts, from left to right. */
@@ -301,6 +319,16 @@ public enum Command
     Command(Grade grade)
     {
         this(grade.getKey(), grade);
+    }
+
+    /**
+     * Create the command of a preset of a new game.
+     * 
+     * @param preset The preset.
+     */
+    Command(Preset preset)
+    {
+        this(preset.getKey(), preset);
     }
 
     /**
@@ -485,7 +513,17 @@ public enum Command
     public boolean isButtonOnly()
     {
         return getLiftType() != null || getStructure() != null || this == ROAD
-               || Stream.of(SNOW, ORDERS, AUTOMATIONS, MONEY, SETUP).anyMatch(row -> row.contains(this));
+               || Stream.of(SNOW, ORDERS, AUTOMATIONS, MONEY, SETUP, PRESETS).anyMatch(row -> row.contains(this));
+    }
+
+    /**
+     * Get the preset of a new game it gives.
+     * 
+     * @return The preset, <code>null</code> if it gives none.
+     */
+    public Preset getPreset()
+    {
+        return gift instanceof final Preset preset ? preset : null;
     }
 
     /**

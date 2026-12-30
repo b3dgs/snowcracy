@@ -160,7 +160,8 @@ holidays and attendance, what is open or closed, available workers, the layout a
   | Random events | | How often they happen, how serious they are |
 
 - **P-03 Presets.** Three presets, Relaxed, Balanced and Realistic, set all the sliders at once. Each slider can still
-  be changed afterwards. They are not in the game.
+  be changed afterwards. Their values are a first try, to adjust after playing: Balanced is the usual game, and on
+  Realistic a whole resort left to itself makes much less money ([New game](game.md#new-game)).
 
 - **P-04 First calendar** for REQ-40: an invented northern one, in a data file. The game starts on 15 November, the
   winter season goes from 1 December to 25 April, and the works take the rest of the year. School holidays: Christmas,
@@ -213,7 +214,8 @@ holidays and attendance, what is open or closed, available workers, the layout a
 - **P-21 Saved game** for REQ-44 and REQ-60: the game saves by itself, and opens on the resort where the player left it,
   with the time stopped. There is one saved game: a new game replaces it, after a second press of the button.
 
-- **P-30 Start of a new game** for REQ-11 to REQ-14: one screen with all the sliders, opened by one button. The sliders
+- **P-30 Start of a new game** for REQ-11 to REQ-14: one screen opened by one button, with the presets (P-03), the
+  mountain and the share already built first, and all the sliders one press away. The sliders
   hold for the whole game (Q-07). The very first game opens on an empty mountain without asking anything.
 - **P-31 Share already built** for REQ-11: the share of the lifts of the generated resort, with their runs. The town
   grows with it, from the village to the whole town (P-42).

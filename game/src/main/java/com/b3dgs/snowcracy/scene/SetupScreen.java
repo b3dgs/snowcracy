@@ -22,6 +22,7 @@ import com.b3dgs.lionengine.input.Action;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
+import com.b3dgs.snowcracy.difficulty.Preset;
 import com.b3dgs.snowcracy.hud.Command;
 import com.b3dgs.snowcracy.hud.SetupPanel;
 import com.b3dgs.snowcracy.setup.NewGame;
@@ -109,7 +110,9 @@ final class SetupScreen
         game.copy(last.settings(), last.start(), last.difficulty());
         random = new RandomSource(seed);
         open = true;
-        focus = 0;
+        focus = SetupPanel.PRESETS;
+        panel.showFirst();
+        panel.setHint(null);
         dragged = SetupPanel.NONE;
         held = null;
         confirmed = null;
@@ -178,6 +181,10 @@ final class SetupScreen
             return false;
         }
         final boolean started = point(input) || input.wasPressed(Controls.CONFIRM);
+        if (input.wasPressed(Controls.getAction(Command.NEW)))
+        {
+            execute(panel.isComplete() ? Command.SETUP_FEWER : Command.SETUP_MORE);
+        }
         follow(input, Controls.LEFT, -1, 0);
         follow(input, Controls.RIGHT, 1, 0);
         follow(input, Controls.UP, 0, -1);
@@ -232,6 +239,7 @@ final class SetupScreen
         }
         else if (held == null && hasMoved(x, y))
         {
+            hint(panel.find(x, y));
             focus(panel.findRow(x, y));
         }
         return false;
@@ -290,11 +298,45 @@ final class SetupScreen
      */
     private void execute(Command command)
     {
+        if (command == Command.SETUP_MORE || command == Command.SETUP_FEWER)
+        {
+            focus = SetupPanel.PRESETS;
+        }
         switch (command)
         {
             case SETUP_CANCEL -> close();
             case SETUP_RANDOM -> game.drawMountain(random);
-            default -> game.reset();
+            case SETUP_MORE -> panel.showAll();
+            case SETUP_FEWER -> panel.showFirst();
+            case SETUP_RESET -> game.reset();
+            default -> choose(command.getPreset());
+        }
+        show();
+    }
+
+    /**
+     * Take a preset.
+     * 
+     * @param preset The preset.
+     */
+    private void choose(Preset preset)
+    {
+        focus = SetupPanel.PRESETS;
+        game.choose(preset);
+    }
+
+    /**
+     * Explain the preset under the pointer.
+     * 
+     * @param command The command under the pointer, <code>null</code> for none.
+     */
+    private void hint(Command command)
+    {
+        final Preset preset = command == null ? null : command.getPreset();
+        panel.setHint(preset);
+        if (preset != null)
+        {
+            focus = SetupPanel.PRESETS;
         }
         show();
     }
@@ -366,8 +408,19 @@ final class SetupScreen
      */
     private void step()
     {
-        panel.getSetting(focus).move(steps);
-        focus = Math.floorMod(focus + lines, panel.getCount());
+        panel.setHint(null);
+        if (focus == SetupPanel.PRESETS)
+        {
+            game.movePreset(steps);
+        }
+        else
+        {
+            panel.getSetting(focus).move(steps);
+        }
+        // The presets come before the first slider.
+        final int line = focus == SetupPanel.PRESETS ? 0 : focus + 1;
+        final int next = Math.floorMod(line + lines, panel.getCount() + 1);
+        focus = next == 0 ? SetupPanel.PRESETS : next - 1;
         show();
     }
 
