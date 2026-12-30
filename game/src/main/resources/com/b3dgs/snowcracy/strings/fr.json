@@ -311,6 +311,8 @@
     "time.works": "Saison des travaux jusqu’au {0}",
     "time.holiday": "{0}  ·  {1}",
     "time.quiet": "Jours calmes : le temps passe vite.",
+    "time.night": "Fermé pour la nuit, ouvre à {0} h",
+    "clock.real": "Heure réelle",
     "holiday.christmas": "Vacances de Noël",
     "holiday.winter": "Vacances d’hiver",
     "holiday.spring": "Vacances de printemps",

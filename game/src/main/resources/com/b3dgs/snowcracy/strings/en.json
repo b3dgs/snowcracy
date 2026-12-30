@@ -311,6 +311,8 @@
     "time.works": "Works season until {0}",
     "time.holiday": "{0}  ·  {1}",
     "time.quiet": "Quiet days: the time runs fast.",
+    "time.night": "Closed for the night, opens at {0}:00",
+    "clock.real": "Real time",
     "holiday.christmas": "Christmas holidays",
     "holiday.winter": "Winter holidays",
     "holiday.spring": "Spring holidays",

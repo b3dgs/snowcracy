@@ -19,8 +19,10 @@ package com.b3dgs.snowcracy.season;
 import java.util.List;
 
 import com.b3dgs.snowcracy.calendar.Calendar;
+import com.b3dgs.snowcracy.calendar.DayHours;
 import com.b3dgs.snowcracy.calendar.GameDate;
 import com.b3dgs.snowcracy.calendar.Pace;
+import com.b3dgs.snowcracy.calendar.Rhythm;
 import com.b3dgs.snowcracy.economy.Budget;
 import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.operation.Automation;
@@ -51,6 +53,8 @@ public final class Season
     private static final String DATE_KEY = "date";
     /** The name of the share of the day that passed in a saved game. */
     private static final String PASSED_KEY = "passed";
+    /** The name of the rhythm in a saved game. */
+    private static final String RHYTHM_KEY = "rhythm";
     /** The name of the speed in a saved game. */
     private static final String SPEED_KEY = "speed";
     /** The name of the news in a saved game. */
@@ -101,8 +105,14 @@ public final class Season
     private double passed;
     /** Whether the time is stopped. */
     private boolean paused = true;
+    /** What the player lives. */
+    private Rhythm rhythm = Rhythm.SEASON;
     /** The index of the speed. */
     private int speed;
+    /** Whether the lifts were closed for the night at the last step. */
+    private boolean night;
+    /** Whether midnight was passed at the last step. */
+    private boolean late;
     /** Whether the time runs fast, with nothing to do. */
     private boolean quiet;
     /** Why the time stopped by itself, <code>null</code> once it runs again. */
@@ -161,13 +171,20 @@ public final class Season
         {
             return;
         }
-        setQuiet(!busy && isCalm());
+        // The player who lives a day wants to see it, even when nothing is open.
+        setQuiet(rhythm == Rhythm.SEASON && !busy && isCalm());
         final Pace pace = calendar.pace();
-        passed += seconds * (quiet ? pace.getQuietDays(speed) : pace.getDays(speed));
+        passed += seconds * (quiet ? pace.getQuietDays(speed) : pace.getDays(rhythm, speed));
         while (passed >= 1 && !paused)
         {
             passed -= 1;
             pass();
+        }
+        if (rhythm == Rhythm.DAY && (night != isNight() || late != isLate()))
+        {
+            night = isNight();
+            late = isLate();
+            revision++;
         }
     }
 
@@ -181,6 +198,7 @@ public final class Season
         final Resort resort = editor.getResort();
         file.put(DATE_KEY, date.number());
         file.put(PASSED_KEY, passed);
+        file.put(RHYTHM_KEY, rhythm);
         file.put(SPEED_KEY, speed);
         if (notice != null)
         {
@@ -208,7 +226,8 @@ public final class Season
         final Resort resort = editor.getResort();
         date = new GameDate(file.getInt(DATE_KEY, date.number()));
         passed = Maths.clamp(file.getDouble(PASSED_KEY, 0), 0, 1);
-        speed = Maths.clamp(file.getInt(SPEED_KEY, 0), 0, Pace.COUNT - 1);
+        rhythm = file.getEnum(RHYTHM_KEY, Rhythm.SEASON);
+        speed = Maths.clamp(file.getInt(SPEED_KEY, 0), 0, Pace.getCount(rhythm) - 1);
         notice = file.has(NOTICE_KEY) ? file.getEnum(NOTICE_KEY, Notice.START) : null;
         paused = true;
         quiet = false;
@@ -268,13 +287,39 @@ public final class Season
     }
 
     /**
+     * Live the season or the day, from its first speed. The time stays stopped if it was.
+     * 
+     * @param next What the player lives.
+     */
+    public void setRhythm(Rhythm next)
+    {
+        if (rhythm != next)
+        {
+            rhythm = next;
+            speed = 0;
+            quiet = false;
+            revision++;
+        }
+    }
+
+    /**
+     * Get what the player lives.
+     * 
+     * @return The rhythm.
+     */
+    public Rhythm getRhythm()
+    {
+        return rhythm;
+    }
+
+    /**
      * Let the time run at a speed.
      * 
-     * @param index The index of the speed, brought back in the ones of the calendar.
+     * @param index The index of the speed, brought back in the ones of the rhythm.
      */
     public void setSpeed(int index)
     {
-        speed = Maths.clamp(index, 0, Pace.COUNT - 1);
+        speed = Maths.clamp(index, 0, Pace.getCount(rhythm) - 1);
         setPaused(false);
     }
 
@@ -336,6 +381,39 @@ public final class Season
     public GameDate getDate()
     {
         return date;
+    }
+
+    /**
+     * Get the day the clock is in: the next one after midnight, while the weather and the visitors stay the ones of
+     * the current day until the morning.
+     * 
+     * @return The day.
+     */
+    public GameDate getClockDate()
+    {
+        return isLate() ? date.plus(1) : date;
+    }
+
+    /**
+     * Get the minute the clock shows. When the days fly by only the hours can be read.
+     * 
+     * @return The minutes since midnight.
+     */
+    public int getMinute()
+    {
+        final int minute = DayHours.getMinute(getTime());
+        return paused || rhythm == Rhythm.DAY ? minute : minute - minute % DayHours.MINUTES;
+    }
+
+    /**
+     * Tell whether the lifts are closed until the morning. It is only so while the player lives the day.
+     * 
+     * @return <code>true</code> if they are.
+     */
+    public boolean isNight()
+    {
+        return rhythm == Rhythm.DAY
+               && DayHours.getTime(getTime()) - date.number() >= calendar.closing() / DayHours.HOURS;
     }
 
     /**
@@ -535,6 +613,16 @@ public final class Season
     public int getRevision()
     {
         return revision;
+    }
+
+    /**
+     * Tell whether midnight is passed.
+     * 
+     * @return <code>true</code> between midnight and the morning.
+     */
+    private boolean isLate()
+    {
+        return DayHours.getTime(getTime()) >= date.number() + 1.0;
     }
 
     /**

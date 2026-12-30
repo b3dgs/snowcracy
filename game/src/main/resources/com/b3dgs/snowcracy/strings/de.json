@@ -311,6 +311,8 @@
     "time.works": "Bausaison bis {0}",
     "time.holiday": "{0}  ·  {1}",
     "time.quiet": "Ruhige Tage: Die Zeit läuft schnell.",
+    "time.night": "Nachts geschlossen, öffnet um {0} Uhr",
+    "clock.real": "Echte Uhrzeit",
     "holiday.christmas": "Weihnachtsferien",
     "holiday.winter": "Winterferien",
     "holiday.spring": "Frühlingsferien",
