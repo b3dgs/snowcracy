@@ -67,7 +67,7 @@ final class Brush
      */
     Brush(FallLines lines)
     {
-        this(lines, createGrains(lines.getPanorama()));
+        this(lines, createGrains(lines));
         paint();
     }
 
@@ -79,13 +79,14 @@ final class Brush
      */
     Brush(FallLines lines, Brush whole)
     {
-        this(lines, createFineGrains(lines.getPanorama()));
+        this(lines, createFineGrains(lines));
         paint();
         final double zoom = panorama.getZoom();
         final double fine = 0.66 * Math.min(1, zoom - 1);
         final Grid strong = new Grid(whole.panorama.getWidth(), whole.panorama.getHeight(), whole.strokes);
         for (int i = 0; i < strokes.length; i++)
         {
+            lines.getPause().take(i, panorama.getWidth());
             final double x = (panorama.getLeft() + i % panorama.getWidth() + 0.5) / zoom - 0.5;
             final int line = i / panorama.getWidth();
             final double y = (panorama.getTop() + line + 0.5) / zoom - 0.5;
@@ -111,15 +112,18 @@ final class Brush
     /**
      * Create the grains of a whole picture.
      * 
-     * @param panorama The view.
+     * @param lines The ways down of the view.
      * @return The grains, from 0 to 1.
      */
-    private static float[] createGrains(Panorama panorama)
+    private static float[] createGrains(FallLines lines)
     {
+        final Panorama panorama = lines.getPanorama();
         final float[] grains = new float[panorama.getWidth() * panorama.getHeight()];
         final RandomSource random = new RandomSource(SEED);
         for (int i = 0; i < grains.length; i++)
         {
+            // Slow in a page: its numbers have no 64 bits.
+            lines.getPause().take(i, panorama.getWidth());
             grains[i] = (float) random.nextDouble();
         }
         return grains;
@@ -129,15 +133,17 @@ final class Brush
      * Create the grains of a part of a picture: those of a pixel, and larger ones between them and those of the whole
      * picture.
      * 
-     * @param panorama The view.
+     * @param lines The ways down of the view.
      * @return The grains, about from 0 to 1.
      */
-    private static float[] createFineGrains(Panorama panorama)
+    private static float[] createFineGrains(FallLines lines)
     {
+        final Panorama panorama = lines.getPanorama();
         final float[] grains = new float[panorama.getWidth() * panorama.getHeight()];
         final double large = 0.75 * Maths.clamp(panorama.getZoom() / 2 - 1, 0, 1);
         for (int i = 0; i < grains.length; i++)
         {
+            lines.getPause().take(i, panorama.getWidth());
             final int x = panorama.getLeft() + i % panorama.getWidth();
             final int y = panorama.getTop() + i / panorama.getWidth();
             final double coarse = getGrain(Math.floorDiv(x, 3) + 7919, Math.floorDiv(y, 3)) - 0.5;

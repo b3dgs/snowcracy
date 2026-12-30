@@ -16,13 +16,14 @@
  */
 package com.b3dgs.snowcracy.scene;
 
+import java.util.function.Consumer;
+
 import com.b3dgs.lionengine.AsyncHandle;
 import com.b3dgs.lionengine.AsyncLoading;
 import com.b3dgs.lionengine.AsyncState;
 import com.b3dgs.lionengine.StringTable;
 import com.b3dgs.lionengine.composition.GameContext;
 import com.b3dgs.lionengine.resources.Resources;
-import com.b3dgs.snowcracy.atmosphere.WeatherImages;
 import com.b3dgs.snowcracy.map.Elevations;
 import com.b3dgs.snowcracy.map.MapView;
 import com.b3dgs.snowcracy.map.PisteMap;
@@ -54,6 +55,8 @@ final class MapLoader
     private final MapOverlay overlay;
     /** Shows the map. */
     private final MapViewer viewer;
+    /** Takes the pictures of any area, before the first one. */
+    private final Consumer<FirstPictures> starter;
     /** Told when an area or a view is ready. */
     private final Runnable listener;
     /** The area or the view being prepared, <code>null</code> before the first one. */
@@ -68,8 +71,8 @@ final class MapLoader
     private AreaRequest request = AreaRequest.FIRST;
     /** Its view, <code>null</code> before the first one. */
     private MapView view;
-    /** The pictures of the weather, <code>null</code> before the first area. */
-    private WeatherImages images;
+    /** Whether the pictures of any area are read. */
+    private boolean started;
     /** How high the ground seen is, <code>null</code> before the first one. */
     private Elevations elevations;
 
@@ -81,6 +84,7 @@ final class MapLoader
      * @param source Gives the areas.
      * @param strings The text in the language of the player.
      * @param fonts The letters.
+     * @param starter Takes the pictures of any area, before the first one.
      * @param listener Told when an area or a view is ready.
      */
     MapLoader(GameContext context,
@@ -88,12 +92,14 @@ final class MapLoader
               MapSource source,
               StringTable strings,
               Fonts fonts,
+              Consumer<FirstPictures> starter,
               Runnable listener)
     {
         super();
         this.workers = workers;
         this.source = source;
         overlay = new MapOverlay(fonts, strings);
+        this.starter = starter;
         this.listener = listener;
         resources = context.getOptions().shaders();
         rules = SeasonRules.load(resources);
@@ -111,13 +117,35 @@ final class MapLoader
     }
 
     /**
-     * Prepare an area.
+     * Prepare an area, the first time after the pictures of any area.
      * 
      * @param area The area.
      */
     void load(AreaRequest area)
     {
         request = area;
+        if (started)
+        {
+            create(area);
+        }
+        else
+        {
+            next = workers.submit(() -> FirstPictures.read(resources), pictures ->
+            {
+                started = true;
+                starter.accept(pictures);
+                create(area);
+            });
+        }
+    }
+
+    /**
+     * Prepare an area on a loading worker.
+     * 
+     * @param area The area.
+     */
+    private void create(AreaRequest area)
+    {
         final PictureFrame place = viewer.getCamera().getFrame();
         next = workers.submit(() ->
         {
@@ -264,16 +292,6 @@ final class MapLoader
     }
 
     /**
-     * Get the pictures of the weather.
-     * 
-     * @return The pictures, <code>null</code> before the first area.
-     */
-    WeatherImages getImages()
-    {
-        return images;
-    }
-
-    /**
      * Get how high the ground seen is.
      * 
      * @return The ground, <code>null</code> before the first area.
@@ -308,7 +326,6 @@ final class MapLoader
         return new Picture(area,
                            days,
                            first,
-                           images == null ? WeatherImages.read(resources, opened.getPause()) : images,
                            opened.createElevations(),
                            new Opening(opened, area.getEditor().getResort(), days.getSnow(), place, overlay));
     }
@@ -324,7 +341,6 @@ final class MapLoader
         season = picture.season;
         start = picture.start;
         request = request.restart();
-        images = picture.images;
         elevations = picture.elevations;
         view = picture.opening.getView();
         viewer.open(picture.opening);
@@ -337,14 +353,12 @@ final class MapLoader
      * @param map The area.
      * @param season Its days.
      * @param start What was on it at the start.
-     * @param images The pictures of the weather.
      * @param elevations How high the ground seen is.
      * @param opening Its view.
      */
     private record Picture(PisteMap map,
                            Season season,
                            Start start,
-                           WeatherImages images,
                            Elevations elevations,
                            Opening opening)
     {

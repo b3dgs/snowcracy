@@ -25,6 +25,7 @@ import com.b3dgs.lionengine.graphics.PngDecoder;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.snowcracy.numeric.Pause;
+import com.b3dgs.snowcracy.numeric.PausedStream;
 
 /**
  * The files of the pictures of the weather, read on a loading worker.
@@ -40,7 +41,7 @@ public record WeatherImages(PixelBuffer fog, PixelBuffer flakes, PixelBuffer rai
      * Read the files.
      * 
      * @param resources The game resources.
-     * @param pause The pauses between them.
+     * @param pause The pauses.
      * @return The pictures.
      */
     public static WeatherImages read(Resources resources, Pause pause)
@@ -62,8 +63,8 @@ public record WeatherImages(PixelBuffer fog, PixelBuffer flakes, PixelBuffer rai
      */
     private static PixelBuffer read(Resources resources, Pause pause, String name)
     {
-        pause.take();
-        try (InputStream input = resources.open(new ResourceKey("images/weather/" + name)))
+        final ResourceKey file = new ResourceKey("images/weather/" + name);
+        try (InputStream input = new PausedStream(resources.open(file), pause))
         {
             return new PngDecoder().decode(input);
         }
