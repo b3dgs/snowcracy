@@ -257,12 +257,19 @@ public final class TownHud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupli
      * 
      * @param x The column, in pixels.
      * @param y The line, in pixels.
-     * @param there Whether the pointer is there, free to press a button.
      * @param seconds The time since the last call, in seconds.
      */
-    public void light(double x, double y, boolean there, double seconds)
+    public void light(double x, double y, double seconds)
     {
-        hover.update(there ? find(x, y) : null, x, y, seconds);
+        hover.update(find(x, y), x, y, seconds);
+    }
+
+    /**
+     * Light no button: the pointer is not there, or not free to press one.
+     */
+    public void unlight()
+    {
+        hover.clear();
     }
 
     /**

@@ -171,12 +171,19 @@ public final class SetupPanel
      * 
      * @param pointX The column, in pixels.
      * @param pointY The line, in pixels.
-     * @param there Whether the pointer is there, free to press a button.
      * @param seconds The time since the last call, in seconds.
      */
-    public void light(double pointX, double pointY, boolean there, double seconds)
+    public void light(double pointX, double pointY, double seconds)
     {
-        hover.update(there ? getButton(pointX, pointY) : null, pointX, pointY, seconds);
+        hover.update(getButton(pointX, pointY), pointX, pointY, seconds);
+    }
+
+    /**
+     * Light no button: the pointer is not there, or not free to press one.
+     */
+    public void unlight()
+    {
+        hover.clear();
     }
 
     /**

@@ -74,6 +74,15 @@ final class Hover
     }
 
     /**
+     * Light nothing.
+     */
+    void clear()
+    {
+        button = null;
+        strength = 0;
+    }
+
+    /**
      * Get how much of the light is on a button.
      * 
      * @param left Its first column, in pixels.

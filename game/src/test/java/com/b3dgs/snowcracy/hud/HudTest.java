@@ -186,8 +186,8 @@ final class HudTest
             {
                 if (hud.find(x, y) != null)
                 {
-                    hud.light(x, y, true, 1);
-                    hud.light(x, y, true, 1);
+                    hud.light(x, y, 1);
+                    hud.light(x, y, 1);
                     if (count() > plain)
                     {
                         lit.add(hud.find(x, y));
@@ -199,8 +199,8 @@ final class HudTest
         expected.removeAll(EnumSet.of(Command.REMOVE, Command.UNDO, Command.FARTHER));
         assertEquals(expected, lit);
 
-        hud.light(WIDTH - 40.0, 30, true, 1);
-        hud.light(WIDTH - 40.0, 30, false, 1);
+        hud.light(WIDTH - 40.0, 30, 1);
+        hud.unlight();
         assertEquals(plain, count());
         hud.close();
     }

@@ -189,8 +189,8 @@ final class TownHudTest
             final Command command = hud.find(x, y);
             if (command != null && !lit.contains(command))
             {
-                hud.light(x, y, true, 1);
-                hud.light(x, y, true, 1);
+                hud.light(x, y, 1);
+                hud.light(x, y, 1);
                 if (count(hud, renderer) > plain)
                 {
                     lit.add(command);
@@ -201,7 +201,7 @@ final class TownHudTest
         expected.removeAll(EnumSet.of(Command.REMOVE, Command.UNDO, Command.FARTHER));
         assertEquals(expected, lit);
 
-        hud.light(0, 0, false, 1);
+        hud.unlight();
         assertEquals(plain, count(hud, renderer));
         hud.close();
     }

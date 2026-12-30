@@ -662,8 +662,14 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
      */
     private void light(double stepSeconds)
     {
-        final boolean free = input.isPointerInside(0) && !hand.isMoving();
-        hud.light(input.getPointerX(0), input.getPointerY(0), free, stepSeconds);
+        if (input.isPointerInside(0) && !hand.isMoving())
+        {
+            hud.light(input.getPointerX(0), input.getPointerY(0), stepSeconds);
+        }
+        else
+        {
+            hud.unlight();
+        }
     }
 
     /**
