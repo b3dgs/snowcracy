@@ -202,9 +202,14 @@ What a lift can do in its middle comes from its family, `LiftFamily` (REQ-29):
 
 The turn and the mid station are drawn with the lift, without a mode of their own (`LiftTool`). After the first two
 points, a click elsewhere goes on: the second point becomes the turn or the mid station, one for a lift at most. When the
-type or the angle does not allow it, the click moves the end instead, and so does each click after the turn. The suggested
-type follows the line: a chairlift up to 30°, a ski lift from there to 90°. The end has a yellow ring: a second click on it
-plans the lift. Each step back removes one point. A lift placed keeps its line: to change it, it is removed and drawn again.
+type or the angle does not allow it, or after the turn, the click does nothing and a red line goes from the last point to
+the pointer. The suggested type follows the line: a chairlift up to 30°, a ski lift from there to 90°. The end has a
+yellow ring: a second click on it plans the lift. A lift placed keeps its line: to change it, it is removed and drawn
+again.
+
+For a lift and for a run, a point placed never moves: the next part starts there, and only a step back removes it. Each
+part of a run is found between its two points alone (`RunSurveyor`), so what is placed stays the same wherever the pointer
+goes. The suggested level is that of the whole run, so its color can still change.
 
 While a lift is drawn, and when one is selected, a card (`DataCard`) shows the picture of its type with its length, the
 longest one of its type, its height difference, turn, time to the top, skiers an hour and cost (REQ-28). When a type is

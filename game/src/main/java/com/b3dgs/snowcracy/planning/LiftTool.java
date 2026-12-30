@@ -27,7 +27,7 @@ import com.b3dgs.snowcracy.resort.ResortEditor;
 
 /**
  * The lift being placed, point after point. A click farther goes on, and the point before becomes the turn or the mid
- * station if the lift may have one. A second click on the last point plans the lift.
+ * station if the lift may have one. A point placed never moves, and a second click on the last one plans the lift.
  */
 final class LiftTool
 {
@@ -42,6 +42,8 @@ final class LiftTool
     private LiftType type;
     /** The lift drawn, <code>null</code> if there is none. */
     private LiftDraft draft;
+    /** Whether the points placed stay but the lift cannot go on to the pointer. */
+    private boolean stopped;
     /** What the next click does. */
     private LiftStep step = LiftStep.START;
 
@@ -78,7 +80,8 @@ final class LiftTool
     }
 
     /**
-     * Draw the lift up to the pointer, or as it is when the pointer is on its last point or away.
+     * Draw the lift up to the pointer, or as it is when it has all its points, or when the pointer is on the last one
+     * or away.
      * 
      * @param editor The editor of the resort.
      * @param target The place under the pointer, <code>null</code> if there is none.
@@ -86,9 +89,10 @@ final class LiftTool
     void draft(ResortEditor editor, GroundPoint target)
     {
         final boolean still = target == null || isEnd(target);
-        next = still ? List.copyOf(points) : extend(editor, target);
+        next = still || isFull() ? List.copyOf(points) : extend(target);
         draft = next.size() < STRAIGHT ? null : editor.draftLift(next, type);
         step = getStep(still);
+        stopped = !still && points.size() >= STRAIGHT && (isFull() || getProblem() != Problem.NONE);
     }
 
     /**
@@ -138,25 +142,26 @@ final class LiftTool
     }
 
     /**
-     * Get the points with one more: the last one becomes a turn if the lift may have it, else it goes there.
+     * Get the points with one more, which leaves the other ones where they are.
      * 
-     * @param editor The editor of the resort.
      * @param target The new point.
      * @return The points.
      */
-    private List<GroundPoint> extend(ResortEditor editor, GroundPoint target)
+    private List<GroundPoint> extend(GroundPoint target)
     {
-        final List<GroundPoint> line = new ArrayList<>(points.subList(0, Math.min(points.size(), STRAIGHT)));
+        final List<GroundPoint> line = new ArrayList<>(points);
         line.add(target);
-        final boolean straight = line.size() > STRAIGHT
-                                 && (!isBendable()
-                                     || points.size() == STRAIGHT
-                                        && editor.draftLift(line, type).problem() == Problem.TURN);
-        if (straight)
-        {
-            line.remove(1);
-        }
         return line;
+    }
+
+    /**
+     * Tell whether the lift has all the points its type allows.
+     * 
+     * @return <code>true</code> if it has.
+     */
+    private boolean isFull()
+    {
+        return points.size() >= (isBendable() ? STRAIGHT + 1 : STRAIGHT);
     }
 
     /**
@@ -180,9 +185,9 @@ final class LiftTool
         {
             found = LiftStep.CONFIRM;
         }
-        else if (next.size() == points.size())
+        else if (isFull())
         {
-            found = LiftStep.MOVE;
+            found = LiftStep.FULL;
         }
         else
         {
@@ -274,5 +279,15 @@ final class LiftTool
     LiftStep getStep()
     {
         return step;
+    }
+
+    /**
+     * Tell whether the lift cannot go on from its last point to the pointer.
+     * 
+     * @return <code>true</code> if it cannot, and what is placed is a lift by itself.
+     */
+    boolean isStopped()
+    {
+        return stopped;
     }
 }

@@ -278,7 +278,7 @@
     "hint.lift_confirm": "Clique outra vez no mesmo lugar para planear o teleférico, ou noutro para continuar.",
     "hint.lift_turn": "Clique para continuar: o teleférico vira no último lugar clicado.",
     "hint.lift_station": "Clique para continuar, com uma estação intermédia no último lugar clicado.",
-    "hint.lift_move": "Clique para mover para aqui a ponta do teleférico.",
+    "hint.lift_full": "Este teleférico não tem outra curva: clique outra vez no último lugar para o planear, ou clique direito para voltar atrás.",
     "hint.run_first": "Clique no topo da pista: uma estação ou outra pista.",
     "hint.run_next": "Clique numa estação ou pista para terminar, ou na neve para acrescentar uma curva.",
     "hint.cannon_none": "Coloque primeiro uma pista: os canhões de neve ficam ao lado.",
