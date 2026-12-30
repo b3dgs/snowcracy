@@ -26,7 +26,7 @@ package com.b3dgs.snowcracy.painting;
  * @param shape A random share for its shape, from 0 to 1.
  * @param look A random share for its colors, from 0 to 1.
  * @param altitude The altitude of its foot, in meters.
- * @param snowy <code>true</code> with snow on it.
+ * @param beds The beds of the town from which it is there, 0 for what is always there.
  */
 record TownItem(Kind kind,
                 double x,
@@ -35,8 +35,20 @@ record TownItem(Kind kind,
                 double shape,
                 double look,
                 double altitude,
-                boolean snowy)
+                int beds)
 {
+    /**
+     * Get the same item somewhere else.
+     * 
+     * @param right How far to the right, in pixels.
+     * @param down How far down, in pixels.
+     * @return The item.
+     */
+    TownItem move(double right, double down)
+    {
+        return new TownItem(kind, x + right, y + down, scale, shape, look, altitude, beds);
+    }
+
     /**
      * What it is.
      */

@@ -26,9 +26,35 @@ import com.b3dgs.snowcracy.terrain.Terrain;
  * @param size Its size against an average one.
  * @param shape A random share for its shape, from 0 to 1.
  * @param look A random share for its colors, from 0 to 1.
+ * @param beds The beds of the town from which it is there, 0 for one that is always there.
  */
-record Plot(Building.Kind kind, Place place, double size, double shape, double look)
+record Plot(Building.Kind kind, Place place, double size, double shape, double look, int beds)
 {
+    /**
+     * Create the ground of a building that is always there.
+     * 
+     * @param kind What is built.
+     * @param place Where it is.
+     * @param size Its size against an average one.
+     * @param shape A random share for its shape, from 0 to 1.
+     * @param look A random share for its colors, from 0 to 1.
+     */
+    Plot(Building.Kind kind, Place place, double size, double shape, double look)
+    {
+        this(kind, place, size, shape, look, 0);
+    }
+
+    /**
+     * Get the same ground, for a building that comes with the town.
+     * 
+     * @param from The beds of the town from which it is there.
+     * @return The ground.
+     */
+    Plot from(int from)
+    {
+        return new Plot(kind, place, size, shape, look, from);
+    }
+
     /**
      * Tell whether it is near a place.
      * 
@@ -49,6 +75,6 @@ record Plot(Building.Kind kind, Place place, double size, double shape, double l
      */
     Building getBuilding()
     {
-        return new Building(kind, place.u() * Terrain.SIZE, place.v() * Terrain.SIZE, size, shape, look);
+        return new Building(kind, place.u() * Terrain.SIZE, place.v() * Terrain.SIZE, size, shape, look, beds);
     }
 }

@@ -20,12 +20,12 @@ import com.b3dgs.snowcracy.numeric.Pause;
 import com.b3dgs.snowcracy.overlay.MapOverlay;
 import com.b3dgs.snowcracy.overlay.Plate;
 import com.b3dgs.snowcracy.overlay.Sketch;
+import com.b3dgs.snowcracy.painting.Look;
 import com.b3dgs.snowcracy.painting.Painting;
 import com.b3dgs.snowcracy.panorama.Panorama;
 import com.b3dgs.snowcracy.resort.GroundPoint;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.terrain.Exposure;
-import com.b3dgs.snowcracy.terrain.SnowDepths;
 import com.b3dgs.snowcracy.terrain.Terrain;
 
 /**
@@ -106,12 +106,12 @@ public final class MapView
     /**
      * Draw the mountain. Several threads can do it at the same time.
      * 
-     * @param snow The snow of the day.
+     * @param look The snow and the town of the day.
      * @return The pixels, row by row, opaque.
      */
-    public int[] drawGround(SnowDepths snow)
+    public int[] drawGround(Look look)
     {
-        return painting.draw(snow);
+        return painting.draw(look);
     }
 
     /**

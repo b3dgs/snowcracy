@@ -24,8 +24,8 @@ import com.b3dgs.lionengine.AsyncState;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.snowcracy.map.MapView;
 import com.b3dgs.snowcracy.numeric.Maths;
+import com.b3dgs.snowcracy.painting.Look;
 import com.b3dgs.snowcracy.painting.Painting;
-import com.b3dgs.snowcracy.terrain.SnowDepths;
 
 /**
  * The mountain: the whole picture, and over it the tiles painted for the closeness where the camera goes, the nearest
@@ -39,7 +39,7 @@ final class GroundLayer
     {
         1, -1, 2, 3
     };
-    /** How long the snow stays the same before what is not on the display follows it, in seconds. */
+    /** How long they stay the same before what is not on the display follows it, in seconds. */
     private static final double CALM = 0.5;
     /** The textures of the renderer. */
     private final TextureStore textures;
@@ -57,13 +57,13 @@ final class GroundLayer
     private MapView view;
     /** The texture of the whole picture, <code>null</code> before the first one. */
     private Integer whole;
-    /** The snow this picture shows. */
-    private SnowDepths wholeSnow;
-    /** The snow of today. */
-    private SnowDepths snow;
-    /** The change of the snow under way, <code>null</code> if there is none. */
-    private AsyncHandle<int[][]> snowing;
-    /** How long the snow is the same, in seconds. */
+    /** The snow and the town this picture shows. */
+    private Look wholeLook;
+    /** The snow and the town of today. */
+    private Look look;
+    /** Their change under way, <code>null</code> if there is none. */
+    private AsyncHandle<int[][]> changing;
+    /** How long they are the same, in seconds. */
     private double same;
     /** The steps since the start, counted by more than the levels painted ahead. */
     private long steps;
@@ -90,13 +90,13 @@ final class GroundLayer
      * 
      * @param opened The view.
      * @param pixels The whole picture.
-     * @param shown The snow it shows.
+     * @param shown The snow and the town it shows.
      */
-    void open(MapView opened, int[] pixels, SnowDepths shown)
+    void open(MapView opened, int[] pixels, Look shown)
     {
         close();
         view = opened;
-        snow = shown;
+        look = shown;
         setWhole(pixels, shown);
     }
 
@@ -105,10 +105,10 @@ final class GroundLayer
      */
     void close()
     {
-        if (snowing != null)
+        if (changing != null)
         {
-            snowing.cancel();
-            snowing = null;
+            changing.cancel();
+            changing = null;
         }
         tiles.forEach(GroundTile::close);
         tiles.clear();
@@ -120,24 +120,24 @@ final class GroundLayer
     }
 
     /**
-     * Take the snow of today.
+     * Take the snow and the town of today.
      * 
-     * @param today The snow.
+     * @param today The snow and the town.
      */
-    void setSnow(SnowDepths today)
+    void setLook(Look today)
     {
-        snow = today;
+        look = today;
         same = 0;
     }
 
     /**
-     * Get the snow of today.
+     * Get the snow and the town of today.
      * 
-     * @return The snow.
+     * @return The snow and the town.
      */
-    SnowDepths getSnow()
+    Look getLook()
     {
-        return snow;
+        return look;
     }
 
     /**
@@ -190,9 +190,9 @@ final class GroundLayer
             return;
         }
         useTiles(level);
-        if (snowing == null || snowing.getState() != AsyncState.PENDING)
+        if (changing == null || changing.getState() != AsyncState.PENDING)
         {
-            changeSnow();
+            changeLook();
         }
         if (!busy || !workers.isSingle())
         {
@@ -293,13 +293,13 @@ final class GroundLayer
      * Take the whole picture.
      * 
      * @param pixels The pixels, row by row.
-     * @param shown The snow it shows.
+     * @param shown The snow and the town it shows.
      */
-    private void setWhole(int[] pixels, SnowDepths shown)
+    private void setWhole(int[] pixels, Look shown)
     {
         final Integer old = whole;
         whole = Integer.valueOf(textures.create(view.getWidth(), view.getHeight(), pixels));
-        wholeSnow = shown;
+        wholeLook = shown;
         if (old != null)
         {
             textures.release(old.intValue());
@@ -328,7 +328,7 @@ final class GroundLayer
             else
             {
                 tile.setPainting(null);
-                if (tile.isOld(snow))
+                if (tile.isOld(look))
                 {
                     remove(i);
                 }
@@ -386,25 +386,25 @@ final class GroundLayer
     }
 
     /**
-     * Give the snow of today to the whole picture and to the tiles of the display, all at once.
+     * Give the snow and the town of today to the whole picture and to the tiles of the display, all at once.
      */
-    private void changeSnow()
+    private void changeLook()
     {
         final List<GroundTile> old = new ArrayList<>(0);
         for (int i = 0; i < tiles.size(); i++)
         {
             final GroundTile tile = tiles.get(i);
-            if (tile.getUsed() == steps && tile.getPainting() != null && tile.isOld(snow))
+            if (tile.getUsed() == steps && tile.getPainting() != null && tile.isOld(look))
             {
                 old.add(tile);
             }
         }
-        if (!snow.equals(wholeSnow) || !old.isEmpty())
+        if (!look.equals(wholeLook) || !old.isEmpty())
         {
             final MapView shown = view;
-            final SnowDepths today = snow;
+            final Look today = look;
             final Painting[] paintings = old.stream().map(GroundTile::getPainting).toArray(Painting[]::new);
-            snowing = workers.submit(() -> drawSnow(shown, paintings, today), pictures ->
+            changing = workers.submit(() -> drawLook(shown, paintings, today), pictures ->
             {
                 setWhole(pictures[old.size()], today);
                 for (int i = 0; i < paintings.length; i++)
@@ -423,10 +423,10 @@ final class GroundLayer
      * 
      * @param view The view.
      * @param paintings The tiles.
-     * @param today The snow.
+     * @param today The snow and the town.
      * @return The pictures of the tiles, then the whole one.
      */
-    private static int[][] drawSnow(MapView view, Painting[] paintings, SnowDepths today)
+    private static int[][] drawLook(MapView view, Painting[] paintings, Look today)
     {
         final int[][] pictures = new int[paintings.length + 1][];
         for (int i = 0; i < paintings.length; i++)
@@ -568,7 +568,7 @@ final class GroundLayer
             return true;
         }
         final boolean free = use == steps ? tile.getPainting() == null : same >= CALM;
-        return free && tile.isOld(snow) && !tile.isPending();
+        return free && tile.isOld(look) && !tile.isPending();
     }
 
     /**
@@ -593,7 +593,7 @@ final class GroundLayer
     }
 
     /**
-     * Start to paint a tile, or only to change its snow if it was painted before.
+     * Start to paint a tile, or only to change its snow and its town if it was painted before.
      * 
      * @param tile The tile.
      * @param scale The pixels of the display for one of the picture at its closeness.
@@ -601,7 +601,7 @@ final class GroundLayer
     private void paint(GroundTile tile, double scale)
     {
         final MapView shown = view;
-        final SnowDepths today = snow;
+        final Look today = look;
         final Painting known = tile.getPainting();
         tile.setWork(workers.submit(() ->
         {

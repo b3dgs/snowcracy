@@ -149,6 +149,29 @@ final class ResortPlannerTest
     }
 
     /**
+     * Test that the town grows with its beds, from its middle, and past the one of a whole resort.
+     */
+    @Test
+    void testTownGrowth()
+    {
+        for (long seed = 38; seed < 42; seed++)
+        {
+            final List<Building> buildings = createPlanner(new Terrain(MapSettings.of(seed))).planTown().town().buildings();
+            long previous = buildings.stream().filter(building -> building.beds() == 0).count();
+            assertTrue(previous < buildings.size() / 2);
+            for (final int beds : new int[]
+            {
+                1140, 2500, 4140, 6000
+            })
+            {
+                final long count = buildings.stream().filter(building -> building.beds() <= beds).count();
+                assertTrue(count > previous, count + " buildings with " + beds + " beds, " + previous + " with less");
+                previous = count;
+            }
+        }
+    }
+
+    /**
      * Test that a hard area still gives a resort whose parts are all reached.
      */
     @Test
