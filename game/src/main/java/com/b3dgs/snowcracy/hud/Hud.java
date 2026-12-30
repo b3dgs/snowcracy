@@ -23,7 +23,6 @@ import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.Resources;
-import com.b3dgs.snowcracy.map.Start;
 import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.overlay.Fonts;
 import com.b3dgs.snowcracy.planning.Planning;
@@ -128,7 +127,7 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|T
     }
 
     /**
-     * Take the size of the frame, before {@link #show(Planning, Season, Start, Command, String)}.
+     * Take the size of the frame, before {@link #show(Planning, Season, Command, String)}.
      * 
      * @param frameWidth The width of the frame, in pixels.
      * @param frameHeight The height of the frame, in pixels.
@@ -146,7 +145,17 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|T
     }
 
     /**
-     * Give the place of the day, before {@link #show(Planning, Season, Start, Command, String)}.
+     * Get the size of the letters.
+     * 
+     * @return The size, in pixels.
+     */
+    public int getLetter()
+    {
+        return size;
+    }
+
+    /**
+     * Give the place of the day, before {@link #show(Planning, Season, Command, String)}.
      * 
      * @param edge The column of its edge, in pixels.
      * @param right Whether this column is its right edge.
@@ -186,11 +195,10 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|T
      * 
      * @param planning What the player is doing.
      * @param season The days.
-     * @param start How the area was started.
      * @param confirmed The command to ask again before it is done, <code>null</code> for none.
      * @param warning The key of a warning to show first, <code>null</code> for none.
      */
-    public void show(Planning planning, Season season, Start start, Command confirmed, String warning)
+    public void show(Planning planning, Season season, Command confirmed, String warning)
     {
         for (final Button button : tools)
         {
@@ -198,7 +206,7 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|T
             final boolean asked = command == confirmed;
             final int ground = asked ? WARNING : PLATE;
             final boolean on = isOn(command, planning, season);
-            final String key = getKey(command, start);
+            final String key = command.getKey();
             button.getLabel()
                   .show(icons.get(key, on),
                         List.of(strings.get(asked ? getQuestion(command) : key)),
@@ -422,18 +430,6 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|T
     private double getSpace()
     {
         return Math.ceil(SPACE * size);
-    }
-
-    /**
-     * Get the key of the text of a button.
-     * 
-     * @param command What it asks.
-     * @param start How the area was started.
-     * @return The key.
-     */
-    private static String getKey(Command command, Start start)
-    {
-        return command == Command.START && start == Start.DEVELOPED ? "tool.empty" : command.getKey();
     }
 
     /**

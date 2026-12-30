@@ -16,11 +16,14 @@
  */
 package com.b3dgs.snowcracy.visitors;
 
+import java.util.EnumMap;
 import java.util.Map;
 
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.Parameter;
 import com.b3dgs.lionengine.Schema;
+import com.b3dgs.snowcracy.difficulty.Difficulty;
+import com.b3dgs.snowcracy.difficulty.Weight;
 import com.b3dgs.snowcracy.weather.Sky;
 import com.b3dgs.snowcracy.weather.SnowQuality;
 
@@ -134,5 +137,27 @@ public record Opinion(double patience,
                            WEIGHTS_TABLE.read(WEIGHTS_KEY.read(file)),
                            SNOWS_TABLE.read(SNOWS_KEY.read(file)),
                            SKIES_TABLE.read(SKIES_KEY.read(file)));
+    }
+
+    /**
+     * Get the opinion of a difficulty.
+     * 
+     * @param difficulty How heavily each thing weighs.
+     * @return The opinion, where what is wrong counts more or less, with more or fewer accidents.
+     */
+    Opinion weigh(Difficulty difficulty)
+    {
+        final double factor = difficulty.getFactor(Weight.DEMANDS);
+        final Map<Concern, Double> weighed = new EnumMap<>(Concern.class);
+        weights.forEach((concern, weight) -> weighed.put(concern, Double.valueOf(weight.doubleValue() * factor)));
+        return new Opinion(patience,
+                           closed,
+                           start,
+                           memory,
+                           accidents * difficulty.getFactor(Weight.ACCIDENTS),
+                           rough,
+                           weighed,
+                           snows,
+                           skies);
     }
 }

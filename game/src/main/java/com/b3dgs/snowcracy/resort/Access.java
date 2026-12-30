@@ -75,7 +75,7 @@ public final class Access
      * @param runs Tells whether the run of an index is followed.
      * @param down Whether the gondolas bring skiers down.
      */
-    private Access(Resort resort, IntPredicate lifts, IntPredicate runs, boolean down)
+    Access(Resort resort, IntPredicate lifts, IntPredicate runs, boolean down)
     {
         super();
         this.resort = resort;

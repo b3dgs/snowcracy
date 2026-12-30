@@ -16,6 +16,7 @@
  */
 package com.b3dgs.snowcracy.scene;
 
+import com.b3dgs.snowcracy.difficulty.Difficulty;
 import com.b3dgs.snowcracy.map.PisteMap;
 import com.b3dgs.snowcracy.map.Start;
 import com.b3dgs.snowcracy.save.StateReader;
@@ -28,12 +29,16 @@ import com.b3dgs.snowcracy.terrain.MapSettings;
  * 
  * @param settings What the area is made from.
  * @param start What was on it at the start.
+ * @param difficulty How heavily each thing weighs.
  * @param saved The saved game to go on with, <code>null</code> to start one.
  */
-record AreaRequest(MapSettings settings, Start start, StateReader saved)
+record AreaRequest(MapSettings settings, Start start, Difficulty difficulty, StateReader saved)
 {
     /** The first area shown to a new player. */
-    static final AreaRequest FIRST = new AreaRequest(MapSettings.of(MapScene.FIRST_SEED), Start.EMPTY, null);
+    static final AreaRequest FIRST = new AreaRequest(MapSettings.of(MapScene.FIRST_SEED),
+                                                      Start.EMPTY,
+                                                      Difficulty.USUAL,
+                                                      null);
 
     /**
      * Get the same start on the area of the next seed.
@@ -49,18 +54,17 @@ record AreaRequest(MapSettings settings, Start start, StateReader saved)
                                                  settings.trees(),
                                                  settings.liftAccess(),
                                                  settings.exposure());
-        return new AreaRequest(next, start, null);
+        return new AreaRequest(next, start, difficulty, null);
     }
 
     /**
-     * Get the same area with another start.
+     * Get the same area as at its start, without the saved game.
      * 
-     * @param other What is on it.
      * @return The area to prepare.
      */
-    AreaRequest with(Start other)
+    AreaRequest restart()
     {
-        return new AreaRequest(settings, other, null);
+        return new AreaRequest(settings, start, difficulty, null);
     }
 
     /**
@@ -90,7 +94,10 @@ record AreaRequest(MapSettings settings, Start start, StateReader saved)
      */
     Season createSeason(PisteMap map, SeasonRules rules)
     {
-        final Season season = new Season(rules, map.getTerrain(), map.getEditor(), start == Start.DEVELOPED);
+        final Season season = new Season(rules.weigh(difficulty),
+                                         map.getTerrain(),
+                                         map.getEditor(),
+                                         start.getShare());
         if (saved != null)
         {
             season.read(saved.getPart(SavedGame.SEASON));

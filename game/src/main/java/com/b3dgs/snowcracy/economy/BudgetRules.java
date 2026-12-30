@@ -21,6 +21,9 @@ import com.b3dgs.lionengine.FormatHeader;
 import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.Parameter;
 import com.b3dgs.lionengine.Schema;
+import com.b3dgs.snowcracy.difficulty.Difficulty;
+import com.b3dgs.snowcracy.difficulty.Weight;
+import com.b3dgs.snowcracy.numeric.Maths;
 
 /**
  * What the money of the resort follows, in Flakes.
@@ -99,5 +102,34 @@ public record BudgetRules(double empty,
                                                   Running.read(RUNNING_KEY.read(file)));
         file.checkAllRead();
         return rules;
+    }
+
+    /**
+     * Get the rules of a difficulty.
+     * 
+     * @param difficulty How heavily each thing weighs.
+     * @return The rules, with more or less money at the start and other prices.
+     */
+    BudgetRules weigh(Difficulty difficulty)
+    {
+        final double cash = difficulty.getFactor(Weight.CASH);
+        return new BudgetRules(empty * cash,
+                               developed * cash,
+                               runMeter * difficulty.getFactor(Weight.BUILDING),
+                               income,
+                               fare,
+                               loan.weigh(difficulty),
+                               running.weigh(difficulty));
+    }
+
+    /**
+     * Get the money at the start.
+     * 
+     * @param development How much of a whole resort is already built, from 0 to 1.
+     * @return The money, in Flakes.
+     */
+    double getCash(double development)
+    {
+        return Maths.mix(empty, developed, development);
     }
 }

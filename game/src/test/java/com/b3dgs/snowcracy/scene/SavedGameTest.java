@@ -26,6 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
@@ -33,6 +34,8 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.snowcracy.Game;
 import com.b3dgs.snowcracy.map.MapView;
 import com.b3dgs.snowcracy.calendar.Rhythm;
+import com.b3dgs.snowcracy.difficulty.Difficulty;
+import com.b3dgs.snowcracy.difficulty.Weight;
 import com.b3dgs.snowcracy.map.PisteMap;
 import com.b3dgs.snowcracy.map.Start;
 import com.b3dgs.snowcracy.map.TestArea;
@@ -229,6 +232,31 @@ final class SavedGameTest
 
         final AreaRequest request = read(data);
         assertThrows(IllegalArgumentException.class, () -> request.createMap(SOURCE), "Another ground");
+    }
+
+    /**
+     * Test that the start and the difficulty are kept, and that a game of the first version is still read.
+     */
+    @Test
+    void testDifficulty()
+    {
+        final Difficulty difficulty = new Difficulty(Map.of(Weight.CASH, Integer.valueOf(200)));
+        final Start half = new Start(50);
+        final PisteMap map = TestArea.create(half);
+        final Season season = new Season(RULES.weigh(difficulty), map.getTerrain(), map.getEditor(), half.getShare());
+        assertEquals(2 * 10_000_000, season.getBudget().getCash());
+        check(map, half, season, 30);
+        final byte[] data = SavedGame.of(map, half, season).getData();
+        assertEquals(difficulty, read(data).difficulty());
+        assertEquals(half, read(data).start());
+
+        final String first = new String(data, StandardCharsets.UTF_8).replace("\"version\":2", "\"version\":1")
+                                                                     .replace("\"development\":50",
+                                                                              "\"start\":\"DEVELOPED\"")
+                                                                     .replace("\"difficulty\"", "\"unknown\"");
+        final AreaRequest request = read(first.getBytes(StandardCharsets.UTF_8));
+        assertEquals(Start.DEVELOPED, request.start());
+        assertEquals(Difficulty.USUAL, request.difficulty());
     }
 
     /**

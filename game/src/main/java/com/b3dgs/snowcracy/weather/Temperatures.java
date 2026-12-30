@@ -19,6 +19,8 @@ package com.b3dgs.snowcracy.weather;
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.Parameter;
 import com.b3dgs.lionengine.Schema;
+import com.b3dgs.snowcracy.difficulty.Difficulty;
+import com.b3dgs.snowcracy.difficulty.Weight;
 
 /**
  * The temperatures of a climate, in degrees Celsius.
@@ -80,5 +82,21 @@ public record Temperatures(double mean, double swing, double lapse, double sprea
                                 SPREAD_KEY.readDouble(file),
                                 MEMORY_KEY.readDouble(file),
                                 WINTERS_KEY.readDouble(file));
+    }
+
+    /**
+     * Get the temperatures of a difficulty.
+     * 
+     * @param difficulty How heavily each thing weighs.
+     * @return The temperatures, with warm and cold days and winters farther from normal or closer.
+     */
+    Temperatures weigh(Difficulty difficulty)
+    {
+        return new Temperatures(mean,
+                                swing,
+                                lapse,
+                                spread * difficulty.getFactor(Weight.SPELLS),
+                                memory,
+                                winters * difficulty.getFactor(Weight.WINTERS));
     }
 }

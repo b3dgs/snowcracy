@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Generates the icon of each text button of the screen: tools, levels of a run, types of lift, cannons and their modes.
+"""Generates the icon of each text button of the screen: tools, settings of a new game, levels of a run, types of lift,
+cannons and their modes.
 
 Usage (from the repository root, Python 3 with Pillow 13.0.0 and NumPy 2.5.3):
     python3 -I scripts/generate-button-icons.py [--only name[,name]] [--sheet contact-sheet.png]
@@ -48,7 +49,8 @@ SNOW = (150, 196, 240)
 # The gold of the currency, as the data card draws its snowflake.
 FLAKE_GOLD = (245, 191, 42)
 
-# The plates of the buttons, for the contact sheet only.
+# The plates of the buttons, for the contact sheet only. An icon is listed with the usual plate of its button: those of
+# tool-new and setup-start also show on the warning plate, when the button is to press again.
 NAVY = (18, 44, 92)
 WARNING = (180, 40, 30)
 GREEN = (46, 158, 72)
@@ -203,15 +205,10 @@ def drum(canvas, x, y, angle, length, back, front, color=WHITE):
     canvas.line((polar(ring[0], ring[1], reach, angle - 90.0), polar(ring[0], ring[1], reach, angle + 90.0)), 5.0, None)
 
 
-def mountain(canvas, lower):
-    """Draws the mountain of the areas: a white peak with its snow cap, before a lower peak of snow blue when asked."""
-    if lower:
-        canvas.poly(((62, 118), (98, 58), (134, 118)), SNOW, 0.0, 3.0)
-        canvas.poly(((8, 118), (48, 10), (88, 118)), WHITE, 6.0, 3.0)
-        canvas.line(((24, 58), (37, 46), (48, 58), (59, 46), (74, 58)), 7.0, None)
-    else:
-        canvas.poly(((8, 118), (52, 10), (96, 118)), WHITE, 0.0, 3.0)
-        canvas.line(((28, 58), (41, 46), (52, 58), (63, 46), (78, 58)), 7.0, None)
+def mountain(canvas):
+    """Draws the mountain of the areas: a white peak with its snow cap."""
+    canvas.poly(((8, 118), (52, 10), (96, 118)), WHITE, 0.0, 3.0)
+    canvas.line(((28, 58), (41, 46), (52, 58), (63, 46), (78, 58)), 7.0, None)
     canvas.clip(0, 0, 124, 122)
 
 
@@ -307,27 +304,12 @@ def icon_tool_undo(canvas):
     arrow_head(canvas, start[0], start[1], -138.0 - 90.0, 28.0, 24.0, WHITE)
 
 
-def icon_tool_next(canvas):
-    """Draws the mountain with a gold arrow which leads to another one."""
-    mountain(canvas, False)
-    canvas.line(((60, 92), (100, 92)), 14.0, GOLD, 6.0)
-    arrow_head(canvas, 96, 92, 0.0, 24.0, 24.0, GOLD, 6.0)
-    canvas.line(((60, 92), (100, 92)), 14.0, GOLD)
-
-
-def icon_tool_developed(canvas):
-    """Draws the mountain with a gold chalet at its foot."""
-    mountain(canvas, False)
-    canvas.box(67, 88, 115, 122, 3.0, GOLD, 6.0)
-    canvas.poly(((61, 90), (91, 62), (121, 90)), GOLD, 6.0, 3.0)
-    canvas.box(67, 88, 115, 122, 3.0, GOLD)
-    canvas.box(83, 100, 99, 130, 3.0, None)
-    canvas.clip(0, 0, SIZE, 122)
-
-
-def icon_tool_empty(canvas):
-    """Draws the bare mountain."""
-    mountain(canvas, True)
+def icon_tool_new(canvas):
+    """Draws the mountain with a gold plus sign: a new game."""
+    mountain(canvas)
+    for halo in (6.0, 0.0):
+        canvas.line(((72, 92), (118, 92)), 14.0, GOLD, halo)
+        canvas.line(((95, 69), (95, 115)), 14.0, GOLD, halo)
 
 
 def icon_tool_exit(canvas):
@@ -335,6 +317,37 @@ def icon_tool_exit(canvas):
     canvas.line(((62, 11), (11, 11), (11, 117), (62, 117)), 13.0, WHITE)
     canvas.line(((44, 64), (100, 64)), 15.0, GOLD)
     arrow_head(canvas, 94, 64, 0.0, 26.0, 27.0, GOLD)
+
+
+# --- Settings of a new game -----------------------------------------------------------------------------------------
+
+def icon_setup_start(canvas):
+    """Draws a gold flag planted on a summit: the game starts."""
+    canvas.poly(((2, 132), (52, 62), (102, 132)), WHITE, 0.0, 3.0)
+    canvas.clip(0, 0, SIZE, 122)
+    canvas.line(((52, 68), (52, 10)), 9.0, WHITE)
+    canvas.poly(((62, 11), (112, 26), (62, 41)), GOLD, 0.0, 4.0)
+
+
+def icon_setup_random(canvas):
+    """Draws a die showing five."""
+    canvas.box(9, 9, 119, 119, 20.0, WHITE)
+    for x, y in ((38, 38), (90, 38), (64, 64), (38, 90), (90, 90)):
+        canvas.disc(x, y, 11.0, None)
+
+
+def icon_setup_reset(canvas):
+    """Draws an arrow which turns clockwise almost all the way around a gold dot: back to the start."""
+    canvas.arc(64, 66, 48.0, -40.0, -320.0, 15.0, WHITE)
+    end = polar(64, 66, 48.0, -40.0)
+    arrow_head(canvas, end[0], end[1], -40.0 + 90.0, 26.0, 23.0, WHITE)
+    canvas.disc(64, 66, 15.0, GOLD)
+
+
+def icon_setup_cancel(canvas):
+    """Draws a cross."""
+    canvas.line(((18, 18), (110, 110)), 18.0, WHITE)
+    canvas.line(((110, 18), (18, 110)), 18.0, WHITE)
 
 
 # --- Levels ---------------------------------------------------------------------------------------------------------
@@ -679,10 +692,12 @@ ICONS = (
     ("tool-budget", icon_tool_budget, NAVY, "the gold snowflake of the currency"),
     ("tool-remove", icon_tool_remove, NAVY, "a bin"),
     ("tool-undo", icon_tool_undo, NAVY, "an arrow curving back"),
-    ("tool-next", icon_tool_next, WARNING, "a mountain and an arrow to another one"),
-    ("tool-developed", icon_tool_developed, WARNING, "a mountain with a chalet"),
-    ("tool-empty", icon_tool_empty, WARNING, "a bare mountain"),
+    ("tool-new", icon_tool_new, NAVY, "a mountain and a plus sign, a new game"),
     ("tool-exit", icon_tool_exit, WARNING, "a door and an arrow out"),
+    ("setup-start", icon_setup_start, NAVY, "a flag on a summit, the game starts"),
+    ("setup-random", icon_setup_random, NAVY, "a die, a random mountain"),
+    ("setup-reset", icon_setup_reset, NAVY, "a turning arrow around a dot, back to the usual settings"),
+    ("setup-cancel", icon_setup_cancel, NAVY, "a cross, close without starting"),
     ("level-suggested", icon_level_suggested, NAVY, "a light bulb, the advised choice"),
     ("grade-green", icon_grade_green, GREEN, "a gentle slope with a skier"),
     ("grade-blue", icon_grade_blue, BLUE, "an easy slope with a skier"),

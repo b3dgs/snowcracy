@@ -48,12 +48,18 @@ public enum Command
     REMOVE("tool.remove"),
     /** Undoes the last change. */
     UNDO("tool.undo"),
-    /** Starts on another area. */
-    NEXT("tool.next"),
-    /** Starts again on the same area, with the other start. */
-    START("tool.developed"),
+    /** Opens the settings of a new game. */
+    NEW("tool.new"),
     /** Ends the game. */
     EXIT("tool.exit"),
+    /** Starts the game that is prepared. */
+    SETUP_START("setup.start"),
+    /** Draws the mountain of the game that is prepared. */
+    SETUP_RANDOM("setup.random"),
+    /** Goes back to the usual settings. */
+    SETUP_RESET("setup.reset"),
+    /** Goes back to the resort, without another game. */
+    SETUP_CANCEL("setup.cancel"),
     /** Takes the level the ground suggests. */
     SUGGESTED("level.suggested"),
     /** Takes the first level. */
@@ -144,8 +150,10 @@ public enum Command
     FARTHER("");
 
     /** The buttons of the tools, from top to bottom: the one that ends the game stays the last one. */
-    static final List<Command> TOOLS = List.of(LIFT, RUN, CANNONS, REMOVE, UNDO, VISITORS, BUDGET, RULES,
-                                               NEXT, START, EXIT);
+    static final List<Command> TOOLS = List.of(LIFT, RUN, CANNONS, REMOVE, UNDO, VISITORS, BUDGET, RULES, NEW,
+                                               EXIT);
+    /** The buttons under the settings of a new game, from left to right. */
+    static final List<Command> SETUP = List.of(SETUP_START, SETUP_RANDOM, SETUP_RESET, SETUP_CANCEL);
     /** The buttons of the levels, from left to right. */
     static final List<Command> LEVELS = List.of(SUGGESTED, GREEN, BLUE, RED, BLACK);
     /** The buttons of the types of lifts, from left to right. */
@@ -402,7 +410,7 @@ public enum Command
      */
     public boolean isButtonOnly()
     {
-        return type != null || Stream.of(SNOW, ORDERS, AUTOMATIONS, MONEY).anyMatch(row -> row.contains(this));
+        return type != null || Stream.of(SNOW, ORDERS, AUTOMATIONS, MONEY, SETUP).anyMatch(row -> row.contains(this));
     }
 
     /**

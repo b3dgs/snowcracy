@@ -143,19 +143,11 @@ final class MapLoader
     }
 
     /**
-     * Prepare the same area, empty or with a generated resort: the other one than now.
-     */
-    void loadOther()
-    {
-        load(request.with(start == Start.EMPTY ? Start.DEVELOPED : Start.EMPTY));
-    }
-
-    /**
      * Prepare the area of a saved game that does not fit it, without the game.
      */
     void loadFresh()
     {
-        load(request.with(request.start()));
+        load(request.restart());
     }
 
     /**
@@ -219,6 +211,16 @@ final class MapLoader
     boolean isFailed()
     {
         return next != null && next.getState() == AsyncState.FAILED;
+    }
+
+    /**
+     * Get the last area asked.
+     * 
+     * @return What it is made from.
+     */
+    AreaRequest getRequest()
+    {
+        return request;
     }
 
     /**
@@ -321,7 +323,7 @@ final class MapLoader
         map = picture.map;
         season = picture.season;
         start = picture.start;
-        request = request.with(request.start());
+        request = request.restart();
         images = picture.images;
         elevations = picture.elevations;
         view = picture.opening.getView();

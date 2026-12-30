@@ -21,6 +21,7 @@ import com.b3dgs.lionengine.FormatHeader;
 import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.Parameter;
 import com.b3dgs.lionengine.Schema;
+import com.b3dgs.snowcracy.difficulty.Difficulty;
 import com.b3dgs.snowcracy.terrain.Terrain;
 
 /**
@@ -78,5 +79,16 @@ public record VisitorRules(Market market, People people, Opinion opinion)
     public Visitors create(Terrain terrain)
     {
         return new Visitors(this, terrain);
+    }
+
+    /**
+     * Get the rules of a difficulty.
+     * 
+     * @param difficulty How heavily each thing weighs.
+     * @return The rules.
+     */
+    public VisitorRules weigh(Difficulty difficulty)
+    {
+        return new VisitorRules(market.weigh(difficulty), people.weigh(difficulty), opinion.weigh(difficulty));
     }
 }

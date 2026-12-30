@@ -114,18 +114,18 @@ final class HudTest
     @Test
     void testButtons()
     {
-        hud.show(planning, season, Start.EMPTY, null, null);
+        hud.show(planning, season, null, null);
         final Set<Command> expected = EnumSet.copyOf(Command.TOOLS);
         expected.addAll(Command.RHYTHMS);
         expected.addAll(Command.SPEEDS);
         season.setRhythm(Rhythm.DAY);
-        hud.show(planning, season, Start.EMPTY, null, null);
+        hud.show(planning, season, null, null);
         final Set<Command> lived = EnumSet.copyOf(expected);
         lived.addAll(EnumSet.of(Command.CLOSER, Command.FARTHER));
         assertEquals(lived, findAll());
         expected.remove(Command.FASTEST);
         season.setRhythm(Rhythm.SEASON);
-        hud.show(planning, season, Start.EMPTY, null, null);
+        hud.show(planning, season, null, null);
         expected.addAll(EnumSet.of(Command.CLOSER, Command.FARTHER));
         assertEquals(expected, findAll());
         assertTrue(hud.contains(PANEL + 1, PANEL + 1));
@@ -133,19 +133,19 @@ final class HudTest
         assertFalse(hud.contains(WIDTH / 2.0, HEIGHT / 2.0));
 
         planning.choose(Tool.RUN);
-        hud.show(planning, season, Start.EMPTY, null, null);
+        hud.show(planning, season, null, null);
         final Set<Command> levels = EnumSet.copyOf(expected);
         levels.addAll(Command.LEVELS);
         assertEquals(levels, findAll());
 
         planning.choose(Tool.LIFT);
-        hud.show(planning, season, Start.EMPTY, null, null);
+        hud.show(planning, season, null, null);
         final Set<Command> types = EnumSet.copyOf(expected);
         types.addAll(Command.TYPES);
         assertEquals(types, findAll());
 
         planning.choose(Tool.CANNONS);
-        hud.show(planning, season, Start.EMPTY, null, null);
+        hud.show(planning, season, null, null);
         final Set<Command> cannons = EnumSet.copyOf(expected);
         cannons.addAll(Command.SNOW);
         assertEquals(cannons, findAll());
@@ -165,8 +165,8 @@ final class HudTest
                                   false);
         other.setPlace(WIDTH, HEIGHT, PANEL, PANEL);
         other.setDayPlace(0, false, HEIGHT, HEIGHT);
-        hud.show(planning, season, Start.EMPTY, null, null);
-        other.show(planning, season, Start.EMPTY, null, null);
+        hud.show(planning, season, null, null);
+        other.show(planning, season, null, null);
         int count = 0;
         for (int y = 0; y < HEIGHT; y++)
         {
@@ -185,7 +185,7 @@ final class HudTest
     void testSmallFrame()
     {
         hud.setPlace(640, 360, 0, 0);
-        hud.show(planning, season, Start.EMPTY, null, null);
+        hud.show(planning, season, null, null);
         final Set<Command> found = EnumSet.noneOf(Command.class);
         for (int y = 0; y < 360; y++)
         {
@@ -208,17 +208,17 @@ final class HudTest
     void testDayPlace()
     {
         hud.setDayPlace(0, false, 200, 300);
-        hud.show(planning, season, Start.EMPTY, null, null);
+        hud.show(planning, season, null, null);
         assertTrue(hud.contains(1, 400));
         assertFalse(hud.contains(1, 280));
 
         hud.setDayPlace(0, false, HEIGHT - 60, HEIGHT);
-        hud.show(planning, season, Start.EMPTY, null, null);
+        hud.show(planning, season, null, null);
         assertTrue(hud.contains(1, HEIGHT - 80));
         assertFalse(hud.contains(1, HEIGHT - 50));
 
         hud.setDayPlace(WIDTH, true, HEIGHT - 250, HEIGHT);
-        hud.show(planning, season, Start.EMPTY, null, null);
+        hud.show(planning, season, null, null);
         assertTrue(hud.contains(WIDTH - 1, HEIGHT - 50));
         assertFalse(hud.contains(1, HEIGHT - 50));
         hud.close();
@@ -289,7 +289,7 @@ final class HudTest
         {
             hud.setDayPlace(right ? WIDTH : 0, right, HEIGHT, HEIGHT);
             season.setRhythm(right ? Rhythm.DAY : Rhythm.SEASON);
-            hud.show(planning, season, Start.EMPTY, null, null);
+            hud.show(planning, season, null, null);
             int buttons = 0;
             int plates = 0;
             final int y = findLine(Command.DAY);
@@ -359,7 +359,7 @@ final class HudTest
      */
     private Set<Command> findRow()
     {
-        hud.show(planning, season, Start.EMPTY, null, null);
+        hud.show(planning, season, null, null);
         final Set<Command> found = EnumSet.noneOf(Command.class);
         for (int y = 0; y < HEIGHT; y += 8)
         {

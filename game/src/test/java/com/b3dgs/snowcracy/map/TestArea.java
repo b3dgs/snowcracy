@@ -96,7 +96,10 @@ public final class TestArea
      */
     public static Season createSeason(PisteMap map, boolean built)
     {
-        return new Season(SeasonRules.load(Game.createResources()), map.getTerrain(), map.getEditor(), built);
+        return new Season(SeasonRules.load(Game.createResources()),
+                          map.getTerrain(),
+                          map.getEditor(),
+                          built ? 1 : 0);
     }
 
     /**

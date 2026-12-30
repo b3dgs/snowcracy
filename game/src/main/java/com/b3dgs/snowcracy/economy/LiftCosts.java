@@ -28,6 +28,8 @@ import com.b3dgs.lionengine.Parameter;
 import com.b3dgs.lionengine.Schema;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.snowcracy.difficulty.Difficulty;
+import com.b3dgs.snowcracy.difficulty.Weight;
 import com.b3dgs.snowcracy.resort.LiftType;
 
 /**
@@ -162,6 +164,23 @@ public record LiftCosts(Map<LiftType, Price> prices)
     private static long round(double cost)
     {
         return Math.round(cost / ROUND) * (long) ROUND;
+    }
+
+    /**
+     * Get the costs of a difficulty.
+     * 
+     * @param difficulty How heavily each thing weighs.
+     * @return The costs.
+     */
+    LiftCosts weigh(Difficulty difficulty)
+    {
+        final double factor = difficulty.getFactor(Weight.BUILDING);
+        final Map<LiftType, Price> weighed = new EnumMap<>(LiftType.class);
+        prices.forEach((type, price) -> weighed.put(type,
+                                                    new Price(price.stations * factor,
+                                                              price.meter * factor,
+                                                              price.middle * factor)));
+        return new LiftCosts(weighed);
     }
 
     /**

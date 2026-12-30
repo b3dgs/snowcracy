@@ -19,6 +19,8 @@ package com.b3dgs.snowcracy.economy;
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.Parameter;
 import com.b3dgs.lionengine.Schema;
+import com.b3dgs.snowcracy.difficulty.Difficulty;
+import com.b3dgs.snowcracy.difficulty.Weight;
 
 /**
  * What it costs to run the resort, in Flakes.
@@ -95,5 +97,23 @@ public record Running(double lift,
                            ENERGY_KEY.readDouble(file),
                            UPKEEP_KEY.readDouble(file),
                            OFFICE_KEY.readDouble(file));
+    }
+
+    /**
+     * Get the costs of a difficulty.
+     * 
+     * @param difficulty How heavily each thing weighs.
+     * @return The costs.
+     */
+    Running weigh(Difficulty difficulty)
+    {
+        final double factor = difficulty.getFactor(Weight.RUNNING);
+        return new Running(lift * factor,
+                           power * factor,
+                           run * factor,
+                           water * factor,
+                           energy * factor,
+                           upkeep * factor,
+                           office * factor);
     }
 }

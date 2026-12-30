@@ -71,6 +71,17 @@ public final class ResortPlanner // CHECKSTYLE IGNORE LINE: ClassDataAbstraction
     }
 
     /**
+     * Plan a part of the resort, as it was while it grew. A planner plans once.
+     * 
+     * @param share The share of its lifts, from 0 to 1: one of them at least.
+     * @return The resort.
+     */
+    public Resort plan(double share)
+    {
+        return new Growth(plan()).cut(share);
+    }
+
+    /**
      * Plan the town alone, without any lift or run. A planner plans once.
      * 
      * @return The resort.

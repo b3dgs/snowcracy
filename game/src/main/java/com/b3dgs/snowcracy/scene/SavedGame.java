@@ -19,6 +19,7 @@ package com.b3dgs.snowcracy.scene;
 import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.SaveCodec;
+import com.b3dgs.snowcracy.difficulty.Difficulty;
 import com.b3dgs.snowcracy.map.PisteMap;
 import com.b3dgs.snowcracy.map.Start;
 import com.b3dgs.snowcracy.save.StateReader;
@@ -38,7 +39,7 @@ final class SavedGame
     /** The name of the days. */
     static final String SEASON = "season";
     /** The newest version this game reads: a new one is needed only when an older game would read the file wrong. */
-    static final int VERSION = 1;
+    static final int VERSION = 2;
     /** The kind of the file. */
     private static final String KIND = "game.save";
     /** The name of the kind of the file. */
@@ -47,8 +48,8 @@ final class SavedGame
     private static final String VERSION_KEY = "version";
     /** The name of the settings of the area. */
     private static final String SETTINGS_KEY = "settings";
-    /** The name of what was on the area at the start. */
-    private static final String START_KEY = "start";
+    /** The name of the difficulty. */
+    private static final String DIFFICULTY_KEY = "difficulty";
 
     /**
      * Take the state of a game.
@@ -65,10 +66,11 @@ final class SavedGame
         file.put(FORMAT_KEY, KIND);
         file.put(VERSION_KEY, VERSION);
         file.putPart(SETTINGS_KEY, settings::write);
-        file.put(START_KEY, start);
+        start.write(file);
+        file.putPart(DIFFICULTY_KEY, season.getRules().difficulty()::write);
         file.putPart(RESORT, map.getEditor()::write);
         file.putPart(SEASON, season::write);
-        return new SavedGame(file.end(), new AreaRequest(settings, start, null));
+        return new SavedGame(file.end(), new AreaRequest(settings, start, season.getRules().difficulty(), null));
     }
 
     /** The content of the file. */
@@ -139,7 +141,8 @@ final class SavedGame
             }
             return new SavedGame(data,
                                  new AreaRequest(MapSettings.read(file.getPart(SETTINGS_KEY)),
-                                                 file.getEnum(START_KEY, Start.EMPTY),
+                                                 Start.read(file),
+                                                 Difficulty.read(file.getPart(DIFFICULTY_KEY)),
                                                  file));
         }
     }

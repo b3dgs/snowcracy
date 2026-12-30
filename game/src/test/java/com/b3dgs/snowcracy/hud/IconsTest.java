@@ -76,7 +76,7 @@ final class IconsTest
     @Test
     void testPictures()
     {
-        final Set<String> keys = new TreeSet<>(List.of("tool.empty", Icons.getBox(true), Icons.getBox(false)));
+        final Set<String> keys = new TreeSet<>(List.of(Icons.getBox(true), Icons.getBox(false)));
         for (final Command command : Command.values())
         {
             if (!command.getKey().isEmpty() && !command.isBox())

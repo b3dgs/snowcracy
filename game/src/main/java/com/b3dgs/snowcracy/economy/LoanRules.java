@@ -19,6 +19,8 @@ package com.b3dgs.snowcracy.economy;
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.Parameter;
 import com.b3dgs.lionengine.Schema;
+import com.b3dgs.snowcracy.difficulty.Difficulty;
+import com.b3dgs.snowcracy.difficulty.Weight;
 
 /**
  * What the bank lends, and what it asks for it. Each value only weighs on the loans, so a difficulty can scale it.
@@ -75,5 +77,16 @@ public record LoanRules(double step, double least, double share, double interest
                              SHARE_KEY.readDouble(file),
                              INTEREST_KEY.readDouble(file),
                              YEARS_KEY.readDouble(file));
+    }
+
+    /**
+     * Get the rules of a difficulty.
+     * 
+     * @param difficulty How heavily each thing weighs.
+     * @return The rules, with a higher or a lower interest.
+     */
+    LoanRules weigh(Difficulty difficulty)
+    {
+        return new LoanRules(step, least, share, interest * difficulty.getFactor(Weight.INTEREST), years);
     }
 }

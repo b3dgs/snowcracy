@@ -122,18 +122,19 @@ holidays and attendance, what is open or closed, available workers, the layout a
 - **P-01 First speed to test.** One winter week lasts about one minute. Ten to fifteen minutes then cover 10 to 15
   weeks. Two other speeds are 3 and 10 times faster, and quiet days pass at five a second. This is a starting point for
   REQ-43, not a target.
-- **P-02 First list of sliders** for REQ-14:
+- **P-02 List of sliders** for REQ-14. The first ones are in the game ([New game](game.md#new-game)), the others wait
+  for the rule they would weigh on:
 
-  | Group | Sliders |
-  |---|---|
-  | Weather | Snowfall, warm spells, storms, how much winters differ |
-  | Money | Starting cash, running costs, ticket income, loan interest |
-  | Equipment | Breakdown frequency, repair cost, wear |
-  | People | Number of visitors, how demanding skiers are, how easy it is to hire |
-  | Random events | How often they happen, how serious they are |
+  | Group | In the game | Waiting for a rule |
+  |---|---|---|
+  | Weather | Snowfall, warm and cold spells, dry spells, storms, how much winters differ | |
+  | Money | Money at the start, building prices, running costs, spending of the visitors, loan interest | |
+  | Equipment | | Breakdown frequency, repair cost, wear |
+  | People | Number of visitors, how hard they are to please, how much the lift price matters, accidents | How easy it is to hire |
+  | Random events | | How often they happen, how serious they are |
 
 - **P-03 Presets.** Three presets, Relaxed, Balanced and Realistic, set all the sliders at once. Each slider can still
-  be changed afterwards.
+  be changed afterwards. They are not in the game.
 
 - **P-04 First calendar** for REQ-40: an invented northern one, in a data file. The game starts on 15 November, the
   winter season goes from 1 December to 25 April, and the works take the rest of the year. School holidays: Christmas,
@@ -168,7 +169,8 @@ holidays and attendance, what is open or closed, available workers, the layout a
   Fog has no rule of its own: it fills the valley on calm cold days, and clouds hide the summits on bad ones. The weather
   goes on while the time is stopped, and fades while the player places something.
 
-- **P-17 Budget** for REQ-02: 15 million Flakes at the start on an empty mountain, 5 million with a ready-made resort.
+- **P-17 Budget** for REQ-02: 15 million Flakes at the start on an empty mountain, 5 million with a whole resort,
+  and between the two for a resort partly built.
   What is planned is set aside, then paid when it is built, and the plan never costs more than the money there is.
   Something removed gives nothing back. In debt the resort goes on, but nothing more can be planned.
 - **P-18 Price of the lifts** for REQ-60: the game sets it, from 15 to 65 Flakes a day, higher with more open runs, as
@@ -182,7 +184,12 @@ holidays and attendance, what is open or closed, available workers, the layout a
   blink. The skiers are also seen in the night, unless the player lives the day (P-25).
 
 - **P-21 Saved game** for REQ-44 and REQ-60: the game saves by itself, and opens on the resort where the player left it,
-  with the time stopped. There is one saved game: another area replaces it, after a second press of the button.
+  with the time stopped. There is one saved game: a new game replaces it, after a second press of the button.
+
+- **P-30 Start of a new game** for REQ-11 to REQ-14: one screen with all the sliders, opened by one button. The sliders
+  hold for the whole game (Q-07). The very first game opens on an empty mountain without asking anything.
+- **P-31 Share already built** for REQ-11: the share of the lifts of the generated resort, with their runs. The town does
+  not change with it (Q-08).
 
 - **P-22 Manual control** for REQ-61: three boxes, all ticked at the start: opening, grooming and the price of the lifts.
   A run can be opened by hand from 5 cm of snow. A run opened early or not groomed keeps 60 % of the opinion of its snow
@@ -200,9 +207,10 @@ None of them blocks the first playable version (REQ-02).
 - **Q-06 Can the player lose?** Options: bankruptcy ends the game; debt limits what can be done; a setting decides.
   *Recommended:* a setting.
 - **Q-07 Can the sliders change during a game?** *Recommended:* the player can change them, except those that only set
-  the start, such as starting cash.
+  the start, such as starting cash. None changes during a game now (P-30).
 - **Q-08 What does "developed to a chosen percentage" measure?** Options: share of the possible lifts and slopes; also
   the town and the equipment. *Recommended:* lifts, slopes and town together, with matching running costs and debt.
+  The game counts the lifts and their runs (P-31).
 - **Q-09 How many ready-made ski areas, and are they invented?** *Recommended:* invented areas, since the name or plan
   of a real resort may need permission.
 - **Q-10 Which automations exist besides opening, grooming, the price of the lifts (P-22) and snow making (P-10)?**
@@ -212,7 +220,8 @@ None of them blocks the first playable version (REQ-02).
 - **Q-13 Which platform comes first?** The repository builds for desktop, Android, iOS and web. Drawing slopes with a
   finger or with a mouse asks for a different interface. *Recommended:* design for desktop, keep touch possible.
 - **Q-14 Can the player keep several resorts?** The game saves by itself, one resort only (P-21). Options: one resort;
-  a few places to choose from at the start. *Recommended:* one until there is a screen to start a game.
+  a few places to choose from at the start. *Recommended:* one for now; the screen of a new game (P-30)
+  could show the places.
 - **Q-15 How does the town look?** Options: the style of the piste map, or another flat view, until the isometric view
   below is possible.
 - **Q-16 Who are the neighboring resorts?** They may compete for skiers, or only wait to be bought or merged.

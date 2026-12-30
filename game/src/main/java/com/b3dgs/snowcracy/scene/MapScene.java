@@ -18,6 +18,7 @@ package com.b3dgs.snowcracy.scene;
 
 import java.util.Locale;
 
+import com.b3dgs.lionengine.RandomSource;
 import com.b3dgs.lionengine.StringTable;
 import com.b3dgs.lionengine.composition.GameContext;
 import com.b3dgs.lionengine.input.InputState;
@@ -31,6 +32,7 @@ import com.b3dgs.lionengine.runtime.Scene;
 import com.b3dgs.snowcracy.calendar.Rhythm;
 import com.b3dgs.snowcracy.hud.Command;
 import com.b3dgs.snowcracy.hud.Hud;
+import com.b3dgs.snowcracy.hud.SetupPanel;
 import com.b3dgs.snowcracy.overlay.Caption;
 import com.b3dgs.snowcracy.overlay.Fonts;
 import com.b3dgs.snowcracy.planning.Planning;
@@ -38,6 +40,7 @@ import com.b3dgs.snowcracy.planning.PlanningMarks;
 import com.b3dgs.snowcracy.planning.Tool;
 import com.b3dgs.snowcracy.resort.ResortEditor;
 import com.b3dgs.snowcracy.season.Season;
+import com.b3dgs.snowcracy.setup.NewGame;
 import com.b3dgs.snowcracy.strings.Strings;
 import com.b3dgs.snowcracy.viewer.MapViewer;
 import com.b3dgs.snowcracy.viewer.Workers;
@@ -95,12 +98,12 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     private Surroundings surroundings;
     /** The buttons and the panel. */
     private Hud hud;
+    /** The settings of a new game, <code>null</code> before the scene is entered. */
+    private SetupScreen setup;
     /** The skiers, <code>null</code> before the scene is entered. */
     private CrowdLayer crowd;
-    /** Shown while a map is painted. */
-    private Notice drawing;
-    /** Shown when a map could not be painted. */
-    private Notice failed;
+    /** Shown while a map is painted, and when it could not be. */
+    private Notices notices;
     /** Tells when the display has another size. */
     private SurfaceWatch surface;
     /** What the player does on the map, <code>null</code> before the first one. */
@@ -173,6 +176,9 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         surface = new SurfaceWatch(context.getPlatform());
         shapes = new Shapes(getTextures());
         hud = new Hud(context.getOptions().shaders(), getTextures(), fonts, strings, exit);
+        final NewGame game = new NewGame();
+        setup = new SetupScreen(game,
+                                new SetupPanel(context.getOptions().shaders(), getTextures(), fonts, strings, game));
         crowd = new CrowdLayer(context.getOptions().shaders(), getTextures());
         fit();
         context.addInput(input);
@@ -243,20 +249,37 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
             {
                 viewer.drawPlates(commands);
             }
-            drawing.draw(commands, shapes, time);
+            notices.drawing().draw(commands, shapes, time);
         }
         else
         {
             if (planning != null)
             {
-                marks.draw(commands, shapes, viewer.getCamera());
-                viewer.drawPlates(commands);
-                hud.draw(commands, shapes);
+                drawOver(commands);
             }
             if (loader.isFailed())
             {
-                failed.draw(commands, shapes, -1);
+                notices.failed().draw(commands, shapes, -1);
             }
+        }
+    }
+
+    /**
+     * Draw the marks, then the buttons and the panel, or the settings of a new game in their place.
+     * 
+     * @param commands The frame.
+     */
+    private void drawOver(CommandBuffer commands)
+    {
+        marks.draw(commands, shapes, viewer.getCamera());
+        viewer.drawPlates(commands);
+        if (setup.isOpen())
+        {
+            setup.draw(commands, shapes);
+        }
+        else
+        {
+            hud.draw(commands, shapes);
         }
     }
 
@@ -274,6 +297,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
             surroundings.release();
         }
         hud.close();
+        setup.release();
         crowd.close();
         shapes.close();
     }
@@ -377,8 +401,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         final Platform platform = context.getPlatform();
         platform.setLogicalSize(new LogicalSize(platform.getSurfaceWidth(), platform.getSurfaceHeight()));
         viewer.setFrame(platform.getLogicalWidth(), platform.getLogicalHeight());
-        drawing = createNotice("map.drawing");
-        failed = createNotice("map.failed");
+        notices = new Notices(createNotice("map.drawing"), createNotice("map.failed"));
     }
 
     /**
@@ -391,8 +414,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         {
             surroundings.close();
         }
-        failed.close();
-        drawing.close();
+        notices.close();
     }
 
     /**
@@ -453,6 +475,9 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         final boolean right = !loader.isTownRight();
         hud.setDayPlace(viewer.getX(right ? -DAY_X : DAY_X), right, viewer.getY(-LEGEND), viewer.getBottom());
         confirmation.clear();
+        setup.setFrame(hud.getLetter(),
+                       context.getPlatform().getLogicalWidth(),
+                       context.getPlatform().getLogicalHeight());
         save.save();
         show();
     }
@@ -534,25 +559,72 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         {
             recover();
         }
+        else if (setup.isOpen())
+        {
+            prepare(stepSeconds);
+        }
         else if (planning != null)
         {
-            hand.update(input, stepSeconds, context.getPlatform().getLogicalHeight());
-            hand.look(input, context.getPlatform());
-            final Command pointed = point(input.getPointerX(0), input.getPointerY(0), clicked);
-            if (input.wasPressed(Controls.CANCEL))
+            manage(stepSeconds, clicked, pressed);
+        }
+    }
+
+    /**
+     * Do what the player asks on the map, and let the time pass.
+     * 
+     * @param stepSeconds The duration of the step, in seconds.
+     * @param clicked Whether the pointer was pressed in this step.
+     * @param pressed The command asked with a key, <code>null</code> for none.
+     */
+    private void manage(double stepSeconds, boolean clicked, Command pressed)
+    {
+        hand.update(input, stepSeconds, context.getPlatform().getLogicalHeight());
+        hand.look(input, context.getPlatform());
+        final Command pointed = point(input.getPointerX(0), input.getPointerY(0), clicked);
+        if (input.wasPressed(Controls.CANCEL))
+        {
+            cancel();
+        }
+        if (pointed != null || pressed != null)
+        {
+            execute(pointed == null ? pressed : pointed);
+        }
+        if (!loader.isPending() && !setup.isOpen())
+        {
+            getSeason().update(stepSeconds, planning.getTool() != Tool.SELECT);
+            crowd.update(stepSeconds);
+            refresh(stepSeconds);
+        }
+    }
+
+    /**
+     * Let the player prepare a new game, while the days wait.
+     * 
+     * @param stepSeconds The duration of the step, in seconds.
+     */
+    private void prepare(double stepSeconds)
+    {
+        if (confirmation.isOver(time))
+        {
+            confirmation.clear();
+            setup.confirm(null);
+        }
+        if (setup.update(input, stepSeconds))
+        {
+            if (isPlayed() && confirmation.getCommand() != Command.SETUP_START)
             {
-                cancel();
+                confirmation.ask(Command.SETUP_START, time);
+                setup.confirm(Command.SETUP_START);
             }
-            if (pointed != null || pressed != null)
+            else
             {
-                execute(pointed == null ? pressed : pointed);
+                setup.close();
+                loader.load(setup.getRequest());
             }
-            if (!loader.isPending())
-            {
-                getSeason().update(stepSeconds, planning.getTool() != Tool.SELECT);
-                crowd.update(stepSeconds);
-                refresh(stepSeconds);
-            }
+        }
+        if (!setup.isOpen())
+        {
+            confirmation.clear();
         }
     }
 
@@ -651,7 +723,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         shown = planning.getRevision();
         seen = getSeason().getRevision();
         marks.show(planning, getSeason().getOperation());
-        hud.show(planning, getSeason(), loader.getStart(), confirmation.getCommand(), save.getWarning());
+        hud.show(planning, getSeason(), confirmation.getCommand(), save.getWarning());
         crowd.show(getSeason(), loader.getView());
         hud.showVisitors(getSeason(), crowd.isAsked(), crowd.getFollowed());
         hud.showBudget(getSeason(), planning.getEditor().getResort());
@@ -673,7 +745,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
                                             getSeason()::isRunRemovable,
                                             getSeason()::isCannonRemovable);
             case UNDO -> planning.undo();
-            case NEXT, START -> leave(command);
+            case NEW -> setup.open(loader.getRequest(), RandomSource.mix64(steps));
             case PAUSE -> getSeason().togglePause();
             case CLOSER, FARTHER -> zoom(command);
             case DAY, SEASON, SLOW, MEDIUM, FAST, FASTEST -> run(command);
@@ -785,30 +857,5 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     {
         final ResortEditor editor = planning.getEditor();
         return editor.isChanged() || getSeason().isStarted() && !editor.getResort().lifts().isEmpty();
-    }
-
-    /**
-     * Leave the area for another one, or for the same one with the other start. What the player planned would be lost:
-     * the command must then be asked twice.
-     * 
-     * @param command The command.
-     */
-    private void leave(Command command)
-    {
-        if (isPlayed() && confirmation.getCommand() != command)
-        {
-            confirm(command);
-        }
-        else
-        {
-            if (command == Command.NEXT)
-            {
-                loader.loadNext();
-            }
-            else
-            {
-                loader.loadOther();
-            }
-        }
     }
 }
