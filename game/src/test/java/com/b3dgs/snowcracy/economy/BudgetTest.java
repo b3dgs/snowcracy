@@ -121,7 +121,7 @@ final class BudgetTest
         assertEquals(Math.round(prices.budget().empty()), start);
         assertEquals(0, budget.getPlanned(editor.getResort()));
 
-        editor.add(draft(editor, 1500, LiftType.CHAIR_2));
+        editor.add(draft(editor, 1200, LiftType.CHAIR_2));
         final Lift lift = editor.getResort().lifts().get(0);
         final long cost = prices.getCost(lift);
         assertTrue(cost > 0);
@@ -130,7 +130,7 @@ final class BudgetTest
         editor.undo();
         assertEquals(0, budget.getPlanned(editor.getResort()));
 
-        editor.add(draft(editor, 1500, LiftType.CHAIR_2));
+        editor.add(draft(editor, 1200, LiftType.CHAIR_2));
         season.refresh();
         run(season);
         assertEquals(cost, budget.getCurrent().get(Entry.WORKS));
@@ -146,11 +146,11 @@ final class BudgetTest
     void testRefused()
     {
         final ResortEditor editor = TestArea.create(Start.EMPTY).getEditor();
-        editor.add(draft(editor, 1500, LiftType.CHAIR_4));
+        editor.add(draft(editor, 1200, LiftType.CHAIR_4));
         editor.setPurse((plan, next) -> next.lifts().isEmpty());
         assertEquals(Problem.MONEY, editor.redraftLift(0, LiftType.CHAIR_3).problem());
         editor.undo();
-        assertEquals(Problem.MONEY, draft(editor, 1500, LiftType.CHAIR_4).problem());
+        assertEquals(Problem.MONEY, draft(editor, 1200, LiftType.CHAIR_4).problem());
 
         final PisteMap map = TestArea.create(Start.DEVELOPED);
         final Budget budget = TestArea.createSeason(map, false).getBudget();

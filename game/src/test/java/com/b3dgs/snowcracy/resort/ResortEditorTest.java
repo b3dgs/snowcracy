@@ -18,6 +18,7 @@ package com.b3dgs.snowcracy.resort;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -360,7 +361,10 @@ final class ResortEditorTest
         {
             final LiftDraft draft = editor.draftLift(line, type);
             assertEquals(type, draft.type());
-            assertEquals(draft.length() > type.getFigures().maxLength(), draft.problem() == Problem.LONG);
+            assertTrue(type == LiftType.ROPE_TOW
+                       || type.getFigures().maxLength() > LiftType.ROPE_TOW.getFigures().maxLength());
+            final Problem far = type.getFamily().hasMidStation() ? Problem.SECTION : Problem.LONG;
+            assertEquals(draft.length() > type.getFigures().maxLength(), draft.problem() == far);
         }
         assertEquals(Problem.LONG, editor.draftLift(line, LiftType.ROPE_TOW).problem());
         assertEquals(Problem.NONE, editor.draftLift(line, LiftType.CABLE_CAR).problem());
@@ -384,7 +388,7 @@ final class ResortEditorTest
     }
 
     /**
-     * Test that a surface lift turns by 30 to 90 degrees, a chairlift by less, and a gondola not at all.
+     * Test that a surface lift turns by 30 to 90 degrees, and the other ones by less.
      */
     @Test
     void testTurns()
@@ -402,7 +406,7 @@ final class ResortEditorTest
             {
                 assertEquals(angle < 30 || angle > 90, surface.problem() == Problem.TURN);
                 assertEquals(angle > 30, editor.draftLift(line, LiftType.CHAIR_4).problem() == Problem.TURN);
-                assertEquals(Problem.TURN, editor.draftLift(line, LiftType.GONDOLA).problem());
+                assertEquals(angle > 30, editor.draftLift(line, LiftType.GONDOLA).problem() == Problem.TURN);
                 final LiftFamily suggested = editor.draftLift(line, null).type().getFamily();
                 assertEquals(angle < 30 ? LiftFamily.CHAIR : LiftFamily.SURFACE, suggested);
             }
@@ -431,9 +435,54 @@ final class ResortEditorTest
         assertEquals(LiftType.EXPRESS_4, editor.getResort().lifts().get(0).type());
         assertTrue(editor.getResort().lifts().get(0).hasMidStation());
         assertEquals(lift.name(), editor.getResort().lifts().get(0).name());
-        assertEquals(Problem.TURN, editor.redraftLift(0, LiftType.EGG).problem(), "A cabin has no mid station");
+        assertEquals(Problem.TURN, editor.redraftLift(0, LiftType.PLATTER).problem(), "A ski lift turns more");
         editor.undo();
         assertEquals(lift, editor.getResort().lifts().get(0));
+    }
+
+    /**
+     * Test that the greatest length of a type is between two stations: a mid station lets a lift go farther, but the
+     * turn of a ski lift does not.
+     */
+    @Test
+    void testSections()
+    {
+        final double x = top.x() - town.x();
+        final double y = top.y() - town.y();
+        final double share = 1.2 * LiftType.CHAIR_4.getFigures().maxLength() / Math.sqrt(x * x + y * y);
+        final GroundPoint end = new GroundPoint(town.x() + share * x, town.y() + share * y);
+        final GroundPoint middle = new GroundPoint((town.x() + end.x()) / 2, (town.y() + end.y()) / 2);
+
+        assertEquals(Problem.SECTION, editor.draftLift(List.of(town, end), LiftType.CHAIR_4).problem());
+        final LiftDraft draft = editor.draftLift(List.of(town, middle, end), LiftType.CHAIR_4);
+        assertTrue(draft.length() > LiftType.CHAIR_4.getFigures().maxLength());
+        assertNotEquals(Problem.SECTION, draft.problem());
+
+        final GroundPoint near = new GroundPoint(town.x() + 0.1 * x, town.y() + 0.1 * y);
+        assertEquals(Problem.SECTION, editor.draftLift(List.of(town, near, end), LiftType.CHAIR_4).problem());
+
+        final GroundPoint corner = new GroundPoint(town.x() + 200, town.y());
+        final GroundPoint far = new GroundPoint(town.x() + 200, town.y() + 200);
+        assertTrue(corner.getDistance(far) < LiftType.ROPE_TOW.getFigures().maxLength());
+        final Problem bent = editor.draftLift(List.of(town, corner, far), LiftType.ROPE_TOW).problem();
+        assertTrue(bent == Problem.LONG || bent == Problem.GROUND, bent.name());
+    }
+
+    /**
+     * Test that cabins bring skiers down from the top and from the mid station.
+     */
+    @Test
+    void testCabinStation()
+    {
+        final GroundPoint middle = getMiddle(0.05);
+        editor.add(editor.draftLift(List.of(town, middle, top), LiftType.GONDOLA));
+        assertTrue(editor.getResort().lifts().get(0).hasMidStation());
+        assertEquals(Access.Link.NO_RETURN, editor.getAccess().getLift(0), "A run is planned back to the town");
+        editor.add(editor.draftRun(List.of(top, middle), null));
+
+        final Access cabins = new Access(editor.getResort(), i -> true, i -> true, true);
+        assertEquals(Access.Link.LINKED, cabins.getLift(0));
+        assertEquals(Access.Link.LINKED, cabins.getRun(0), "A cabin goes down from there");
     }
 
     /**
@@ -443,12 +492,12 @@ final class ResortEditorTest
     void testOtherType()
     {
         editor.add(editor.draftLift(List.of(town, top), null));
-        editor.setLift(0, editor.redraftLift(0, LiftType.EGG));
-        assertEquals(LiftType.EGG, editor.getResort().lifts().get(0).type());
+        editor.setLift(0, editor.redraftLift(0, LiftType.CABLE_CAR));
+        assertEquals(LiftType.CABLE_CAR, editor.getResort().lifts().get(0).type());
 
         final LiftDraft refused = editor.redraftLift(0, LiftType.ROPE_TOW);
         assertThrows(IllegalArgumentException.class, () -> editor.setLift(0, refused));
-        assertEquals(LiftType.EGG, editor.getResort().lifts().get(0).type());
+        assertEquals(LiftType.CABLE_CAR, editor.getResort().lifts().get(0).type());
     }
 
     /**
@@ -470,6 +519,6 @@ final class ResortEditorTest
         final Panorama panorama = new Panorama(TestArea.TERRAIN, 640, 400);
         final ResortEditor other = new ResortPlanner(TestArea.TERRAIN, panorama).createEditor(two);
 
-        assertEquals(Problem.NONE, other.redraftLift(0, LiftType.EGG).problem());
+        assertEquals(Problem.NONE, other.redraftLift(0, LiftType.CABLE_CAR).problem());
     }
 }
