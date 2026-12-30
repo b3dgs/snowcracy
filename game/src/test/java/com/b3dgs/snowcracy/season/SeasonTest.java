@@ -28,6 +28,8 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.snowcracy.calendar.GameDate;
 import com.b3dgs.snowcracy.calendar.Rhythm;
+import com.b3dgs.snowcracy.economy.Entry;
+import com.b3dgs.snowcracy.map.Neighbor;
 import com.b3dgs.snowcracy.map.PisteMap;
 import com.b3dgs.snowcracy.map.Start;
 import com.b3dgs.snowcracy.map.TestArea;
@@ -248,4 +250,53 @@ final class SeasonTest
         assertEquals(first.plus(1), season.getClockDate());
     }
 
+    /**
+     * Test that a neighbor is bought once, with money that is there, and that both resorts then live together: each has
+     * its visitors, its lifts and its town, and they share the days and the money.
+     */
+    @Test
+    void testBuy()
+    {
+        final Neighbor neighbor = map.getNeighbors().get(0);
+        final PisteMap beside = map.createNeighbor(neighbor);
+        final Season other = season.prepare(beside.getTerrain(), beside.getEditor(), neighbor.share());
+        final long price = other.getPrice();
+        assertTrue(price > 1_000_000);
+        assertFalse(season.isOwned(other));
+        final int borrowed = borrow(price);
+        final long cash = season.getBudget().getCash();
+        assertTrue(season.buy(other), "Price " + price + " with " + cash + " and loans: " + borrowed);
+        assertTrue(season.isOwned(other));
+        assertEquals(cash - price, season.getBudget().getCash());
+        assertEquals(price, season.getBudget().getCurrent().get(Entry.RESORTS));
+        assertFalse(season.buy(other), "It is already bought");
+
+        run(season);
+        assertEquals(season.getDate(), other.getDate());
+        assertEquals(Notice.WINTER_STARTS, other.getNotice());
+        run(season);
+        assertEquals(Notice.WINTER_ENDS, other.getNotice());
+        assertTrue(season.getReport().getAttendance().getPeople() > 0);
+        assertTrue(other.getReport().getAttendance().getPeople() > 0);
+        assertTrue(other.getReport().getOpenDays() > 0);
+        assertEquals(season.getBudget().getCash(), other.getBudget().getCash());
+        assertEquals(season.getReport().getAccounts(), other.getReport().getAccounts());
+    }
+
+    /**
+     * Borrow what is missing.
+     * 
+     * @param price The price to pay, in Flakes.
+     * @return The number of loans.
+     */
+    private int borrow(long price)
+    {
+        int count = 0;
+        while (season.getBudget().getCash() < price && season.getBudget().getTreasury().canBorrow())
+        {
+            season.getBudget().getTreasury().borrow();
+            count++;
+        }
+        return count;
+    }
 }

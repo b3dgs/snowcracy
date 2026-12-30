@@ -41,6 +41,8 @@ public enum Entry
     OFFICES("budget.offices", false),
     /** The new lifts, runs, snow cannons and buildings. */
     WORKS("budget.works", false),
+    /** The resorts bought. */
+    RESORTS("budget.resorts", false),
     /** The money the bank lends. */
     BORROWED("budget.borrowed", true),
     /** The interest of the loans. */

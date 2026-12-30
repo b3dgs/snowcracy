@@ -122,8 +122,8 @@ final class ChoiceRows
         showCannons(planning, season);
         showOrders(planning, season);
         final boolean free = planning.getTool() == Tool.SELECT && planning.getSelection() == null;
-        showPage(automations, free && page == Page.RULES, planning, season);
-        showPage(money, free && page == Page.MONEY, planning, season);
+        showPage(automations, free && page == Page.RULES, season);
+        showPage(money, free && page == Page.MONEY, season);
     }
 
     /**
@@ -274,10 +274,9 @@ final class ChoiceRows
      * 
      * @param row The buttons.
      * @param there Whether the page is shown.
-     * @param planning What the player is doing.
      * @param season The days.
      */
-    private void showPage(ButtonRow row, boolean there, Planning planning, Season season)
+    private void showPage(ButtonRow row, boolean there, Season season)
     {
         row.setShown(there);
         if (there)
@@ -294,8 +293,8 @@ final class ChoiceRows
                         button.setPresent(!asked.isAutomatic(Automation.PRICE));
                         show(button, Hud.PLATE, true);
                     }
-                    case BORROW -> show(button, Hud.PLATE, budget.canBorrow(planning.getEditor().getResort()));
-                    case REPAY -> show(button, Hud.PLATE, budget.canRepay());
+                    case BORROW -> show(button, Hud.PLATE, budget.getTreasury().canBorrow());
+                    case REPAY -> show(button, Hud.PLATE, budget.getTreasury().canRepay());
                     default -> showBox(button, asked.isAutomatic(command.getAutomation()));
                 }
                 button.setLook(Hud.PLATE, false);

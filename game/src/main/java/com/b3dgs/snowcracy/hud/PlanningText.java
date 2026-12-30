@@ -184,7 +184,7 @@ final class PlanningText
         final Budget budget = season.getBudget();
         final Loan loan = budget.getLoan();
         lines.add(format("info.credit",
-                         CardText.group(budget.getCredit(resort)),
+                         CardText.group(budget.getTreasury().getCredit()),
                          CardText.group(loan.getStep()),
                          round(loan.getRules().interest() * PERCENT),
                          round(loan.getRules().years())));

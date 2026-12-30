@@ -1,0 +1,509 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.snowcracy.season;
+
+import java.util.List;
+
+import com.b3dgs.snowcracy.calendar.Calendar;
+import com.b3dgs.snowcracy.economy.Budget;
+import com.b3dgs.snowcracy.maintenance.Maintenance;
+import com.b3dgs.snowcracy.operation.Automation;
+import com.b3dgs.snowcracy.operation.Operation;
+import com.b3dgs.snowcracy.operation.Works;
+import com.b3dgs.snowcracy.resort.Resort;
+import com.b3dgs.snowcracy.resort.ResortEditor;
+import com.b3dgs.snowcracy.resort.Station;
+import com.b3dgs.snowcracy.save.StateReader;
+import com.b3dgs.snowcracy.save.StateWriter;
+import com.b3dgs.snowcracy.snowmaking.Snowmaking;
+import com.b3dgs.snowcracy.terrain.Terrain;
+import com.b3dgs.snowcracy.town.TownEditor;
+import com.b3dgs.snowcracy.visitors.Offer;
+import com.b3dgs.snowcracy.visitors.Party;
+import com.b3dgs.snowcracy.visitors.Visitors;
+import com.b3dgs.snowcracy.weather.SnowDay;
+
+/**
+ * What the days change in one resort: what is open, the lifts, the town, the visitors and the money. The days
+ * themselves are those of all the resorts of the player.
+ */
+final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|ClassFanOut|TrailingComment
+{
+    /** The name of the report of the winter in a saved game. */
+    private static final String REPORT_KEY = "report";
+    /** The name of what is built in a saved game. */
+    private static final String WORKS_KEY = "works";
+    /** The name of the snow made in a saved game. */
+    private static final String SNOWMAKING_KEY = "snowmaking";
+    /** The name of the money in a saved game. */
+    private static final String BUDGET_KEY = "budget";
+    /** The name of the state of the lifts. */
+    private static final String MAINTENANCE_KEY = "maintenance";
+    /** The name of the orders. */
+    private static final String ORDERS_KEY = "orders";
+    /** The name of the town in a saved game. */
+    private static final String TOWN_KEY = "town";
+    /** The name of the visitors in a saved game. */
+    private static final String VISITORS_KEY = "visitors";
+
+    /** The ground. */
+    private final Terrain terrain;
+    /** What the player plans. */
+    private final ResortEditor editor;
+    /** What the resorts of the player share: the days, the weather and the snow. */
+    private final Country country;
+    /** The calendar. */
+    private final Calendar calendar;
+    /** The snow of the current day, hour by hour. */
+    private SnowDay snowDay;
+    /** The snow made by the cannons. */
+    private final Snowmaking snowmaking;
+    /** What is built. */
+    private final Works works = new Works();
+    /** The state of the lifts. */
+    private final Maintenance maintenance;
+    /** What is open. */
+    private final Operation operation;
+    /** The wear, the repairs and the works of the lifts. */
+    private final LiftCare lifts;
+    /** The money. */
+    private final Budget budget;
+    /** The town. */
+    private final TownEditor town;
+    /** The visitors. */
+    private final Visitors visitors;
+    /** The visitors who pay the day that ends. */
+    private List<Party> leaving = List.of();
+    /** The report of the current winter or of the last one. */
+    private WinterReport report;
+
+    /**
+     * Create what the days change in a resort.
+     * 
+     * @param rules What the days follow.
+     * @param terrain The ground.
+     * @param editor What the player plans.
+     * @param development How much of a whole resort is on it, already built, from 0 to 1.
+     * @param country What it shares with the other resorts of the player.
+     * @param first The money of the first resort of the player, <code>null</code> when it is this one.
+     */
+    ResortDays(SeasonRules rules,
+               Terrain terrain,
+               ResortEditor editor,
+               double development,
+               Country country,
+               Budget first)
+    {
+        super();
+        this.terrain = terrain;
+        this.editor = editor;
+        this.country = country;
+        calendar = rules.calendar();
+        snowmaking = rules.snowmaking().create(terrain);
+        maintenance = new Maintenance(rules.maintenance(),
+                                      terrain.getSettings().seed(),
+                                      calendar.winter().getLength());
+        operation = new Operation(terrain, rules.operation(), works, snowmaking, maintenance);
+        visitors = rules.visitors().create(terrain);
+        budget = first == null ? rules.prices().create(works, development) : first.create(works);
+        budget.setPlan(editor::getResort);
+        editor.setPurse(budget::isAffordable);
+        town = new TownEditor(terrain.getSettings().seed(), rules.town(), development);
+        town.setPurse(cost -> budget.isPayable(editor.getResort(), cost));
+        lifts = new LiftCare(editor, works, operation, budget, rules.prices());
+        budget.setOverhauls(lifts::getOverhaulCost);
+        budget.setTown(new TownBooks(town, visitors));
+        report = new WinterReport(visitors.getAttendance());
+        if (development > 0)
+        {
+            works.build(editor.getResort());
+            maintenance.age(editor.getResort());
+        }
+    }
+
+    /**
+     * Get what is open.
+     * 
+     * @return What is open.
+     */
+    Operation getOperation()
+    {
+        return operation;
+    }
+
+    /**
+     * Get the snow made by the cannons.
+     * 
+     * @return The snow made by the cannons.
+     */
+    Snowmaking getSnowmaking()
+    {
+        return snowmaking;
+    }
+
+    /**
+     * Get the money.
+     * 
+     * @return The money.
+     */
+    Budget getBudget()
+    {
+        return budget;
+    }
+
+    /**
+     * Get the town.
+     * 
+     * @return The town.
+     */
+    TownEditor getTownEditor()
+    {
+        return town;
+    }
+
+    /**
+     * Get the visitors.
+     * 
+     * @return The visitors.
+     */
+    Visitors getVisitors()
+    {
+        return visitors;
+    }
+
+    /**
+     * Get the snow of the current day, hour by hour.
+     * 
+     * @return The snow of the current day, hour by hour.
+     */
+    SnowDay getSnowDay()
+    {
+        return snowDay;
+    }
+
+    /**
+     * Get the report of the current winter or of the last one.
+     * 
+     * @return The report of the current winter or of the last one.
+     */
+    WinterReport getReport()
+    {
+        return report;
+    }
+
+    /**
+     * Write the days for a saved game. The resort is written apart, by its editor.
+     * 
+     * @param file Where to write.
+     */
+    void write(StateWriter file)
+    {
+        final Resort resort = editor.getResort();
+        if (country.isFirst(this))
+        {
+            country.write(file);
+        }
+        file.putPart(REPORT_KEY, report::write);
+        file.putPart(WORKS_KEY, part -> works.write(resort, part));
+        file.putPart(MAINTENANCE_KEY, part -> maintenance.write(resort, part));
+        file.putPart(ORDERS_KEY, part -> operation.getOrders().write(resort, part));
+        file.putPart(SNOWMAKING_KEY, part -> snowmaking.write(resort, part));
+        file.putPart(BUDGET_KEY, budget::write);
+        file.putPart(TOWN_KEY, town::write);
+        file.putPart(VISITORS_KEY, visitors::write);
+    }
+
+    /**
+     * Read the days again from a saved game, with the time stopped. The resort has to be read before, by its editor.
+     * 
+     * @param file What was written.
+     * @throws IllegalArgumentException If it does not fit the area.
+     * @throws IndexOutOfBoundsException If it does not fit the resort.
+     */
+    void read(StateReader file)
+    {
+        final Resort resort = editor.getResort();
+        if (country.isFirst(this))
+        {
+            country.read(file);
+        }
+        works.read(resort, file.getPart(WORKS_KEY));
+        maintenance.read(resort, file.getPart(MAINTENANCE_KEY));
+        operation.getOrders().read(resort, file.getPart(ORDERS_KEY));
+        snowmaking.read(resort, file.getPart(SNOWMAKING_KEY));
+        budget.read(file.getPart(BUDGET_KEY));
+        if (file.has(TOWN_KEY))
+        {
+            town.read(file.getPart(TOWN_KEY));
+        }
+        else
+        {
+            // A game saved before the town could be changed: its visitors need a town.
+            town.found(works.isEmpty() ? 0 : 1);
+        }
+        visitors.read(file.getPart(VISITORS_KEY));
+        report = new WinterReport(visitors.getAttendance());
+        report.read(file.getPart(REPORT_KEY));
+        refresh();
+    }
+
+    /**
+     * Take a change of the plan.
+     */
+    void refresh()
+    {
+        open();
+        visitors.setAmenities(town.getAmenities());
+        ski();
+        country.change();
+    }
+
+    /**
+     * Give something the game does by itself to the player, or back to the game.
+     * 
+     * @param automation What is done.
+     */
+    void toggle(Automation automation)
+    {
+        operation.getOrders().toggle(automation);
+        if (automation == Automation.PRICE && !operation.getOrders().isAutomatic(automation))
+        {
+            budget.startFare(operation, editor.getResort());
+        }
+        refresh();
+    }
+
+    /**
+     * Tell whether a lift may be removed: one that is built waits for the works.
+     * 
+     * @param index The index of the lift.
+     * @return <code>true</code> if it may.
+     */
+    boolean isLiftRemovable(int index)
+    {
+        final Resort resort = editor.getResort();
+        return calendar.works().contains(country.getDate()) || !works.isBuilt(resort, resort.lifts().get(index));
+    }
+
+    /**
+     * Tell whether snow cannons can be removed or replaced: in the works season, or as long as they are only planned.
+     * 
+     * @param index The index of the cannons.
+     * @return <code>true</code> if they can.
+     */
+    boolean isCannonRemovable(int index)
+    {
+        return calendar.works().contains(country.getDate()) || !works.isBuilt(editor.getResort().cannons().get(index));
+    }
+
+    /**
+     * Tell whether a run may be removed: one that is built waits for the works.
+     * 
+     * @param index The index of the run.
+     * @return <code>true</code> if it may.
+     */
+    boolean isRunRemovable(int index)
+    {
+        return calendar.works().contains(country.getDate()) || !works.isBuilt(editor.getResort().runs().get(index));
+    }
+
+    /**
+     * Get the least snow under snow cannons, fallen and made.
+     * 
+     * @param index The index of the cannons.
+     * @return The depth, in centimeters.
+     */
+    double getCannonDepth(int index)
+    {
+        return snowmaking.getDepth(editor.getResort().cannons().get(index), country.getSnowpack());
+    }
+
+    /**
+     * Get the place where the snow of the town is measured.
+     * 
+     * @return The place.
+     */
+    Site getTown()
+    {
+        return Site.of(editor.getResort().stations().get(0), terrain);
+    }
+
+    /**
+     * Get the place where the snow of the top is measured: the highest station, or the summit without any lift.
+     * 
+     * @return The place.
+     */
+    Site getTop()
+    {
+        final Resort resort = editor.getResort();
+        if (resort.lifts().isEmpty())
+        {
+            return new Site(terrain.getBase() + terrain.getRise(), terrain.getSettings().exposure());
+        }
+        Station top = resort.stations().get(0);
+        for (final Station station : resort.stations())
+        {
+            if (station.altitude() > top.altitude())
+            {
+                top = station;
+            }
+        }
+        return Site.of(top, terrain);
+    }
+
+    /**
+     * End the current day: those who go home tonight pay it too.
+     */
+    void endDay()
+    {
+        lifts.wear(visitors.getTraffic(), this::refresh);
+        leaving = List.copyOf(visitors.getParties());
+        if (isWinter())
+        {
+            visitors.end(country.getDate());
+        }
+    }
+
+    /**
+     * Make snow and count the money of the current day, once the snow of the day fell.
+     */
+    void settle()
+    {
+        final double water = snowmaking.getWater();
+        final double energy = snowmaking.getEnergy();
+        snowmaking.pass(editor.getResort().cannons(), works::isBuilt, getDay());
+        budget.pass(editor.getResort(),
+                    operation,
+                    leaving,
+                    snowmaking.getWater() - water,
+                    snowmaking.getEnergy() - energy);
+    }
+
+    /**
+     * Start the winter: what was planned is built.
+     */
+    void startWinter()
+    {
+        lifts.build();
+        town.build();
+        visitors.setAmenities(town.getAmenities());
+        visitors.start();
+        report = new WinterReport(visitors.getAttendance());
+    }
+
+    /**
+     * End the winter.
+     */
+    void endWinter()
+    {
+        report.setSnowmaking(snowmaking.getWater(), snowmaking.getEnergy());
+        snowmaking.report();
+        visitors.leave();
+    }
+
+    /**
+     * Give the accounts of the winter to its report.
+     */
+    void report()
+    {
+        report.setAccounts(budget.getLast());
+    }
+
+    /**
+     * Start a new day.
+     */
+    void startDay()
+    {
+        open();
+        if (lifts.breakDown(country.getDate()))
+        {
+            open();
+        }
+        if (isWinter())
+        {
+            lifts.count(report);
+            visitors.come(editor.getResort(),
+                          operation,
+                          country.getDate(),
+                          calendar.getHoliday(country.getDate()) != null,
+                          country.getWeather(0),
+                          budget.getDearness(operation, editor.getResort()));
+        }
+        ski();
+        if (isWinter())
+        {
+            final Site low = getTown();
+            final Site top = getTop();
+            report.add(operation.countRuns() > 0,
+                       country.getSnowpack().getDepth(low.altitude(), low.exposure()),
+                       country.getSnowpack().getDepth(top.altitude(), top.exposure()));
+        }
+    }
+
+    /**
+     * Tell whether there is nothing to do and nothing to wait for.
+     * 
+     * @return <code>true</code> if so.
+     */
+    boolean isCalm()
+    {
+        final boolean waiting = isWinter() && !works.isEmpty()
+                                && (country.getWeather(0).sky().isWet() || country.getWeather(1).sky().isWet());
+        return operation.countRuns() == 0 && !waiting;
+    }
+
+    /**
+     * Get the day for the cannons.
+     * 
+     * @return The day.
+     */
+    private Snowmaking.Day getDay()
+    {
+        return Snowmaking.Day.of(country.getDate(), country.getWeather(0), country.getSnowpack());
+    }
+
+    /**
+     * Open and close the lifts and runs, and let the snow cannons work.
+     */
+    private void open()
+    {
+        snowDay = new SnowDay(country.getSnowpack(), country.getWeather(0), country.getDate(), calendar.closing());
+        operation.update(editor.getResort(), isWinter(), country.getWeather(0), country.getSnowpack());
+        snowmaking.plan(editor.getResort().cannons(), works::isBuilt, getDay());
+    }
+
+    /**
+     * Send the visitors on what is open.
+     */
+    private void ski()
+    {
+        visitors.ski(editor.getResort(),
+                     operation,
+                     snowDay,
+                     Offer.of(operation, budget.getDearness(operation, editor.getResort())));
+    }
+
+    /**
+     * Tell whether the lifts may run.
+     * 
+     * @return <code>true</code> in winter.
+     */
+    private boolean isWinter()
+    {
+        return calendar.winter().contains(country.getDate());
+    }
+}
