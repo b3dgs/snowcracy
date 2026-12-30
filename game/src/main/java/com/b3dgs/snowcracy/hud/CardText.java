@@ -21,6 +21,7 @@ import java.util.List;
 
 import com.b3dgs.lionengine.StringTable;
 import com.b3dgs.lionengine.resources.ResourceKey;
+import com.b3dgs.snowcracy.economy.Prices;
 import com.b3dgs.snowcracy.overlay.Caption;
 import com.b3dgs.snowcracy.overlay.Fonts;
 import com.b3dgs.snowcracy.planning.Planning;
@@ -86,6 +87,13 @@ abstract class CardText
     abstract void read(Planning planning);
 
     /**
+     * Take what things cost in this game.
+     * 
+     * @param prices The prices.
+     */
+    abstract void setPrices(Prices prices);
+
+    /**
      * Get all the titles.
      * 
      * @return The titles.
@@ -109,16 +117,31 @@ abstract class CardText
     final int measure(Fonts fonts, int size)
     {
         final List<String> widest = new ArrayList<>(List.of(NONE));
-        for (final String value : getWidest())
+        widest.addAll(getWidest());
+        valuesWidth = getWidth(fonts, widest, size);
+        return Math.max(Caption.getWidth(fonts, getTitles(), size),
+                        Caption.getWidth(fonts, names, size) + valuesWidth + size);
+    }
+
+    /**
+     * Get the room for texts whatever their digits are.
+     * 
+     * @param fonts The fonts.
+     * @param texts The texts.
+     * @param size The size of the letters, in pixels.
+     * @return The width with the space around the text, in pixels.
+     */
+    static int getWidth(Fonts fonts, List<String> texts, double size)
+    {
+        final List<String> filled = new ArrayList<>();
+        for (final String text : texts)
         {
             for (int i = 0; i < DIGITS.length(); i++)
             {
-                widest.add(fill(value, DIGITS.charAt(i)));
+                filled.add(fill(text, DIGITS.charAt(i)));
             }
         }
-        valuesWidth = Caption.getWidth(fonts, widest, size);
-        return Math.max(Caption.getWidth(fonts, getTitles(), size),
-                        Caption.getWidth(fonts, names, size) + valuesWidth + size);
+        return Caption.getWidth(fonts, filled, size);
     }
 
     /**

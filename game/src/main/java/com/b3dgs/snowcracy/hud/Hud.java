@@ -241,7 +241,7 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|T
         panel.show(lines.getLines(planning, season, getPage(), warning), size, PLATE, TEXT);
         choices.setPlace(panelX, panelY + panel.getHeight() + getSpace(), toolsX - size, getSpace());
         choices.show(planning, season, getPage(), size);
-        card.show(planning, size);
+        card.show(planning, season.getBudget().getPrices(), size);
         // The buttons of the zoom stay at its right.
         card.setPlace(panelX, choices.getBottom(), width - (1 + ZOOM) * size - 2 * getSpace(), toolsY + getSpace());
         card.fit(height, toolsX - getSpace());
