@@ -505,6 +505,22 @@ final class SeasonText
     private void addReport(List<String> lines, WinterReport report)
     {
         lines.add(strings.get("notice.winter_ends"));
+        if (report.getAccounts() != null)
+        {
+            // A resort that joins after the winter has nothing to tell of it.
+            addWinter(lines, report);
+        }
+        lines.add(strings.get("notice.next"));
+    }
+
+    /**
+     * Tell how the winter was.
+     * 
+     * @param lines The lines.
+     * @param report What is told of the winter.
+     */
+    private void addWinter(List<String> lines, WinterReport report)
+    {
         lines.add(format("notice.days", Integer.toString(report.getOpenDays()), Integer.toString(report.getDays())));
         lines.add(format("notice.depth", round(report.getTownDepth()), round(report.getTopDepth())));
         if (report.getWater() > 0)
@@ -524,7 +540,6 @@ final class SeasonText
                          CardText.group(report.getAccounts().getIncome()),
                          CardText.group(report.getAccounts().getCosts()),
                          CardText.group(report.getAccounts().getResult())));
-        lines.add(strings.get("notice.next"));
     }
 
     /**
