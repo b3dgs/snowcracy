@@ -27,8 +27,8 @@ public enum LiftFamily
     SURFACE(30, 90, false),
     /** Carries them on chairs: there may be a mid station, almost in line with the others. */
     CHAIR(0, 30, true),
-    /** Carries them in cabins, in a straight line. */
-    CABIN(0, 0, false);
+    /** Carries them in cabins, up and down, with a mid station as on chairs. */
+    CABIN(0, 30, true);
 
     /** The smallest turn in the middle, in degrees. */
     private final double minTurn;
@@ -41,7 +41,7 @@ public enum LiftFamily
      * Create the family.
      * 
      * @param minTurn The smallest turn in the middle, in degrees.
-     * @param maxTurn The largest turn in the middle, in degrees, 0 for a straight line only.
+     * @param maxTurn The largest turn in the middle, in degrees.
      * @param station Whether skiers get on and off in the middle.
      */
     LiftFamily(double minTurn, double maxTurn, boolean station)
@@ -49,16 +49,6 @@ public enum LiftFamily
         this.minTurn = minTurn;
         this.maxTurn = maxTurn;
         this.station = station;
-    }
-
-    /**
-     * Tell whether something may be in the middle of the line.
-     * 
-     * @return <code>true</code> for a turn or a mid station.
-     */
-    public boolean hasMiddle()
-    {
-        return maxTurn > 0;
     }
 
     /**
@@ -79,6 +69,6 @@ public enum LiftFamily
      */
     boolean isTurn(double degrees)
     {
-        return hasMiddle() && degrees >= minTurn && degrees <= maxTurn;
+        return degrees >= minTurn && degrees <= maxTurn;
     }
 }

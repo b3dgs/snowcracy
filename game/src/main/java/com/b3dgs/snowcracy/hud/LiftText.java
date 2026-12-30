@@ -38,18 +38,22 @@ final class LiftText extends CardText
 {
     /** The key of the name of the length. */
     private static final String LENGTH = "card.length";
-    /** The key of the name of the greatest length of the type. */
+    /** The key of the name of the greatest length between two stations of the type. */
     private static final String LONGEST = "card.longest";
     /** The key of the name of the rise. */
     private static final String RISE = "card.rise";
     /** The key of the name of the turn. */
     private static final String TURN = "card.turn";
+    /** The key of the name of the speed. */
+    private static final String SPEED = "card.speed";
     /** The key of the name of the time. */
     private static final String TIME = "card.time";
     /** The key of the name of the capacity. */
     private static final String CAPACITY = "card.capacity";
     /** The key of a time. */
     private static final String MINUTES = "unit.minutes";
+    /** The parts of a meter in a speed. */
+    private static final int TENTHS = 10;
     /** The seconds of a minute. */
     private static final double MINUTE = 60;
 
@@ -66,7 +70,7 @@ final class LiftText extends CardText
      */
     LiftText(StringTable strings, LiftCosts costs)
     {
-        super(strings, LENGTH, LONGEST, RISE, TURN, TIME, CAPACITY);
+        super(strings, LENGTH, LONGEST, RISE, TURN, SPEED, TIME, CAPACITY);
         this.costs = costs;
     }
 
@@ -117,6 +121,7 @@ final class LiftText extends CardText
         for (final LiftType kind : LiftType.values())
         {
             widest.add(format(MINUTES, kind.getFigures().getTime(FAR) / MINUTE));
+            widest.add(getSpeed(kind));
             widest.add(group(kind.getFigures().capacity()));
             widest.add(group(costs.getBentCost(kind, FAR)));
         }
@@ -168,7 +173,21 @@ final class LiftText extends CardText
         type = kind;
         show(kind.getKey(), "lifts/" + kind.name().toLowerCase(Locale.ENGLISH));
         set(LONGEST, format(METERS, kind.getFigures().maxLength()));
+        set(SPEED, getSpeed(kind));
         set(CAPACITY, group(kind.getFigures().capacity()));
+    }
+
+    /**
+     * Get the speed of a type.
+     * 
+     * @param kind The type.
+     * @return The text, with the decimal mark of the language.
+     */
+    private String getSpeed(LiftType kind)
+    {
+        final long tenths = Math.round(kind.getFigures().speed() * TENTHS);
+        return get("unit.cable_speed").replace("{0}", Long.toString(tenths / TENTHS))
+                                      .replace("{1}", Long.toString(tenths % TENTHS));
     }
 
     /**

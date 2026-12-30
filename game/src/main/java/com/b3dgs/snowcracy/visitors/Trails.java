@@ -160,6 +160,7 @@ public final class Trails
      */
     private void addLift(int index, Lift lift)
     {
+        final boolean down = lift.type().getFamily() == LiftFamily.CABIN;
         add(new Leg(Leg.Kind.RIDE, index, lift.from(), lift.to(), lift.length()));
         if (lift.hasMidStation())
         {
@@ -168,8 +169,13 @@ public final class Trails
             final double share = lower / Math.max(1, lower + upper);
             add(new Leg(Leg.Kind.LOWER, index, lift.from(), lift.mid(), lift.length() * share));
             add(new Leg(Leg.Kind.UPPER, index, lift.mid(), lift.to(), lift.length() * (1 - share)));
+            if (down)
+            {
+                add(new Leg(Leg.Kind.DOWN_LOWER, index, lift.mid(), lift.from(), lift.length() * share));
+                add(new Leg(Leg.Kind.DOWN_UPPER, index, lift.to(), lift.mid(), lift.length() * (1 - share)));
+            }
         }
-        if (lift.type().getFamily() == LiftFamily.CABIN)
+        if (down)
         {
             add(new Leg(Leg.Kind.DOWN, index, lift.to(), lift.from(), lift.length()));
         }

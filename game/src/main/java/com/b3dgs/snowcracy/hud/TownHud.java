@@ -57,6 +57,8 @@ public final class TownHud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupli
     private final List<Button> tools;
     /** The buttons of the buildings. */
     private final ButtonRow buildings;
+    /** Lights the button under the pointer. */
+    private final Hover hover = new Hover();
     /** The width of the frame, in pixels. */
     private int width;
     /** The height of the frame, in pixels. */
@@ -216,6 +218,7 @@ public final class TownHud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupli
                     ground,
                     on ? Hud.TEXT : Hud.OFF);
         button.setLook(ground, command == Command.ROAD && planning.isRoad());
+        button.setOn(on);
     }
 
     /**
@@ -250,6 +253,26 @@ public final class TownHud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupli
     }
 
     /**
+     * Light the button at a point.
+     * 
+     * @param x The column, in pixels.
+     * @param y The line, in pixels.
+     * @param seconds The time since the last call, in seconds.
+     */
+    public void light(double x, double y, double seconds)
+    {
+        hover.update(find(x, y), x, y, seconds);
+    }
+
+    /**
+     * Light no button: the pointer is not there, or not free to press one.
+     */
+    public void unlight()
+    {
+        hover.clear();
+    }
+
+    /**
      * Tell whether a point is on a panel or on a button.
      * 
      * @param x The column, in pixels.
@@ -275,12 +298,12 @@ public final class TownHud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupli
     {
         for (int i = 0; i < tools.size(); i++)
         {
-            tools.get(i).draw(commands, shapes);
+            tools.get(i).draw(commands, shapes, hover);
         }
-        day.draw(commands, shapes);
-        zoomBar.draw(commands, shapes, closer, farther);
+        day.draw(commands, shapes, hover);
+        zoomBar.draw(commands, shapes, closer, farther, hover);
         panel.draw(commands, (float) getMargin(), (float) getMargin());
-        buildings.draw(commands, shapes);
+        buildings.draw(commands, shapes, hover);
         if (budget.isAsked())
         {
             budget.draw(commands, shapes);

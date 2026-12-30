@@ -663,6 +663,23 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     }
 
     /**
+     * Light the button under the pointer, unless it holds the map.
+     * 
+     * @param stepSeconds The duration of the step, in seconds.
+     */
+    private void light(double stepSeconds)
+    {
+        if (input.isPointerInside(0) && !hand.isMoving())
+        {
+            hud.light(input.getPointerX(0), input.getPointerY(0), stepSeconds);
+        }
+        else
+        {
+            hud.unlight();
+        }
+    }
+
+    /**
      * Do what the player asks on the map, and let the time pass.
      * 
      * @param pressed The command of a key, <code>null</code> for none.
@@ -673,6 +690,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     {
         hand.update(input, stepSeconds, context.getPlatform().getLogicalHeight());
         hand.look(input, context.getPlatform());
+        light(stepSeconds);
         final Command pointed = point(input.getPointerX(0), input.getPointerY(0), clicked);
         if (input.wasPressed(Controls.CANCEL))
         {

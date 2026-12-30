@@ -21,10 +21,15 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.EnumSet;
+import java.util.Set;
+
 import com.b3dgs.lionengine.StringTable;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.input.PointerButton;
+import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 import com.b3dgs.snowcracy.Game;
 import com.b3dgs.snowcracy.difficulty.Difficulty;
@@ -234,6 +239,66 @@ final class SetupScreenTest
         assertTrue(screen.isOpen());
         assertFalse(click(Command.SETUP_CANCEL));
         assertFalse(screen.isOpen());
+        screen.release();
+    }
+
+    /**
+     * Count what is drawn once the pointer has been at a point for a while.
+     * 
+     * @param place The column and the line.
+     * @return The number of commands of the frame.
+     */
+    private int count(double... place)
+    {
+        input.setPointer(0, place[0], place[1], true);
+        for (int i = 0; i < 1 / STEP; i++)
+        {
+            step();
+        }
+        final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 4096);
+        try (Shapes shapes = new Shapes(renderer.getTextureStore()))
+        {
+            screen.draw(commands, shapes);
+        }
+        return commands.size();
+    }
+
+    /**
+     * Test that the buttons at the bottom and those of each row are lit under the pointer, and the sliders are not.
+     */
+    @Test
+    void testLight()
+    {
+        final int plain = count(0, 0);
+        for (int row = 0; row < panel.getCount(); row++)
+        {
+            assertTrue(count(find(row, -1)) > plain);
+            assertEquals(plain, count(find(row, 0)));
+            assertTrue(count(find(row, 1)) > plain);
+        }
+        final Set<Command> lit = EnumSet.noneOf(Command.class);
+        for (int y = 5; y < HEIGHT; y += 10)
+        {
+            for (int x = 5; x < WIDTH; x += 10)
+            {
+                final Command command = panel.find(x, y);
+                if (command != null && !lit.contains(command) && count(x, y) > plain)
+                {
+                    lit.add(command);
+                }
+            }
+        }
+        assertEquals(EnumSet.of(Command.SETUP_START,
+                                Command.SETUP_RANDOM,
+                                Command.SETUP_RESET,
+                                Command.SETUP_CANCEL),
+                     lit);
+
+        final double[] slider = find(0, 0);
+        input.setPointer(0, slider[0], slider[1], true);
+        input.press(PointerButton.LEFT);
+        step();
+        assertEquals(plain, count(find(0, 1)));
         screen.release();
     }
 

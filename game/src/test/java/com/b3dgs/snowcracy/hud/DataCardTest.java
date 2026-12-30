@@ -126,6 +126,8 @@ final class DataCardTest
         text.read(planning);
         assertEquals(LiftType.CHAIR_4, text.getType());
         assertFalse(text.isPriced());
+        final int speed = text.getNames().indexOf(strings.get("card.speed"));
+        assertEquals("2.3 m/s", text.getValues().get(speed));
 
         move(town);
         planning.click();

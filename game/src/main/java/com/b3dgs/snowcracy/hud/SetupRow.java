@@ -198,8 +198,9 @@ final class SetupRow
      * @param commands The frame.
      * @param shapes Draws the shapes.
      * @param focused Whether the keys change it.
+     * @param hover Lights the button under the pointer.
      */
-    void draw(CommandBuffer commands, Shapes shapes, boolean focused)
+    void draw(CommandBuffer commands, Shapes shapes, boolean focused, Hover hover)
     {
         name.draw(commands, (float) x, (float) y);
         value.draw(commands, (float) (x + width - value.getWidth()), (float) y);
@@ -218,6 +219,8 @@ final class SetupRow
         fill(commands, shapes, less, middle, SIGN, SIGN_WIDTH);
         fill(commands, shapes, more, middle, SIGN, SIGN_WIDTH);
         fill(commands, shapes, more, middle, SIGN_WIDTH, SIGN);
+        light(commands, shapes, hover, less - half);
+        light(commands, shapes, hover, more - half);
         shapes.color(focused || setting.isChanged() ? Button.FRAME : Hud.TEXT);
         fill(commands, shapes, track + setting.getShare() * TRACK * letter, middle, KNOB, KNOB_HEIGHT);
         if (focused)
@@ -244,6 +247,21 @@ final class SetupRow
     private double getTrack()
     {
         return start + (SIDE + GAP) * letter;
+    }
+
+    /**
+     * Light a button if the pointer is over it: it can be pressed on the whole height of the row.
+     * 
+     * @param commands The frame.
+     * @param shapes Draws the light.
+     * @param hover The light.
+     * @param left The first column of the button, in pixels.
+     */
+    private void light(CommandBuffer commands, Shapes shapes, Hover hover, double left)
+    {
+        final double side = SIDE * letter;
+        final double light = hover.getStrength(left, y, side, getHeight());
+        Hover.draw(commands, shapes, light, left, y + (getHeight() - side) / 2, side, side);
     }
 
     /**

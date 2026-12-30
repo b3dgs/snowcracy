@@ -307,10 +307,11 @@ final class SeasonPanel
      * 
      * @param commands The frame.
      * @param shapes Draws the shapes.
+     * @param hover The light under the pointer.
      */
-    void draw(CommandBuffer commands, Shapes shapes)
+    void draw(CommandBuffer commands, Shapes shapes, Hover hover)
     {
-        time.draw(commands, shapes);
+        time.draw(commands, shapes, hover);
         shapes.color(Hud.PLATE).fillRectangle(commands, (float) x, (float) y, (float) width, (float) height);
         final double top = Math.floor(y + HEAD * letter);
         final double left = x + MARGIN * letter;

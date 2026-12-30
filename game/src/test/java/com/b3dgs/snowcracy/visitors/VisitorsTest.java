@@ -20,6 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -31,6 +32,9 @@ import com.b3dgs.snowcracy.map.TestArea;
 import com.b3dgs.snowcracy.operation.Operation;
 import com.b3dgs.snowcracy.operation.Works;
 import com.b3dgs.snowcracy.resort.Grade;
+import com.b3dgs.snowcracy.resort.GroundPoint;
+import com.b3dgs.snowcracy.resort.Lift;
+import com.b3dgs.snowcracy.resort.LiftType;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.resort.ResortEditor;
 import com.b3dgs.snowcracy.season.SeasonRules;
@@ -140,6 +144,42 @@ final class VisitorsTest
         {
             people, people, people, people
         });
+    }
+
+    /**
+     * Test that cabins with a mid station bring skiers down from each station to those under it.
+     */
+    @Test
+    void testCabins()
+    {
+        final ResortEditor empty = TestArea.create(Start.EMPTY).getEditor();
+        final List<GroundPoint> line = editor.getResort().getLine(editor.getResort().lifts().get(0));
+        final GroundPoint town = line.get(0);
+        final GroundPoint top = line.get(line.size() - 1);
+        final GroundPoint middle = new GroundPoint((town.x() + top.x()) / 2, (town.y() + top.y()) / 2);
+        empty.add(empty.draftLift(List.of(town, middle, top), LiftType.GONDOLA));
+        empty.add(empty.draftRun(List.of(top, town), null));
+        works.build(empty.getResort());
+        operation.update(empty.getResort(), true, FINE, snowpack);
+
+        final Lift lift = empty.getResort().lifts().get(0);
+        final List<Leg> down = new ArrayList<>();
+        for (final Leg leg : new Trails(empty.getResort(), operation).getLegs())
+        {
+            if (leg.isRideDown())
+            {
+                down.add(leg);
+                assertFalse(Traffic.isQueued(leg));
+            }
+        }
+        assertEquals(3, down.size());
+        for (final Leg leg : down)
+        {
+            assertEquals(leg.kind() == Leg.Kind.DOWN_LOWER ? lift.mid() : lift.to(), leg.from());
+            assertEquals(leg.kind() == Leg.Kind.DOWN_UPPER ? lift.mid() : lift.from(), leg.to());
+        }
+        final double whole = down.get(0).length() + down.get(1).length() + down.get(2).length();
+        assertEquals(2 * lift.length(), whole, 1);
     }
 
     /**

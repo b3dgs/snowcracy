@@ -106,7 +106,10 @@ final class Track
         {
             case LOWER -> new GroundPoint[] {line.get(0), line.get(1)};
             case UPPER -> new GroundPoint[] {line.get(1), line.get(last)};
-            case DOWN -> new GroundPoint[] {line.get(last), line.get(0)};
+            case DOWN_LOWER -> new GroundPoint[] {line.get(1), line.get(0)};
+            case DOWN_UPPER -> new GroundPoint[] {line.get(last), line.get(1)};
+            case DOWN -> last == 1 ? new GroundPoint[] {line.get(1), line.get(0)}
+                                   : new GroundPoint[] {line.get(last), line.get(1), line.get(0)};
             default -> line.toArray(new GroundPoint[0]);
         };
         final GroundPoint[] points = new GroundPoint[(ends.length - 1) * CABLE + 1];
