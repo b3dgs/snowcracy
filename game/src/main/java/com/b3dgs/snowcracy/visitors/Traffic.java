@@ -413,7 +413,7 @@ public final class Traffic
         return switch (leg.kind())
         {
             case RUN -> level.getTaste(leg.grade());
-            case DOWN -> RIDE_DOWN;
+            case DOWN, DOWN_LOWER, DOWN_UPPER -> RIDE_DOWN;
             default -> 1;
         };
     }
@@ -426,7 +426,7 @@ public final class Traffic
      */
     public static boolean isQueued(Leg leg)
     {
-        return leg.kind() != Leg.Kind.RUN && leg.kind() != Leg.Kind.DOWN;
+        return !leg.isRun() && !leg.isRideDown();
     }
 
     /**

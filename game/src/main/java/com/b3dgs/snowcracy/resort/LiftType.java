@@ -17,35 +17,35 @@
 package com.b3dgs.snowcracy.resort;
 
 /**
- * The kinds of lifts, from the oldest and smallest to the largest of each family. The figures are those of common lifts
- * of each kind.
+ * The kinds of lifts, from the oldest and smallest to the largest of each family. The figures are those of real
+ * lifts of each kind.
  */
 public enum LiftType
 {
     // CHECKSTYLE OFF: MagicNumber (the figures of each kind, named by the record they fill)
 
-    /** A rope that skiers hold, for beginners. */
+    /** A rope that skiers hold, for beginners: the shortest, as it is uncomfortable. */
     ROPE_TOW("lift.rope_tow", LiftFamily.SURFACE, new Figures(1, 1.5, 600, 300, 0.3)),
     /** Poles with a disc, each let go by the cable at the stations. */
     PLATTER("lift.platter", LiftFamily.SURFACE, new Figures(1, 3.5, 900, 2000, 0.55)),
     /** Bars that pull two skiers side by side. */
-    T_BAR("lift.t_bar", LiftFamily.SURFACE, new Figures(2, 2.8, 1200, 1800, 0.5)),
+    T_BAR("lift.t_bar", LiftFamily.SURFACE, new Figures(2, 3, 1200, 2000, 0.5)),
     /** Wooden chairs for two, the oldest chairlift. */
-    CHAIR_2("lift.chair_2", LiftFamily.CHAIR, new Figures(2, 2.0, 900, 1800, 1)),
+    CHAIR_2("lift.chair_2", LiftFamily.CHAIR, new Figures(2, 2.2, 1000, 1400, 1)),
     /** Fixed chairs for three. */
-    CHAIR_3("lift.chair_3", LiftFamily.CHAIR, new Figures(3, 2.3, 1800, 2000, 1)),
+    CHAIR_3("lift.chair_3", LiftFamily.CHAIR, new Figures(3, 2.2, 1800, 1500, 1)),
     /** Fixed chairs for four. */
-    CHAIR_4("lift.chair_4", LiftFamily.CHAIR, new Figures(4, 2.3, 2400, 2400, 1)),
+    CHAIR_4("lift.chair_4", LiftFamily.CHAIR, new Figures(4, 2.3, 2400, 1500, 1)),
     /** Chairs for four, let go by the cable at the stations. */
-    EXPRESS_4("lift.express_4", LiftFamily.CHAIR, new Figures(4, 5, 2400, 3500, 1)),
+    EXPRESS_4("lift.express_4", LiftFamily.CHAIR, new Figures(4, 5, 2400, 2500, 1)),
     /** Chairs for six, let go by the cable at the stations. */
-    EXPRESS_6("lift.express_6", LiftFamily.CHAIR, new Figures(6, 5, 3000, 4500, 1)),
+    EXPRESS_6("lift.express_6", LiftFamily.CHAIR, new Figures(6, 5, 3000, 3000, 1)),
     /** Small round cabins for six. */
-    EGG("lift.egg", LiftFamily.CABIN, new Figures(6, 3.4, 1600, 4500, 1)),
+    EGG("lift.egg", LiftFamily.CABIN, new Figures(6, 3.4, 1600, 2000, 1)),
     /** Large cabins for twelve. */
-    GONDOLA("lift.gondola", LiftFamily.CABIN, new Figures(12, 6, 2800, 5000, 1)),
+    GONDOLA("lift.gondola", LiftFamily.CABIN, new Figures(12, 6, 3000, 5000, 1)),
     /** Two large cabins that go back and forth, one up while the other is down. */
-    CABLE_CAR("lift.cable_car", LiftFamily.CABIN, new Figures(80, 10, 900, 7000, 1.5));
+    CABLE_CAR("lift.cable_car", LiftFamily.CABIN, new Figures(80, 10, 900, 5700, 1.5));
 
     /** The rise of a gondola from the town, in meters. */
     private static final double HIGH = 330;
@@ -56,7 +56,7 @@ public enum LiftType
     /** The length of a fast chairlift for six, in meters. */
     private static final double VERY_LONG = 2200;
     /** The length from which skiers sit better in a gondola, in meters. */
-    private static final double FAR = 3200;
+    private static final double FAR = 3000;
     /** The length of a chairlift, in meters. */
     private static final double SHORT = 750;
 
@@ -108,13 +108,25 @@ public enum LiftType
     }
 
     /**
+     * Get the type that suits a lift with a mid station.
+     * 
+     * @param length The length of the cable, in meters.
+     * @param rise The rise, in meters.
+     * @return The type.
+     */
+    static LiftType ofStations(double length, double rise)
+    {
+        return length > FAR ? GONDOLA : ofChair(length, rise);
+    }
+
+    /**
      * Get the chairlift that suits a lift.
      * 
      * @param length The length of the cable, in meters.
      * @param rise The rise, in meters.
      * @return The type.
      */
-    static LiftType ofChair(double length, double rise)
+    private static LiftType ofChair(double length, double rise)
     {
         final LiftType type;
         if (length > LONG || rise > VERY_HIGH)
@@ -186,7 +198,7 @@ public enum LiftType
      * @param seats The skiers in each chair, cabin or bar.
      * @param speed The speed of the cable, in meters per second.
      * @param capacity The skiers carried up in an hour.
-     * @param maxLength The greatest length, in meters.
+     * @param maxLength The greatest length between two stations, in meters.
      * @param maxSlope The steepest slope, its rise for a distance of 1.
      */
     public record Figures(int seats, double speed, int capacity, double maxLength, double maxSlope)

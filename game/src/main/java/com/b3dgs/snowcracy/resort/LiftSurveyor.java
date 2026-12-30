@@ -65,19 +65,23 @@ final class LiftSurveyor
         }
         final List<Station> stations = List.of(line.stream().map(ground::createStation).toArray(Station[]::new));
         double length = 0;
+        double longest = 0;
         double distance = 0;
         for (int i = 1; i < line.size(); i++)
         {
             final double leg = line.get(i - 1).getDistance(line.get(i));
             distance += leg;
-            length += Maths.length(leg, stations.get(i).altitude() - stations.get(i - 1).altitude());
+            final double cable = Maths.length(leg, stations.get(i).altitude() - stations.get(i - 1).altitude());
+            length += cable;
+            longest = Math.max(longest, cable);
         }
         final Station from = stations.get(0);
         final Station to = stations.get(stations.size() - 1);
         final double rise = to.altitude() - from.altitude();
         final boolean fromTown = from.getPoint().isSame(resort.stations().get(0).getPoint());
         final LiftType type = wished == null ? advisor.suggest(line, length, rise, fromTown) : wished;
-        Problem problem = getProblem(line, type, length, rise / Math.max(1, distance));
+        final double section = type.getFamily().hasMidStation() ? longest : length;
+        Problem problem = getProblem(line, type, section, rise / Math.max(1, distance));
         if (problem == Problem.NONE
             && others.stream().anyMatch(lift -> LiftLine.isCrossing(line, resort.getLine(lift))))
         {
@@ -91,11 +95,11 @@ final class LiftSurveyor
      * 
      * @param line Its points, from the bottom to the top.
      * @param type Its type.
-     * @param length The length of the cable, in meters.
+     * @param section The greatest length of cable between two stations, in meters.
      * @param slope Its slope, its rise for a distance of 1.
      * @return The problem.
      */
-    private Problem getProblem(List<GroundPoint> line, LiftType type, double length, double slope)
+    private Problem getProblem(List<GroundPoint> line, LiftType type, double section, double slope)
     {
         final Problem problem;
         if (isShort(line, type.getFamily() == LiftFamily.SURFACE ? 80 : 200))
@@ -110,9 +114,9 @@ final class LiftSurveyor
         {
             problem = Problem.TURN;
         }
-        else if (length > type.getFigures().maxLength())
+        else if (section > type.getFigures().maxLength())
         {
-            problem = Problem.LONG;
+            problem = type.getFamily().hasMidStation() ? Problem.SECTION : Problem.LONG;
         }
         else if (slope < 0.05)
         {

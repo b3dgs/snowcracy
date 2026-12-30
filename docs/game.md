@@ -177,46 +177,49 @@ The view of the town and the screen of a new game light their buttons the same w
 ## Types of lifts
 
 The game suggests a type from the length and the rise of a lift, and the player can ask another one (REQ-28). A lift
-its type does not allow is refused, and the panel tells why. The figures are in `LiftType` (P-08).
+its type does not allow is refused, and the panel tells why. The figures are in `LiftType` (REQ-28,
+P-08).
 
-| Type | Places | Speed | Skiers an hour | Longest | Steepest | Middle | Stops at gusts of |
+| Type | Places | Speed | Skiers an hour | Longest section | Steepest | Middle | Stops at gusts of |
 |---|---|---|---|---|---|---|---|
 | Rope tow | 1 | 1.5 m/s | 600 | 300 m | 30 % | turn | 90 km/h |
 | Platter lift, detachable | 1 | 3.5 m/s | 900 | 2000 m | 55 % | turn | 90 km/h |
-| T-bar | 2 | 2.8 m/s | 1200 | 1800 m | 50 % | turn | 90 km/h |
-| 2-seat wooden chairlift | 2 | 2 m/s | 900 | 1800 m | 100 % | mid station | 55 km/h |
-| 3-seat chairlift | 3 | 2.3 m/s | 1800 | 2000 m | 100 % | mid station | 60 km/h |
-| 4-seat chairlift | 4 | 2.3 m/s | 2400 | 2400 m | 100 % | mid station | 65 km/h |
-| Fast 4-seat chairlift, detachable | 4 | 5 m/s | 2400 | 3500 m | 100 % | mid station | 70 km/h |
-| Fast 6-seat chairlift, detachable | 6 | 5 m/s | 3000 | 4500 m | 100 % | mid station | 70 km/h |
-| Egg gondola | 6 | 3.4 m/s | 1600 | 4500 m | 100 % | none | 65 km/h |
-| 12-seat gondola | 12 | 6 m/s | 2800 | 5000 m | 100 % | none | 80 km/h |
-| Cable car | 80 | 10 m/s | 900 | 7000 m | 150 % | none | 75 km/h |
+| T-bar | 2 | 3 m/s | 1200 | 2000 m | 50 % | turn | 90 km/h |
+| 2-seat wooden chairlift | 2 | 2.2 m/s | 1000 | 1400 m | 100 % | mid station | 55 km/h |
+| 3-seat chairlift | 3 | 2.2 m/s | 1800 | 1500 m | 100 % | mid station | 60 km/h |
+| 4-seat chairlift | 4 | 2.3 m/s | 2400 | 1500 m | 100 % | mid station | 65 km/h |
+| Fast 4-seat chairlift, detachable | 4 | 5 m/s | 2400 | 2500 m | 100 % | mid station | 70 km/h |
+| Fast 6-seat chairlift, detachable | 6 | 5 m/s | 3000 | 3000 m | 100 % | mid station | 70 km/h |
+| Egg gondola | 6 | 3.4 m/s | 1600 | 2000 m | 100 % | mid station | 65 km/h |
+| 12-seat gondola | 12 | 6 m/s | 3000 | 5000 m | 100 % | mid station | 80 km/h |
+| Cable car | 80 | 10 m/s | 900 | 5700 m | 150 % | mid station | 75 km/h |
 
 A ski lift is 80 m long at least, the others 200 m, with an average slope of 5 % at least.
+
+A section goes from one station to the next: a mid station starts a new one, so a lift can be twice as long. The turn of a
+ski lift is no station, and its whole length counts. The time to the top is the length divided by the speed.
 
 What a lift can do in its middle comes from its family, `LiftFamily` (REQ-29):
 
 - A ski lift, which pulls skiers on the snow, turns by 30° to 90° around a pulley. Nobody gets on or off there. Its
   track goes up all the way, but for small dips, and passes on no water and no cliff.
-- A chairlift has a mid station, where skiers get on and off: runs start and end there. Its line turns there by 30° at
-  most.
-- A gondola and a cable car are straight, between two stations.
+- A chairlift, a gondola and a cable car can have a mid station, where skiers get on and off: runs start and end there.
+  The line turns there by 30° at most. Cabins bring skiers down from each station to those under it.
 
 The turn and the mid station are drawn with the lift, without a mode of their own (`LiftTool`). After the first two
 points, a click elsewhere goes on: the second point becomes the turn or the mid station, one for a lift at most. When the
 type or the angle does not allow it, or after the turn, the click does nothing and a red line goes from the last point to
-the pointer. The suggested type follows the line: a chairlift up to 30°, a ski lift from there to 90°. The end has a
-yellow ring: a second click on it plans the lift. A lift placed keeps its line: to change it, it is removed and drawn
-again.
+the pointer. The suggested type follows the line: a chairlift or a gondola up to 30°, a ski lift from there to 90°. The
+end has a yellow ring: a second click on it plans the lift. A lift placed keeps its line: to change it, it is removed and
+drawn again.
 
 For a lift and for a run, a point placed never moves: the next part starts there, and only a step back removes it. Each
 part of a run is found between its two points alone (`RunSurveyor`), so what is placed stays the same wherever the pointer
 goes. The suggested level is that of the whole run, so its color can still change.
 
 While a lift is drawn, and when one is selected, a card (`DataCard`) shows the picture of its type with its length, the
-longest one of its type, its height difference, turn, time to the top, skiers an hour and cost (REQ-28). When a type is
-asked and nothing is drawn yet, what is not known is a dash. The size of the card never changes: it always has the same
+longest section of its type, its height difference, turn, speed, time to the top, skiers an hour and cost (REQ-28). When
+a type is asked and nothing is drawn yet, what is not known is a dash. The size of the card never changes: it always has the same
 lines, and `CardText` measures the widest name, and the longest line and highest cost that can be drawn on the area, for
 all the lifts and snow cannons in the language of the player. The card takes no click and goes to the other side of the map
 when the pointer comes. It stands under the buttons of the tools, or beside them where the display is too low, and has no

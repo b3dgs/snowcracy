@@ -37,6 +37,8 @@ abstract class CardText
     static final String METERS = "unit.meters";
     /** The longest lift or run that is told about, in meters: more than what can be drawn on the largest area. */
     static final int FAR = 25_000;
+    /** The key of a line left empty, for the cards that have less figures than the others. */
+    static final String BLANK = "";
     /** The value of a figure not known yet. */
     static final String NONE = "-";
     /** The key of the name of the cost. */
@@ -75,7 +77,7 @@ abstract class CardText
         this.strings = strings;
         keys.addAll(List.of(figures));
         keys.add(COST);
-        keys.forEach(key -> names.add(strings.get(key)));
+        keys.forEach(key -> names.add(BLANK.equals(key) ? BLANK : strings.get(key)));
         clear();
     }
 
@@ -180,7 +182,7 @@ abstract class CardText
     final void clear()
     {
         values.clear();
-        keys.forEach(key -> values.add(NONE));
+        keys.forEach(key -> values.add(BLANK.equals(key) ? BLANK : NONE));
         priced = false;
         picture = null;
     }
