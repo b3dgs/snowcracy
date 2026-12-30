@@ -269,7 +269,7 @@ final class SeasonTest
         final Neighbor neighbor = map.getNeighbors().get(0);
         final PisteMap beside = map.createNeighbor(neighbor);
         final Season other = season.prepare(beside.getTerrain(), beside.getEditor(), neighbor.share());
-        final long price = other.getPrice();
+        final long price = other.getBudget().getPrice();
         assertTrue(price > 1_000_000);
         assertFalse(season.isOwned(other));
         final int borrowed = borrow(price);
@@ -392,7 +392,7 @@ final class SeasonTest
         final Neighbor free = new Neighbor(behind.side(), false, behind.settings(), behind.name(), 0);
         final PisteMap beside = map.createNeighbor(free);
         final Season other = season.prepare(beside.getTerrain(), beside.getEditor(), free.share());
-        final long price = other.getPrice();
+        final long price = other.getBudget().getPrice();
         assertEquals(Math.round(season.getRules().prices().budget().concession()), price);
         borrow(price);
         final long money = season.getFree();

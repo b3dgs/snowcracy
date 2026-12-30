@@ -72,6 +72,8 @@ final class DayJudge
     private final TownDay town;
     /** Whether nothing is open. */
     private final boolean closed;
+    /** What the opinions are multiplied by. */
+    private final double mood;
 
     /**
      * Judge a day.
@@ -93,6 +95,7 @@ final class DayJudge
         super();
         this.rules = rules;
         this.town = town;
+        mood = offer.mood();
         closed = traffic.getTrails().getLegs().isEmpty();
         final double height = terrain.getBase() + terrain.getRise() / 2;
         final double cold = Math.max(0, COLD - snow.getWeather().getTemperature(height)) * COLD_LOSS;
@@ -295,6 +298,12 @@ final class DayJudge
                 worst = loss;
                 reason = getReason(concern, party.getLevel());
             }
+        }
+        if (mood < 1)
+        {
+            final double loss = -Maths.log2(Math.max(WORST, mood));
+            sum += loss;
+            reason = loss > worst ? Reason.EVENT : reason;
         }
         party.setToday(Maths.pow(2, -sum), reason);
     }

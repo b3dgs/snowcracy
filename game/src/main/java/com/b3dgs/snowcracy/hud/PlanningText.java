@@ -161,6 +161,10 @@ final class PlanningText
         {
             lines.add(strings.get("hint.overhaul"));
         }
+        if (!orders.isAutomatic(Automation.EVENTS))
+        {
+            lines.add(strings.get("hint.events"));
+        }
         addFare(lines, season, resort);
     }
 

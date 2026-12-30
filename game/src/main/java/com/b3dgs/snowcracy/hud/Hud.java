@@ -86,6 +86,8 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
     private final VisitorCard visitors;
     /** The card of the budget. */
     private final BudgetCard budget;
+    /** What happens to the resort. */
+    private final Postcard postcard;
     /** The buttons of the zoom. */
     private final ZoomBar zoomBar = new ZoomBar();
     /** The signs to the other resorts: at the left, at the right, and over the ridge. */
@@ -114,10 +116,6 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
     private double panelX;
     /** The first line of the panel, in pixels. */
     private double panelY;
-    /** Whether the map can be looked at closer. */
-    private boolean closer = true;
-    /** Whether the map can be looked at from farther. */
-    private boolean farther;
 
     /**
      * Create the buttons and the panel.
@@ -140,6 +138,7 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
         tag = new PriceTag(textures, fonts, strings);
         visitors = new VisitorCard(resources, textures, fonts, strings);
         budget = new BudgetCard(textures, fonts, strings);
+        postcard = new Postcard(resources, textures, fonts, strings, icons);
         posts = new PanelSign[]
         {
             new PanelSign(textures, fonts, -1), new PanelSign(textures, fonts, 1), new PanelSign(textures, fonts, 0)
@@ -241,8 +240,7 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
      */
     public void setZoom(boolean nearer, boolean away)
     {
-        closer = nearer;
-        farther = away;
+        zoomBar.setZoom(nearer, away);
     }
 
     /**
@@ -291,10 +289,20 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
         {
             showLink(season.getLink());
         }
+        postcard.show(season.getEvents(), size);
+        postcard.setPlace(new Postcard.Room(panelX,
+                                            choices.getBottom(),
+                                            toolsX - getSpace(),
+                                            day.getTop() - getSpace(),
+                                            height),
+                          idle);
         card.show(planning, season.getBudget().getPrices(), size);
         tag.show(planning, season, size);
         // The buttons of the zoom stay at its right.
-        card.setPlace(panelX, choices.getBottom(), width - (1 + ZOOM) * size - 2 * getSpace(), toolsY + getSpace());
+        card.setPlace(panelX,
+                      Math.max(choices.getBottom(), postcard.getBottom()),
+                      width - (1 + ZOOM) * size - 2 * getSpace(),
+                      toolsY + getSpace());
         card.fit(height, toolsX - getSpace());
         placeSigns();
     }
@@ -365,7 +373,7 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
         final boolean free;
         if (sign == posts[LEFT])
         {
-            free = choices.getBottom() <= sign.getTop();
+            free = Math.max(choices.getBottom(), postcard.getBottom()) <= sign.getTop();
         }
         else if (sign == posts[RIDGE])
         {
@@ -462,6 +470,14 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
     }
 
     /**
+     * Fold the card of what happens, or open it.
+     */
+    public void foldEvent()
+    {
+        postcard.toggle();
+    }
+
+    /**
      * Get what the panel is about when nothing is drawn nor selected.
      * 
      * @return The page.
@@ -514,7 +530,12 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
      */
     public Command find(double x, double y)
     {
-        Command found = Button.find(tools, x, y);
+        // The card can be over the others.
+        Command found = postcard.find(x, y);
+        if (found == null)
+        {
+            found = Button.find(tools, x, y);
+        }
         if (found == null)
         {
             found = day.find(x, y);
@@ -599,7 +620,7 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
     {
         draw(tools, commands, shapes, hover);
         day.draw(commands, shapes, hover);
-        zoomBar.draw(commands, shapes, closer, farther, hover);
+        zoomBar.draw(commands, shapes, hover);
         for (int i = 0; i < posts.length; i++)
         {
             if (isShown(posts[i]))
@@ -612,6 +633,7 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
         card.draw(commands, shapes);
         visitors.draw(commands, shapes);
         budget.draw(commands, shapes);
+        postcard.draw(commands, shapes, hover);
         tag.draw(commands, shapes);
     }
 
@@ -628,6 +650,7 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
         tag.close();
         visitors.close();
         budget.close();
+        postcard.close();
         for (final PanelSign sign : posts)
         {
             sign.close();

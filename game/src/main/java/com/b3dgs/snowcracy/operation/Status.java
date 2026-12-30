@@ -33,6 +33,10 @@ public enum Status
     WIND("status.wind"),
     /** It broke down and is under repair. */
     BROKEN("status.broken"),
+    /** There is no electricity. */
+    POWER("status.power"),
+    /** The snow above it is unstable. */
+    AVALANCHE("status.avalanche"),
     /** The player keeps it closed. */
     ORDER("status.order"),
     /** Nothing open leads there and back, or it leads to nothing open. */

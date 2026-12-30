@@ -34,7 +34,9 @@ public enum LinkStatus
     /** One of its stations was removed. */
     CUT("link.cut"),
     /** It runs. */
-    OPEN("link.open");
+    OPEN("link.open"),
+    /** There is no electricity. */
+    POWER("link.power");
 
     /** The key of its text. */
     private final String key;

@@ -22,6 +22,9 @@ import java.util.Map;
 
 import com.b3dgs.snowcracy.calendar.Calendar;
 import com.b3dgs.snowcracy.economy.Budget;
+import com.b3dgs.snowcracy.events.Effect;
+import com.b3dgs.snowcracy.events.EventType;
+import com.b3dgs.snowcracy.events.Events;
 import com.b3dgs.snowcracy.link.LinkPlan;
 import com.b3dgs.snowcracy.maintenance.Maintenance;
 import com.b3dgs.snowcracy.operation.Automation;
@@ -176,6 +179,10 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
         if (!isWinter())
         {
             status = LinkStatus.SEASON;
+        }
+        else if (!cable.isPath() && country.getEvents().isActive(EventType.POWER_CUT))
+        {
+            status = LinkStatus.POWER;
         }
         else if (!cable.isPath()
                  && country.getWeather(0).getGusts(cable.getTop()) > operation.getRules().getGusts(cable.type()))
@@ -493,6 +500,7 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
     {
         final double water = snowmaking.getWater();
         final double energy = snowmaking.getEnergy();
+        budget.setEnergy(country.getEvents().getEffect().energy());
         snowmaking.pass(editor.getResort().cannons(), works::isBuilt, getDay());
         budget.pass(editor.getResort(),
                     operation,
@@ -558,6 +566,8 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
     {
         if (isWinter())
         {
+            final Effect effect = country.getEvents().getEffect();
+            visitors.setCrowds(effect.day(), effect.stay());
             visitors.come(editor.getResort(),
                           operation,
                           country.getDate(),
@@ -580,6 +590,17 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
                        country.getSnowpack().getDepth(low.altitude(), low.exposure()),
                        country.getSnowpack().getDepth(top.altitude(), top.exposure()));
         }
+    }
+
+    /**
+     * Get the lifts there are.
+     * 
+     * @return The count of lifts that are built.
+     */
+    int countLifts()
+    {
+        final Resort resort = editor.getResort();
+        return (int) resort.lifts().stream().filter(lift -> works.isBuilt(resort, lift)).count();
     }
 
     /**
@@ -610,6 +631,10 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
     void open()
     {
         snowDay = new SnowDay(country.getSnowpack(), country.getWeather(0), country.getDate(), calendar.closing());
+        final Events events = country.getEvents();
+        operation.setTroubles(events.isActive(EventType.POWER_CUT),
+                              events.isActive(EventType.AVALANCHE),
+                              events.getRules().steep());
         operation.update(editor.getResort(), isWinter(), country.getWeather(0), country.getSnowpack());
         snowmaking.plan(editor.getResort().cannons(), works::isBuilt, getDay());
         visitors.setAmenities(town.getAmenities());
@@ -621,7 +646,10 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
      */
     void ski()
     {
-        visitors.ski(snowDay, Offer.of(operation, budget.getDearness(operation, editor.getResort())));
+        visitors.ski(snowDay,
+                     Offer.of(operation,
+                              budget.getDearness(operation, editor.getResort()),
+                              country.getEvents().getEffect().mood()));
     }
 
     /**

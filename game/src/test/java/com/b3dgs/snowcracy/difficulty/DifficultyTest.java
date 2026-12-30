@@ -135,8 +135,16 @@ final class DifficultyTest
             for (final int percent : List.of(weight.getLeast(), weight.getMost()))
             {
                 final SeasonRules rules = weigh(weight, percent);
-                assertNotEquals(List.of(RULES.climate(), RULES.visitors(), RULES.prices(), RULES.maintenance()),
-                                List.of(rules.climate(), rules.visitors(), rules.prices(), rules.maintenance()),
+                assertNotEquals(List.of(RULES.climate(),
+                                        RULES.visitors(),
+                                        RULES.prices(),
+                                        RULES.maintenance(),
+                                        RULES.events()),
+                                List.of(rules.climate(),
+                                        rules.visitors(),
+                                        rules.prices(),
+                                        rules.maintenance(),
+                                        rules.events()),
                                 weight.name());
             }
         }

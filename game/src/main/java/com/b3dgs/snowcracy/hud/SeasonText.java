@@ -323,6 +323,7 @@ final class SeasonText
             {
                 case START -> lines.add(format("notice.start", getDay(season.getCalendar().works().last())));
                 case WINTER_STARTS -> addStart(lines, resort);
+                case EVENT -> lines.add(strings.get("notice.event"));
                 default -> addReport(lines, season.getReport());
             }
         }

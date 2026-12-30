@@ -916,7 +916,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
             case UNDO -> planning.undo();
             case NEW -> setup.open(loader.getRequest(), RandomSource.mix64(steps));
             case PAUSE -> getSeason().togglePause();
-            case CLOSER, FARTHER, LEFTWARD, RIGHTWARD, ACROSS -> look(command);
+            case CLOSER, FARTHER, LEFTWARD, RIGHTWARD, ACROSS, EVENT_FOLD -> look(command);
             case DAY, SEASON, SLOW, MEDIUM, FAST, FASTEST -> ManualControl.pace(command, getSeason());
             default -> shape(command);
         }
@@ -949,6 +949,15 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     }
 
     /**
+     * Fold the card of what happens, or open it.
+     */
+    private void foldEvent()
+    {
+        hud.foldEvent();
+        show();
+    }
+
+    /**
      * Give what is drawn or selected a type of lift, a model or a mode of snow cannons.
      * 
      * @param command The command.
@@ -970,7 +979,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     }
 
     /**
-     * Look closer or from farther, around what the player looks at, or at the resort beside.
+     * Look closer or from farther, around what the player looks at, at the resort beside, or at what happens.
      * 
      * @param command The command.
      */
@@ -982,6 +991,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
             case FARTHER -> hand.zoom(-1);
             case LEFTWARD -> loader.getWays().go(-1);
             case RIGHTWARD -> loader.getWays().go(1);
+            case EVENT_FOLD -> foldEvent();
             default -> loader.getWays().cross();
         }
     }

@@ -27,6 +27,8 @@ public enum Entry
     SHOPS("budget.shops", true),
     /** What the owners of the beds pay to the resort. */
     RENTS("budget.rents", true),
+    /** What the events bring. */
+    GAINS("budget.gains", true),
     /** The staff and the power of the open lifts. */
     LIFTS("budget.lifts", false),
     /** The grooming of the open runs. */
@@ -39,6 +41,8 @@ public enum Entry
     REPAIRS("budget.repairs", false),
     /** The offices of the resort. */
     OFFICES("budget.offices", false),
+    /** What the player pays for the events. */
+    EVENTS("budget.events", false),
     /** The new lifts, runs, snow cannons and buildings. */
     WORKS("budget.works", false),
     /** The resorts bought. */

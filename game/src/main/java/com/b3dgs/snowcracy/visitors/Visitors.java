@@ -114,6 +114,10 @@ public final class Visitors // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
     private Attendance attendance = new Attendance();
     /** What is told of the resort, from 0 to 100. */
     private double reputation;
+    /** What those who come for the day are multiplied by. */
+    private double dayFactor = 1;
+    /** What those who come to stay are multiplied by. */
+    private double stayFactor = 1;
     /** The number of the next party. */
     private int next;
 
@@ -390,10 +394,10 @@ public final class Visitors // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
             }
             final boolean change = date.getWeekday() == GameDate.SATURDAY;
             final int beds = amenities.getCapacity(Service.BEDS);
-            final double wanted = Math.min(beds, market.getStayVisitors(holidays) * draw);
+            final double wanted = Math.min(beds, market.getStayVisitors(holidays) * draw * stayFactor);
             final double missing = (wanted - staying) * (change ? CHANGE : SMALL_CHANGE);
             add(missing, shares, () -> drawDays(change));
-            final double days = market.getDayVisitors(date, holidays, weather.sky()) * draw;
+            final double days = market.getDayVisitors(date, holidays, weather.sky()) * draw * dayFactor;
             add(Math.min(amenities.getCapacity(Service.PLACES), days), shares, () -> 1);
         }
     }
@@ -484,6 +488,28 @@ public final class Visitors // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
     public Attendance getAttendance()
     {
         return attendance;
+    }
+
+    /**
+     * Change how many people think of coming, because of what happens.
+     * 
+     * @param day What those who come for the day are multiplied by, 1 usually.
+     * @param stay What those who come to stay are multiplied by, 1 usually.
+     */
+    public void setCrowds(double day, double stay)
+    {
+        dayFactor = day;
+        stayFactor = stay;
+    }
+
+    /**
+     * Change the reputation because of what happens.
+     * 
+     * @param change What is added, out of {@link #BEST}.
+     */
+    public void change(double change)
+    {
+        reputation = Maths.clamp(reputation + change, 0, BEST);
     }
 
     /**

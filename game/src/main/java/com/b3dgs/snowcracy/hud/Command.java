@@ -132,6 +132,14 @@ public enum Command
     PRICE(Automation.PRICE),
     /** Overhaul the lifts that need it, or let the player ask for it. */
     OVERHAUL(Automation.OVERHAUL),
+    /** Lets the time go on when something happens, or stops it. */
+    EVENTS(Automation.EVENTS),
+    /** Acts on what happens, or accepts what is proposed. */
+    EVENT_ACT("event.act"),
+    /** Lets what happens go its own way, or refuses what is proposed. */
+    EVENT_LEAVE("event.let"),
+    /** Folds the card of what happens, or opens it. */
+    EVENT_FOLD(""),
     /** Lets a lift or a run open by itself. */
     ORDER_AUTOMATIC(Order.AUTOMATIC),
     /** Opens a run with little snow. */
@@ -276,11 +284,16 @@ public enum Command
     static final List<Command> AUTOMATIONS = List.of(OPENING,
                                                      GROOMING,
                                                      OVERHAUL,
+                                                     EVENTS,
                                                      PRICE,
                                                      CHEAPER,
                                                      DEARER);
     /** The buttons of the money, from left to right. */
     static final List<Command> MONEY = List.of(BORROW, REPAY, PRICE, CHEAPER, DEARER);
+    /** The buttons without a key that are in no row. */
+    private static final List<Command> UNTAUGHT = List.of(ROAD, EVENT_FOLD);
+    /** The answers to what happens, from left to right. */
+    static final List<Command> ANSWERS = List.of(EVENT_ACT, EVENT_LEAVE);
     /** The buttons of a resort for sale. */
     static final List<Command> SALES = List.of(BUY, MERGE, OPEN_AREA);
     /** The button of the link between two resorts. */
@@ -500,6 +513,16 @@ public enum Command
     }
 
     /**
+     * Tell whether it answers to what happens.
+     * 
+     * @return <code>true</code> if it does.
+     */
+    public boolean isAnswer()
+    {
+        return ANSWERS.contains(this);
+    }
+
+    /**
      * Tell whether its button is a box to tick.
      * 
      * @return <code>true</code> if it is.
@@ -526,8 +549,8 @@ public enum Command
      */
     public boolean isButtonOnly()
     {
-        return getLiftType() != null || getStructure() != null || this == ROAD
-               || Stream.of(SNOW, ORDERS, AUTOMATIONS, MONEY, SALES, LINKS, SETUP, PRESETS)
+        return getLiftType() != null || getStructure() != null || UNTAUGHT.contains(this)
+               || Stream.of(SNOW, ORDERS, AUTOMATIONS, MONEY, ANSWERS, SALES, LINKS, SETUP, PRESETS)
                         .anyMatch(row -> row.contains(this));
     }
 

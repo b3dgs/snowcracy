@@ -28,7 +28,9 @@ public enum Automation
     /** The price of the lifts follows what is open. */
     PRICE("rule.price"),
     /** The lifts that need it are overhauled in summer. */
-    OVERHAUL("rule.overhaul");
+    OVERHAUL("rule.overhaul"),
+    /** The time goes on when something happens. */
+    EVENTS("rule.events");
 
     /** The key of its text. */
     private final String key;

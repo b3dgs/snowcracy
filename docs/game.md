@@ -169,6 +169,7 @@ chosen is lost.
 | Resort at the start | How much of it is already built, from 0 to 100 % |
 | Weather | Snowfall, warm and cold spells, dry spells, storms, how much winters differ |
 | Lifts | Wear, breakdowns, prices of the repairs and overhauls |
+| Events | How often something happens, how long the troubles last and what it costs to end them |
 | Money | Money at the start, building prices, running costs, spending of the visitors, interest of the loans |
 | Visitors | Number of visitors, how hard they are to please, how much a high lift price keeps them away, accidents |
 
@@ -352,6 +353,7 @@ values are data, in the folder `season/` of the resources, which the editor chec
 | `operation.json` | Snow a run and a drag lift need, wind each type of lift runs in |
 | `snowmaking.json` | Season and depths of the snow cannons, width and density of their snow, humidity of the air |
 | `maintenance.json` | Life of each type of lift between two overhauls, breakdowns and their repairs ([Wear and breakdowns](#wear-and-breakdowns)) |
+| `events.json` | What can happen by chance, how often, how long, at what price and with what effect ([Events](#events)) |
 | `visitors.json` | People who may come, beds, levels, budgets, what makes visitors happy, accidents |
 
 - **Time.** A year has 365 days. At the first speed a day lasts 8.5 s, so a week lasts about a minute; the two others
@@ -426,6 +428,7 @@ ticked again, and followed again once it is not.
 | Open lifts and runs | [Opening](#calendar-snow-and-opening) | A selected lift or run, once built, opens by itself or stays closed. A run can also open early, with 5 cm of snow |
 | Groom the runs | All the open runs are groomed | A selected run, once built, is groomed or not |
 | Overhaul the lifts | Each lift that could not run the whole next winter is overhauled in summer ([Wear and breakdowns](#wear-and-breakdowns)) | A selected lift, once built, is overhauled before the next winter or not |
+| Go on when something happens | The time goes on when an event starts, and its postcard waits | The time stops at each new event |
 | Set the lift price | The price follows the open runs | The player raises or lowers the price, by 2 Flakes up to 200 |
 
 - The wind and the snow under a drag lift are never for the player to judge, and a run still has to be linked with the
@@ -463,6 +466,46 @@ once the overhaul is due before the next winter, and a red gauge with an exclama
 red disc takes its place during a repair. The panel under the title tells the lifts under repair with the days left, three at most,
 and how many overhauls are planned with their cost, or how many are due when the player decides. A selected lift tells its own life left.
 The report of the winter tells the breakdowns and the days lost.
+
+## Events
+
+Unexpected things happen in winter, good and bad, beside the weather and the breakdowns. `Events` has the rules, once a day
+and without the engine renderer, and `ResortPlace` tells what is possible in the resort. The values are in
+`season/events.json` (P-68, P-69).
+
+| Event | When it can happen | Left alone | With an answer |
+|---|---|---|---|
+| Rocks on the road | Thaw in town | 3 to 5 days with one day visitor in ten, and a third of those who stay | Half of the visitors come, and the road is clear the next day |
+| Danger of avalanches | A lot of snow in a day, a run of 45 % or more could open | These runs are closed for 2 to 4 days | They open the next day |
+| Power cut | Storm | All the lifts and cables stop for 1 to 3 days | Generators run them |
+| Strike | School holidays, 4 lifts or more | 4 to 8 days with fewer and less satisfied visitors | Over the next day |
+| Winter flu | January and February, many visitors | 6 to 10 days with fewer and less satisfied visitors | Almost nothing is felt, 3 days at most |
+| Dear electricity | Hard frost, 4 lifts or more | The electricity costs twice as much for 12 to 21 days | The price is the usual one |
+| Everyone watches you | Fine day on powder | More visitors for 5 to 9 days | |
+| Help from the region | Less than 1 million Flakes | 600 000 Flakes | |
+| A travel magazine | Visitors | Nothing | 5 days later, more visitors and a better reputation if they are 60 % satisfied, else fewer and a worse one |
+| A ski race | A steep run could open | Nothing | 12 days later, a crowd for 3 days, 80 000 Flakes and a better reputation if a steep run is open |
+| A film team | An open run | Nothing | 90 000 Flakes 3 days later, and less room for the skiers for 3 to 5 days |
+| A concert in the snow | Visitors | Nothing | 9 days later, a crowd for 2 days and 60 000 Flakes, unless there is a storm |
+| School classes | No school holidays for 3 weeks | Nothing | 6 days later, full beds for 10 to 14 days |
+
+- **One at a time.** All the resorts of the player live the same event, and the first one pays. On a day without any,
+  one starts with 12 % of chance, among those that are possible; then five quiet days follow. The last five do not come back. It
+  makes 6 to 7 a winter. The chances of a day come from the seed and the date: a continued game has the same ones.
+- **An answer is never needed.** A trouble goes its own way and ends by itself. A proposal without an answer for 7 days is
+  gone. An answer is paid at once, with money that is not set aside for the works.
+- **Balance.** Simulated over four winters on four mountains, a resort that never answers ends with about 10 % less money
+  than one without any event, and one that always accepts with about 2 % more.
+- **Money.** The budget has a line for what the events bring and one for what they cost.
+
+`Postcard` shows it on the map and in the town, under the buttons at the left: a picture, what it means, how long there is, and the
+two answers with the price of the first. It opens by itself when there is something to answer or something new, never over the
+buttons, and folds to a strip with its title. A click on the paper folds or opens it. While the player draws, or without room, there is the
+strip only. The card has one size for all the events. The pictures are made by `scripts/generate-event-pictures.py`.
+
+To add an event, add a constant to `EventType`, its values in `events.json`, when it is possible in `ResortPlace`, its
+picture, and its texts `event.<name>`: the title, `.text`, and `.act` and `.acted` for a trouble or `.done` and `.failed` for a
+proposal. An effect that is not one of `Effect` is read with `Events.isActive` where it applies, as the power cut is.
 
 ## Weather on the map
 
@@ -563,7 +606,8 @@ rest (P-17 to P-19).
   nobody pays with all closed.
 - **Costs.** Each day has the staff and the power of the open lifts, the grooming of the open runs, the water and the
   electricity of the snow cannons, the upkeep of all that is built, and the offices, in summer too. The repairs and the
-  overhauls of the lifts come when they are needed ([Wear and breakdowns](#wear-and-breakdowns)).
+  overhauls of the lifts come when they are needed ([Wear and breakdowns](#wear-and-breakdowns)), and so do the answers to
+  the [events](#events).
 - **Partners.** The former owners of a resort that merged take their share of the lifts, the shops and the rents each day.
 - **Debt.** The money can go under 0. The resort goes on, but nothing more can be planned until it is over 0 again.
 
@@ -701,13 +745,14 @@ the class it tests. The shared logic of the `game` module:
 |---|---|---|
 | `com.b3dgs.snowcracy` | `Game`, what the launchers and the editor call: update rate, resources, launch options, first scene. It holds no rule of the game | All the packages below |
 | `com.b3dgs.snowcracy.scene` | The scenes: their state and the frame they draw. `MapScene`, `TownScreen`, `SetupScreen` | `atmosphere`, `daylight`, `hud`, `setup`, `difficulty`, `planning`, `town`, `townview`, `crowd`, `visitors`, `season`, `viewer`, `map`, `overlay`, `link`, `resort`, `save`, `strings`, `terrain`, the engine |
-| `com.b3dgs.snowcracy.hud` | The buttons, the panel, the cards of a lift, of snow cannons, of the visitors and of the budget, the day over the map, those of the town, and the panel of a new game: `Hud`, `TownHud`, `SeasonPanel`, `PriceTag`, `DataCard`, `VisitorCard`, `BudgetCard`, `TownCard`, `SetupPanel` | `setup`, `difficulty`, `planning`, `town`, `season`, `visitors`, `economy`, `snowmaking`, `operation`, `maintenance`, `weather`, `calendar`, `map`, `terrain`, `overlay`, `link`, `resort`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.hud` | The buttons, the panel, the cards of a lift, of snow cannons, of the visitors, of the budget and of what happens, the day over the map, those of the town, and the panel of a new game: `Hud`, `TownHud`, `SeasonPanel`, `PriceTag`, `DataCard`, `VisitorCard`, `BudgetCard`, `Postcard`, `TownCard`, `SetupPanel` | `setup`, `difficulty`, `planning`, `town`, `season`, `events`, `visitors`, `economy`, `snowmaking`, `operation`, `maintenance`, `weather`, `calendar`, `map`, `terrain`, `overlay`, `link`, `resort`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.setup` | The settings the player chooses for a new game: `NewGame`, `Setting`, `Section` | `difficulty`, `map`, `terrain`, `numeric` |
 | `com.b3dgs.snowcracy.planning` | What the player does on the map, and its marks: `Planning`, `PlanningMarks` | `viewer`, `map`, `overlay`, `operation`, `maintenance`, `resort`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.townlife` | Who goes through the streets of the town, why and when: `TownLife`, `Moment`, `Errand` | `season`, `town`, `calendar`, `weather`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.townview` | The picture of the town and how close it is seen: `TownView`, `TownCamera`, `TownSheet`, `LifePainter` | `town`, `townlife`, `viewer`, `daylight`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.crowd` | The skiers who move on the map: `Crowd`, `CrowdPainter` | `visitors`, `viewer`, `map`, `overlay`, `resort`, `numeric`, the engine |
-| `com.b3dgs.snowcracy.season` | The days of a resort, and what they change: `Season`, `SeasonRules`. What the resorts of the player share, the time, the weather and the snow, is in `Country`, and what the days change in one of them in `ResortDays` | `difficulty`, `town`, `economy`, `visitors`, `calendar`, `weather`, `operation`, `maintenance`, `snowmaking`, `link`, `resort`, `terrain`, `save`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.season` | The days of a resort, and what they change: `Season`, `SeasonRules`. What the resorts of the player share, the time, the weather and the snow, is in `Country`, and what the days change in one of them in `ResortDays` | `events`, `difficulty`, `town`, `economy`, `visitors`, `calendar`, `weather`, `operation`, `maintenance`, `snowmaking`, `link`, `resort`, `terrain`, `save`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.events` | What happens by chance, and the answers of the player: `Events`, `EventType`, `EventRules` | `difficulty`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.visitors` | Who comes, where they ski and what they think: `Visitors`, `Traffic`, `DayJudge`, `VisitorRules` | `difficulty`, `town`, `operation`, `weather`, `calendar`, `resort`, `terrain`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.town` | The town, its buildings, roads and services, and what the player does there: `TownEditor`, `TownPlanning`, `TownRules`, `Amenities` | `difficulty`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.operation` | What is built, what is open and what the player asks: `Works`, `Operation`, `Orders`, `OperationRules` | `maintenance`, `snowmaking`, `weather`, `resort`, `terrain`, `save`, `numeric`, the engine |

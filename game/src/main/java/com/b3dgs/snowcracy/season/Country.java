@@ -26,7 +26,10 @@ import com.b3dgs.snowcracy.calendar.DayHours;
 import com.b3dgs.snowcracy.calendar.GameDate;
 import com.b3dgs.snowcracy.calendar.Pace;
 import com.b3dgs.snowcracy.calendar.Rhythm;
+import com.b3dgs.snowcracy.events.EventType;
+import com.b3dgs.snowcracy.events.Events;
 import com.b3dgs.snowcracy.numeric.Maths;
+import com.b3dgs.snowcracy.operation.Automation;
 import com.b3dgs.snowcracy.save.StateReader;
 import com.b3dgs.snowcracy.save.StateWriter;
 import com.b3dgs.snowcracy.terrain.Terrain;
@@ -54,6 +57,8 @@ final class Country
     private static final String WEATHER_KEY = "weather";
     /** The name of the snow. */
     private static final String SNOW_KEY = "snow";
+    /** The name of what happens. */
+    private static final String EVENTS_KEY = "events";
     /** The days before the first one, whose snow is on the ground at the start. */
     private static final int BEFORE = 75;
 
@@ -65,6 +70,8 @@ final class Country
     private final WeatherSource weather;
     /** The snow. */
     private final Snowpack snowpack;
+    /** What happens. */
+    private final Events events;
     /** The current day. */
     private GameDate date;
     /** The part of the day that passed, from 0 to 1. */
@@ -104,6 +111,7 @@ final class Country
             weather.advance();
         }
         date = calendar.start();
+        events = new Events(rules.events(), terrain.getSettings().seed(), new ResortPlace(this, resorts));
     }
 
     /**
@@ -205,6 +213,7 @@ final class Country
         }
         file.putPart(WEATHER_KEY, weather::write);
         file.putPart(SNOW_KEY, snowpack::write);
+        file.putPart(EVENTS_KEY, events::write);
     }
 
     /**
@@ -224,6 +233,7 @@ final class Country
         quiet = false;
         weather.read(file.getPart(WEATHER_KEY));
         snowpack.read(file.getPart(SNOW_KEY));
+        events.read(file.getPart(EVENTS_KEY));
     }
 
     /**
@@ -453,7 +463,8 @@ final class Country
      */
     private boolean isCalm()
     {
-        boolean calm = true;
+        // The player needs time to answer, and wants to see the lifts run again.
+        boolean calm = !events.isAsking() && !events.isActive(EventType.POWER_CUT);
         for (final ResortDays resort : resorts)
         {
             calm = calm && resort.isCalm();
@@ -484,12 +495,53 @@ final class Country
             resorts.forEach(ResortDays::report);
             stop(Notice.WINTER_ENDS);
         }
+        happen();
         resorts.forEach(ResortDays::startDay);
         link(resorts);
         resorts.forEach(ResortDays::welcome);
         ski(resorts);
         resorts.forEach(ResortDays::count);
         revision++;
+    }
+
+    /**
+     * Go on with what happens, once the weather of the day is known.
+     */
+    private void happen()
+    {
+        if (calendar.winter().contains(date))
+        {
+            // What can happen depends on what would be open today.
+            resorts.forEach(ResortDays::open);
+        }
+        final boolean automatic = resorts.stream()
+                                     .allMatch(resort -> resort.getOperation()
+                                                               .getOrders()
+                                                               .isAutomatic(Automation.EVENTS));
+        if (events.pass(date.number()) && !automatic && !paused)
+        {
+            stop(Notice.EVENT);
+        }
+    }
+
+    /**
+     * Get what happens.
+     * 
+     * @return The events.
+     */
+    Events getEvents()
+    {
+        return events;
+    }
+
+    /**
+     * Get the calendar.
+     * 
+     * @return The calendar.
+     */
+    Calendar getCalendar()
+    {
+        return calendar;
     }
 
     /**

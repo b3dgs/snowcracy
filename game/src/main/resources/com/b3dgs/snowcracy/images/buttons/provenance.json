@@ -519,6 +519,28 @@
       ],
       "comment": "Icon of a button, the no-entry sign, ordered closed, drawn by scripts/generate-button-icons.py"
     },
+    "event-act.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a thumb up, the offer of a random event taken, drawn by scripts/generate-button-icons.py"
+    },
+    "event-let.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, an open hand waving off, a random event let be, drawn by scripts/generate-button-icons.py"
+    },
     "price-lower.png": {
       "author": "Byron 3D Games Studio",
       "source": "generated",

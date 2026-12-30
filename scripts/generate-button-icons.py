@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Generates the icon of each text button of the screen: tools, settings of a new game, levels of a run, types of lift,
-cannons and their modes, the town.
+cannons and their modes, the town, the answers to a random event.
 
 Usage (from the repository root, Python 3 with Pillow 13.0.0 and NumPy 2.5.3):
     python3 -I scripts/generate-button-icons.py [--only name[,name]] [--sheet contact-sheet.png]
@@ -706,6 +706,28 @@ def icon_order_closed(canvas):
     canvas.line(((33, 64), (95, 64)), 19.0, None)
 
 
+# --- Answers to a random event --------------------------------------------------------------------------------------
+
+def icon_event_act(canvas):
+    """Draws a hand with its thumb up, out of a gold cuff: the offer of the event is taken."""
+    canvas.box(8, 60, 32, 118, 6.0, GOLD)
+    canvas.line(((62, 62), (74, 20)), 24.0, WHITE)
+    canvas.box(42, 54, 116, 118, 15.0, WHITE)
+    for y in (70.0, 86.0, 102.0):
+        canvas.line(((80, y), (120, y)), 5.0, None)
+    canvas.clip(0, 0, 117, SIZE)
+
+
+def icon_event_let(canvas):
+    """Draws an open hand held up, two gold arcs of its wave beside it: no thanks, the event is let be."""
+    canvas.box(46, 60, 106, 120, 17.0, WHITE)
+    for x, top in ((53.0, 30.0), (69.0, 14.0), (85.0, 18.0), (100.0, 34.0)):
+        canvas.line(((x, 80), (x, top)), 12.0, WHITE)
+    canvas.line(((110, 100), (121, 74)), 13.0, WHITE)
+    canvas.arc(74, 62, 50.0, 152.0, 208.0, 8.0, GOLD)
+    canvas.arc(74, 62, 66.0, 162.0, 198.0, 8.0, GOLD)
+
+
 # --- Price of the pass and loans ------------------------------------------------------------------------------------
 
 def price_tag(canvas):
@@ -1045,6 +1067,8 @@ ICONS = (
     ("rule-off", icon_rule_off, NAVY, "an empty box, the rule not applied"),
     ("order-open", icon_order_open, NAVY, "a raised barrier, ordered open"),
     ("order-closed", icon_order_closed, NAVY, "the no-entry sign, ordered closed"),
+    ("event-act", icon_event_act, NAVY, "a thumb up, the offer of a random event taken"),
+    ("event-let", icon_event_let, NAVY, "an open hand waving off, a random event let be"),
     ("price-lower", icon_price_lower, NAVY, "a price tag and an arrow down"),
     ("price-higher", icon_price_higher, NAVY, "a price tag and an arrow up"),
     ("loan-borrow", icon_loan_borrow, NAVY, "a bank and an arrow leaving it, money borrowed"),

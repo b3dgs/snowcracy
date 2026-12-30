@@ -93,7 +93,8 @@ public final class NewGame
                                     new Range(weight.getLeast(), weight.getMost(), Weight.STEP),
                                     Weight.USUAL));
         }
-        columns = List.of(List.of(new Section(MOUNTAIN, getMountainSettings())),
+        columns = List.of(List.of(new Section(MOUNTAIN, getMountainSettings()),
+                                  createSection(WeightGroup.EVENTS)),
                           List.of(new Section(RESORT, List.of(development)),
                                   createSection(WeightGroup.WEATHER),
                                   createSection(WeightGroup.LIFTS)),

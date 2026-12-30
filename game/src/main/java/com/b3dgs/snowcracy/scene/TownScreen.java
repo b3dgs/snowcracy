@@ -263,9 +263,10 @@ final class TownScreen
             case REMOVE -> planning.remove(season.isWorksSeason());
             case UNDO -> planning.undo();
             case BUDGET -> toggleBudget();
+            case EVENT_FOLD -> foldEvent();
             case CLOSER -> hand.zoom(1);
             case FARTHER -> hand.zoom(-1);
-            case TOWN, EXIT, PAUSE, DAY, SEASON, SLOW, MEDIUM, FAST, FASTEST -> left = command;
+            case TOWN, EXIT, PAUSE, DAY, SEASON, SLOW, MEDIUM, FAST, FASTEST, EVENT_ACT, EVENT_LEAVE -> left = command;
             default -> choose(command.getStructure());
         }
         return left;
@@ -277,6 +278,15 @@ final class TownScreen
     private void toggleBudget()
     {
         hud.toggleBudget();
+        shown = STALE;
+    }
+
+    /**
+     * Fold the card of what happens, or open it.
+     */
+    private void foldEvent()
+    {
+        hud.foldEvent();
         shown = STALE;
     }
 
