@@ -32,6 +32,11 @@ import com.b3dgs.snowcracy.save.StateWriter;
  */
 public record Weather(Sky sky, double sea, double lapse, double water, double gain, double gusts)
 {
+    /** The gusts that blow the fog away, in kilometers per hour. */
+    public static final double CALM = 16;
+    /** The temperature at sea level that clears the fog, in degrees. */
+    public static final double MILD = 14;
+
     /** The name in a saved game of: sky. */
     private static final String SKY_KEY = "sky";
     /** The name in a saved game of: sea. */
@@ -113,6 +118,16 @@ public record Weather(Sky sky, double sea, double lapse, double water, double ga
     public boolean isSnow(double altitude)
     {
         return sky.isWet() && getSnowShare(altitude) >= HALF;
+    }
+
+    /**
+     * Get the fog of the valley: it comes on a cold day without wind, and goes with the snow and the rain.
+     * 
+     * @return How thick it is, from 0 to 1.
+     */
+    public double getFog()
+    {
+        return gusts < CALM && sea < MILD ? sky.getFog() : 0;
     }
 
     /**

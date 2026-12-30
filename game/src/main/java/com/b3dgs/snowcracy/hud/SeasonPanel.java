@@ -82,6 +82,8 @@ final class SeasonPanel
     private final List<ReportFigure> figures = new ArrayList<>();
     /** The forecast. */
     private final Forecast forecast;
+    /** The wind, the clouds, the fog and the skiers. */
+    private final Conditions conditions;
     /** The buttons of the time and the clocks. */
     private final TimeBar time;
     /** The place left by the map. */
@@ -129,6 +131,7 @@ final class SeasonPanel
         visitors = new ReportFigure(textures, fonts, false);
         lines.getWidestFigures().forEach(figure -> figures.add(new ReportFigure(textures, fonts, true)));
         forecast = new Forecast(textures, fonts);
+        conditions = new Conditions(textures, fonts, strings);
         time = new TimeBar(textures, fonts, strings);
     }
 
@@ -199,6 +202,7 @@ final class SeasonPanel
             figures.get(i).show(shown.get(i), BOARD_COLOR, Hud.PLATE, BOARD_FAINT);
         }
         forecast.show(season, lines, size);
+        conditions.show(season);
         time.show(season, size);
         y = Math.floor(getBottom(height + time.getHeight()) - height);
         // The buttons come before the town.
@@ -250,10 +254,11 @@ final class SeasonPanel
             }
             final double head = dates + money.getWidth() + visitors.getWidth() + (INDENT + 2 * SPACE) * size;
             final double least = room + (figures.size() - 1) * SPACE * size;
-            width = Math.ceil(Math.max(head, least + Forecast.WIDTH * size) + 2 * MARGIN * size);
+            final double body = Math.max(least + Forecast.WIDTH * size, conditions.measure(size));
+            width = Math.ceil(Math.max(head, body) + 2 * MARGIN * size);
             board = Math.floor(width - Forecast.WIDTH * size);
             gap = (board - 2 * MARGIN * size - room) / (figures.size() - 1);
-            height = Math.ceil((HEAD + BODY) * size);
+            height = Math.ceil((HEAD + BODY + Conditions.HEIGHT) * size);
         }
     }
 
@@ -324,7 +329,8 @@ final class SeasonPanel
         forecast.draw(commands, shapes, x + board, top);
         final double edge = Math.ceil(EDGE * letter);
         final double boardWidth = board - edge;
-        final double boardHeight = y + height - top - edge;
+        final double boardHeight = Math.floor((BODY - EDGE) * letter);
+        conditions.draw(commands, left, y + (HEAD + BODY) * letter, width - 2 * MARGIN * letter);
         shapes.color(BOARD_COLOR)
               .fillRectangle(commands, (float) (x + edge), (float) top, (float) boardWidth, (float) boardHeight);
         double column = left;
@@ -347,6 +353,7 @@ final class SeasonPanel
         figures.forEach(ReportFigure::close);
         time.close();
         forecast.close();
+        conditions.close();
     }
 
     /**

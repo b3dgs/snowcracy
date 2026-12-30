@@ -22,6 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.snowcracy.weather.Sky;
+import com.b3dgs.snowcracy.weather.Weather;
 
 /**
  * Test {@link Air}.
@@ -45,20 +46,20 @@ final class AirTest
     @Test
     void testValley()
     {
-        air.setWeather(Days.create(Sky.CLEAR, 5, 0, Air.CALM - 1));
+        air.setWeather(Days.create(Sky.CLEAR, 5, 0, Weather.CALM - 1));
         assertTrue(air.get(AirValue.VALLEY) > 0.5);
         assertEquals(0, air.get(AirValue.CLOUDS));
 
         air.clear();
-        air.setWeather(Days.create(Sky.CLEAR, 5, 0, Air.CALM));
+        air.setWeather(Days.create(Sky.CLEAR, 5, 0, Weather.CALM));
         assertEquals(0, air.get(AirValue.VALLEY), "The wind takes it away");
 
         air.clear();
-        air.setWeather(Days.create(Sky.CLEAR, Air.MILD, 0, Air.CALM - 1));
+        air.setWeather(Days.create(Sky.CLEAR, Weather.MILD, 0, Weather.CALM - 1));
         assertEquals(0, air.get(AirValue.VALLEY), "It is too warm");
 
         air.clear();
-        air.setWeather(Days.create(Sky.WET, 5, 10, Air.CALM - 1));
+        air.setWeather(Days.create(Sky.WET, 5, 10, Weather.CALM - 1));
         assertEquals(0, air.get(AirValue.VALLEY), "The clouds are on the summits");
         assertTrue(air.get(AirValue.SUMMITS) > 0.5);
     }

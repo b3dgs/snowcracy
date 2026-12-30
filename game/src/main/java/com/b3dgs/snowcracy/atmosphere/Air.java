@@ -25,10 +25,6 @@ import com.b3dgs.snowcracy.weather.Weather;
  */
 final class Air
 {
-    /** The gusts under which fog stays in the valley, in kilometers per hour. */
-    static final double CALM = 16;
-    /** The mean temperature at the level of the sea over which there is no fog in the valley, in degrees Celsius. */
-    static final double MILD = 14;
     /** The water of a day of heavy snow, in millimeters. */
     private static final double HEAVY = 16;
     /** The least that is seen to fall on a wet day. */
@@ -39,22 +35,22 @@ final class Air
     private static final double SPEED = 1.6;
     // CHECKSTYLE OFF: MagicNumber (a table)
     /**
-     * How each sky looks: the first values of {@link AirValue}, in this order. The fog of the valley is the one of a
-     * cold day without wind.
+     * How each sky looks: the first values of {@link AirValue}, in this order. The clouds and the fog of the valley are
+     * those of the weather.
      */
     private static final double[][] LOOKS =
     {
         {
-            0, 0, 0, 0.9, 0.2, 0, 1
+            0, 0, 0, 0, 0.2, 0, 1
         },
         {
-            0.6, 0.1, 0.1, 0.8, 0.32, 0.25, 0.85
+            0, 0.1, 0.1, 0, 0.32, 0.25, 0.85
         },
         {
-            0.95, 0.35, 0.4, 0, 0.2, 0.9, 0.62
+            0, 0.35, 0.4, 0, 0.2, 0.9, 0.62
         },
         {
-            1, 1, 0.75, 0, 0.2, 1, 0.45
+            0, 1, 0.75, 0, 0.2, 1, 0.45
         }
     };
     // CHECKSTYLE ON: MagicNumber
@@ -91,10 +87,8 @@ final class Air
         weather = today;
         final double[] look = LOOKS[today.sky().ordinal()];
         System.arraycopy(look, 0, targets, 0, look.length);
-        if (today.gusts() >= CALM || today.sea() >= MILD)
-        {
-            set(AirValue.VALLEY, 0);
-        }
+        set(AirValue.CLOUDS, today.sky().getClouds());
+        set(AirValue.VALLEY, today.getFog());
         set(AirValue.FALL, today.sky().isWet() ? Maths.clamp(today.water() / HEAVY, LEAST_FALL, MOST_FALL) : 0);
         set(AirValue.SEA, today.sea());
         set(AirValue.GUSTS, today.gusts());

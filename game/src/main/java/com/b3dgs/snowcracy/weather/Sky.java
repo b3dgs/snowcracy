@@ -21,14 +21,53 @@ package com.b3dgs.snowcracy.weather;
  */
 public enum Sky
 {
+    // CHECKSTYLE OFF: MagicNumber (the looks of each sky)
     /** The sun, and no cloud. */
-    CLEAR,
+    CLEAR(0, 0.9),
     /** Clouds, and nothing falls. */
-    CLOUDY,
+    CLOUDY(0.6, 0.8),
     /** It snows, or rains where it is too warm. */
-    WET,
+    WET(0.95, 0),
     /** It snows or rains a lot, with a strong wind. */
-    STORM;
+    STORM(1, 0);
+    // CHECKSTYLE ON: MagicNumber
+
+    /** The share of the sky under clouds. */
+    private final double clouds;
+    /** How thick the fog of the valley is on a cold day without wind, from 0 to 1. */
+    private final double fog;
+
+    /**
+     * Create the sky.
+     * 
+     * @param clouds The share of the sky under clouds.
+     * @param fog How thick the fog of the valley is on a cold day without wind, from 0 to 1.
+     */
+    Sky(double clouds, double fog)
+    {
+        this.clouds = clouds;
+        this.fog = fog;
+    }
+
+    /**
+     * Get the clouds.
+     * 
+     * @return The share of the sky under them, from 0 to 1.
+     */
+    public double getClouds()
+    {
+        return clouds;
+    }
+
+    /**
+     * Get the fog of the valley on a cold day without wind.
+     * 
+     * @return How thick it is, from 0 to 1.
+     */
+    double getFog()
+    {
+        return fog;
+    }
 
     /**
      * Tell whether something falls.

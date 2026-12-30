@@ -329,6 +329,16 @@ public final class Visitors // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
     }
 
     /**
+     * Count those who ski today: all the visitors, each with a ski pass, as long as a run can be reached.
+     * 
+     * @return The skiers.
+     */
+    public int countSkiers()
+    {
+        return traffic == null || traffic.getTrails().getLegs().isEmpty() ? 0 : summary.getPeople();
+    }
+
+    /**
      * Get the visitors of the current winter, or of the last one.
      * 
      * @return Those who went home.
