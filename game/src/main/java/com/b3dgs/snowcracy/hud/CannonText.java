@@ -22,6 +22,7 @@ import java.util.List;
 
 import com.b3dgs.lionengine.StringTable;
 import com.b3dgs.snowcracy.economy.CannonCosts;
+import com.b3dgs.snowcracy.economy.Prices;
 import com.b3dgs.snowcracy.planning.Planning;
 import com.b3dgs.snowcracy.planning.Tool;
 import com.b3dgs.snowcracy.resort.CannonLine;
@@ -48,7 +49,7 @@ final class CannonText extends CardText
     private static final String GUSTS = "card.gusts";
 
     /** The costs. */
-    private final CannonCosts costs;
+    private CannonCosts costs;
     /** The rules of the snow. */
     private final SnowmakingRules rules;
 
@@ -153,6 +154,12 @@ final class CannonText extends CardText
     private String getGusts(CannonType type)
     {
         return type.isAnyWeather() ? get("card.any_wind") : format("unit.speed", type.getFigures().gusts());
+    }
+
+    @Override
+    void setPrices(Prices prices)
+    {
+        costs = prices.cannons();
     }
 
     @Override

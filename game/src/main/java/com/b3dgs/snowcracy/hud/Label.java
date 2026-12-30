@@ -38,6 +38,10 @@ final class Label
 
     /** The textures of the renderer. */
     private final TextureStore textures;
+    /** The first row of the letters of a line, accents included, in letters. */
+    private static final double ABOVE = 0.6;
+    /** The row under these letters, in letters. */
+    private static final double UNDER = 1.95;
     /** The fonts. */
     private final Fonts fonts;
     /** What is shown, <code>null</code> before the first text. */
@@ -159,6 +163,36 @@ final class Label
         {
             commands.add(texture.intValue(), 0, 0, width, height).position(x, y);
         }
+    }
+
+    /**
+     * Draw the first line alone, without the space around it, so that lines can be closer.
+     * 
+     * @param commands The frame.
+     * @param x The column of its first letter, in pixels.
+     * @param base The line under its letters, in pixels.
+     */
+    void drawLine(CommandBuffer commands, double x, double base)
+    {
+        if (texture != null && getTextWidth() > 0)
+        {
+            final int size = look.size;
+            final int top = (int) Math.floor(ABOVE * size);
+            final int rows = Math.min(height, (int) Math.ceil(UNDER * size)) - top;
+            final double y = Math.floor(base) - Math.round(Caption.getBase(size)) + top;
+            commands.add(texture.intValue(), size, top, width - 2 * size, rows)
+                    .position((float) Math.floor(x), (float) y);
+        }
+    }
+
+    /**
+     * Get the width of the text without the space around it.
+     * 
+     * @return The width, in pixels.
+     */
+    int getTextWidth()
+    {
+        return texture == null ? 0 : width - 2 * look.size;
     }
 
     /**

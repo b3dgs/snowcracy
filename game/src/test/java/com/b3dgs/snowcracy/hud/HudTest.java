@@ -27,6 +27,8 @@ import java.util.List;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import com.b3dgs.lionengine.StringTable;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
@@ -222,6 +224,47 @@ final class HudTest
         hud.show(planning, season, null, null);
         assertTrue(hud.contains(WIDTH - 1, HEIGHT - 50));
         assertFalse(hud.contains(1, HEIGHT - 50));
+        hud.close();
+    }
+
+    /**
+     * Test that the day hides no button of the tools nor of the zoom, on both sides, from a phone to a large display.
+     * 
+     * @param frameWidth The width of the frame.
+     * @param frameHeight The height of the frame.
+     */
+    @ParameterizedTest
+    @CsvSource(
+    {
+        "800, 480", "1280, 720", "1280, 800", "1920, 1080", "2560, 1080"
+    })
+    void testDayAndButtons(int frameWidth, int frameHeight)
+    {
+        hud.setPlace(frameWidth, frameHeight, PANEL, PANEL);
+        final Set<Command> expected = EnumSet.copyOf(Command.TOOLS);
+        expected.addAll(EnumSet.of(Command.CLOSER, Command.FARTHER));
+        for (final boolean right : new boolean[]
+        {
+            false, true
+        })
+        {
+            hud.setDayPlace(right ? frameWidth - 10.0 : 10, right, frameHeight * 0.88, frameHeight);
+            hud.show(planning, season, null, null);
+            final Set<Command> found = EnumSet.noneOf(Command.class);
+            for (int y = 0; y < frameHeight; y += 5)
+            {
+                for (int x = 0; x < frameWidth; x += 5)
+                {
+                    final Command command = hud.find(x, y);
+                    if (expected.contains(command))
+                    {
+                        found.add(command);
+                        assertFalse(hud.isOnDay(x, y), command + " at " + frameWidth + " x " + frameHeight);
+                    }
+                }
+            }
+            assertEquals(expected, found);
+        }
         hud.close();
     }
 

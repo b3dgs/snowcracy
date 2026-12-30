@@ -11,11 +11,14 @@ provenance.json of the folder. --sheet also writes a contact sheet, outside the 
 its button at 128 pixels, then reduced to 30 and 24 pixels, as shown and enlarged four times without smoothing.
 
 The game reduces an icon to about 1.9 times the size of a letter, 24 pixels on a small window and 60 at most, and
-draws it left of the text, on the plate of the button: navy, warning red for a button to press again, or the colour
-of the level for the four levels of a run. So the icons are one family of flat pictograms made to be read at 24
-pixels: bold shapes, main strokes of 9 pixels or more, about 4 pixels of margin, mainly white, a few accents of gold
-and of light snow blue. Where two shapes overlap, the one in front is ringed by a transparent gap, which shows the
-plate.
+draws it left of the text, on the plate of the button: navy, or warning red for a button to press again. So the icons
+are one family of flat pictograms made to be read at 24 pixels: bold shapes, main strokes of 9 pixels or more, about
+4 pixels of margin, mainly white, a few accents of gold and of light snow blue. Where two shapes overlap, the one in
+front is ringed by a transparent gap, which shows the plate.
+
+The four levels of a run are the exception to the white: each shows the sign the map gives its level, told by its
+shape and not only by its colour, a disc for green, a square for blue, a triangle pointing up for red and a diamond
+for black, filled with the colour of the level inside a white edge.
 
 Each icon is truecolor with straight alpha. A fully transparent pixel is white, so a filter shows no dark fringe. It
 is drawn eight times larger than its picture and reduced, the colours weighted by their alpha, which smooths every
@@ -53,6 +56,8 @@ FLAKE_GOLD = (245, 191, 42)
 # tool-new and setup-start also show on the warning plate, when the button is to press again.
 NAVY = (18, 44, 92)
 WARNING = (180, 40, 30)
+
+# The colours of the levels of a run, which fill their signs.
 GREEN = (46, 158, 72)
 BLUE = (30, 120, 210)
 RED = (224, 38, 46)
@@ -362,42 +367,44 @@ def icon_level_suggested(canvas):
         canvas.line((polar(64, 44, 44.0, angle), polar(64, 44, 54.0, angle)), 9.0, WHITE)
 
 
-def grade(canvas, height):
-    """Draws a slope of a height over the width of the picture, with a skier in gold going down it."""
-    canvas.poly(((6, 122), (6, 112 - height), (122, 112), (122, 122)), WHITE, 0.0, 2.0)
-    slope = math.degrees(math.atan2(height, 116.0))
-    foot = (62.0, 112.0 - height * (122.0 - 62.0) / 116.0)
+# The white edge of the sign of a level, in the units of the picture: two pixels on an icon of 28.
+SIGN_EDGE = 10.0
 
-    def at(ahead, above):
-        """Point from the feet of the skier, along the slope and above it."""
-        along = polar(foot[0], foot[1], ahead, slope)
-        return polar(along[0], along[1], above, slope - 90.0)
 
-    canvas.line((at(-24.0, 9.0), at(28.0, 9.0)), 8.0, GOLD)
-    canvas.line((at(0.0, 12.0), at(11.0, 24.0), at(-3.0, 36.0), at(10.0, 50.0)), 11.0, GOLD)
-    canvas.line((at(6.0, 44.0), at(26.0, 32.0)), 7.0, GOLD)
-    head = at(16.0, 60.0)
-    canvas.disc(head[0], head[1], 11.0, GOLD)
+def sign(canvas, points, centre, inner, color):
+    """Draws the sign of a level as the map does: a white shape, filled with the colour of the level inside its edge.
+
+    The shape has an inscribed circle, given by its centre and its radius: the fill is the shape reduced towards
+    that centre, which leaves an edge of the same width on every side.
+    """
+    factor = (inner - SIGN_EDGE) / inner
+    canvas.poly(points, WHITE, 0.0, 2.0)
+    canvas.poly([(centre[0] + (x - centre[0]) * factor, centre[1] + (y - centre[1]) * factor) for x, y in points],
+                color)
 
 
 def icon_grade_green(canvas):
-    """Draws a gentle slope."""
-    grade(canvas, 24.0)
+    """Draws the sign of a green run: a disc."""
+    canvas.disc(64, 64, 56.0, WHITE)
+    canvas.disc(64, 64, 56.0 - SIGN_EDGE, GREEN)
 
 
 def icon_grade_blue(canvas):
-    """Draws an easy slope."""
-    grade(canvas, 50.0)
+    """Draws the sign of a blue run: a square."""
+    sign(canvas, ((14, 14), (114, 14), (114, 114), (14, 114)), (64.0, 64.0), 50.0, BLUE)
 
 
 def icon_grade_red(canvas):
-    """Draws a steep slope."""
-    grade(canvas, 78.0)
+    """Draws the sign of a red run: a triangle pointing up."""
+    points = ((64, 10), (122, 114), (6, 114))
+    side = math.hypot(58.0, 104.0)
+    inner = 116.0 * 104.0 / (116.0 + 2.0 * side)
+    sign(canvas, points, (64.0, 114.0 - inner), inner, RED)
 
 
 def icon_grade_black(canvas):
-    """Draws a very steep slope."""
-    grade(canvas, 106.0)
+    """Draws the sign of a black run: a diamond, a square on its corner."""
+    sign(canvas, ((64, 5), (123, 64), (64, 123), (5, 64)), (64.0, 64.0), 59.0 / math.sqrt(2.0), BLACK)
 
 
 # --- Types of lift --------------------------------------------------------------------------------------------------
@@ -898,10 +905,10 @@ ICONS = (
     ("setup-reset", icon_setup_reset, NAVY, "a turning arrow around a dot, back to the usual settings"),
     ("setup-cancel", icon_setup_cancel, NAVY, "a cross, close without starting"),
     ("level-suggested", icon_level_suggested, NAVY, "a light bulb, the advised choice"),
-    ("grade-green", icon_grade_green, GREEN, "a gentle slope with a skier"),
-    ("grade-blue", icon_grade_blue, BLUE, "an easy slope with a skier"),
-    ("grade-red", icon_grade_red, RED, "a steep slope with a skier"),
-    ("grade-black", icon_grade_black, BLACK, "a very steep slope with a skier"),
+    ("grade-green", icon_grade_green, NAVY, "the sign of a green run, a green disc edged with white"),
+    ("grade-blue", icon_grade_blue, NAVY, "the sign of a blue run, a blue square edged with white"),
+    ("grade-red", icon_grade_red, NAVY, "the sign of a red run, a red triangle pointing up edged with white"),
+    ("grade-black", icon_grade_black, NAVY, "the sign of a black run, a black diamond edged with white"),
     ("type-rope-tow", icon_type_rope_tow, NAVY, "a skier holding a rope tow"),
     ("type-platter", icon_type_platter, NAVY, "the pole and disc of a platter lift"),
     ("type-t-bar", icon_type_t_bar, NAVY, "the pole and bar of a T-bar"),
