@@ -22,6 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.snowcracy.calendar.GameDate;
 import com.b3dgs.snowcracy.terrain.Exposure;
 import com.b3dgs.snowcracy.terrain.SnowDepths;
 
@@ -63,6 +64,20 @@ final class SnowpackTest
     }
 
     /**
+     * Get the snow most of the time of a cloudy day of January.
+     * 
+     * @param altitude The altitude, in meters.
+     * @param exposure The exposure.
+     * @param middle The temperature at the middle altitude.
+     * @return The quality.
+     */
+    private SnowQuality getQuality(double altitude, Exposure exposure, double middle)
+    {
+        final Weather weather = new Weather(Sky.CLOUDY, middle + 12, 6, 0, 0.3, 20);
+        return new SnowDay(snowpack, weather, new GameDate(15), 17).getMain(altitude, exposure);
+    }
+
+    /**
      * Let days pass.
      * 
      * @param sky What the sky does.
@@ -85,7 +100,7 @@ final class SnowpackTest
     void testEmpty()
     {
         assertEquals(0, snowpack.getDepth(TOP, Exposure.NORTH));
-        assertEquals(SnowQuality.NONE, snowpack.getQuality(TOP, Exposure.NORTH));
+        assertEquals(SnowQuality.NONE, getQuality(TOP, Exposure.NORTH, -8));
         assertEquals(0, getTrees(TOP));
     }
 
@@ -98,7 +113,7 @@ final class SnowpackTest
         pass(Sky.WET, -1, 20, 3);
         assertEquals(0, snowpack.getDepth(BASE, Exposure.NORTH));
         assertTrue(snowpack.getDepth(TOP, Exposure.NORTH) > snowpack.getDepth(MIDDLE, Exposure.NORTH));
-        assertEquals(SnowQuality.POWDER, snowpack.getQuality(TOP, Exposure.NORTH));
+        assertEquals(SnowQuality.POWDER, getQuality(TOP, Exposure.NORTH, -8));
 
         final Weather weather = new Weather(Sky.WET, 12, 6, 20, 0.3, 20);
         assertTrue(weather.isSnow(TOP));
@@ -140,17 +155,19 @@ final class SnowpackTest
         final double fresh = snowpack.getDepth(MIDDLE, Exposure.SOUTH);
         pass(Sky.CLOUDY, -8, 0, 5);
         assertTrue(snowpack.getDepth(MIDDLE, Exposure.SOUTH) < fresh);
-        assertEquals(SnowQuality.PACKED, snowpack.getQuality(MIDDLE, Exposure.SOUTH));
+        assertEquals(SnowQuality.PACKED, getQuality(MIDDLE, Exposure.SOUTH, -8));
 
         pass(Sky.CLEAR, 1, 0, 2);
-        assertEquals(SnowQuality.WET, snowpack.getQuality(MIDDLE, Exposure.SOUTH));
+        assertEquals(SnowQuality.WET, getQuality(MIDDLE, Exposure.SOUTH, 4));
         assertTrue(snowpack.getDepth(MIDDLE, Exposure.SOUTH) < snowpack.getDepth(MIDDLE, Exposure.NORTH));
         final SnowDepths seen = snowpack.getDepths();
         final int middle = (int) seen.getPlace(MIDDLE);
         assertEquals(snowpack.getDepth(MIDDLE, Exposure.SOUTH), seen.getDepth(middle, -1, 0), ACCURACY);
         assertEquals(snowpack.getDepth(MIDDLE, Exposure.NORTH), seen.getDepth(middle, 1, 0), ACCURACY);
         pass(Sky.CLEAR, -9, 0, 1);
-        assertEquals(SnowQuality.ICY, snowpack.getQuality(MIDDLE, Exposure.SOUTH));
+        final Weather cold = new Weather(Sky.CLOUDY, 3, 6, 0, 0.3, 20);
+        assertEquals(SnowQuality.ICY,
+                     new SnowDay(snowpack, cold, new GameDate(15), 17).getQuality(MIDDLE, Exposure.SOUTH, 9));
 
         pass(Sky.CLEAR, 14, 0, 40);
         assertEquals(0, snowpack.getDepth(MIDDLE, Exposure.NORTH));

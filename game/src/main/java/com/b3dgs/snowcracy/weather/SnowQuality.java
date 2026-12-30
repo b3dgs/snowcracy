@@ -27,8 +27,12 @@ public enum SnowQuality
     POWDER("snow.powder"),
     /** Packed and pleasant. */
     PACKED("snow.packed"),
-    /** Thawed then frozen again: hard. */
+    /** Frozen in the night: firm, and less pleasant until it is loosened. */
+    HARD("snow.hard"),
+    /** Thawed then frozen again: slippery. */
     ICY("snow.icy"),
+    /** Warmed by the sun: slower. */
+    SOFT("snow.soft"),
     /** Thawing: heavy. */
     WET("snow.wet");
 
@@ -53,5 +57,15 @@ public enum SnowQuality
     public String getKey()
     {
         return key;
+    }
+
+    /**
+     * Get the key of its short text, to follow the word snow.
+     * 
+     * @return The key in the strings files.
+     */
+    public String getShortKey()
+    {
+        return key + ".short";
     }
 }

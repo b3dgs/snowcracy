@@ -101,6 +101,8 @@ holidays and attendance, what is open or closed, available workers, the layout a
   from the direction the resort looks at.
 - **REQ-52 Conditions of the day.** The snow report shows all the conditions of the day, the quality of the snow, the
   temperature, the wind, the clouds and the fog, and how many skiers are on the mountain, each with a ski pass.
+- **REQ-53 Snow by the hour.** The quality of the snow changes through the day with the side of the slope: in full sun
+  the south suffers after 13:00, while the north keeps a better snow, but harder in the morning, even icy.
 
 ### Skiers
 
@@ -244,6 +246,11 @@ holidays and attendance, what is open or closed, available workers, the layout a
 - **P-51 Costs of the repairs**: 5 % of the price of the lift for an overhaul, 0.2 % for a short repair and 1.5 % for a
   long one, and 500 Flakes for the call. Simulated on four ready-made resorts over six winters: up to about 24 breakdowns
   a winter, and 0.04 to 3 million a year, beside an upkeep of 3.2 to 4 million.
+- **P-63 Snow by the hour** for REQ-53: the sun loosens the east first and softens the west last, from its place in the
+  sky, with the temperature, the clouds and the date. The skiers judge the mean of the day. Their opinion is 90 % for
+  packed, 80 % for soft, 75 % for hard, 55 % for wet and 45 % for icy snow. Simulated over two winters on three mountains
+  facing each side, the visitors, their satisfaction and the money of the resort stay within 1 % of a snow without
+  hours, with 4 % fewer accidents.
 
 - **P-60 Neighbors on the map** for REQ-65: an area has one or two neighbors, one on a side at most, always the same for
   the same area. A yellow signpost at the edge of the map names the next resort. The first press creates its mountain

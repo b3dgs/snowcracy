@@ -54,7 +54,9 @@
       "none": 0.2,
       "powder": 1.0,
       "packed": 0.9,
+      "hard": 0.75,
       "icy": 0.45,
+      "soft": 0.8,
       "wet": 0.55
     },
     "skies": {

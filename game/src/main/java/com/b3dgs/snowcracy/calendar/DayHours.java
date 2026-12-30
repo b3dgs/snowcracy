@@ -64,6 +64,17 @@ public final class DayHours
     }
 
     /**
+     * Get the hour of a day of the game.
+     * 
+     * @param days The days of the game since the first one, with what is passed of this one.
+     * @return The hour since the midnight before its morning, from {@link #OPENING}, over 24 after the next midnight.
+     */
+    public static int getHour(double days)
+    {
+        return (int) ((getTime(days) + ROUNDING - Math.floor(days)) * HOURS);
+    }
+
+    /**
      * Private constructor.
      */
     private DayHours()

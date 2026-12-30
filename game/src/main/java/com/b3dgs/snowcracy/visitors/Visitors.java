@@ -30,7 +30,7 @@ import com.b3dgs.snowcracy.save.StateWriter;
 import com.b3dgs.snowcracy.terrain.Terrain;
 import com.b3dgs.snowcracy.town.Amenities;
 import com.b3dgs.snowcracy.town.Service;
-import com.b3dgs.snowcracy.weather.Snowpack;
+import com.b3dgs.snowcracy.weather.SnowDay;
 import com.b3dgs.snowcracy.weather.Weather;
 
 /**
@@ -138,11 +138,10 @@ public final class Visitors // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
      * 
      * @param resort The resort.
      * @param operation What is open.
-     * @param weather The weather.
-     * @param snowpack The snow.
+     * @param snow The snow and the weather, hour by hour.
      * @param offer What the resort offers.
      */
-    public void ski(Resort resort, Operation operation, Weather weather, Snowpack snowpack, Offer offer)
+    public void ski(Resort resort, Operation operation, SnowDay snow, Offer offer)
     {
         final Trails today = new Trails(resort, operation);
         if (trails == null || !trails.isSame(today))
@@ -155,8 +154,8 @@ public final class Visitors // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
             people[party.getLevel().ordinal()] += party.getSize();
         }
         traffic = new Traffic(trails, people);
-        town = new TownDay(amenities, new Summary(parties), weather.sky().isWet());
-        judge = new DayJudge(rules.opinion(), traffic, terrain, snowpack, weather, offer, town);
+        town = new TownDay(amenities, new Summary(parties), snow.getWeather().sky().isWet());
+        judge = new DayJudge(rules.opinion(), traffic, terrain, snow, offer, town);
         parties.forEach(judge::judge);
         summary = new Summary(parties);
     }

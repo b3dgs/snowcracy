@@ -16,12 +16,14 @@
  */
 package com.b3dgs.snowcracy.visitors;
 
+import java.util.function.ToDoubleFunction;
+
 import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.resort.GroundPoint;
+import com.b3dgs.snowcracy.terrain.Exposure;
 import com.b3dgs.snowcracy.terrain.Terrain;
+import com.b3dgs.snowcracy.weather.SnowDay;
 import com.b3dgs.snowcracy.weather.SnowQuality;
-import com.b3dgs.snowcracy.weather.Snowpack;
-import com.b3dgs.snowcracy.weather.Weather;
 
 /**
  * What the skiers of each level think of a day: the product of six concerns, so that one that is very bad is not
@@ -71,16 +73,14 @@ final class DayJudge
      * @param rules What the visitors think of things.
      * @param traffic The skiers of the day.
      * @param terrain The ground.
-     * @param snowpack The snow.
-     * @param weather The weather.
+     * @param snow The snow and the weather, hour by hour.
      * @param offer What the resort offers.
      * @param town What the town offers.
      */
     DayJudge(Opinion rules,
              Traffic traffic,
              Terrain terrain,
-             Snowpack snowpack,
-             Weather weather,
+             SnowDay snow,
              Offer offer,
              TownDay town)
     {
@@ -89,14 +89,14 @@ final class DayJudge
         this.town = town;
         closed = traffic.getTrails().getLegs().isEmpty();
         final double height = terrain.getBase() + terrain.getRise() / 2;
-        final double cold = Math.max(0, COLD - weather.getTemperature(height)) * COLD_LOSS;
+        final double cold = Math.max(0, COLD - snow.getWeather().getTemperature(height)) * COLD_LOSS;
         for (final SkiLevel level : LEVELS)
         {
             final double[] marks = opinions[level.ordinal()];
-            judge(level, traffic, terrain, snowpack, offer);
+            judge(level, traffic, terrain, snow, offer);
             marks[Concern.VARIETY.ordinal()] = traffic.getTrails().getKilometers(level);
             marks[Concern.PRICE.ordinal()] = 1 / Math.max(1, offer.price());
-            marks[Concern.WEATHER.ordinal()] = rules.skies().get(weather.sky()).doubleValue() - cold;
+            marks[Concern.WEATHER.ordinal()] = rules.skies().get(snow.getWeather().sky()).doubleValue() - cold;
         }
     }
 
@@ -106,10 +106,10 @@ final class DayJudge
      * @param level The level.
      * @param traffic The skiers of the day.
      * @param terrain The ground.
-     * @param snowpack The snow.
+     * @param day The snow, hour by hour.
      * @param offer What the resort offers.
      */
-    private void judge(SkiLevel level, Traffic traffic, Terrain terrain, Snowpack snowpack, Offer offer)
+    private void judge(SkiLevel level, Traffic traffic, Terrain terrain, SnowDay day, Offer offer)
     {
         double length = 0;
         double fit = 0;
@@ -125,15 +125,15 @@ final class DayJudge
             if (leg.isRun())
             {
                 final double skied = share * leg.length();
-                final SnowQuality quality = getQuality(leg, terrain, snowpack);
                 final double shock = leg.real().compareTo(leg.grade()) > 0 ? SURPRISE : 1;
                 final boolean rough = offer.rough().test(leg.index());
                 length += skied;
                 fit += skied * level.getTaste(leg.real()) * shock;
-                snow += skied * rules.snows().get(quality).doubleValue() * (rough ? rules.rough() : 1);
+                snow += skied * getSnow(leg, terrain, day, this::getPleasure) * (rough ? rules.rough() : 1);
                 excess += skied * level.getExcess(leg.real());
                 danger += skied * (1 + RISK * level.getExcess(leg.real()) / shock)
-                          * getRisk(quality, rough);
+                          * getSnow(leg, terrain, day, DayJudge::getRisk)
+                          * (rough ? ROUGH : 1);
             }
             else if (Traffic.isQueued(leg))
             {
@@ -153,15 +153,25 @@ final class DayJudge
     }
 
     /**
-     * Get how dangerous the state of a run is.
+     * Get how dangerous a snow is.
      * 
-     * @param quality Its snow.
-     * @param rough Whether it is in bad state.
-     * @return 1 for a good run.
+     * @param quality The snow.
+     * @return 1 for a good one.
      */
-    private static double getRisk(SnowQuality quality, boolean rough)
+    private static double getRisk(SnowQuality quality)
     {
-        return (quality == SnowQuality.ICY ? ICE : 1) * (rough ? ROUGH : 1);
+        return quality == SnowQuality.ICY ? ICE : 1;
+    }
+
+    /**
+     * Get how pleasant a snow is.
+     * 
+     * @param quality The snow.
+     * @return From 0 to 1.
+     */
+    private double getPleasure(SnowQuality quality)
+    {
+        return rules.snows().get(quality).doubleValue();
     }
 
     /**
@@ -177,20 +187,25 @@ final class DayJudge
     }
 
     /**
-     * Get the snow of a run, in its middle.
+     * Get the mean mark of the snow of a run, in its middle, over the hours the lifts run.
      * 
      * @param leg A part of the run.
      * @param terrain The ground.
-     * @param snowpack The snow.
-     * @return The snow.
+     * @param day The snow, hour by hour.
+     * @param mark Gives the mark of a snow.
+     * @return The mark.
      */
-    private static SnowQuality getQuality(Leg leg, Terrain terrain, Snowpack snowpack)
+    private static double getSnow(Leg leg, Terrain terrain, SnowDay day, ToDoubleFunction<SnowQuality> mark)
     {
         final GroundPoint point = leg.path().getPoint((leg.first() + leg.last()) / 2);
         final double altitude = terrain.getAltitude(point.x() / Terrain.SIZE, point.y() / Terrain.SIZE);
-        final SnowQuality quality = snowpack.getQuality(altitude, terrain.getExposure(point.x(), point.y()));
-        // An open run without natural snow has the one of the cannons.
-        return quality == SnowQuality.NONE ? SnowQuality.PACKED : quality;
+        final Exposure exposure = terrain.getExposure(point.x(), point.y());
+        double sum = 0;
+        for (int hour = SnowDay.FIRST; hour < day.getClosing(); hour++)
+        {
+            sum += mark.applyAsDouble(day.getRunQuality(altitude, exposure, hour));
+        }
+        return sum / (day.getClosing() - SnowDay.FIRST);
     }
 
     /**

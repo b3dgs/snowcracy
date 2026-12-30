@@ -331,7 +331,21 @@ values are data, in the folder `season/` of the resources, which the editor chec
   comes in spells, some fine spells last two weeks, and a winter may be warm or have little snow. The three next
   days are known, and the forecast is always right.
 - **Snow.** `Snowpack` keeps the depth by altitude, every 50 m, and by exposure. Fresh snow settles, thaws in the warm
-  and in the sun, more on the south than on the north, and is washed by the rain. It is powder, packed, icy or wet.
+  and in the sun, more on the south than on the north, and is washed by the rain.
+- **Snow by the hour.** `SnowDay` tells how the snow is to ski on at each hour (REQ-53, P-63): powder, packed, hard, icy,
+  soft or wet. It is found again from the snow of the morning, the weather, the date and the side of the slope, so it is
+  not saved.
+  - The frost of the night makes the snow hard, and icy when it had thawed in the last days, unless 6 cm of fresh snow
+    cover it. The skiers loosen it, and the sun does it faster: on the east and the south first, on the north last, about noon.
+  - Then the sun and the mild air make it soft, then wet. `Sunshine` places the sun for the date and the hour. On a
+    fine day of January at -4 °C, the south is soft from 13:00 and wet from 15:00, while the north stays packed. The
+    high sun of the spring reaches the north too. Clouds let through 40 % of the sun, and rain wets every side.
+  - In the evening what thawed freezes again, if it is cold enough.
+  - The opinion of the skiers on the snow and the danger of the ice are the mean of the hours the lifts run, so a day has
+    the same figures in the season and hour by hour.
+  - A selected open run tells the side it mostly faces, then the hours its snow changes in the middle of this side, as
+    "9:00 hard · 10:00 packed · 13:00 soft". In the season the text stays the same for the whole day. In a day lived
+    hour by hour it leaves out what is passed. The snow report has the snow of most of the day in the season, and the one of the hour in a day.
 - **Works.** What is planned is built all at once when the winter starts. What is planned in winter waits for the
   next one. What is built can be removed in the works season only, and can no longer be undone.
 - **Opening.** Lifts and runs open and close by themselves each day (REQ-60), in winter only, unless the player takes it

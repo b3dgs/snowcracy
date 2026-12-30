@@ -82,7 +82,7 @@ final class Ways
         }
         else
         {
-            loader.getPanels().unfold(panel, loader.getSeason().getSnow());
+            loader.getPanels().unfold(panel, loader.getSeason().getSnowpack().getDepths());
         }
     }
 

@@ -20,12 +20,15 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.StringTable;
 import com.b3dgs.snowcracy.Game;
+import com.b3dgs.snowcracy.calendar.DayHours;
 import com.b3dgs.snowcracy.calendar.Rhythm;
 import com.b3dgs.snowcracy.map.PisteMap;
 import com.b3dgs.snowcracy.map.Start;
@@ -39,6 +42,8 @@ import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.season.Notice;
 import com.b3dgs.snowcracy.season.Season;
 import com.b3dgs.snowcracy.strings.Strings;
+import com.b3dgs.snowcracy.weather.SnowDay;
+import com.b3dgs.snowcracy.weather.SnowQuality;
 
 /**
  * Test {@link SeasonText} over a year, in each language.
@@ -208,6 +213,76 @@ final class SeasonTextTest
         for (final String language : Strings.LANGUAGES)
         {
             check(new SeasonText(Strings.load(Game.createResources(), language)).getLines(season));
+        }
+    }
+
+    /**
+     * Test that the snow of an open run is told for the whole day while the days fly by, and only what is left of it
+     * while the player lives the day.
+     */
+    @Test
+    void testSnow()
+    {
+        while (season.getOperation().countRuns() == 0)
+        {
+            season.setSpeed(2);
+            season.update(DAY, false);
+        }
+        final Selection run = new Selection(false, findOpen());
+        for (final String language : Strings.LANGUAGES)
+        {
+            final StringTable strings = Strings.load(Game.createResources(), language);
+            final SeasonText text = new SeasonText(strings);
+            final String snow = text.getStatus(season, run).get(2);
+            check(List.of(snow));
+            final String first = strings.get(season.getOperation()
+                                                   .getQuality(run.index(), season.getSnowDay(), SnowDay.FIRST)
+                                                   .getShortKey());
+            assertTrue(snow.contains(first), snow);
+        }
+
+        final SeasonText text = new SeasonText(Strings.load(Game.createResources(), Strings.REFERENCE));
+        season.setRhythm(Rhythm.DAY);
+        season.setSpeed(3);
+        while (DayHours.getHour(season.getTime()) < season.getSnowDay().getClosing() - 1)
+        {
+            season.update(DAY, false);
+        }
+        final String last = text.getStatus(season, run).get(2);
+        assertFalse(last.contains(":00"), last);
+    }
+
+    /**
+     * Test that the snow of no run goes back and forth while the lifts run, over a winter: it is loosened, then it
+     * softens, and may freeze again once.
+     */
+    @Test
+    void testSteadySnow()
+    {
+        season.setSpeed(2);
+        while (!season.isWinter())
+        {
+            season.setSpeed(2);
+            season.update(DAY, false);
+        }
+        season.setSpeed(2);
+        while (!season.isPaused())
+        {
+            season.update(DAY, false);
+            for (int run = 0; run < resort.runs().size(); run++)
+            {
+                final List<SnowQuality> told = new ArrayList<>();
+                for (int hour = SnowDay.FIRST; hour < season.getSnowDay().getClosing(); hour++)
+                {
+                    final SnowQuality quality = season.getOperation().getQuality(run, season.getSnowDay(), hour);
+                    if (told.isEmpty() || told.get(told.size() - 1) != quality)
+                    {
+                        told.add(quality);
+                    }
+                }
+                assertTrue(Collections.frequency(told, SnowQuality.PACKED) < 2, told::toString);
+                assertTrue(Collections.frequency(told, SnowQuality.WET) < 2, told::toString);
+            }
         }
     }
 

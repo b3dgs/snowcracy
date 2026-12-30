@@ -353,7 +353,7 @@ final class MapLoader
      */
     static Look getLook(Season days)
     {
-        return new Look(days.getSnow(), days.getTownEditor().getAmenities().getCapacity(Service.BEDS));
+        return new Look(days.getSnowpack().getDepths(), days.getTownEditor().getAmenities().getCapacity(Service.BEDS));
     }
 
     /**
@@ -393,7 +393,7 @@ final class MapLoader
         listener.run();
         if (back != 0)
         {
-            panels.unfold(back, season.getSnow());
+            panels.unfold(back, season.getSnowpack().getDepths());
             back = 0;
         }
     }

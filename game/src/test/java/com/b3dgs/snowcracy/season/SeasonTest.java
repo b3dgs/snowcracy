@@ -192,7 +192,7 @@ final class SeasonTest
         run(other);
         run(other);
         assertEquals(season.getReport().getOpenDays(), other.getReport().getOpenDays());
-        assertEquals(season.getSnow(), other.getSnow());
+        assertEquals(season.getSnowpack().getDepths(), other.getSnowpack().getDepths());
         assertEquals(season.getWeather(0), other.getWeather(0));
     }
 

@@ -186,34 +186,102 @@ public final class Snowpack
     }
 
     /**
-     * Get how the snow is to ski on.
+     * Get the count of cells: a cell is a band of altitude on an exposure.
+     * 
+     * @return The count.
+     */
+    int getCells()
+    {
+        return depths.length;
+    }
+
+    /**
+     * Get the cell of a place.
      * 
      * @param altitude The altitude, in meters.
      * @param exposure The exposure.
-     * @return The quality.
+     * @return Its index.
      */
-    public SnowQuality getQuality(double altitude, Exposure exposure)
+    int getCell(double altitude, Exposure exposure)
     {
-        final int band = Maths.clamp((int) Math.round((altitude - base) / BAND), 0, bands - 1);
-        final int cell = exposure.ordinal() * bands + band;
-        final SnowQuality quality;
-        if (depths[cell] < 1)
-        {
-            quality = SnowQuality.NONE;
-        }
-        else if (thawed[cell] >= HEAVY)
-        {
-            quality = SnowQuality.WET;
-        }
-        else if (fresh[cell] >= 2 * COVER)
-        {
-            quality = SnowQuality.POWDER;
-        }
-        else
-        {
-            quality = hard[cell] > 0 ? SnowQuality.ICY : SnowQuality.PACKED;
-        }
-        return quality;
+        return exposure.ordinal() * bands + getBand(altitude);
+    }
+
+    /**
+     * Get the altitude of the cell of a place.
+     * 
+     * @param altitude The altitude, in meters.
+     * @return The altitude of the nearest band, in meters.
+     */
+    double getAltitude(double altitude)
+    {
+        return base + getBand(altitude) * BAND;
+    }
+
+    /**
+     * Get the band of a place.
+     * 
+     * @param altitude The altitude, in meters.
+     * @return The index of the nearest band.
+     */
+    private int getBand(double altitude)
+    {
+        return Maths.clamp((int) Math.round((altitude - base) / BAND), 0, bands - 1);
+    }
+
+    /**
+     * Tell whether a cell has no snow.
+     * 
+     * @param cell The index of the cell.
+     * @return <code>true</code> if it has none.
+     */
+    boolean isBare(int cell)
+    {
+        return depths[cell] < 1;
+    }
+
+    /**
+     * Tell whether a cell has enough fresh snow to be powder.
+     * 
+     * @param cell The index of the cell.
+     * @return <code>true</code> if it has.
+     */
+    boolean isPowder(int cell)
+    {
+        return fresh[cell] >= 2 * COVER;
+    }
+
+    /**
+     * Tell whether a cell has enough fresh snow to hide a hard one.
+     * 
+     * @param cell The index of the cell.
+     * @return <code>true</code> if it has.
+     */
+    boolean isCovered(int cell)
+    {
+        return fresh[cell] >= COVER;
+    }
+
+    /**
+     * Tell whether a cell thawed in the last days, and was not covered nor broken since.
+     * 
+     * @param cell The index of the cell.
+     * @return <code>true</code> if the frost makes it icy.
+     */
+    boolean isCrusted(int cell)
+    {
+        return hard[cell] > 0;
+    }
+
+    /**
+     * Tell whether a cell thawed the day before.
+     * 
+     * @param cell The index of the cell.
+     * @return <code>true</code> if it is wet as long as it does not freeze.
+     */
+    boolean isSoaked(int cell)
+    {
+        return thawed[cell] >= HEAVY;
     }
 
     /**
