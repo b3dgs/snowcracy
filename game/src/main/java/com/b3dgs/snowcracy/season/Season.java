@@ -24,14 +24,11 @@ import com.b3dgs.snowcracy.calendar.GameDate;
 import com.b3dgs.snowcracy.calendar.Pace;
 import com.b3dgs.snowcracy.calendar.Rhythm;
 import com.b3dgs.snowcracy.economy.Budget;
-import com.b3dgs.snowcracy.maintenance.Breakdown;
 import com.b3dgs.snowcracy.maintenance.Maintenance;
 import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.operation.Automation;
 import com.b3dgs.snowcracy.operation.Operation;
-import com.b3dgs.snowcracy.operation.Status;
 import com.b3dgs.snowcracy.operation.Works;
-import com.b3dgs.snowcracy.resort.Lift;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.resort.ResortEditor;
 import com.b3dgs.snowcracy.resort.Station;
@@ -108,6 +105,8 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
     private final Maintenance maintenance;
     /** What is open. */
     private final Operation operation;
+    /** The wear, the repairs and the works of the lifts. */
+    private final LiftCare lifts;
     /** The money. */
     private final Budget budget;
     /** The town. */
@@ -162,7 +161,8 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
         editor.setPurse(budget::isAffordable);
         town = new TownEditor(terrain.getSettings().seed(), rules.town(), development);
         town.setPurse(cost -> budget.isPayable(editor.getResort(), cost));
-        budget.setOverhauls(this::getOverhaulCost);
+        lifts = new LiftCare(editor, works, operation, budget, rules.prices());
+        budget.setOverhauls(lifts::getOverhaulCost);
         budget.setTown(new TownBooks(town, visitors));
         report = new WinterReport(visitors.getAttendance());
         snowpack = new Snowpack(terrain.getBase(), terrain.getSettings().maxHeight());
@@ -759,7 +759,7 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
      */
     private void pass()
     {
-        wear();
+        lifts.wear(visitors.getTraffic(), this::refresh);
         // Those who go home tonight pay this day too.
         final List<Party> parties = List.copyOf(visitors.getParties());
         if (isWinter())
@@ -779,8 +779,7 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
         date = date.plus(1);
         if (calendar.winter().isStart(date))
         {
-            build();
-            editor.settle();
+            lifts.build();
             town.build();
             visitors.setAmenities(town.getAmenities());
             visitors.start();
@@ -792,9 +791,13 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
             endWinter();
         }
         open();
-        breakDown();
+        if (lifts.breakDown(date))
+        {
+            open();
+        }
         if (isWinter())
         {
+            lifts.count(report);
             final boolean holidays = calendar.getHoliday(date) != null;
             visitors.come(editor.getResort(),
                           operation,
@@ -813,73 +816,6 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
                        snowpack.getDepth(low.altitude(), low.exposure()),
                        snowpack.getDepth(top.altitude(), top.exposure()));
         }
-    }
-
-    /**
-     * Wear the lifts that ran on the day that ends.
-     */
-    private void wear()
-    {
-        if (!operation.isOf(editor.getResort()))
-        {
-            // The plan changed on this very step.
-            refresh();
-        }
-        maintenance.pass(editor.getResort(),
-                         lift -> operation.getLift(lift) == Status.OPEN,
-                         visitors.getTraffic()::getUse);
-    }
-
-    /**
-     * Do what was planned, when the winter starts.
-     */
-    private void build()
-    {
-        final Resort resort = editor.getResort();
-        budget.build(resort);
-        maintenance.build(resort, lift -> works.isBuilt(resort, lift) && !operation.isOverhauled(resort, lift));
-        operation.getOrders().endOverhauls();
-        works.build(resort);
-    }
-
-    /**
-     * Let lifts break down, among those that would run on this day, and close what depends on them.
-     */
-    private void breakDown()
-    {
-        final Resort resort = editor.getResort();
-        final List<Breakdown> breakdowns = maintenance.breakDown(resort,
-                                                                 date.number(),
-                                                                 lift -> operation.getLift(lift) == Status.OPEN);
-        if (!breakdowns.isEmpty())
-        {
-            breakdowns.forEach(breakdown -> budget.repair(rules.prices().getRepairCost(breakdown)));
-            open();
-        }
-        if (isWinter())
-        {
-            final long stopped = resort.lifts()
-                                       .stream()
-                                       .filter(lift -> maintenance.getRepair(resort, lift) > 0)
-                                       .count();
-            report.addRepairs(breakdowns.size(), (int) stopped);
-        }
-    }
-
-    /**
-     * Get what the overhauls planned cost.
-     * 
-     * @param resort The resort.
-     * @return The cost, in Flakes.
-     */
-    private long getOverhaulCost(Resort resort)
-    {
-        long cost = 0;
-        for (final Lift lift : resort.lifts())
-        {
-            cost += operation.isOverhauled(resort, lift) ? rules.prices().getOverhaulCost(lift) : 0;
-        }
-        return cost;
     }
 
     /**

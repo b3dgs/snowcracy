@@ -44,7 +44,7 @@ public final class Maintenance
     /** The name of the days of repair left. */
     private static final String REPAIRS_KEY = "repairs";
     /** What makes the numbers of the breakdowns other than those of the weather and of the visitors. */
-    private static final long SALT = 0x4C49465457454152L;
+    private static final long SALT = 0x4C49_4654_5745_4152L;
 
     /** The rules. */
     private final MaintenanceRules rules;

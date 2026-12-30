@@ -138,7 +138,7 @@ public final class Operation
      */
     public boolean isOf(Resort current)
     {
-        return resort == current;
+        return current.equals(resort);
     }
 
     /**

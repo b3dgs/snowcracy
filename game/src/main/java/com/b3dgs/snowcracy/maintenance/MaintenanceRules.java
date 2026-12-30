@@ -64,7 +64,7 @@ public record MaintenanceRules(double idle,
     /** The members of the lives. */
     private static final Schema LIVES_SCHEMA = new Schema();
     /** The life of each type of lift, under its name in lower case. */
-    private static final Map<LiftType, Parameter<Double>> LIVES = createLives();
+    private static final Map<LiftType, Parameter<Double>> LIVES_KEYS = createLives();
     /** The wear of a lift nobody uses. */
     private static final Parameter<Double> IDLE_KEY = SCHEMA.real("idle")
                                                             .description("Wear of a day with an empty lift.")
@@ -139,7 +139,7 @@ public record MaintenanceRules(double idle,
         HEADER.read(file);
         final Configuration members = LIVES_KEY.read(file);
         final Map<LiftType, Double> lives = new EnumMap<>(LiftType.class);
-        LIVES.forEach((type, life) -> lives.put(type, life.read(members)));
+        LIVES_KEYS.forEach((type, life) -> lives.put(type, life.read(members)));
         final int shortest = SHORTEST_KEY.readInt(file);
         final int longest = LONGEST_KEY.readInt(file);
         if (longest < shortest)
