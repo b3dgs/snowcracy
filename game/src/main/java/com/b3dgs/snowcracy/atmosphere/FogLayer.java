@@ -16,12 +16,16 @@
  */
 package com.b3dgs.snowcracy.atmosphere;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Material;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.snowcracy.daylight.Light;
 import com.b3dgs.snowcracy.map.Elevations;
+import com.b3dgs.snowcracy.viewer.GroundPicture;
 import com.b3dgs.snowcracy.viewer.MapCamera;
 
 /**
@@ -42,10 +46,8 @@ final class FogLayer
     private final Material material;
     /** Whether the renderer has the shader. */
     private final boolean ready;
-    /** The ground, <code>null</code> without a map. */
-    private Elevations ground;
-    /** The texture of the ground. */
-    private int texture;
+    /** The ground of each panel of the map, none without a map. */
+    private final List<GroundPicture> grounds = new ArrayList<>();
     /** How far the wind carried the clouds. */
     private double drift;
 
@@ -82,12 +84,24 @@ final class FogLayer
      * Show the fog over a map.
      * 
      * @param elevations The ground.
+     * @param camera The camera.
      */
-    void open(Elevations elevations)
+    void open(Elevations elevations, MapCamera camera)
     {
         close();
-        ground = elevations;
-        texture = textures.create(ground.getWidth(), ground.getHeight(), ground.getPixels());
+        unfold(elevations, camera, 0);
+    }
+
+    /**
+     * Show the fog over another panel of the map.
+     * 
+     * @param elevations The ground of the panel.
+     * @param camera Where the panel is.
+     * @param panel The number of the panel, 0 for the first one.
+     */
+    void unfold(Elevations elevations, MapCamera camera, int panel)
+    {
+        grounds.add(new GroundPicture(textures, elevations, camera, panel, false));
     }
 
     /**
@@ -95,11 +109,8 @@ final class FogLayer
      */
     void close()
     {
-        if (ground != null)
-        {
-            textures.release(texture);
-            ground = null;
-        }
+        grounds.forEach(GroundPicture::close);
+        grounds.clear();
     }
 
     /**
@@ -127,14 +138,13 @@ final class FogLayer
      * Draw the fog.
      * 
      * @param commands The frame.
-     * @param camera The camera.
      * @param air The air.
      * @param light The light of the hour.
      * @param strength How much of it is shown, from 0 to 1.
      */
-    void draw(CommandBuffer commands, MapCamera camera, Air air, Light light, double strength)
+    void draw(CommandBuffer commands, Air air, Light light, double strength)
     {
-        if (!ready || ground == null || !isSeen(air))
+        if (!ready || grounds.isEmpty() || !isSeen(air))
         {
             return;
         }
@@ -152,11 +162,15 @@ final class FogLayer
             set(FogShader.LIT.get(i), light.getLit(i));
             set(FogShader.SHADE.get(i), light.getShade(i));
         }
-        final float scale = (float) (camera.getScale() * ground.getStep());
-        commands.add(texture, 0, 0, ground.getWidth(), ground.getHeight())
-                .position((float) camera.getLeft(), (float) camera.getTop())
-                .scale(scale, scale)
-                .material(material);
+        for (int i = 0; i < grounds.size(); i++)
+        {
+            if (grounds.get(i).isShown())
+            {
+                set(FogShader.PANEL, grounds.get(i).getPanel());
+                grounds.get(i).draw(commands);
+                commands.material(material);
+            }
+        }
     }
 
     /**

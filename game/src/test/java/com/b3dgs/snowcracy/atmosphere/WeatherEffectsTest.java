@@ -291,11 +291,11 @@ final class WeatherEffectsTest
         renderer.refuseShader(shader);
         final WeatherPicture clouds = WeatherPicture.of(renderer.getTextureStore(), images.fog());
         final FogLayer fog = new FogLayer(renderer, clouds, shader);
-        fog.open(ground);
+        fog.open(ground, camera);
         final Air air = new Air();
         air.setWeather(STORM);
         final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, FLAKE);
-        fog.draw(commands, camera, air, new Light(), 1);
+        fog.draw(commands, air, new Light(), 1);
         assertEquals(0, commands.size());
         fog.release();
         assertFalse(renderer.isAlive(clouds.texture()));

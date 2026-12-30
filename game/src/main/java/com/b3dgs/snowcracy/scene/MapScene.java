@@ -88,6 +88,8 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     private final MapHand hand;
     /** Prepares the maps. */
     private final MapLoader loader;
+    /** The ways to the neighbors. */
+    private final Ways ways;
     /** Saves the game. */
     private final AutoSave save;
     /** The marks over the map. */
@@ -166,6 +168,12 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
             surroundings = new Surroundings(pictures.weather(), context.getRenderer(), getViewer().getCamera());
             hud.getIcons().add(pictures.buttons());
         }, this::open);
+        loader.getPanels().setListener((ground, panel) ->
+        {
+            surroundings.unfold(ground, getViewer().getCamera(panel), panel);
+            getViewer().getCamera().slide(panel);
+        });
+        ways = new Ways(loader, strings);
         save = new AutoSave(context, loader);
         viewer = loader.getViewer();
         hand = new MapHand(viewer.getCamera(), this::isFree);
@@ -532,6 +540,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
                        context.getPlatform().getLogicalHeight());
         save.save();
         show();
+        ways.forget();
     }
 
     /**
@@ -776,8 +785,10 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         planning.setCloseness(viewer.getCamera().getCloseness());
         if (hand.wasClicked())
         {
-            aim(hand.getX(), hand.getY());
-            click();
+            if (aim(hand.getX(), hand.getY()))
+            {
+                click();
+            }
         }
         else if (hud.contains(x, y))
         {
@@ -792,14 +803,26 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     }
 
     /**
-     * Point at the map.
+     * Point at the map, unless it is on the area of a neighbor.
      * 
      * @param x The column of the pointer.
      * @param y The line of the pointer.
+     * @return <code>true</code> if it is on the area of the player.
      */
-    private void aim(double x, double y)
+    private boolean aim(double x, double y)
     {
-        planning.move(viewer.getCamera().getPictureX(x), viewer.getCamera().getPictureY(y));
+        final double column = viewer.getCamera().getPictureX(x);
+        final boolean mine = !(column < 0 && viewer.isUnfolded(-1)
+                               || column >= loader.getView().getWidth() && viewer.isUnfolded(1));
+        if (mine)
+        {
+            planning.move(column, viewer.getCamera().getPictureY(y));
+        }
+        else
+        {
+            planning.leave();
+        }
+        return mine;
     }
 
     /**
@@ -826,6 +849,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     {
         clock.update(stepSeconds);
         hud.setTime(getSeason().getMinute(), clock.getMinute());
+        ways.show(hud);
         hud.setZoom(!viewer.getCamera().isClosest(), !viewer.getCamera().isWhole());
         if (confirmation.isOver(time))
         {
@@ -870,18 +894,32 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     {
         switch (command)
         {
-            case LIFT -> planning.choose(Tool.LIFT);
-            case RUN -> planning.choose(Tool.RUN);
-            case CANNONS -> planning.choose(Tool.CANNONS);
+            case LIFT -> take(Tool.LIFT);
+            case RUN -> take(Tool.RUN);
+            case CANNONS -> take(Tool.CANNONS);
             case REMOVE -> planning.remove(getSeason()::isLiftRemovable,
                                             getSeason()::isRunRemovable,
                                             getSeason()::isCannonRemovable);
             case UNDO -> planning.undo();
             case NEW -> setup.open(loader.getRequest(), RandomSource.mix64(steps));
             case PAUSE -> getSeason().togglePause();
-            case CLOSER, FARTHER -> zoom(command);
+            case CLOSER, FARTHER, LEFTWARD, RIGHTWARD -> look(command);
             case DAY, SEASON, SLOW, MEDIUM, FAST, FASTEST -> run(command);
             default -> shape(command);
+        }
+    }
+
+    /**
+     * Take a tool, on the area of the player.
+     * 
+     * @param tool The tool.
+     */
+    private void take(Tool tool)
+    {
+        planning.choose(tool);
+        if (viewer.getCamera().getPanel() != 0)
+        {
+            viewer.getCamera().slide(0);
         }
     }
 
@@ -946,13 +984,19 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     }
 
     /**
-     * Look closer or from farther, around what the player looks at.
+     * Look closer or from farther, around what the player looks at, or at the resort beside.
      * 
      * @param command The command.
      */
-    private void zoom(Command command)
+    private void look(Command command)
     {
-        hand.zoom(command == Command.CLOSER ? 1 : -1);
+        switch (command)
+        {
+            case CLOSER -> hand.zoom(1);
+            case FARTHER -> hand.zoom(-1);
+            case LEFTWARD -> ways.go(-1);
+            default -> ways.go(1);
+        }
     }
 
     /**

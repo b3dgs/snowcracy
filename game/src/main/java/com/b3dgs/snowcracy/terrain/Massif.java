@@ -16,6 +16,8 @@
  */
 package com.b3dgs.snowcracy.terrain;
 
+import java.util.Arrays;
+
 import com.b3dgs.lionengine.RandomSource;
 import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.numeric.Noise;
@@ -37,6 +39,8 @@ final class Massif
 
     /** The noise of the area. */
     private final Noise noise;
+    /** The fold with another panel of the map, <code>null</code> for the first one. */
+    private final Fold fold;
     /** Height of the highest summit over the valley, in meters. */
     private final double rise;
     /** Roughness, from 0 to 1, from the steepest slope allowed. */
@@ -77,11 +81,13 @@ final class Massif
      * @param noise The noise of the area.
      * @param random The generator of the area.
      * @param rise The height of the highest summit over the valley, in meters.
+     * @param fold The fold with another panel of the map, <code>null</code> for the first one.
      */
-    Massif(MapSettings settings, Noise noise, RandomSource random, double rise)
+    Massif(MapSettings settings, Noise noise, RandomSource random, double rise, Fold fold)
     {
         super();
         this.noise = noise;
+        this.fold = fold;
         this.rise = rise;
         roughness = Maths.smooth(35, 130, settings.maxSlope());
         valleyPhase = random.nextDouble() * PHASE;
@@ -96,7 +102,7 @@ final class Massif
         even = Maths.mix(0.8, 0.52, roughness);
         summits = createSummits(random, rise);
         spurs = createSpurs(random, rise, summits);
-        sideValleys = createSideValleys(random, summits);
+        sideValleys = addGap(createSideValleys(random, summits), fold);
         villageU = findVillage(random);
     }
 
@@ -189,6 +195,24 @@ final class Massif
     }
 
     /**
+     * Add the deep valley that lies between two panels of the map.
+     * 
+     * @param valleys The side valleys.
+     * @param fold The fold with the other panel, <code>null</code> for the first one.
+     * @return The side valleys, with this one.
+     */
+    private static SideValley[] addGap(SideValley[] valleys, Fold fold)
+    {
+        if (fold == null || !fold.hasGap())
+        {
+            return valleys;
+        }
+        final SideValley[] all = Arrays.copyOf(valleys, valleys.length + 1);
+        all[valleys.length] = new SideValley(fold.getGap(0.17), fold.getGap(1) - fold.getGap(0), 0.86, 0.075);
+        return all;
+    }
+
+    /**
      * Get the place of the valley line, where the river runs.
      * 
      * @param u The place from left to right.
@@ -196,7 +220,8 @@ final class Massif
      */
     double getValley(double u)
     {
-        return 0.172 + 0.02 * Maths.sin(u * 4.2 + valleyPhase) + 0.008 * Maths.sin(u * 11 + valleyDetail);
+        final double line = 0.172 + 0.02 * Maths.sin(u * 4.2 + valleyPhase) + 0.008 * Maths.sin(u * 11 + valleyDetail);
+        return fold == null ? line : fold.joinValley(u, line);
     }
 
     /**
@@ -207,7 +232,8 @@ final class Massif
      */
     double getFloor(double u)
     {
-        return 70 * (flowLeft ? u : 1 - u);
+        // The same river runs through all the panels.
+        return fold == null ? 70 * (flowLeft ? u : 1 - u) : fold.getFirst().getFloor(fold.getFirstU(u, 0.172));
     }
 
     /**

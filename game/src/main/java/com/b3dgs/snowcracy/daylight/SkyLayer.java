@@ -21,6 +21,7 @@ import com.b3dgs.lionengine.render.Material;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.terrain.Exposure;
+import com.b3dgs.snowcracy.viewer.GroundPicture;
 
 /**
  * The sky behind the mountain, half a turn wide: with the south on the left of the map, the sun comes in at noon on the
@@ -49,6 +50,12 @@ final class SkyLayer
     private final Material material;
     /** Whether the renderer has the shader. */
     private final boolean ready;
+    /** The column of the sun, in widths of a panel. */
+    private double sunColumn;
+    /** The column of the moon, in widths of a panel. */
+    private double moonColumn;
+    /** The column of the pole, in widths of a panel. */
+    private double poleColumn;
     /** The line of the sun, in heights of the picture. */
     private double sunLine;
     /** The line of the moon. */
@@ -93,14 +100,14 @@ final class SkyLayer
     {
         final Body star = heavens.getSun();
         final Body moon = heavens.getMoon();
-        set(SkyShader.SUN_X, getColumn(star));
+        sunColumn = getColumn(star);
         set(SkyShader.HEIGHT, star.getHeight() / QUARTER);
-        set(SkyShader.MOON_X, getColumn(moon));
+        moonColumn = getColumn(moon);
         setLimb(star, moon);
         // From the south the stars turn around a pole that is under the ground, the other way.
         final boolean south = exposure == Exposure.NORTH;
         final double turn = south ? heavens.getTurn() : -heavens.getTurn();
-        set(SkyShader.POLE_X, MIDDLE + (south ? 0 : exposure.getNorthX() * QUARTER / WIDTH));
+        poleColumn = MIDDLE + (south ? 0 : exposure.getNorthX() * QUARTER / WIDTH);
         set(SkyShader.TURN_COS, Maths.cos(turn));
         set(SkyShader.TURN_SIN, Maths.sin(turn));
         set(SkyShader.DEPTH, depth);
@@ -110,28 +117,29 @@ final class SkyLayer
     }
 
     /**
-     * Draw the sky.
+     * Draw the sky over a panel of the map. The sun, the moon and the stars are the same over all the panels: each one
+     * shows its part.
      * 
      * @param commands The frame.
-     * @param texture The texture of the ground.
-     * @param width Its width, in pixels.
-     * @param height Its height, in pixels.
-     * @param closeness How close the map is seen.
-     * @return <code>false</code> without a graphics card: nothing is added.
+     * @param ground The ground of the panel.
+     * @param closeness How close the map is.
      */
-    boolean draw(CommandBuffer commands, int texture, int width, int height, double closeness)
+    void draw(CommandBuffer commands, GroundPicture ground, double closeness)
     {
         if (ready)
         {
-            final double ratio = (double) height / width;
+            final double ratio = (double) ground.getGround().getHeight() / ground.getGround().getWidth();
+            set(SkyShader.SUN_X, sunColumn - ground.getPanel());
+            set(SkyShader.MOON_X, moonColumn - ground.getPanel());
+            set(SkyShader.POLE_X, poleColumn - ground.getPanel());
             set(SkyShader.SUN_Y, sunLine * ratio);
             set(SkyShader.MOON_Y, moonLine * ratio);
             set(SkyShader.POLE_Y, poleLine * ratio);
             set(SkyShader.HORIZON, HORIZON * ratio);
             set(SkyShader.SIZE, 1 / Math.sqrt(closeness));
-            commands.add(texture, 0, 0, width, height).material(material);
+            ground.draw(commands);
+            commands.material(material);
         }
-        return ready;
     }
 
     /**

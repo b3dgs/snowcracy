@@ -349,4 +349,39 @@ final class MapViewerTest
         assertFalse(renderer.isAlive(over));
         viewer.close();
     }
+
+    /**
+     * Test that a panel unfolds beside the first one, is drawn only where it is seen, and folds with another map.
+     */
+    @Test
+    void testUnfold()
+    {
+        update(1);
+        final int alone = draw().size();
+        final PictureFrame frame = PictureFrame.of(WIDTH, HEIGHT);
+        assertFalse(viewer.isUnfolded(1));
+        viewer.unfold(1, new Opening(view, map.getEditor().getResort(), SnowDepths.DEEP, frame, overlay.fade()));
+        assertTrue(viewer.isUnfolded(1));
+        assertFalse(viewer.isUnfolded(-1));
+        update(1);
+        assertEquals(alone, draw().size());
+
+        camera.drag(-WIDTH / 2.0, 0);
+        update(3);
+        assertTrue(draw().size() > alone);
+        assertEquals(WIDTH / 2.0, viewer.getCamera(1).getLeft());
+        assertEquals(1, camera.getPanel());
+        camera.zoom(3, WIDTH / 2.0, HEIGHT / 2.0);
+        update(60);
+        assertTrue(viewer.isSharp());
+        viewer.setSnow(SnowSamples.even(20, 0));
+        update(3);
+        assertTrue(viewer.isSharp());
+
+        viewer.open(new Opening(view, map.getEditor().getResort(), SnowDepths.DEEP, frame, overlay));
+        assertFalse(viewer.isUnfolded(1));
+        update(1);
+        assertEquals(0, camera.getPanel());
+        viewer.close();
+    }
 }

@@ -56,13 +56,13 @@ final class Publisher // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|Tr
     /**
      * Create the resort.
      * 
+     * @param name The name of the resort.
      * @param town The town.
      * @return The resort.
      */
-    Resort publish(Town town)
+    Resort publish(Text name, Town town)
     {
-        // The names of the town and of the summits come first: they are the same whatever the lifts and the runs.
-        final Text name = names.drawTown();
+        // The names of the summits come first: they are the same whatever the lifts and the runs.
         final List<Peak> peaks = new PeakFinder(survey).find(names);
         final List<Station> stations = new ArrayList<>();
         network.getStations().forEach(cell -> stations.add(createStation(cell)));

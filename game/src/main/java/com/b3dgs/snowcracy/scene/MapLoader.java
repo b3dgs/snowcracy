@@ -55,6 +55,8 @@ final class MapLoader
     private final MapOverlay overlay;
     /** Shows the map. */
     private final MapViewer viewer;
+    /** Unfolds the map on the neighbors. */
+    private final PanelLoader panels;
     /** Takes the pictures of any area, before the first one. */
     private final Consumer<FirstPictures> starter;
     /** Told when an area or a view is ready. */
@@ -71,6 +73,8 @@ final class MapLoader
     private AreaRequest request = AreaRequest.FIRST;
     /** Its view, <code>null</code> before the first one. */
     private MapView view;
+    /** The panel to unfold and to show again after a change of size, 0 for none. */
+    private int back;
     /** Whether the pictures of any area are read. */
     private boolean started;
     /** How high the ground seen is, <code>null</code> before the first one. */
@@ -104,6 +108,17 @@ final class MapLoader
         resources = context.getOptions().shaders();
         rules = SeasonRules.load(resources);
         viewer = new MapViewer(context, workers, overlay);
+        panels = new PanelLoader(workers, source, viewer, overlay.fade());
+    }
+
+    /**
+     * Get what unfolds the map on the neighbors.
+     * 
+     * @return The loader of their panels.
+     */
+    PanelLoader getPanels()
+    {
+        return panels;
     }
 
     /**
@@ -124,6 +139,7 @@ final class MapLoader
     void load(AreaRequest area)
     {
         request = area;
+        back = 0;
         if (started)
         {
             create(area);
@@ -187,6 +203,7 @@ final class MapLoader
         final PisteMap area = map;
         final Season days = season;
         final Start first = start;
+        back = viewer.getCamera().getPanel();
         next = workers.submit(() -> prepare(area, days, first, place), this::show);
     }
 
@@ -195,6 +212,7 @@ final class MapLoader
      */
     void clear()
     {
+        panels.clear();
         if (next != null)
         {
             next.cancel();
@@ -208,6 +226,7 @@ final class MapLoader
      */
     void forgive()
     {
+        panels.clear();
         next = AsyncLoading.ready(view);
     }
 
@@ -238,7 +257,7 @@ final class MapLoader
      */
     boolean isFailed()
     {
-        return next != null && next.getState() == AsyncState.FAILED;
+        return next != null && next.getState() == AsyncState.FAILED || panels.isFailed();
     }
 
     /**
@@ -344,7 +363,13 @@ final class MapLoader
         elevations = picture.elevations;
         view = picture.opening.getView();
         viewer.open(picture.opening);
+        panels.open(map);
         listener.run();
+        if (back != 0)
+        {
+            panels.unfold(back, season.getSnow());
+            back = 0;
+        }
     }
 
     /**

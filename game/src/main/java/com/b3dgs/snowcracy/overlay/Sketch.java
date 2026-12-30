@@ -19,6 +19,7 @@ package com.b3dgs.snowcracy.overlay;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.b3dgs.lionengine.graphics.Argb;
 import com.b3dgs.snowcracy.numeric.Pause;
 
 /**
@@ -27,12 +28,33 @@ import com.b3dgs.snowcracy.numeric.Pause;
  */
 public final class Sketch
 {
+    /** The color of the paper, which has no paler one. */
+    private static final int WHITE = 0xFFFFFF;
+    /** What the pale colors go to. */
+    private static final int PALE = 0x8296B4;
+    /** What is left of a pale color, from 0 to 1. */
+    private static final double KEPT = 0.5;
+
+    /**
+     * Fade a color. White stays white.
+     * 
+     * @param color The color, with its alpha.
+     * @return The pale color.
+     */
+    private static int fade(int color)
+    {
+        final int pale = Argb.mix(PALE, color, KEPT) & WHITE;
+        return (color & WHITE) == WHITE ? color : color & ~WHITE | pale;
+    }
+
     /** The width of the whole drawing, in pixels. */
     private final int width;
     /** The height of the whole drawing, in pixels. */
     private final int height;
     /** The shapes, in the order they are drawn. */
     private final List<Shape> shapes = new ArrayList<>();
+    /** Whether the next shapes are pale. */
+    private boolean faded;
 
     /**
      * Create an empty drawing.
@@ -106,6 +128,16 @@ public final class Sketch
     }
 
     /**
+     * Draw the next shapes pale, or not.
+     * 
+     * @param pale <code>true</code> to draw them pale.
+     */
+    void setFaded(boolean pale)
+    {
+        faded = pale;
+    }
+
+    /**
      * Fill a closed shape.
      * 
      * @param outline The shape.
@@ -156,7 +188,7 @@ public final class Sketch
         // An edge is smooth over a pixel.
         final double margin = thickness / 2 + 1;
         final Box box = new Box(left - margin, top - margin, right - left + 2 * margin, bottom - top + 2 * margin);
-        shapes.add(new Shape(outline, placement, thickness, color, box));
+        shapes.add(new Shape(outline, placement, thickness, faded ? fade(color) : color, box));
     }
 
     /**

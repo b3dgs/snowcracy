@@ -30,7 +30,8 @@ vec4 shade(vec2 pixel, vec4 color)
     vec4 ground = place(pixel);
     float height = ground.r;
     float sky = smoothstep(0.4, 0.6, ground.b);
-    vec2 coord = pixel / pictureSize().x;
+    // The clouds go on from a panel of the map to the next one.
+    vec2 coord = pixel / pictureSize().x + vec2(panel, 0.0);
 
     // The banks seem flatter and smaller far away.
     vec2 bank = coord * vec2(1.6, 2.6) * (1.0 + ground.g * (1.0 - sky));

@@ -26,15 +26,19 @@ import com.b3dgs.snowcracy.terrain.SnowDepths;
 /**
  * Shows the map where its camera looks. The map is painted for each closeness, in tiles, on loading workers: what is
  * already painted is drawn larger or smaller until then, so that the map never stops.
+ * 
+ * <p>
+ * The map can unfold: a panel stands at the left of the first one, at its right, or both.
+ * </p>
  */
 public final class MapViewer
 {
     /** The camera. */
     private final MapCamera camera = new MapCamera();
-    /** The mountain. */
-    private final GroundLayer ground;
-    /** What is over it. */
-    private final ResortLayer resort;
+    /** The panels, from left to right: the second one is the first of the map. */
+    private final MapPanel[] panels;
+    /** The first panel of the map. */
+    private final MapPanel home;
     /** Draws the pictures. */
     private final TilePen pen;
 
@@ -49,8 +53,13 @@ public final class MapViewer
     {
         super();
         final TextureStore textures = context.getRenderer().getTextureStore();
-        ground = new GroundLayer(textures, workers);
-        resort = new ResortLayer(textures, workers, overlay);
+        final MapOverlay pale = overlay.fade();
+        home = new MapPanel(0, camera, textures, workers, overlay);
+        panels = new MapPanel[]
+        {
+            new MapPanel(-1, new MapCamera(), textures, workers, pale), home,
+            new MapPanel(1, new MapCamera(), textures, workers, pale)
+        };
         pen = new TilePen(context.getRenderer());
     }
 
@@ -75,7 +84,7 @@ public final class MapViewer
     {
         final PictureFrame frame = camera.getFrame();
         final double side = units < 0 ? (double) frame.width() * frame.scale() : 0;
-        return frame.x() + side + units * ground.getUnit() * frame.scale();
+        return frame.x() + side + units * home.getGround().getUnit() * frame.scale();
     }
 
     /**
@@ -88,7 +97,7 @@ public final class MapViewer
     {
         final PictureFrame frame = camera.getFrame();
         final double side = units < 0 ? getBottom() : frame.y();
-        return side + units * ground.getUnit() * frame.scale();
+        return side + units * home.getGround().getUnit() * frame.scale();
     }
 
     /**
@@ -109,8 +118,36 @@ public final class MapViewer
      */
     public void open(Opening opening)
     {
-        ground.open(opening.getView(), opening.getGround(), opening.getSnow());
-        resort.open(opening.getView(), opening.getDrawn());
+        home.open(opening);
+        fold();
+    }
+
+    /**
+     * Unfold a panel beside the first one.
+     * 
+     * @param panel The panel, -1 at the left or 1 at the right.
+     * @param opening The view of the panel and its first pictures.
+     */
+    public void unfold(int panel, Opening opening)
+    {
+        getPanel(panel).open(opening);
+        camera.setPanels(Math.min(getFirst(), panel), Math.max(getLast(), panel));
+        follow();
+    }
+
+    /**
+     * Forget all the panels beside the first one.
+     */
+    private void fold()
+    {
+        for (final MapPanel panel : panels)
+        {
+            if (panel != home)
+            {
+                panel.close();
+            }
+        }
+        camera.setPanels(0, 0);
     }
 
     /**
@@ -118,8 +155,74 @@ public final class MapViewer
      */
     public void close()
     {
-        ground.close();
-        resort.close();
+        for (final MapPanel panel : panels)
+        {
+            panel.close();
+        }
+    }
+
+    /**
+     * Tell whether a panel is unfolded.
+     * 
+     * @param panel The panel, 0 for the first one.
+     * @return <code>true</code> if it is shown.
+     */
+    public boolean isUnfolded(int panel)
+    {
+        return getPanel(panel).isOpen();
+    }
+
+    /**
+     * Get where a panel is.
+     * 
+     * @param panel The panel, 0 for the first one.
+     * @return The camera of the panel, which follows the one of the map.
+     */
+    public MapCamera getCamera(int panel)
+    {
+        return getPanel(panel).getCamera();
+    }
+
+    /**
+     * Get a panel.
+     * 
+     * @param panel The number of the panel, 0 for the first one.
+     * @return The panel.
+     */
+    private MapPanel getPanel(int panel)
+    {
+        return panels[panel + 1];
+    }
+
+    /**
+     * Get the panel at the left end of the map.
+     * 
+     * @return The number of the panel.
+     */
+    private int getFirst()
+    {
+        return isUnfolded(-1) ? -1 : 0;
+    }
+
+    /**
+     * Get the panel at the right end of the map.
+     * 
+     * @return The number of the panel.
+     */
+    private int getLast()
+    {
+        return isUnfolded(1) ? 1 : 0;
+    }
+
+    /**
+     * Put all the panels where the camera is.
+     */
+    private void follow()
+    {
+        for (int i = 0; i < panels.length; i++)
+        {
+            panels[i].follow(camera);
+        }
     }
 
     /**
@@ -129,9 +232,12 @@ public final class MapViewer
      */
     public void setSnow(SnowDepths snow)
     {
-        if (ground.getSnow().isFar(snow))
+        for (final MapPanel panel : panels)
         {
-            ground.setSnow(snow);
+            if (panel.isOpen())
+            {
+                panel.setSnow(snow);
+            }
         }
     }
 
@@ -142,7 +248,7 @@ public final class MapViewer
      */
     public void setResort(Resort today)
     {
-        resort.setResort(today);
+        home.getResort().setResort(today);
     }
 
     /**
@@ -153,10 +259,10 @@ public final class MapViewer
     public void update(double stepSeconds)
     {
         camera.update(stepSeconds);
-        if (isOpen())
+        follow();
+        for (int i = 0; i < panels.length; i++)
         {
-            resort.update(stepSeconds, camera);
-            ground.update(stepSeconds, camera, resort.isBusy());
+            panels[i].update(stepSeconds);
         }
     }
 
@@ -168,7 +274,14 @@ public final class MapViewer
     public void drawGround(CommandBuffer commands)
     {
         pen.setCommands(commands);
-        ground.draw(pen, camera);
+        // The last tiles of a panel pass over its edge: the next one covers them.
+        for (int i = 0; i < panels.length; i++)
+        {
+            if (panels[i].isOpen() && panels[i].getCamera().isShown(0, 0))
+            {
+                panels[i].getGround().draw(pen, panels[i].getCamera());
+            }
+        }
     }
 
     /**
@@ -179,18 +292,25 @@ public final class MapViewer
     public void drawResort(CommandBuffer commands)
     {
         pen.setCommands(commands);
-        resort.draw(pen, camera);
+        for (int i = 0; i < panels.length; i++)
+        {
+            if (panels[i].isOpen() && panels[i].getCamera().isShown(0, 0))
+            {
+                panels[i].getResort().draw(pen, panels[i].getCamera());
+            }
+        }
     }
 
     /**
-     * Draw the title and the legend.
+     * Draw the title of the panel in the middle of the display, and the legend.
      * 
      * @param commands The frame.
      */
     public void drawPlates(CommandBuffer commands)
     {
         pen.setCommands(commands);
-        resort.drawPlates(pen, camera);
+        getPanel(camera.getPanel()).getResort().drawTitle(pen, camera);
+        home.getResort().drawLegend(pen, camera);
     }
 
     /**
@@ -200,7 +320,7 @@ public final class MapViewer
      */
     public boolean isOpen()
     {
-        return ground.isOpen();
+        return home.isOpen();
     }
 
     /**
@@ -210,9 +330,12 @@ public final class MapViewer
      */
     public boolean isSharp()
     {
-        return !camera.isMoving()
-               && resort.getLevel() == camera.getLevel()
-               && (camera.getScale() <= 1 || ground.isCovered(camera.getLevel()));
+        boolean sharp = !camera.isMoving();
+        for (final MapPanel panel : panels)
+        {
+            sharp &= panel.isSharp();
+        }
+        return sharp;
     }
 
     /**
@@ -232,6 +355,6 @@ public final class MapViewer
      */
     int getTiles()
     {
-        return ground.getCount();
+        return home.getGround().getCount();
     }
 }

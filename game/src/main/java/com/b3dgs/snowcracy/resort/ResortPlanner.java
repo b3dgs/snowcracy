@@ -16,6 +16,8 @@
  */
 package com.b3dgs.snowcracy.resort;
 
+import java.util.List;
+
 import com.b3dgs.lionengine.RandomSource;
 import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.panorama.Panorama;
@@ -37,6 +39,39 @@ public final class ResortPlanner // CHECKSTYLE IGNORE LINE: ClassDataAbstraction
     private final Network network;
     /** Gives the names. */
     private final Names names;
+    /** The resort of the first panel of the map, <code>null</code> to plan it. */
+    private final Resort first;
+    /** The name of the resort. */
+    private final Text name;
+
+    /**
+     * Get the name of a resort before it is planned.
+     * 
+     * @param seed The seed of its area.
+     * @param taken The names of the other resorts of the map.
+     * @return The name.
+     */
+    public static Text getName(long seed, List<Text> taken)
+    {
+        final Names names = createNames(seed);
+        Text name = names.drawTown();
+        while (taken.contains(name))
+        {
+            name = names.drawTown();
+        }
+        return name;
+    }
+
+    /**
+     * Create what gives the names of an area.
+     * 
+     * @param seed The seed of the area.
+     * @return The names.
+     */
+    private static Names createNames(long seed)
+    {
+        return new Names(new RandomSource(seed * 15_485_863 + 5));
+    }
 
     /**
      * Create the planner.
@@ -46,11 +81,33 @@ public final class ResortPlanner // CHECKSTYLE IGNORE LINE: ClassDataAbstraction
      */
     public ResortPlanner(Terrain terrain, Panorama panorama)
     {
+        this(terrain, panorama, null, null);
+    }
+
+    /**
+     * Create the planner of a resort beside another one.
+     * 
+     * @param terrain The ground, which goes on from the first panel of the map.
+     * @param panorama The view of the map: the resort is planned to be read on it.
+     * @param first The resort of the first panel, whose names are not given again and whose road goes on,
+     *            <code>null</code> to plan it.
+     * @param name The name of the resort, <code>null</code> to draw it.
+     */
+    public ResortPlanner(Terrain terrain, Panorama panorama, Resort first, Text name)
+    {
         super();
+        this.first = first;
         survey = new Survey(terrain, panorama);
         seed = terrain.getSettings().seed();
         network = new Network(findTown());
-        names = new Names(new RandomSource(seed * 15_485_863 + 5));
+        names = createNames(seed);
+        // Drawn even when it is given: the other names stay the same.
+        final Text drawn = names.drawTown();
+        this.name = name == null ? drawn : name;
+        if (first != null)
+        {
+            names.take(first);
+        }
     }
 
     /**
@@ -132,9 +189,9 @@ public final class ResortPlanner // CHECKSTYLE IGNORE LINE: ClassDataAbstraction
     private Resort settle(RouteFinder finder, RandomSource random)
     {
         final Settlement settlement = new Settlement(survey, network, random);
-        new RoadPlanner(survey, network, finder, random).plan(settlement);
+        new RoadPlanner(survey, network, finder, random).plan(settlement, first);
         new TownPlanner(settlement, random).plan();
-        return new Publisher(survey, network, names).publish(settlement.getResult());
+        return new Publisher(survey, network, names).publish(name, settlement.getResult());
     }
 
     /**

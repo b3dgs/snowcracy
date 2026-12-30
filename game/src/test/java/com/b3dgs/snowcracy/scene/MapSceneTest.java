@@ -49,6 +49,7 @@ import com.b3dgs.snowcracy.calendar.Rhythm;
 import com.b3dgs.snowcracy.economy.Budget;
 import com.b3dgs.snowcracy.hud.Command;
 import com.b3dgs.snowcracy.map.MapView;
+import com.b3dgs.snowcracy.map.Neighbor;
 import com.b3dgs.snowcracy.map.PisteMap;
 import com.b3dgs.snowcracy.map.Start;
 import com.b3dgs.snowcracy.map.TestArea;
@@ -98,6 +99,10 @@ final class MapSceneTest
     private final List<Long> seeds = new ArrayList<>();
     /** What was on them. */
     private final List<Start> starts = new ArrayList<>();
+    /** The number of neighbors created. */
+    private int neighbors;
+    /** Whether the neighbors cannot be created. */
+    private boolean lost;
     /** The area that cannot be created. */
     private long broken = -1;
     /** Gives the same ground for all the areas, not painted. */
@@ -114,6 +119,17 @@ final class MapSceneTest
                 throw new IllegalStateException("Expected by the test");
             }
             return TestArea.create(start);
+        }
+
+        @Override
+        public PisteMap create(PisteMap map, Neighbor neighbor)
+        {
+            neighbors++;
+            if (lost)
+            {
+                throw new IllegalStateException("Expected by the test");
+            }
+            return TestArea.create(Start.DEVELOPED);
         }
 
         @Override
@@ -752,14 +768,14 @@ final class MapSceneTest
         final int hidden = renderer.getLastFrame().size();
         press(scene, Key.V);
         final int shown = renderer.getLastFrame().size();
-        assertTrue(shown > hidden);
+        assertNotEquals(hidden, shown, "The card takes the place of the sign to the next resort");
         press(scene, Key.V);
         assertEquals(hidden, renderer.getLastFrame().size());
 
         // The budget takes the place of the visitors, and the other way round.
         press(scene, Key.B);
         final int budget = renderer.getLastFrame().size();
-        assertTrue(budget > hidden);
+        assertNotEquals(hidden, budget);
         press(scene, Key.V);
         assertEquals(shown, renderer.getLastFrame().size());
         press(scene, Key.B);
@@ -900,7 +916,7 @@ final class MapSceneTest
         {
             Key.L, Key.R, Key.C, Key.T, Key.V, Key.B, Key.A, Key.DELETE, Key.U, Key.N, Key.Q, Key.DIGIT_0,
             Key.DIGIT_1, Key.DIGIT_2, Key.DIGIT_3, Key.DIGIT_4, Key.SPACE, Key.DIGIT_5, Key.DIGIT_6, Key.DIGIT_7,
-            Key.DIGIT_8, Key.D, Key.S, Key.EQUAL, Key.MINUS
+            Key.DIGIT_8, Key.D, Key.S, Key.EQUAL, Key.MINUS, Key.PAGE_UP, Key.PAGE_DOWN
         };
         final List<Command> commands = Arrays.stream(Command.values())
                                              .filter(command -> !command.isButtonOnly())
@@ -1038,4 +1054,76 @@ final class MapSceneTest
         launch.close();
     }
 
+    /**
+     * Test that the map unfolds on a neighbor while the days go on, that nothing is placed there, and that a tool or the
+     * other sign goes back to the resort of the player.
+     */
+    @Test
+    void testUnfold()
+    {
+        final MapScene scene = start();
+        iterate(5);
+        final MapCamera camera = scene.getViewer().getCamera();
+        final int side = TestArea.create(Start.EMPTY).getNeighbors().get(0).side();
+        final int there = side < 0 ? Key.PAGE_UP : Key.PAGE_DOWN;
+        final int home = side < 0 ? Key.PAGE_DOWN : Key.PAGE_UP;
+        assertEquals(0, neighbors);
+        press(scene, there);
+        assertEquals(1, neighbors);
+        iterate(150);
+        assertTrue(scene.getViewer().isUnfolded(side));
+        assertEquals(side, camera.getPanel());
+
+        scene.getInput().setPointer(0, WIDTH / 2.0, HEIGHT / 3.0, true);
+        press(scene, PointerButton.LEFT);
+        assertEquals(side, camera.getPanel());
+        press(scene, home);
+        iterate(150);
+        assertEquals(0, camera.getPanel());
+        press(scene, there);
+        iterate(150);
+        assertEquals(side, camera.getPanel());
+        press(scene, Key.L);
+        iterate(150);
+        assertEquals(0, camera.getPanel());
+
+        press(scene, there);
+        iterate(150);
+        platform.resize(WIDTH + 100, HEIGHT);
+        iterate(200);
+        assertEquals(side, camera.getPanel(), "The same resort is shown at another size");
+        assertEquals(1, neighbors, "It is created only once");
+        assertTrue(getResort(scene).lifts().isEmpty());
+
+        startNext(scene);
+        iterate(20);
+        assertFalse(scene.getViewer().isUnfolded(side));
+        assertEquals(0, camera.getPanel());
+        launch.close();
+    }
+
+    /**
+     * Test that a neighbor that cannot be created leaves the resort as it is.
+     */
+    @Test
+    void testUnfoldFailure()
+    {
+        final MapScene scene = start();
+        iterate(5);
+        lost = true;
+        final int side = TestArea.create(Start.EMPTY).getNeighbors().get(0).side();
+        press(scene, side < 0 ? Key.PAGE_UP : Key.PAGE_DOWN);
+        iterate(5);
+        assertFalse(scene.getViewer().isUnfolded(side));
+        press(scene, Key.ENTER);
+        press(scene, Key.L);
+        press(scene, Key.L);
+        assertEquals(0, scene.getViewer().getCamera().getPanel());
+        assertTrue(scene.isMapShown());
+        lost = false;
+        press(scene, side < 0 ? Key.PAGE_UP : Key.PAGE_DOWN);
+        iterate(150);
+        assertTrue(scene.getViewer().isUnfolded(side));
+        launch.close();
+    }
 }

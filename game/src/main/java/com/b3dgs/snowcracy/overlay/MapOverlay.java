@@ -43,6 +43,8 @@ public final class MapOverlay // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCou
     private final Fonts fonts;
     /** The texts. */
     private final Words words;
+    /** Whether the resort is drawn pale: it is not the one of the player. */
+    private final boolean faded;
 
     /**
      * Create the overlay.
@@ -52,9 +54,32 @@ public final class MapOverlay // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCou
      */
     public MapOverlay(Fonts fonts, StringTable strings)
     {
+        this(fonts, new Words(strings), false);
+    }
+
+    /**
+     * Create the overlay.
+     * 
+     * @param fonts The fonts.
+     * @param words The texts.
+     * @param faded Whether the resort is drawn pale.
+     */
+    private MapOverlay(Fonts fonts, Words words, boolean faded)
+    {
         super();
         this.fonts = fonts;
-        words = new Words(strings);
+        this.words = words;
+        this.faded = faded;
+    }
+
+    /**
+     * Get what draws a resort that is not the one of the player: the same drawing, pale.
+     * 
+     * @return The overlay.
+     */
+    public MapOverlay fade()
+    {
+        return new MapOverlay(fonts, words, true);
     }
 
     /**
@@ -70,6 +95,7 @@ public final class MapOverlay // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCou
     public Sketch draw(Panorama view, double closeness, Resort resort)
     {
         final Sheet sheet = createSheet(view, closeness, resort);
+        sheet.pen().setFaded(faded);
         if (closeness <= 1)
         {
             keepRoom(sheet);
@@ -85,7 +111,10 @@ public final class MapOverlay // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCou
         new CannonLayer(sheet).draw();
         town.drawTown();
         town.drawServices();
+        // The summits are those of the whole landscape.
+        sheet.pen().setFaded(false);
         new PeakLayer(sheet).draw();
+        sheet.pen().setFaded(faded);
         lifts.drawNames();
         runs.drawNames();
         return sheet.pen();

@@ -82,8 +82,8 @@ final class MeadowPainter
     double getSnowAltitude(Spot spot, double groomed)
     {
         return spot.getAltitude()
-               - 110 * noise.get(spot.getU() * 38 + 6, spot.getV() * 38 + 2)
-               - 130 * noise.getFractal(spot.getU() * 150 + 8, spot.getV() * 150 + 4, 2)
+               - 110 * noise.get(spot.getMapU() * 38 + 6, spot.getV() * 38 + 2)
+               - 130 * noise.getFractal(spot.getMapU() * 150 + 8, spot.getV() * 150 + 4, 2)
                - 170 * (spot.getLight() - 0.04)
                + 110 * spot.getHollow()
                + 170 * groomed;

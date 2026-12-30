@@ -44,6 +44,8 @@ public final class Elevations
 
     /** The pixels of the picture between two places. */
     private final int step;
+    /** The width of the picture, in pixels. */
+    private final int pictureWidth;
     /** The number of columns. */
     private final int width;
     /** The number of lines. */
@@ -67,10 +69,11 @@ public final class Elevations
     {
         super();
         step = (panorama.getWidth() + MOST - 1) / MOST;
+        pictureWidth = panorama.getWidth();
         width = (panorama.getWidth() + step - 1) / step;
         height = (panorama.getHeight() + step - 1) / step;
         base = terrain.getBase();
-        rise = terrain.getRise();
+        rise = terrain.getMapRise();
         places = new int[width * height];
         slopes = new int[places.length];
         for (int y = 0; y < height; y++)
@@ -145,6 +148,16 @@ public final class Elevations
     public int getStep()
     {
         return step;
+    }
+
+    /**
+     * Get how much the heights are stretched from left to right to end with the picture, where another one can go on.
+     * 
+     * @return The factor, 1 when the picture is a whole number of steps wide.
+     */
+    public double getStretch()
+    {
+        return pictureWidth / (double) (width * step);
     }
 
     /**

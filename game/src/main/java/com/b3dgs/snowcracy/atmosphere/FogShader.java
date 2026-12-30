@@ -49,11 +49,13 @@ final class FogShader implements CustomShader
     static final List<String> SHADE = List.of("shadeRed", "shadeGreen", "shadeBlue");
     /** How high the shadow of the ranges around is. */
     static final String REACH = "reach";
+    /** The number of the panel of the map, whose clouds go on from the one beside it. */
+    static final String PANEL = "panel";
     /** The largest value of the shadow. */
     private static final float MOST = 2;
     /** The file of the shader. */
     private static final ResourceKey FILE = new ResourceKey("shaders/fog.frag");
-    /** The parameters, from 0 to 1 but for the shadow. */
+    /** The parameters, from 0 to 1 but for the shadow and the panel. */
     private static final List<FilterParameter> PARAMETERS = List.of(create(CLOUDS),
                                                                     create(DARKNESS),
                                                                     create(HAZE),
@@ -68,7 +70,8 @@ final class FogShader implements CustomShader
                                                                     create(SHADE.get(0)),
                                                                     create(SHADE.get(1)),
                                                                     create(SHADE.get(2)),
-                                                                    new FilterParameter(REACH, 0, -MOST, MOST));
+                                                                    new FilterParameter(REACH, 0, -MOST, MOST),
+                                                                    new FilterParameter(PANEL, 0, -1, 1));
 
     /**
      * Create the shader.

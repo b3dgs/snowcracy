@@ -56,6 +56,19 @@ public final class MapPainter // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCou
      */
     public MapPainter(Terrain terrain, Panorama panorama, Resort resort)
     {
+        this(terrain, panorama, resort, null);
+    }
+
+    /**
+     * Create the painter of a panel that goes on from another one.
+     * 
+     * @param terrain The ground.
+     * @param panorama The view, of the size of the whole picture.
+     * @param resort The resort.
+     * @param beside The painter of the first panel of the map, at the same size, <code>null</code> to create it.
+     */
+    public MapPainter(Terrain terrain, Panorama panorama, Resort resort, MapPainter beside)
+    {
         super();
         this.terrain = terrain;
         this.resort = resort;
@@ -65,7 +78,10 @@ public final class MapPainter // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCou
         final FallLines lines = new FallLines(panorama, near, far, terrain.getPause());
         brush = new Brush(lines);
         streaks = new Streaks(terrain.getNoise(), lines);
-        forest = new Forest(new Subject(terrain, panorama, resort, true), near, streaks);
+        forest = new Forest(new Subject(terrain, panorama, resort, true),
+                            near,
+                            streaks,
+                            beside == null ? null : beside.forest);
     }
 
     /**

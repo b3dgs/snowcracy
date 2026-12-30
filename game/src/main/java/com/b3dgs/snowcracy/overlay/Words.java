@@ -24,7 +24,7 @@ import com.b3dgs.snowcracy.resort.Text;
 /**
  * The texts of the map in the language of the player.
  */
-final class Words
+public final class Words
 {
     /** The texts of the game. */
     private final StringTable strings;
@@ -34,7 +34,7 @@ final class Words
      * 
      * @param strings The texts of the game.
      */
-    Words(StringTable strings)
+    public Words(StringTable strings)
     {
         super();
         this.strings = strings;
@@ -58,7 +58,7 @@ final class Words
      * @param name The name.
      * @return The text.
      */
-    String get(Text name)
+    public String get(Text name)
     {
         return name.part().isEmpty() ? get(name.key()) : get(name.key(), get(name.part()));
     }

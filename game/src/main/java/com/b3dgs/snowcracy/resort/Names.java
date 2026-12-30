@@ -26,6 +26,8 @@ import com.b3dgs.lionengine.RandomSource;
  */
 final class Names
 {
+    /** What the keys of the names of summits start with. */
+    private static final String PEAK = "peak.name.";
     /** What the keys of the names of runs start with. */
     private static final String RUN = "run.name.";
     /** What the keys of the names of lifts start with. */
@@ -68,7 +70,7 @@ final class Names
      */
     Text drawPeak()
     {
-        return new Text("peak.form." + random.nextInt(PEAK_FORMS), "peak.name." + draw(peaks, PEAK_COUNT));
+        return new Text("peak.form." + random.nextInt(PEAK_FORMS), PEAK + draw(peaks, PEAK_COUNT));
     }
 
     /**
@@ -102,14 +104,15 @@ final class Names
     }
 
     /**
-     * Take the names of the lifts and the runs of a resort, so that they are not drawn again.
+     * Take the names of the summits, the lifts and the runs of a resort, so that they are not drawn again.
      * 
      * @param resort The resort.
      */
     void take(Resort resort)
     {
-        resort.lifts().forEach(lift -> take(lifts, LIFT, LIFT_COUNT, lift.name()));
-        resort.runs().forEach(run -> take(runs, RUN, RUN_COUNT, run.name()));
+        resort.peaks().forEach(peak -> take(peaks, PEAK, PEAK_COUNT, peak.name().part()));
+        resort.lifts().forEach(lift -> take(lifts, LIFT, LIFT_COUNT, lift.name().key()));
+        resort.runs().forEach(run -> take(runs, RUN, RUN_COUNT, run.name().key()));
     }
 
     /**
@@ -118,12 +121,12 @@ final class Names
      * @param left The numbers left, filled again when there is none.
      * @param prefix What the key of the name starts with.
      * @param count The count of numbers.
-     * @param name The name.
+     * @param name The key of the name.
      */
-    private static void take(List<Integer> left, String prefix, int count, Text name)
+    private static void take(List<Integer> left, String prefix, int count, String name)
     {
         fill(left, count);
-        left.removeIf(number -> name.key().equals(prefix + number));
+        left.removeIf(number -> (prefix + number).equals(name));
     }
 
     /**

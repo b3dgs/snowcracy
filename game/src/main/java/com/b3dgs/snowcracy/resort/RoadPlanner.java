@@ -16,7 +16,12 @@
  */
 package com.b3dgs.snowcracy.resort;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import com.b3dgs.lionengine.RandomSource;
+import com.b3dgs.snowcracy.terrain.Fold;
+import com.b3dgs.snowcracy.terrain.Terrain;
 
 /**
  * Builds the roads: one on each side of the valley, and one in hairpins to a hamlet above the town.
@@ -24,6 +29,9 @@ import com.b3dgs.lionengine.RandomSource;
 final class RoadPlanner
 {
     // CHECKSTYLE OFF: MagicNumber (limits of the roads, each read once beside what it limits)
+
+    /** The part of a road of the first panel of the map that is laid again beside the fold, in sides of the area. */
+    private static final double BESIDE = 0.01;
 
     /** The ground. */
     private final Survey survey;
@@ -55,16 +63,56 @@ final class RoadPlanner
      * Build the roads.
      * 
      * @param settlement The settlement to complete.
+     * @param first The resort of the first panel of the map, whose road goes on here, <code>null</code> to plan it.
      */
-    void plan(Settlement settlement)
+    void plan(Settlement settlement, Resort first)
     {
-        build(settlement, getValleyEnd(0.1), 3, 1);
-        build(settlement, getValleyEnd(0.9), 1, 1);
+        final Fold fold = survey.getTerrain().getFold();
+        final int left = getValleyEnd(0.1);
+        final int right = getValleyEnd(0.9);
+        final int join = fold == null || first == null ? RouteFinder.NONE : join(settlement, fold, first);
+        final boolean joined = join != RouteFinder.NONE;
+        build(settlement, joined && fold.getSide() > 0 ? join : left, 3, 1);
+        build(settlement, joined && fold.getSide() < 0 ? join : right, 1, 1);
         final int hamlet = findHamlet();
         if (hamlet != RouteFinder.NONE && build(settlement, hamlet, 0, 0.8))
         {
             settlement.addHamlet(Survey.getPlace(hamlet), 10 + random.nextInt(8), 0.012);
         }
+    }
+
+    /**
+     * Go on with the road that comes from the first panel of the map.
+     * 
+     * @param settlement The settlement.
+     * @param fold The fold with this panel.
+     * @param first The resort of this panel.
+     * @return The cell where the road comes, {@link RouteFinder#NONE} without road.
+     */
+    private static int join(Settlement settlement, Fold fold, Resort first)
+    {
+        for (final Path road : first.town().roads())
+        {
+            final List<Place> points = new ArrayList<>();
+            for (int i = 0; i < road.size(); i++)
+            {
+                final double v = road.getY(i) / Terrain.SIZE;
+                final double u = fold.getNewU(road.getX(i) / Terrain.SIZE, v);
+                if (fold.getInside(u, v) > -BESIDE)
+                {
+                    points.add(new Place(u, v));
+                }
+            }
+            if (points.size() > 1)
+            {
+                final Place end = points.get(points.size() - 1);
+                final int cell = Survey.getCell(end.u(), end.v());
+                points.add(Survey.getPlace(cell));
+                settlement.getRoads().add(points);
+                return cell;
+            }
+        }
+        return RouteFinder.NONE;
     }
 
     /**

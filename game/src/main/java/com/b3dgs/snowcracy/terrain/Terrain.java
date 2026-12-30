@@ -61,10 +61,14 @@ public final class Terrain
     private final Pause pause = new Pause();
     /** The settings of the area. */
     private final MapSettings settings;
-    /** The noise of the area. */
+    /** The fold with the first panel of the map, <code>null</code> on this one. */
+    private final Fold fold;
+    /** The noise of what is laid on the ground, the same on all the panels of the map. */
     private final Noise noise;
     /** The shape of the massif. */
     private final Massif massif;
+    /** The ranges behind the area. */
+    private final FarRanges ranges;
     /** The direction of the sun. */
     private final Sun sun;
     /** The altitude of the lowest ground, in meters. */
@@ -91,25 +95,70 @@ public final class Terrain
      */
     public Terrain(MapSettings settings)
     {
+        this(settings, null);
+    }
+
+    /**
+     * Create the ground of a panel that goes on from another one: with the same lowest ground, the same light, the same
+     * forest and the same ranges behind it.
+     * 
+     * @param settings The settings of the area; its highest summit follows from the first panel.
+     * @param fold The fold with the first panel, <code>null</code> to create it.
+     */
+    public Terrain(MapSettings settings, Fold fold)
+    {
         super();
         this.settings = settings;
+        this.fold = fold;
+        final Terrain first = fold == null ? null : fold.getFirst();
         final RandomSource random = new RandomSource(settings.seed() * 7919 + 13);
-        noise = new Noise(settings.seed() * 31 + 0x5bd1e995L);
+        final Noise shape = new Noise(settings.seed() * 31 + 0x5bd1e995L);
+        noise = first == null ? shape : first.noise;
         rise = Math.min(1000 + 400 * random.nextDouble(), 0.58 * settings.maxHeight());
-        base = settings.maxHeight() - rise;
-        treeLine = Maths.mix(base + rise * 0.37, 2000, 0.3) + 120 * (random.nextDouble() - 0.5);
-        massif = new Massif(settings, noise, random, rise);
-        final FarRanges ranges = new FarRanges(noise, random, rise, pause);
-        sun = Sun.of(settings.exposure(), random.nextDouble() < 0.5 ? 1 : -1);
-        far = ranges.build(rise * 0.16);
-        final RiverErosion rivers = new RiverErosion(massif, far, noise, pause);
+        base = first == null ? settings.maxHeight() - rise : first.base;
+        final double line = Maths.mix(base + rise * 0.37, 2000, 0.3) + 120 * (random.nextDouble() - 0.5);
+        treeLine = first == null ? line : first.treeLine;
+        massif = new Massif(settings, shape, random, rise, fold);
+        ranges = first == null ? new FarRanges(noise, random, rise, pause) : first.ranges;
+        sun = first == null ? Sun.of(settings.exposure(), random.nextDouble() < 0.5 ? 1 : -1) : first.sun;
+        far = createFar(getMapRise() * 0.16);
+        final RiverErosion rivers = new RiverErosion(massif, far, shape, pause);
         flow = rivers.getFlow().resize(GRID);
         pause.take();
         final Grid ground = rivers.getGround().resize(GRID);
         pause.take();
-        slide(fill(ground.blur(1).getValues()));
+        shape(ground.blur(1), shape, random);
+        highest = Math.max(getHighest(near), getHighest(far));
+    }
+
+    /**
+     * Create the ranges behind the area, which go on from those of the first panel.
+     * 
+     * @param floor The height of the valley before them, in meters.
+     * @return Their altitudes, in meters.
+     */
+    private Field createFar(double floor)
+    {
+        return fold == null ? ranges.build(floor) : ranges.build(floor, fold, fold.getFirst().far, base);
+    }
+
+    /**
+     * Give the ground its last shape: the slides, the village, the fold, the lake and the altitudes.
+     * 
+     * @param ground The ground the rivers left.
+     * @param noise The noise of the slides.
+     * @param random The random numbers of the area.
+     */
+    private void shape(Grid ground, Noise noise, RandomSource random)
+    {
+        slide(fill(ground.getValues(), noise));
         flattenVillage();
         pause.take();
+        if (fold != null)
+        {
+            FarRanges.fold(near, fold.getFirst().near, fold, base);
+            FarRanges.fold(Field.ofArea(flow), Field.ofArea(fold.getFirst().flow), fold, 0);
+        }
         if (random.nextDouble() < LAKE_EDGE)
         {
             Lake.dig(massif, random, near, lake.getValues());
@@ -117,7 +166,6 @@ public final class Terrain
         pause.take();
         raise(near.grid().getValues());
         raise(far.grid().getValues());
-        highest = Math.max(getHighest(near), getHighest(far));
     }
 
     /**
@@ -157,13 +205,57 @@ public final class Terrain
     }
 
     /**
-     * Get the noise of the area, to vary what is laid on it.
+     * Get the noise of the area, to vary what is laid on it. It is read at the place on the first panel of the map.
      * 
      * @return The noise.
+     * @see #getFirstU(double, double)
      */
     public Noise getNoise()
     {
         return noise;
+    }
+
+    /**
+     * Get the place on the first panel of the map, to read what is the same on all the panels.
+     * 
+     * @param u The place from left to right, in sides of the area.
+     * @param v The place from front to back, in sides of the area.
+     * @return The place from left to right on the first panel.
+     */
+    public double getFirstU(double u, double v)
+    {
+        return fold == null ? u : fold.getFirstU(u, v);
+    }
+
+    /**
+     * Get the place of this panel on the map.
+     * 
+     * @return The number of panels from the first one, positive to the right.
+     */
+    public int getPanel()
+    {
+        return fold == null ? 0 : fold.getSide();
+    }
+
+    /**
+     * Get the fold with the first panel of the map.
+     * 
+     * @return The fold, <code>null</code> on the first panel.
+     */
+    public Fold getFold()
+    {
+        return fold;
+    }
+
+    /**
+     * Get the height of the river over the lowest ground.
+     * 
+     * @param u The place from left to right.
+     * @return The height, in meters.
+     */
+    double getFloor(double u)
+    {
+        return massif.getFloor(u);
     }
 
     /**
@@ -204,6 +296,17 @@ public final class Terrain
     public double getRise()
     {
         return rise;
+    }
+
+    /**
+     * Get the height of the highest summit of the first panel of the map over the lowest ground, to measure the same
+     * way on all the panels.
+     * 
+     * @return The height, in meters.
+     */
+    public double getMapRise()
+    {
+        return fold == null ? rise : fold.getFirst().rise;
     }
 
     /**
@@ -377,9 +480,10 @@ public final class Terrain
      * Fill the ground with the eroded massif, scaled to the height asked for, with small bumps.
      * 
      * @param eroded The heights, in meters.
+     * @param shape The noise of the shape of the ground.
      * @return The highest step from each cell to the next one, in meters.
      */
-    private float[] fill(float[] eroded)
+    private float[] fill(float[] eroded, Noise shape)
     {
         double peak = 0;
         for (int i = 0; i < GRID * GRID * 0.87; i++)
@@ -395,7 +499,7 @@ public final class Terrain
             final double v = near.getV(i / GRID);
             final double back = getBack(v);
             final double height = eroded[i] * Maths.mix(rise / peak, 1, back);
-            final double bumped = height + 3.5 * noise.getFractal(u * 34, v * 34, 3) * Maths.smooth(20, 200, height);
+            final double bumped = height + 3.5 * shape.getFractal(u * 34, v * 34, 3) * Maths.smooth(20, 200, height);
             final double steep = 1 + 1.1 * massif.getRoughness() * Maths.smooth(0.55, 0.9, bumped / rise) + 3 * back;
             heights[i] = (float) bumped;
             steps[i] = (float) (settings.maxSlope() / 100 * steep * CELL);
