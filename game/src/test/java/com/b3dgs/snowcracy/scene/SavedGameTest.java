@@ -32,6 +32,7 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.snowcracy.Game;
 import com.b3dgs.snowcracy.map.MapView;
+import com.b3dgs.snowcracy.calendar.Rhythm;
 import com.b3dgs.snowcracy.map.PisteMap;
 import com.b3dgs.snowcracy.map.Start;
 import com.b3dgs.snowcracy.map.TestArea;
@@ -128,6 +129,8 @@ final class SavedGameTest
         final Season other = request.createSeason(otherMap, RULES);
         assertArrayEquals(saved, SavedGame.of(otherMap, request.start(), other).getData());
         assertTrue(other.isPaused());
+        assertEquals(season.getRhythm(), other.getRhythm());
+        assertEquals(season.getSpeed(), other.getSpeed());
         assertEquals(season.getTime(), other.getTime());
         assertEquals(season.getOperation().countRuns(), other.getOperation().countRuns());
         assertEquals(season.getVisitors().getSummary().getSatisfaction(),
@@ -240,5 +243,22 @@ final class SavedGameTest
         final Season other = request.createSeason(request.createMap(SOURCE), RULES);
         assertEquals(season.getBudget().getCash(), other.getBudget().getCash());
         assertEquals(season.getVisitors().getReputation(), other.getVisitors().getReputation());
+    }
+
+    /**
+     * Test that a day lived from hour to hour goes on at its speed, in the middle of the night.
+     */
+    @Test
+    void testRhythm()
+    {
+        final PisteMap map = TestArea.create(Start.EMPTY);
+        final Season season = TestArea.createSeason(map, false);
+        season.setRhythm(Rhythm.DAY);
+        season.setSpeed(3);
+        while (!season.isNight())
+        {
+            season.update(0.25, true);
+        }
+        check(map, Start.EMPTY, season, 2);
     }
 }

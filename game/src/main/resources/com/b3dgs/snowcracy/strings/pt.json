@@ -293,6 +293,8 @@
     "time.works": "Temporada de obras até {0}",
     "time.holiday": "{0}  ·  {1}",
     "time.quiet": "Dias calmos: o tempo passa depressa.",
+    "time.night": "Fechado durante a noite, abre às {0}:00",
+    "clock.real": "Hora real",
     "holiday.christmas": "Férias de Natal",
     "holiday.winter": "Férias de inverno",
     "holiday.spring": "Férias da primavera",

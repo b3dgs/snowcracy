@@ -83,6 +83,9 @@ holidays and attendance, what is open or closed, available workers, the layout a
 - **REQ-44 Two kinds of players.** The game is fun with 10 to 15 minutes to play, and does not become too repetitive
   over hours.
 - **REQ-45 Pause and speeds.** The player can pause and choose between several speeds.
+- **REQ-48 Season and day.** The player lives the season, where the days fly by, or a day at the resort, hour by hour, and
+  goes from one to the other at any time. The season has three speeds, the day four: 24, 12, 6 or 3 minutes.
+- **REQ-49 Clocks.** The player sees the hour at the resort, and the real time of the system.
 
 - **REQ-46 Weather on the map.** The map shows the weather of the day: the snow and the rain that fall, the wind and the
   fog.
@@ -176,10 +179,13 @@ holidays and attendance, what is open or closed, available workers, the layout a
 
 - **P-20 How the hours are shown** for REQ-47: they are only seen, and change no rule. A day goes from nine in the morning to
   the next one with a shorter night. The faster the days pass, the less the light changes, so that the map does not
-  blink. The skiers are also seen in the night.
+  blink. The skiers are also seen in the night, unless the player lives the day (P-25).
 
 - **P-21 Saved game** for REQ-44 and REQ-60: the game saves by itself, and opens on the resort where the player left it,
   with the time stopped. There is one saved game: another area replaces it, after a second press of the button.
+
+- **P-25 Night at the resort** for REQ-48: the lifts run from 9:00 to 17:00, and the skiers go down and leave the map in between.
+  It is only seen when the player lives the day, and changes no figure. The weather and the visitors change at 9:00.
 
 ## Open questions
 

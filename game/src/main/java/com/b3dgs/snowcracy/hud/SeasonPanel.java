@@ -31,8 +31,8 @@ import com.b3dgs.snowcracy.weather.Weather;
 import com.b3dgs.snowcracy.weather.WeatherSource;
 
 /**
- * The day at the bottom of the map: the date, the snow, what is open, the weather of the next days, and the buttons of
- * the time over it.
+ * The day at the bottom of the map: the date, the snow, what is open, the weather of the next days, and over it the
+ * buttons of the time and the clocks.
  */
 final class SeasonPanel
 {
@@ -46,12 +46,8 @@ final class SeasonPanel
     private static final double ICON_SIZE = 2.9;
     /** The line of the middle of the signs, in shares of the height left over the texts. */
     private static final double MIDDLE = 0.6;
-    /** The side of a button, in letters. */
-    private static final double SIDE = 2.6;
     /** The highest line of the buttons over the legend, in shares of the height of the display. */
     private static final double HIGHEST = 0.6;
-    /** The space around the buttons, in letters. */
-    private static final double SPACE = 0.35;
 
     /** The height of the line of the money, in letters: the texts over it must not cover it. */
     private static final double LINE = 1.95;
@@ -70,8 +66,8 @@ final class SeasonPanel
     private final Label money;
     /** The texts of the forecast. */
     private final List<Label> labels = new ArrayList<>();
-    /** The buttons of the time. */
-    private final SpeedBar speeds = new SpeedBar();
+    /** The buttons of the time and the clocks. */
+    private final TimeBar time;
     /** Draws the signs. */
     private final WeatherIcon icon = new WeatherIcon();
     /** Draws the shapes of the signs. */
@@ -110,6 +106,7 @@ final class SeasonPanel
         lines = new SeasonText(strings);
         summary = new Label(textures, fonts);
         money = new Label(textures, fonts);
+        time = new TimeBar(textures, fonts, strings);
         for (int i = 0; i < DAYS; i++)
         {
             labels.add(new Label(textures, fonts));
@@ -138,6 +135,17 @@ final class SeasonPanel
     }
 
     /**
+     * Give the hours.
+     * 
+     * @param resort The time at the resort, in minutes since midnight.
+     * @param real The time of the player, in minutes since midnight.
+     */
+    void setTime(int resort, int real)
+    {
+        time.setTime(resort, real);
+    }
+
+    /**
      * Show the day.
      * 
      * @param season The days.
@@ -163,13 +171,10 @@ final class SeasonPanel
         texts = Math.max(summary.getWidth(), money.getWidth() + INDENT * size);
         width = texts + (DAYS * DAY_WIDTH + 1) * size;
         height = summary.getHeight() + LINE * size;
-        final double side = Math.floor(SIDE * size);
-        final double gap = Math.ceil(SPACE * size);
+        time.show(season, size);
         x = Math.floor(place.right() ? place.edge() - width : place.edge());
-        y = Math.floor(getBottom(height + side + 2 * gap) - height);
-        final double start = place.right() ? x + width - SpeedBar.getWidth(side, gap) : x;
-        speeds.setPlace(Math.floor(start), y - gap - side, side, gap);
-        speeds.setUsed(season.isPaused(), season.getSpeed());
+        y = Math.floor(getBottom(height + time.getHeight()) - height);
+        time.setPlace(place.right() ? x + width : x, place.right(), y);
     }
 
     /**
@@ -201,7 +206,7 @@ final class SeasonPanel
      */
     Command find(double column, double line)
     {
-        return speeds.find(column, line);
+        return time.find(column, line);
     }
 
     /**
@@ -213,7 +218,8 @@ final class SeasonPanel
      */
     boolean contains(double column, double line)
     {
-        return column >= x && column < x + width && line >= y && line < y + height;
+        final boolean inPanel = column >= x && column < x + width && line >= y && line < y + height;
+        return inPanel || time.contains(column, line);
     }
 
     /**
@@ -224,7 +230,7 @@ final class SeasonPanel
      */
     void draw(CommandBuffer commands, Shapes shapes)
     {
-        speeds.draw(commands, shapes);
+        time.draw(commands, shapes);
         sign.open(commands, shapes);
         shapes.color(Hud.PLATE).fillRectangle(commands, (float) x, (float) y, (float) width, (float) height);
         // The money is the last line of the summary, after its sign.
@@ -250,6 +256,7 @@ final class SeasonPanel
     {
         summary.close();
         money.close();
+        time.close();
         labels.forEach(Label::close);
     }
 

@@ -32,9 +32,11 @@ import com.b3dgs.lionengine.Schema;
  * @param winter When the lifts may run.
  * @param works When lifts and runs are built.
  * @param holidays The school holidays.
+ * @param closing The hour the lifts close.
  * @param pace How fast the time runs.
  */
-public record Calendar(GameDate start, Period winter, Period works, List<Holiday> holidays, Pace pace)
+public record Calendar(GameDate start, Period winter, Period works, List<Holiday> holidays, double closing,
+                       Pace pace)
 {
     /** The format of the file. */
     public static final String FORMAT = "game.calendar";
@@ -59,6 +61,12 @@ public record Calendar(GameDate start, Period winter, Period works, List<Holiday
                                                                              .list()
                                                                              .description("The school holidays.")
                                                                              .required();
+    /** The hour the lifts close. */
+    private static final Parameter<Double> CLOSING_KEY = SCHEMA.real("closingHour")
+                                                               .description("Hour the lifts close.")
+                                                               .min(DayHours.OPENING + 1.0)
+                                                               .max(DayHours.HOURS - 1.0)
+                                                               .required();
     /** How fast the time runs. */
     private static final Parameter<Configuration> PACE_KEY = SCHEMA.object("pace", Pace.SCHEMA)
                                                                    .description("How fast the time runs.")
@@ -87,6 +95,7 @@ public record Calendar(GameDate start, Period winter, Period works, List<Holiday
                                                Period.read(WINTER_KEY.read(file)),
                                                Period.read(WORKS_KEY.read(file)),
                                                readHolidays(file),
+                                               CLOSING_KEY.readDouble(file),
                                                Pace.read(PACE_KEY.read(file)));
         file.checkAllRead();
         return calendar;

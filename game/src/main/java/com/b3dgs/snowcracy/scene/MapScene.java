@@ -28,6 +28,7 @@ import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.runtime.Scene;
+import com.b3dgs.snowcracy.calendar.Rhythm;
 import com.b3dgs.snowcracy.hud.Command;
 import com.b3dgs.snowcracy.hud.Hud;
 import com.b3dgs.snowcracy.overlay.Caption;
@@ -110,6 +111,8 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     private int seen;
     /** The changes of the resort the map shows. */
     private int changes;
+    /** The clock of the player. */
+    private final WallClock clock = new WallClock();
     /** The command to ask again before it is done. */
     private final Confirmation confirmation = new Confirmation();
     /** Number of update steps since the start. */
@@ -604,6 +607,8 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
      */
     private void refresh(double stepSeconds)
     {
+        clock.update(stepSeconds);
+        hud.setTime(getSeason().getMinute(), clock.getMinute());
         hud.setZoom(!viewer.getCamera().isClosest(), !viewer.getCamera().isWhole());
         if (confirmation.isOver(time))
         {
@@ -660,8 +665,23 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
             case NEXT, START -> leave(command);
             case PAUSE -> getSeason().togglePause();
             case CLOSER, FARTHER -> zoom(command);
-            case SLOW, MEDIUM, FAST -> getSeason().setSpeed(command.getSpeed());
+            case DAY, SEASON, SLOW, MEDIUM, FAST, FASTEST -> run(command);
             default -> shape(command);
+        }
+    }
+
+    /**
+     * Live the season or the day, or give the time its speed.
+     * 
+     * @param command The command.
+     */
+    private void run(Command command)
+    {
+        switch (command)
+        {
+            case DAY -> getSeason().setRhythm(Rhythm.DAY);
+            case SEASON -> getSeason().setRhythm(Rhythm.SEASON);
+            default -> getSeason().setSpeed(command.getSpeed());
         }
     }
 
