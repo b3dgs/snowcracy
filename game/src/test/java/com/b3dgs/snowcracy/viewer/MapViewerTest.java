@@ -40,6 +40,7 @@ import com.b3dgs.snowcracy.map.Start;
 import com.b3dgs.snowcracy.map.TestArea;
 import com.b3dgs.snowcracy.overlay.Fonts;
 import com.b3dgs.snowcracy.overlay.MapOverlay;
+import com.b3dgs.snowcracy.painting.Look;
 import com.b3dgs.snowcracy.strings.Strings;
 import com.b3dgs.snowcracy.terrain.SnowDepths;
 import com.b3dgs.snowcracy.terrain.SnowSamples;
@@ -101,7 +102,7 @@ final class MapViewerTest
         camera = viewer.getCamera();
         final PictureFrame frame = PictureFrame.of(WIDTH, HEIGHT);
         viewer.setFrame(WIDTH, HEIGHT);
-        viewer.open(new Opening(view, map.getEditor().getResort(), SnowDepths.DEEP, frame, overlay));
+        viewer.open(new Opening(view, map.getEditor().getResort(), new Look(SnowDepths.DEEP, 0), frame, overlay));
     }
 
     /**
@@ -243,7 +244,7 @@ final class MapViewerTest
 
         camera.zoom(-4, 0, 0);
         update(60);
-        viewer.setSnow(SnowSamples.even(20, 0));
+        viewer.setLook(new Look(SnowSamples.even(20, 0), 0));
         update(3);
         assertEquals(0, viewer.getTiles(), "What shows an old snow is not kept");
         viewer.close();
@@ -258,7 +259,7 @@ final class MapViewerTest
         update(60);
         final int count = viewer.getTiles();
         final int painted = paintings;
-        viewer.setSnow(SnowSamples.even(20, 0));
+        viewer.setLook(new Look(SnowSamples.even(20, 0), 0));
         update(100);
         assertEquals(count, viewer.getTiles());
         assertEquals(painted, paintings);
@@ -321,15 +322,37 @@ final class MapViewerTest
         camera.zoom(4, 600, 400);
         update(100);
         final int first = draw().get(0).getTexture();
-        viewer.setSnow(SnowSamples.even(20, 0));
+        viewer.setLook(new Look(SnowSamples.even(20, 0), 0));
         update(3);
         assertFalse(renderer.isAlive(first));
         assertTrue(viewer.isSharp());
         final int second = draw().get(0).getTexture();
         assertNotEquals(first, second);
-        viewer.setSnow(SnowSamples.even(20.5, 0.01));
+        viewer.setLook(new Look(SnowSamples.even(20.5, 0.01), 0));
         update(3);
         assertEquals(second, draw().get(0).getTexture(), "This is the same snow for the eye");
+        viewer.close();
+    }
+
+    /**
+     * Test that a town that grows changes the pictures of the display, all in the same step and without painting the
+     * mountain again.
+     */
+    @Test
+    void testTown()
+    {
+        camera.zoom(4, 600, 400);
+        update(100);
+        final int painted = paintings;
+        final int first = draw().get(0).getTexture();
+        viewer.setLook(new Look(SnowDepths.DEEP, 0));
+        update(3);
+        assertEquals(first, draw().get(0).getTexture(), "The town is the same");
+        viewer.setLook(new Look(SnowDepths.DEEP, 2000));
+        update(3);
+        assertFalse(renderer.isAlive(first));
+        assertTrue(viewer.isSharp());
+        assertEquals(painted, paintings);
         viewer.close();
     }
 
@@ -360,7 +383,8 @@ final class MapViewerTest
         final int alone = draw().size();
         final PictureFrame frame = PictureFrame.of(WIDTH, HEIGHT);
         assertFalse(viewer.isUnfolded(1));
-        viewer.unfold(1, new Opening(view, map.getEditor().getResort(), SnowDepths.DEEP, frame, overlay.fade()));
+        final Look other = new Look(SnowDepths.DEEP, 2000);
+        viewer.unfold(1, new Opening(view, map.getEditor().getResort(), other, frame, overlay.fade()));
         assertTrue(viewer.isUnfolded(1));
         assertFalse(viewer.isUnfolded(-1));
         update(1);
@@ -374,11 +398,11 @@ final class MapViewerTest
         camera.zoom(3, WIDTH / 2.0, HEIGHT / 2.0);
         update(60);
         assertTrue(viewer.isSharp());
-        viewer.setSnow(SnowSamples.even(20, 0));
+        viewer.setLook(new Look(SnowSamples.even(20, 0), 0));
         update(3);
         assertTrue(viewer.isSharp());
 
-        viewer.open(new Opening(view, map.getEditor().getResort(), SnowDepths.DEEP, frame, overlay));
+        viewer.open(new Opening(view, map.getEditor().getResort(), new Look(SnowDepths.DEEP, 0), frame, overlay));
         assertFalse(viewer.isUnfolded(1));
         update(1);
         assertEquals(0, camera.getPanel());

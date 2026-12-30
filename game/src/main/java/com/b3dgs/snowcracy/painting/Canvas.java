@@ -61,12 +61,25 @@ final class Canvas
      */
     Canvas(int width, int height, SnowCover cover, int shadow)
     {
+        this(width, new int[width * height], cover, shadow);
+    }
+
+    /**
+     * Create a canvas over a picture.
+     * 
+     * @param width The width, in pixels.
+     * @param pixels The pixels, row by row: they are painted over.
+     * @param cover The snow the pixels show.
+     * @param shadow The color of the shadows.
+     */
+    Canvas(int width, int[] pixels, SnowCover cover, int shadow)
+    {
         super();
         this.width = width;
-        this.height = height;
+        height = pixels.length / width;
         this.cover = cover;
         this.shadow = shadow;
-        pixels = new int[width * height];
+        this.pixels = pixels;
     }
 
     /**

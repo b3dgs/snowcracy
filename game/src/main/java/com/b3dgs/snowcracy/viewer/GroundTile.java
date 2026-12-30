@@ -19,8 +19,8 @@ package com.b3dgs.snowcracy.viewer;
 import com.b3dgs.lionengine.AsyncHandle;
 import com.b3dgs.lionengine.AsyncState;
 import com.b3dgs.lionengine.render.TextureStore;
+import com.b3dgs.snowcracy.painting.Look;
 import com.b3dgs.snowcracy.painting.Painting;
-import com.b3dgs.snowcracy.terrain.SnowDepths;
 
 /**
  * A square part of the mountain painted for one closeness.
@@ -41,8 +41,8 @@ final class GroundTile
     private AsyncHandle<?> work;
     /** What gives its picture under any snow, <code>null</code> when it is not kept. */
     private Painting painting;
-    /** The snow it shows, <code>null</code> before the first picture. */
-    private SnowDepths snow;
+    /** The snow and the town it shows, <code>null</code> before the first picture. */
+    private Look look;
     /** The texture, <code>null</code> before the first picture. */
     private Integer texture;
     /** How long it is there, in seconds. */
@@ -91,13 +91,13 @@ final class GroundTile
      * Take a picture.
      * 
      * @param pixels The pixels, row by row.
-     * @param shown The snow it shows.
+     * @param shown The snow and the town it shows.
      */
-    void setPicture(int[] pixels, SnowDepths shown)
+    void setPicture(int[] pixels, Look shown)
     {
         final Integer old = texture;
         texture = Integer.valueOf(textures.create(TileArea.SIDE, TileArea.SIDE, pixels));
-        snow = shown;
+        look = shown;
         if (old != null)
         {
             textures.release(old.intValue());
@@ -175,14 +175,14 @@ final class GroundTile
     }
 
     /**
-     * Tell whether it shows other snow than the one of today.
+     * Tell whether it shows another day than today.
      * 
-     * @param today The snow of today.
+     * @param today The snow and the town of today.
      * @return <code>true</code> if its picture is an old one.
      */
-    boolean isOld(SnowDepths today)
+    boolean isOld(Look today)
     {
-        return texture != null && !today.equals(snow);
+        return texture != null && !today.equals(look);
     }
 
     /**

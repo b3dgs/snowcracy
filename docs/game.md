@@ -63,8 +63,8 @@ an enlarged picture: each closeness is painted again with its own details, one p
   a computer, one less than half of them on a phone. A web page has a single one, which shares its time with the game: it
   starts when the map rests, and paints nothing ahead.
 - The tiles painted ahead and those that left the display are kept, 8 to 144 with the memory of the device, 24 in a web
-  page. A change of the snow reaches all the tiles of the display in the same frame, and those painted ahead once the
-  snow is the same for half a second, without painting them again. A change of the plan draws the runs, lifts and names
+  page. A change of the snow or of the town reaches all the tiles of the display in the same frame, and those painted ahead once the
+  look is the same for half a second, without painting them again. A change of the plan draws the runs, lifts and names
   again, not the ground.
 
 ## Neighboring resorts
@@ -546,7 +546,10 @@ drawn at the closest zoom: they are never enlarged on a display up to 1080 lines
 add the lamps and the windows. The pictures `images/town/*.png` are drawn by
 `python3 -I scripts/generate-town-pictures.py`: change the script, not the files.
 
-The town painted at the bottom of the piste map is a drawing of its own: it does not follow what is built.
+The town painted at the bottom of the piste map follows the number of beds built, not the place of each building (P-43).
+`TownPlanner` gives each house of an area the number of beds from which it is there, from the station of the lifts to the
+outskirts. The houses that stand with 4140 beds are those of a whole resort, and blocks of flats come between and around
+them up to about 12000 beds. The hamlets, the church, the station and the car park are always there.
 
 ## Piste map
 
@@ -565,7 +568,8 @@ of the plan or of the snow, only the last step below is done again.
    a view of 1920 by 1200, so that it is the same at every size of picture. An empty start has the town alone,
    and `Growth` cuts the resort for the shares between.
 4. `painting`: the picture, without runs or text, once under the snow and once bare. `Painting` mixes the two for the
-   snow of a day. `MapPainter` paints the whole picture or a part closer. Two parts that meet have the same pixels
+   `Look` of a day: its snow, and the beds of the town. The houses of the town are kept apart from the ground, as a
+   list, so that a town that grows is drawn again without the mountain. `MapPainter` paints the whole picture or a part closer. Two parts that meet have the same pixels
    there: everything random follows from the place in the picture, never from the order of the painting.
 5. `overlay`: runs, lifts, symbols, names and legend over the picture. They are placed on the whole map of a
    closeness (`Sketch`), then painted by parts, so that no name is cut. A name follows its run or its lift letter by

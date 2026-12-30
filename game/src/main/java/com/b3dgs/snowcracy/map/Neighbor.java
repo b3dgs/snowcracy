@@ -40,6 +40,10 @@ public record Neighbor(int side, boolean far, MapSettings settings, Text name, d
     private static final double SECOND = 0.6;
     /** The smallest share of the area of a neighbor that has lifts. */
     private static final double SMALL = 0.45;
+    /** The beds of a village without lifts. */
+    private static final int VILLAGE = 1100;
+    /** The beds a whole resort has more. */
+    private static final int TOWN = 3000;
     /** What a neighbor may have more. */
     private static final double MORE = 0.4;
 
@@ -90,5 +94,15 @@ public record Neighbor(int side, boolean far, MapSettings settings, Text name, d
                             settings,
                             ResortPlanner.getName(seed, taken),
                             SMALL + MORE * random.nextDouble());
+    }
+
+    /**
+     * Get the size of its town, which goes with its lifts.
+     * 
+     * @return The beds.
+     */
+    public int getBeds()
+    {
+        return (int) Math.round(VILLAGE + TOWN * share);
     }
 }

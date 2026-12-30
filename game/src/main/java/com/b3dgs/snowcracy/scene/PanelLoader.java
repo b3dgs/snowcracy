@@ -26,6 +26,7 @@ import com.b3dgs.snowcracy.map.MapView;
 import com.b3dgs.snowcracy.map.Neighbor;
 import com.b3dgs.snowcracy.map.PisteMap;
 import com.b3dgs.snowcracy.overlay.MapOverlay;
+import com.b3dgs.snowcracy.painting.Look;
 import com.b3dgs.snowcracy.terrain.SnowDepths;
 import com.b3dgs.snowcracy.viewer.MapViewer;
 import com.b3dgs.snowcracy.viewer.Opening;
@@ -139,6 +140,7 @@ final class PanelLoader
             asked = panel;
             final PisteMap home = map;
             final PisteMap known = created[panel + 1];
+            final Look look = new Look(snow, neighbor.getBeds());
             final PictureFrame place = viewer.getCamera().getFrame();
             next = workers.submit(() ->
             {
@@ -147,7 +149,7 @@ final class PanelLoader
                 return new Panel(panel,
                                  area,
                                  view.createElevations(),
-                                 new Opening(view, area.getEditor().getResort(), snow, place, overlay));
+                                 new Opening(view, area.getEditor().getResort(), look, place, overlay));
             }, this::show);
         }
     }

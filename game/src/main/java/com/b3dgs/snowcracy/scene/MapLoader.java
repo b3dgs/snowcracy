@@ -30,8 +30,10 @@ import com.b3dgs.snowcracy.map.PisteMap;
 import com.b3dgs.snowcracy.map.Start;
 import com.b3dgs.snowcracy.overlay.Fonts;
 import com.b3dgs.snowcracy.overlay.MapOverlay;
+import com.b3dgs.snowcracy.painting.Look;
 import com.b3dgs.snowcracy.season.Season;
 import com.b3dgs.snowcracy.season.SeasonRules;
+import com.b3dgs.snowcracy.town.Service;
 import com.b3dgs.snowcracy.viewer.MapViewer;
 import com.b3dgs.snowcracy.viewer.Opening;
 import com.b3dgs.snowcracy.viewer.PictureFrame;
@@ -344,6 +346,17 @@ final class MapLoader
     }
 
     /**
+     * Get what the mountain looks like today.
+     * 
+     * @param days The days.
+     * @return The snow and the size of the town.
+     */
+    static Look getLook(Season days)
+    {
+        return new Look(days.getSnow(), days.getTownEditor().getAmenities().getCapacity(Service.BEDS));
+    }
+
+    /**
      * Prepare the view of an area, on a loading worker.
      * 
      * @param area The area.
@@ -359,7 +372,7 @@ final class MapLoader
                            days,
                            first,
                            opened.createElevations(),
-                           new Opening(opened, area.getEditor().getResort(), days.getSnow(), place, overlay));
+                           new Opening(opened, area.getEditor().getResort(), getLook(days), place, overlay));
     }
 
     /**

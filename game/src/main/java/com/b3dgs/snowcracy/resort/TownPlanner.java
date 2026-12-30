@@ -17,6 +17,7 @@
 package com.b3dgs.snowcracy.resort;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 import com.b3dgs.lionengine.RandomSource;
@@ -35,6 +36,8 @@ final class TownPlanner
 
     /** The number of lanes. */
     private static final int LANES = 5;
+    /** The beds of the town of a whole resort at the start. */
+    private static final int WHOLE = 4140;
     /** The step of the points of a street, in sides of the area. */
     private static final double STEP = 0.002;
 
@@ -90,8 +93,79 @@ final class TownPlanner
         }
         settlement.getPlots().addAll(plots);
         settlement.addOutskirts(26 + random.nextInt(20));
+        final List<Plot> town = List.copyOf(settlement.getPlots());
         addValleyHamlets();
         clear();
+        grow(town);
+    }
+
+    /**
+     * Tell from how many beds of the town each of its buildings is there, the nearest to the middle first, then build
+     * what comes when it grows past the one of a whole resort.
+     * 
+     * @param town The buildings of the town, without the hamlets.
+     */
+    private void grow(List<Plot> town)
+    {
+        final List<Plot> all = settlement.getPlots();
+        final List<Plot> first = new ArrayList<>(all);
+        first.removeIf(plot -> !town.contains(plot));
+        order(first, 0, WHOLE);
+        final int before = all.size();
+        settlement.addSuburbs(Kind.RESIDENCE, 150, 0.0075);
+        settlement.addSuburbs(Kind.CHALET, 90, 0.0085);
+        clear();
+        final List<Plot> next = new ArrayList<>(all.subList(before, all.size()));
+        order(next, WHOLE, WHOLE + next.stream().mapToInt(TownPlanner::getBeds).sum());
+    }
+
+    /**
+     * Share the beds of the town between buildings.
+     * 
+     * @param some The buildings.
+     * @param least The beds of the town before the first one.
+     * @param most The beds of the town with all of them.
+     */
+    private void order(List<Plot> some, int least, int most)
+    {
+        some.removeIf(plot -> getBeds(plot) == 0);
+        some.sort(Comparator.comparingDouble(this::getReach));
+        final double total = Math.max(1, some.stream().mapToInt(TownPlanner::getBeds).sum());
+        final List<Plot> all = settlement.getPlots();
+        int count = 0;
+        for (final Plot plot : some)
+        {
+            count += getBeds(plot);
+            all.set(all.indexOf(plot), plot.from(least + (int) Math.ceil((most - least) * count / total)));
+        }
+    }
+
+    /**
+     * Get how far from the middle of the town a building is, with some luck: the town does not grow in a circle.
+     * 
+     * @param plot The building.
+     * @return The distance, in sides of the area.
+     */
+    private double getReach(Plot plot)
+    {
+        final Place place = plot.place();
+        return Maths.length(place.u() - center.u(), 2 * (place.v() - center.v())) * (0.7 + 0.6 * plot.look());
+    }
+
+    /**
+     * Get the beds a building stands for.
+     * 
+     * @param plot The building.
+     * @return The beds, 0 for one that does not come with them.
+     */
+    private static int getBeds(Plot plot)
+    {
+        return switch (plot.kind())
+        {
+            case RESIDENCE -> 350;
+            case CHALET -> 26;
+            default -> 0;
+        };
     }
 
     /**

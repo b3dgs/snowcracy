@@ -18,7 +18,7 @@ package com.b3dgs.snowcracy.viewer;
 
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.snowcracy.overlay.MapOverlay;
-import com.b3dgs.snowcracy.terrain.SnowDepths;
+import com.b3dgs.snowcracy.painting.Look;
 
 /**
  * A panel of the map: its mountain, what is over it, and where it is on the display.
@@ -62,7 +62,7 @@ final class MapPanel
      */
     void open(Opening opening)
     {
-        ground.open(opening.getView(), opening.getGround(), opening.getSnow());
+        ground.open(opening.getView(), opening.getGround(), opening.getLook());
         resort.open(opening.getView(), opening.getDrawn());
     }
 
@@ -103,15 +103,17 @@ final class MapPanel
     }
 
     /**
-     * Take the snow of today, shown if it changed enough to be seen.
+     * Take the snow and the town of today, shown if they changed enough to be seen. The town of a neighbor stays as it
+     * is.
      * 
-     * @param snow The snow of the day.
+     * @param day The snow and the town of the day.
      */
-    void setSnow(SnowDepths snow)
+    void setLook(Look day)
     {
-        if (ground.getSnow().isFar(snow))
+        final Look look = number == 0 ? day : new Look(day.snow(), ground.getLook().beds());
+        if (ground.getLook().isFar(look))
         {
-            ground.setSnow(snow);
+            ground.setLook(look);
         }
     }
 

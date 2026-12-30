@@ -30,6 +30,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import com.b3dgs.snowcracy.painting.Look;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.resort.Text;
 import com.b3dgs.snowcracy.terrain.MapSettings;
@@ -126,11 +127,11 @@ final class NeighborTest
     void testFold(int side, boolean far)
     {
         final PisteMap home = TestArea.create(Start.DEVELOPED);
-        final int[] first = home.createView(WIDTH, HEIGHT).drawGround(SnowDepths.DEEP);
+        final int[] first = home.createView(WIDTH, HEIGHT).drawGround(new Look(SnowDepths.DEEP, 0));
         final MapSettings settings = MapSettings.of(7);
         final Neighbor neighbor = new Neighbor(side, far, settings, new Text("town.3"), 0.6);
         final PisteMap map = home.createNeighbor(neighbor);
-        final int[] second = map.createView(WIDTH, HEIGHT).drawGround(SnowDepths.DEEP);
+        final int[] second = map.createView(WIDTH, HEIGHT).drawGround(new Look(SnowDepths.DEEP, 0));
 
         final int edge = side > 0 ? WIDTH - 1 : 0;
         final double fold = compare(first, edge, second, WIDTH - 1 - edge);
@@ -149,6 +150,6 @@ final class NeighborTest
         assertEquals(side, map.getTerrain().getPanel());
 
         // What the player sees does not change when the map unfolds.
-        assertArrayEquals(first, home.createView(WIDTH, HEIGHT).drawGround(SnowDepths.DEEP));
+        assertArrayEquals(first, home.createView(WIDTH, HEIGHT).drawGround(new Look(SnowDepths.DEEP, 0)));
     }
 }

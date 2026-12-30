@@ -233,6 +233,9 @@ holidays and attendance, what is open or closed, available workers, the layout a
   time and built when the winter starts, as lifts are, beside a road. Nothing has to be managed after that.
 - **P-42 Town at the start** for REQ-11: a village of about 1100 beds on an empty mountain, a town of about 4100 beds
   with a whole resort, and in between for the shares in between (P-31). With the village only, a large mountain has about half of the visitors it could have.
+- **P-43 Town on the piste map** for REQ-22 and REQ-30: the town painted at the bottom of the map has more or fewer
+  houses with the beds that are built, from the church and the station of the lifts alone to about 12000 beds. It shows
+  how large the town is, not the place of each building of the town view.
 - **P-50 Wear and breakdowns** for REQ-14 and REQ-60: a lift lasts about 3 to 5 winters between two overhauls, which are done
   in summer by themselves. Short repairs take 1 or 2 days, long ones 4 to 10. A worn lift breaks down about five times more
   than a new one, and one that is never overhauled goes on but breaks down more and more. A repair always takes whole days.
@@ -269,8 +272,6 @@ None of them blocks the first playable version (REQ-02).
 - **Q-14 Can the player keep several resorts?** The game saves by itself, one resort only (P-21). Options: one resort;
   a few places to choose from at the start. *Recommended:* one for now; the screen of a new game (P-30)
   could show the places.
-- **Q-24 Does the piste map show the town as it is built?** The town painted at the bottom of the map is the same for
-  all the resorts of an area. *Recommended:* paint more or fewer houses there, from the number of beds.
 - **Q-16 Do the neighboring resorts compete for skiers?** *Recommended:* no, they only wait to be bought or merged (P-61).
 - **Q-17 Sound and music.** Nothing is defined.
 - **Q-19 Where does the water of the snow cannons come from?** Options: it never lacks; the river and the lake give a

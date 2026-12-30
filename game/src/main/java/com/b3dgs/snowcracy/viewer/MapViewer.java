@@ -20,8 +20,8 @@ import com.b3dgs.lionengine.composition.GameContext;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.snowcracy.overlay.MapOverlay;
+import com.b3dgs.snowcracy.painting.Look;
 import com.b3dgs.snowcracy.resort.Resort;
-import com.b3dgs.snowcracy.terrain.SnowDepths;
 
 /**
  * Shows the map where its camera looks. The map is painted for each closeness, in tiles, on loading workers: what is
@@ -226,17 +226,17 @@ public final class MapViewer
     }
 
     /**
-     * Take the snow of today, shown if it changed enough to be seen.
+     * Take the snow and the town of today, shown if they changed enough to be seen.
      * 
-     * @param snow The snow of the day.
+     * @param look The snow and the town of the day, the one of the first panel.
      */
-    public void setSnow(SnowDepths snow)
+    public void setLook(Look look)
     {
         for (final MapPanel panel : panels)
         {
             if (panel.isOpen())
             {
-                panel.setSnow(snow);
+                panel.setLook(look);
             }
         }
     }
