@@ -121,15 +121,37 @@ final class RunLayer
             final double first = Maths.clamp(24 * unit, 0.12 * part, 0.3 * part);
             for (int i = 0; i < repeats; i++)
             {
-                final Route.Mark mark = item.route.getMark(i * part + first);
+                final Route.Mark mark = getSignMark(item.route, i * part + first, 0.4 * part);
                 if (mark.visible())
                 {
                     symbol.draw(item.run.grade(), Placement.at(mark.x(), mark.y(), unit));
                     final double reach = GradeSymbol.REACH * unit;
-                    sheet.room().take(new Box(mark.x() - reach, mark.y() - reach, 2 * reach, 2 * reach));
+                    sheet.room().take(Box.around(mark.x(), mark.y(), reach));
                 }
             }
         }
+    }
+
+    /**
+     * Get the place of a sign: a little further when the gauge of a lift, a station or another sign is there.
+     * 
+     * @param route The line of the run.
+     * @param first The first place on it.
+     * @param most The furthest it goes from there.
+     * @return The place, the first one if none is free.
+     */
+    private Route.Mark getSignMark(Route route, double first, double most)
+    {
+        final double reach = GradeSymbol.REACH * sheet.unit();
+        for (double more = 0; more <= most; more += reach)
+        {
+            final Route.Mark mark = route.getMark(first + more);
+            if (sheet.room().isFree(Box.around(mark.x(), mark.y(), reach)))
+            {
+                return mark;
+            }
+        }
+        return route.getMark(first);
     }
 
     /**

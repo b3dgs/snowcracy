@@ -151,7 +151,7 @@ holidays and attendance, what is open or closed, available workers, the layout a
   |---|---|---|
   | Weather | Snowfall, warm and cold spells, dry spells, storms, how much winters differ | |
   | Money | Money at the start, building prices, running costs, spending of the visitors, loan interest | |
-  | Equipment | | Breakdown frequency, repair cost, wear |
+  | Lifts | Wear, breakdowns, prices of the repairs and overhauls | |
   | People | Number of visitors, how hard they are to please, how much the lift price matters, accidents | How easy it is to hire |
   | Random events | | How often they happen, how serious they are |
 
@@ -229,6 +229,12 @@ holidays and attendance, what is open or closed, available workers, the layout a
   time and built when the winter starts, as lifts are, beside a road. Nothing has to be managed after that.
 - **P-42 Town at the start** for REQ-11: a village of about 1100 beds on an empty mountain, a town of about 4100 beds
   with a whole resort, and in between for the shares in between (P-31). With the village only, a large mountain has about half of the visitors it could have.
+- **P-50 Wear and breakdowns** for REQ-14 and REQ-60: a lift lasts about 3 to 5 winters between two overhauls, which are done
+  in summer by themselves. Short repairs take 1 or 2 days, long ones 4 to 10. A worn lift breaks down about five times more
+  than a new one, and one that is never overhauled goes on but breaks down more and more. A repair always takes whole days.
+- **P-51 Costs of the repairs**: 5 % of the price of the lift for an overhaul, 0.2 % for a short repair and 1.5 % for a
+  long one, and 500 Flakes for the call. Simulated on four ready-made resorts over six winters: up to about 24 breakdowns
+  a winter, and 0.04 to 3 million a year, beside an upkeep of 3.2 to 4 million.
 
 ## Open questions
 
@@ -243,8 +249,8 @@ None of them blocks the first playable version (REQ-02).
   The game counts the lifts with their runs, and the town (P-31, P-42).
 - **Q-09 How many ready-made ski areas, and are they invented?** *Recommended:* invented areas, since the name or plan
   of a real resort may need permission.
-- **Q-10 Which automations exist besides opening, grooming, the price of the lifts (P-22) and snow making (P-10)?**
-  Candidates: hiring, repairs.
+- **Q-10 Which automations exist besides opening, grooming, the price of the lifts (P-22), snow making (P-10)
+  and the overhauls of the lifts (P-50)?** Candidate: hiring.
 - **Q-12 Does the player choose the calendar?** School holidays and the season depend on the country and the hemisphere.
   *Recommended:* one invented northern calendar first (P-04).
 - **Q-13 Which platform comes first?** The repository builds for desktop, Android, iOS and web. Drawing slopes with a

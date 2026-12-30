@@ -21,6 +21,7 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.b3dgs.snowcracy.maintenance.Maintenance;
 import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.resort.Access;
 import com.b3dgs.snowcracy.resort.GroundPoint;
@@ -53,6 +54,8 @@ public final class Operation
     private final Works works;
     /** The snow made on the runs. */
     private final Snowmaking snowmaking;
+    /** The state of the lifts. */
+    private final Maintenance maintenance;
     /** What the player asks. */
     private final Orders orders = new Orders();
     /** The ground under the runs, by their line. */
@@ -73,14 +76,20 @@ public final class Operation
      * @param rules When lifts and runs open.
      * @param works What is built.
      * @param snowmaking The snow made on the runs.
+     * @param maintenance The state of the lifts.
      */
-    public Operation(Terrain terrain, OperationRules rules, Works works, Snowmaking snowmaking)
+    public Operation(Terrain terrain,
+                     OperationRules rules,
+                     Works works,
+                     Snowmaking snowmaking,
+                     Maintenance maintenance)
     {
         super();
         this.terrain = terrain;
         this.rules = rules;
         this.works = works;
         this.snowmaking = snowmaking;
+        this.maintenance = maintenance;
     }
 
     /**
@@ -103,8 +112,7 @@ public final class Operation
             lifts[i] = getStatus(works.isBuilt(resort, lift), winter);
             if (lifts[i] == Status.OPEN)
             {
-                lifts[i] = orders.getLift(resort, lift) == Order.CLOSED ? Status.ORDER
-                                                                        : getStatus(lift, weather, snowpack);
+                lifts[i] = getStatus(lift, weather, snowpack);
             }
         }
         for (int i = 0; i < runs.length; i++)
@@ -123,6 +131,17 @@ public final class Operation
     }
 
     /**
+     * Check if the status is the one of a resort.
+     * 
+     * @param current The resort.
+     * @return <code>false</code> if the plan changed since the last update.
+     */
+    public boolean isOf(Resort current)
+    {
+        return current.equals(resort);
+    }
+
+    /**
      * Get the status of a lift.
      * 
      * @param index The index of the lift.
@@ -131,6 +150,17 @@ public final class Operation
     public Status getLift(int index)
     {
         return lifts[index];
+    }
+
+    /**
+     * Get the days of repair a lift still needs.
+     * 
+     * @param index The index of the lift.
+     * @return The days, the current one included, 0 when it is not broken.
+     */
+    public int getRepair(int index)
+    {
+        return maintenance.getRepair(resort, resort.lifts().get(index));
     }
 
     /**
@@ -186,6 +216,30 @@ public final class Operation
     public boolean isRough(int index)
     {
         return depths[index] < rules.runDepth() || !orders.isGroomed(resort.runs().get(index));
+    }
+
+    /**
+     * Get the state of the lifts.
+     * 
+     * @return How they wear and break down.
+     */
+    public Maintenance getMaintenance()
+    {
+        return maintenance;
+    }
+
+    /**
+     * Check if a lift is overhauled with the next works.
+     * 
+     * @param plan The resort.
+     * @param lift The lift.
+     * @return <code>true</code> if it needs it, or if the player who decides wants it.
+     */
+    public boolean isOverhauled(Resort plan, Lift lift)
+    {
+        final boolean asked = orders.isAutomatic(Automation.OVERHAUL) ? maintenance.isDue(plan, lift)
+                                                                      : orders.isOverhauled(plan, lift);
+        return asked && works.isBuilt(plan, lift);
     }
 
     /**
@@ -266,7 +320,15 @@ public final class Operation
     {
         final Station to = resort.stations().get(lift.to());
         final Status status;
-        if (weather.getGusts(to.altitude()) > rules.getGusts(lift.type()))
+        if (maintenance.getRepair(resort, lift) > 0)
+        {
+            status = Status.BROKEN;
+        }
+        else if (orders.getLift(resort, lift) == Order.CLOSED)
+        {
+            status = Status.ORDER;
+        }
+        else if (weather.getGusts(to.altitude()) > rules.getGusts(lift.type()))
         {
             status = Status.WIND;
         }

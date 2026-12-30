@@ -102,4 +102,14 @@ public record Period(int first, int last)
     {
         return date.getDayOfYear() == (last + 1) % GameDate.YEAR;
     }
+
+    /**
+     * Get the length of the period.
+     * 
+     * @return The number of days, both ends included.
+     */
+    public int getLength()
+    {
+        return Math.floorMod(last - first, GameDate.YEAR) + 1;
+    }
 }

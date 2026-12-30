@@ -14,12 +14,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.snowcracy.operation;
-
-import com.b3dgs.snowcracy.resort.Lift;
-import com.b3dgs.snowcracy.resort.LiftType;
-import com.b3dgs.snowcracy.resort.Resort;
-import com.b3dgs.snowcracy.resort.Station;
+package com.b3dgs.snowcracy.resort;
 
 /**
  * A lift by its place and its kind: the one of the resort may be another object after a change of the plan.
@@ -29,7 +24,7 @@ import com.b3dgs.snowcracy.resort.Station;
  * @param to Its top station.
  * @param type Its kind.
  */
-record Cable(Station from, Station middle, Station to, LiftType type)
+public record Cable(Station from, Station middle, Station to, LiftType type)
 {
     /**
      * Get the place of a lift.
@@ -38,7 +33,7 @@ record Cable(Station from, Station middle, Station to, LiftType type)
      * @param lift The lift.
      * @return The place.
      */
-    static Cable of(Resort resort, Lift lift)
+    public static Cable of(Resort resort, Lift lift)
     {
         return new Cable(resort.stations().get(lift.from()),
                          lift.middle(),

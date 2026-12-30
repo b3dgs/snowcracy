@@ -87,7 +87,8 @@ public final class NewGame
         }
         columns = List.of(List.of(new Section("setup.mountain", getMountainSettings())),
                           List.of(new Section("setup.resort", List.of(development)),
-                                  createSection(WeightGroup.WEATHER)),
+                                  createSection(WeightGroup.WEATHER),
+                                  createSection(WeightGroup.LIFTS)),
                           List.of(createSection(WeightGroup.MONEY), createSection(WeightGroup.VISITORS)));
     }
 

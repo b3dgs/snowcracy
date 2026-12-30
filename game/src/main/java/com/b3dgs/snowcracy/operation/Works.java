@@ -23,6 +23,7 @@ import java.util.Set;
 import java.util.function.IntPredicate;
 import java.util.stream.IntStream;
 
+import com.b3dgs.snowcracy.resort.Cable;
 import com.b3dgs.snowcracy.resort.CannonLine;
 import com.b3dgs.snowcracy.resort.CannonMode;
 import com.b3dgs.snowcracy.resort.Lift;

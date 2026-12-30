@@ -410,6 +410,10 @@ final class SeasonText
         {
             lines.add(format(status.getKey(), getDay(season.getCalendar().winter().first())));
         }
+        else if (status == Status.BROKEN)
+        {
+            lines.add(new MaintenanceText(strings).getRepair(operation.getRepair(index)));
+        }
         else if (status == Status.OPEN)
         {
             addOpen(lines, season, selection);
@@ -505,6 +509,12 @@ final class SeasonText
             lines.add(format("notice.snowmaking",
                              CardText.group(Math.round(report.getWater())),
                              CardText.group(Math.round(report.getEnergy() / MEGA))));
+        }
+        if (report.getRepairDays() > 0)
+        {
+            lines.add(format("notice.repairs",
+                             Integer.toString(report.getBreakdowns()),
+                             Integer.toString(report.getRepairDays())));
         }
         addVisitors(lines, report.getAttendance());
         lines.add(format("notice.money",

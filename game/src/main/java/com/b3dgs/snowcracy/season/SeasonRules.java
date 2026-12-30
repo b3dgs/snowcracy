@@ -22,6 +22,7 @@ import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.snowcracy.calendar.Calendar;
 import com.b3dgs.snowcracy.difficulty.Difficulty;
 import com.b3dgs.snowcracy.economy.Prices;
+import com.b3dgs.snowcracy.maintenance.MaintenanceRules;
 import com.b3dgs.snowcracy.operation.OperationRules;
 import com.b3dgs.snowcracy.snowmaking.SnowmakingRules;
 import com.b3dgs.snowcracy.town.TownRules;
@@ -34,6 +35,7 @@ import com.b3dgs.snowcracy.weather.Climate;
  * @param calendar The calendar.
  * @param climate The climate.
  * @param operation When lifts and runs open.
+ * @param maintenance How the lifts wear and break down.
  * @param snowmaking How snow is made.
  * @param visitors What the visitors follow.
  * @param prices What things cost, and what the money follows.
@@ -43,6 +45,7 @@ import com.b3dgs.snowcracy.weather.Climate;
 public record SeasonRules(Calendar calendar,
                           Climate climate,
                           OperationRules operation,
+                          MaintenanceRules maintenance,
                           SnowmakingRules snowmaking,
                           VisitorRules visitors,
                           Prices prices,
@@ -64,6 +67,8 @@ public record SeasonRules(Calendar calendar,
                                Climate.read(resources.readJson(new ResourceKey("season/climate.json"), reader)),
                                OperationRules.read(resources.readJson(new ResourceKey("season/operation.json"),
                                                                       reader)),
+                               MaintenanceRules.read(resources.readJson(new ResourceKey("season/maintenance.json"),
+                                                                        reader)),
                                SnowmakingRules.read(resources.readJson(new ResourceKey("season/snowmaking.json"),
                                                                        reader)),
                                VisitorRules.read(resources.readJson(new ResourceKey("season/visitors.json"), reader)),
@@ -83,6 +88,7 @@ public record SeasonRules(Calendar calendar,
         return new SeasonRules(calendar,
                                climate.weigh(weights),
                                operation,
+                               maintenance.weigh(weights),
                                snowmaking,
                                visitors.weigh(weights),
                                prices.weigh(weights),

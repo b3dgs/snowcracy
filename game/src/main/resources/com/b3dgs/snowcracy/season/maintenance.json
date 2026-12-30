@@ -1,0 +1,26 @@
+{
+  "format": "game.maintenance",
+  "version": 1,
+  "idle": 0.7,
+  "busy": 1.5,
+  "oldest": 0.6,
+  "chance": 0.006,
+  "aging": 4.0,
+  "serious": 0.3,
+  "brief": 2,
+  "shortest": 4,
+  "longest": 10,
+  "lives": {
+    "rope_tow": 600.0,
+    "platter": 600.0,
+    "t_bar": 600.0,
+    "chair_2": 500.0,
+    "chair_3": 500.0,
+    "chair_4": 500.0,
+    "express_4": 400.0,
+    "express_6": 400.0,
+    "egg": 450.0,
+    "gondola": 400.0,
+    "cable_car": 400.0
+  }
+}

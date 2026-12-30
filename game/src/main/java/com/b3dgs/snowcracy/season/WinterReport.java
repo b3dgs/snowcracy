@@ -40,6 +40,10 @@ public final class WinterReport
     private static final String ENERGY_KEY = "energy";
     /** The name of the accounts in a saved game. */
     private static final String ACCOUNTS_KEY = "accounts";
+    /** The name of the breakdowns. */
+    private static final String BREAKDOWNS_KEY = "breakdowns";
+    /** The name of the days lost to repairs. */
+    private static final String REPAIR_KEY = "repairDays";
 
     /** The visitors. */
     private final Attendance attendance;
@@ -57,6 +61,10 @@ public final class WinterReport
     private double water;
     /** The electricity they used, in kilowatt hours. */
     private double energy;
+    /** The breakdowns of the lifts. */
+    private int breakdowns;
+    /** The days of repair, added over the lifts. */
+    private int repairDays;
 
     /**
      * Create the report of a winter that starts.
@@ -113,6 +121,8 @@ public final class WinterReport
         file.put(TOP_KEY, topDepth);
         file.put(WATER_KEY, water);
         file.put(ENERGY_KEY, energy);
+        file.put(BREAKDOWNS_KEY, breakdowns);
+        file.put(REPAIR_KEY, repairDays);
         if (accounts != null)
         {
             file.putPart(ACCOUNTS_KEY, accounts::write);
@@ -133,6 +143,8 @@ public final class WinterReport
         topDepth = file.getDouble(TOP_KEY, 0);
         water = file.getDouble(WATER_KEY, 0);
         energy = file.getDouble(ENERGY_KEY, 0);
+        breakdowns = file.getInt(BREAKDOWNS_KEY, 0);
+        repairDays = file.getInt(REPAIR_KEY, 0);
         accounts = file.has(ACCOUNTS_KEY) ? Ledger.read(file.getPart(ACCOUNTS_KEY)) : null;
     }
 
@@ -226,5 +238,37 @@ public final class WinterReport
     public double getTopDepth()
     {
         return topDepth;
+    }
+
+    /**
+     * Count a day of the lifts.
+     * 
+     * @param broken The lifts that broke down on this day.
+     * @param stopped The lifts under repair, those included.
+     */
+    void addRepairs(int broken, int stopped)
+    {
+        breakdowns += broken;
+        repairDays += stopped;
+    }
+
+    /**
+     * Get the breakdowns of the lifts.
+     * 
+     * @return Their number.
+     */
+    public int getBreakdowns()
+    {
+        return breakdowns;
+    }
+
+    /**
+     * Get the days the repairs took.
+     * 
+     * @return The days, added over the lifts.
+     */
+    public int getRepairDays()
+    {
+        return repairDays;
     }
 }

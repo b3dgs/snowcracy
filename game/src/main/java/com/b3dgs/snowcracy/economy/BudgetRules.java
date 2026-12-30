@@ -34,6 +34,7 @@ import com.b3dgs.snowcracy.numeric.Maths;
  * @param income What the visitors pay.
  * @param fare The prices of the lifts the player can choose.
  * @param loan What the bank lends.
+ * @param repair What the repairs and the overhauls of the lifts cost.
  * @param running What it costs to run the resort.
  */
 public record BudgetRules(double empty,
@@ -42,6 +43,7 @@ public record BudgetRules(double empty,
                           Income income,
                           FareRules fare,
                           LoanRules loan,
+                          RepairRules repair,
                           Running running)
 {
     /** The format of the file. */
@@ -77,6 +79,10 @@ public record BudgetRules(double empty,
     private static final Parameter<Configuration> LOAN_KEY = SCHEMA.object("loan", LoanRules.SCHEMA)
                                                                    .description("What the bank lends.")
                                                                    .required();
+    /** What the repairs of the lifts cost. */
+    private static final Parameter<Configuration> REPAIR_KEY = SCHEMA.object("repair", RepairRules.SCHEMA)
+                                                                     .description("What repairing the lifts costs.")
+                                                                     .required();
     /** What it costs to run the resort. */
     private static final Parameter<Configuration> RUNNING_KEY = SCHEMA.object("running", Running.SCHEMA)
                                                                       .description("What the resort costs to run.")
@@ -99,6 +105,7 @@ public record BudgetRules(double empty,
                                                   Income.read(INCOME_KEY.read(file)),
                                                   FareRules.read(FARE_KEY.read(file)),
                                                   LoanRules.read(LOAN_KEY.read(file)),
+                                                  RepairRules.read(REPAIR_KEY.read(file)),
                                                   Running.read(RUNNING_KEY.read(file)));
         file.checkAllRead();
         return rules;
@@ -119,6 +126,7 @@ public record BudgetRules(double empty,
                                income,
                                fare,
                                loan.weigh(difficulty),
+                               repair.weigh(difficulty),
                                running.weigh(difficulty));
     }
 

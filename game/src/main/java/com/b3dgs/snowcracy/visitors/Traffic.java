@@ -101,6 +101,17 @@ public final class Traffic
     }
 
     /**
+     * Get how full a lift is.
+     * 
+     * @param lift The index of the lift.
+     * @return The part of its seats that are taken, from 0 to 1.
+     */
+    public double getUse(int lift)
+    {
+        return Math.min(1, loads[lift] / getCapacity(lift));
+    }
+
+    /**
      * Get the trails.
      * 
      * @return The trails.
@@ -118,7 +129,7 @@ public final class Traffic
      */
     public double getWait(int lift)
     {
-        final double use = Math.min(1, loads[lift] / getCapacity(lift));
+        final double use = getUse(lift);
         return Math.min(LONGEST, queues[lift] + RUSH * use * use * use);
     }
 

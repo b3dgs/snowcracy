@@ -24,6 +24,7 @@ import com.b3dgs.snowcracy.calendar.GameDate;
 import com.b3dgs.snowcracy.calendar.Pace;
 import com.b3dgs.snowcracy.calendar.Rhythm;
 import com.b3dgs.snowcracy.economy.Budget;
+import com.b3dgs.snowcracy.maintenance.Maintenance;
 import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.operation.Automation;
 import com.b3dgs.snowcracy.operation.Operation;
@@ -72,7 +73,9 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
     private static final String SNOWMAKING_KEY = "snowmaking";
     /** The name of the money in a saved game. */
     private static final String BUDGET_KEY = "budget";
-    /** The name of what the player asks in a saved game. */
+    /** The name of the state of the lifts. */
+    private static final String MAINTENANCE_KEY = "maintenance";
+    /** The name of the orders. */
     private static final String ORDERS_KEY = "orders";
     /** The name of the town in a saved game. */
     private static final String TOWN_KEY = "town";
@@ -98,8 +101,12 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
     private final Snowmaking snowmaking;
     /** What is built. */
     private final Works works = new Works();
+    /** The state of the lifts. */
+    private final Maintenance maintenance;
     /** What is open. */
     private final Operation operation;
+    /** The wear, the repairs and the works of the lifts. */
+    private final LiftCare lifts;
     /** The money. */
     private final Budget budget;
     /** The town. */
@@ -145,12 +152,17 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
         this.rules = rules;
         calendar = rules.calendar();
         snowmaking = rules.snowmaking().create(terrain);
-        operation = new Operation(terrain, rules.operation(), works, snowmaking);
+        maintenance = new Maintenance(rules.maintenance(),
+                                      terrain.getSettings().seed(),
+                                      calendar.winter().getLength());
+        operation = new Operation(terrain, rules.operation(), works, snowmaking, maintenance);
         visitors = rules.visitors().create(terrain);
         budget = rules.prices().create(works, development);
         editor.setPurse(budget::isAffordable);
         town = new TownEditor(terrain.getSettings().seed(), rules.town(), development);
         town.setPurse(cost -> budget.isPayable(editor.getResort(), cost));
+        lifts = new LiftCare(editor, works, operation, budget, rules.prices());
+        budget.setOverhauls(lifts::getOverhaulCost);
         budget.setTown(new TownBooks(town, visitors));
         report = new WinterReport(visitors.getAttendance());
         snowpack = new Snowpack(terrain.getBase(), terrain.getSettings().maxHeight());
@@ -166,6 +178,7 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
         if (development > 0)
         {
             works.build(editor.getResort());
+            maintenance.age(editor.getResort());
         }
         refresh();
     }
@@ -217,6 +230,7 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
         }
         file.putPart(REPORT_KEY, report::write);
         file.putPart(WORKS_KEY, part -> works.write(resort, part));
+        file.putPart(MAINTENANCE_KEY, part -> maintenance.write(resort, part));
         file.putPart(ORDERS_KEY, part -> operation.getOrders().write(resort, part));
         file.putPart(WEATHER_KEY, weather::write);
         file.putPart(SNOW_KEY, snowpack::write);
@@ -244,6 +258,7 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
         paused = true;
         quiet = false;
         works.read(resort, file.getPart(WORKS_KEY));
+        maintenance.read(resort, file.getPart(MAINTENANCE_KEY));
         operation.getOrders().read(resort, file.getPart(ORDERS_KEY));
         weather.read(file.getPart(WEATHER_KEY));
         snowpack.read(file.getPart(SNOW_KEY));
@@ -744,6 +759,7 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
      */
     private void pass()
     {
+        lifts.wear(visitors.getTraffic(), this::refresh);
         // Those who go home tonight pay this day too.
         final List<Party> parties = List.copyOf(visitors.getParties());
         if (isWinter())
@@ -763,9 +779,7 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
         date = date.plus(1);
         if (calendar.winter().isStart(date))
         {
-            budget.build(editor.getResort());
-            works.build(editor.getResort());
-            editor.settle();
+            lifts.build();
             town.build();
             visitors.setAmenities(town.getAmenities());
             visitors.start();
@@ -777,8 +791,13 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
             endWinter();
         }
         open();
+        if (lifts.breakDown(date))
+        {
+            open();
+        }
         if (isWinter())
         {
+            lifts.count(report);
             final boolean holidays = calendar.getHoliday(date) != null;
             visitors.come(editor.getResort(),
                           operation,

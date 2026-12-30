@@ -35,6 +35,8 @@ public enum Entry
     SNOW("budget.snow", false),
     /** The upkeep of all that is built. */
     UPKEEP("budget.upkeep", false),
+    /** The repairs and the overhauls of the lifts. */
+    REPAIRS("budget.repairs", false),
     /** The offices of the resort. */
     OFFICES("budget.offices", false),
     /** The new lifts, runs, snow cannons and buildings. */

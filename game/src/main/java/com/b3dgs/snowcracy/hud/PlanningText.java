@@ -53,6 +53,8 @@ final class PlanningText
     private final StringTable strings;
     /** The texts of the days. */
     private final SeasonText days;
+    /** What is told about the state of the lifts. */
+    private final MaintenanceText lifts;
 
     /**
      * Create the text.
@@ -64,6 +66,7 @@ final class PlanningText
         super();
         this.strings = strings;
         days = new SeasonText(strings);
+        lifts = new MaintenanceText(strings);
     }
 
     /**
@@ -95,6 +98,10 @@ final class PlanningText
             addSelection(lines, planning, season.getBudget().getPrices());
             addProblem(lines, planning.getRefusal());
             lines.addAll(days.getStatus(season, planning.getSelection()));
+            if (planning.getSelectedLift() != null && SeasonText.isBuilt(season, planning.getSelection()))
+            {
+                lifts.addLift(lines, season, planning.getEditor().getResort(), planning.getSelectedLift());
+            }
         }
         else
         {
@@ -109,6 +116,7 @@ final class PlanningText
                 default ->
                 {
                     lines.addAll(days.getNotice(season, planning.getEditor().getResort()));
+                    lifts.addResort(lines, season, planning.getEditor().getResort());
                     addResort(lines, planning);
                 }
             }
@@ -134,6 +142,10 @@ final class PlanningText
         if (!orders.isAutomatic(Automation.GROOMING))
         {
             lines.add(strings.get("hint.grooming"));
+        }
+        if (!orders.isAutomatic(Automation.OVERHAUL))
+        {
+            lines.add(strings.get("hint.overhaul"));
         }
         addFare(lines, season, resort);
     }
