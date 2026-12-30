@@ -437,7 +437,7 @@ public final class Crowd
         {
             final int exit = exits.get(i).intValue();
             final double chance = traffic.getChance(walker.getParty().getLevel(), exit);
-            if (chance > best && (legs[exit].isRun() || legs[exit].kind() == Leg.Kind.DOWN))
+            if (chance > best && (legs[exit].isRun() || legs[exit].isRideDown()))
             {
                 next = exit;
                 best = chance;

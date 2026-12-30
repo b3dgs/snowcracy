@@ -44,16 +44,16 @@
   "egg": {
     "stations": 3000000.0,
     "meter": 2000.0,
-    "middle": 0.0
+    "middle": 1500000.0
   },
   "gondola": {
     "stations": 5000000.0,
     "meter": 3500.0,
-    "middle": 0.0
+    "middle": 2500000.0
   },
   "cable_car": {
     "stations": 9000000.0,
     "meter": 5000.0,
-    "middle": 0.0
+    "middle": 4500000.0
   }
 }

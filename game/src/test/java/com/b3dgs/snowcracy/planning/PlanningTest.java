@@ -502,10 +502,10 @@ final class PlanningTest
     }
 
     /**
-     * Test that a cabin lift has no middle: its end stays, and the type takes back the turn being drawn.
+     * Test that a lift keeps its mid station when its type becomes one with cabins.
      */
     @Test
-    void testStraight()
+    void testCabins()
     {
         planning.choose(Tool.LIFT);
         click(town);
@@ -513,16 +513,16 @@ final class PlanningTest
         click(top);
         assertEquals(3, planning.getPoints().size());
         planning.setLiftType(LiftType.GONDOLA, i -> false);
-        assertEquals(2, planning.getPoints().size());
-
         final List<GroundPoint> placed = planning.getPoints();
+        assertEquals(3, placed.size());
+
         click(getPlace(0.95, 0.1));
         assertEquals(LiftStep.FULL, planning.getLiftStep());
         assertEquals(placed, planning.getPoints());
         assertEquals(Problem.NONE, planning.getLift().problem(), "It is drawn as it is");
         click(top);
         assertEquals(1, getResort().lifts().size());
-        assertNull(getResort().lifts().get(0).middle());
+        assertTrue(getResort().lifts().get(0).hasMidStation());
     }
 
     /**
@@ -538,10 +538,10 @@ final class PlanningTest
         planning.setLiftType(LiftType.CHAIR_2, i -> false);
         assertEquals(before, planning.getSelectedLift());
 
-        planning.setLiftType(LiftType.EXPRESS_4, i -> true);
-        assertEquals(LiftType.EXPRESS_4, planning.getSelectedLift().type());
+        planning.setLiftType(LiftType.EXPRESS_6, i -> true);
+        assertEquals(LiftType.EXPRESS_6, planning.getSelectedLift().type());
         planning.setLiftType(LiftType.ROPE_TOW, i -> true);
-        assertEquals(LiftType.EXPRESS_4, planning.getSelectedLift().type());
+        assertEquals(LiftType.EXPRESS_6, planning.getSelectedLift().type());
         assertEquals(Problem.LONG, planning.getRefusal());
 
         planning.undo();

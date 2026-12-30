@@ -33,6 +33,8 @@ final class LiftTool
 {
     /** The points of a straight lift. */
     private static final int STRAIGHT = 2;
+    /** The points of a lift with a turn or a mid station. */
+    private static final int FULL = STRAIGHT + 1;
 
     /** The points placed, in the order of the clicks. */
     private final List<GroundPoint> points = new ArrayList<>();
@@ -56,17 +58,13 @@ final class LiftTool
     }
 
     /**
-     * Ask for a type. A lift that cannot have a turn any more loses it.
+     * Ask for a type.
      * 
      * @param asked The type, <code>null</code> for the one that suits the lift.
      */
     void setType(LiftType asked)
     {
         type = asked;
-        if (!isBendable() && points.size() > STRAIGHT)
-        {
-            points.remove(1);
-        }
     }
 
     /**
@@ -155,13 +153,13 @@ final class LiftTool
     }
 
     /**
-     * Tell whether the lift has all the points its type allows.
+     * Tell whether the lift has all its points.
      * 
      * @return <code>true</code> if it has.
      */
     private boolean isFull()
     {
-        return points.size() >= (isBendable() ? STRAIGHT + 1 : STRAIGHT);
+        return points.size() >= FULL;
     }
 
     /**
@@ -216,17 +214,7 @@ final class LiftTool
     {
         final Problem problem = getProblem();
         final boolean sloped = problem == Problem.FLAT || problem == Problem.STEEP;
-        return problem == Problem.NONE || sloped && isBendable() && next.size() == STRAIGHT;
-    }
-
-    /**
-     * Tell whether the lift may have a turn or a mid station.
-     * 
-     * @return <code>true</code> if the type allows it, or is not asked.
-     */
-    private boolean isBendable()
-    {
-        return type == null || type.getFamily().hasMiddle();
+        return problem == Problem.NONE || sloped && next.size() == STRAIGHT;
     }
 
     /**

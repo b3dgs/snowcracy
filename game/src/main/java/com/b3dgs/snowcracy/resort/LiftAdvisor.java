@@ -55,7 +55,8 @@ final class LiftAdvisor
         }
         else
         {
-            type = LiftFamily.CHAIR.isTurn(LiftLine.getTurn(line)) ? LiftType.ofChair(length, rise) : LiftType.PLATTER;
+            type = LiftFamily.CHAIR.isTurn(LiftLine.getTurn(line)) ? LiftType.ofStations(length, rise)
+                                                                    : LiftType.PLATTER;
         }
         final boolean carried = type.getFamily() != LiftFamily.SURFACE
                                 || line.size() > 2
