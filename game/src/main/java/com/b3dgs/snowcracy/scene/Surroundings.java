@@ -22,6 +22,7 @@ import com.b3dgs.snowcracy.atmosphere.WeatherEffects;
 import com.b3dgs.snowcracy.atmosphere.WeatherImages;
 import com.b3dgs.snowcracy.daylight.DayEffects;
 import com.b3dgs.snowcracy.daylight.Light;
+import com.b3dgs.snowcracy.map.Elevations;
 import com.b3dgs.snowcracy.season.Season;
 import com.b3dgs.snowcracy.viewer.MapCamera;
 
@@ -62,6 +63,19 @@ final class Surroundings
         weather.setFrame(width, height);
         weather.open(loader.getElevations(), season.getWeather(0));
         day.open(loader.getElevations(), loader.getMap().getTerrain().getSettings().exposure(), season.getTime());
+    }
+
+    /**
+     * Show another panel of the map.
+     * 
+     * @param elevations The ground of the panel.
+     * @param place Where the panel is.
+     * @param panel The number of the panel, 0 for the first one.
+     */
+    void unfold(Elevations elevations, MapCamera place, int panel)
+    {
+        weather.unfold(elevations, place, panel);
+        day.unfold(elevations, place, panel);
     }
 
     /**

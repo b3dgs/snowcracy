@@ -70,6 +70,26 @@ final class ZoomBar
     }
 
     /**
+     * Get the first column.
+     * 
+     * @return The column, in pixels.
+     */
+    double getLeft()
+    {
+        return left;
+    }
+
+    /**
+     * Get the line under the buttons.
+     * 
+     * @return The line, in pixels.
+     */
+    double getBottom()
+    {
+        return top + 2 * side + space;
+    }
+
+    /**
      * Find the button at a point.
      * 
      * @param x The column, in pixels.

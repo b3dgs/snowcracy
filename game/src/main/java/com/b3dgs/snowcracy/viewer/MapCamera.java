@@ -21,6 +21,11 @@ import com.b3dgs.snowcracy.numeric.Maths;
 /**
  * Where the map is on the display and how close it is looked at. It rests at one of a few closenesses only, for which
  * the map is painted, and glides from one to another around the point the player looks at.
+ * 
+ * <p>
+ * The map can unfold: panels of the size of the first one stand at its left and at its right, numbered from it. Places
+ * are the ones of the picture of the first panel, and another panel has a camera that follows this one.
+ * </p>
  */
 public final class MapCamera implements Movable
 {
@@ -32,6 +37,10 @@ public final class MapCamera implements Movable
     private static final double SPEED = 16;
     /** What is left of a glide when it ends, in levels. */
     private static final double END = 0.02;
+    /** How fast the map slides to a panel, in shares of what is left per second. */
+    private static final double SLIDE = 7;
+    /** What is left of a slide when it ends, in pixels. */
+    private static final double SLIDE_END = 0.5;
     /** The place of the whole map. */
     private PictureFrame frame = new PictureFrame(0, 0, 1, 1, 1);
     /** The width of the display, in pixels. */
@@ -56,6 +65,14 @@ public final class MapCamera implements Movable
     private double focusX;
     /** The line of the display the player looks at. */
     private double focusY;
+    /** The panel at the left end of the map, 0 for the first one. */
+    private int first;
+    /** The panel at the right end of the map, 0 for the first one. */
+    private int last;
+    /** Whether the map slides to a panel. */
+    private boolean sliding;
+    /** The panel the map slides to. */
+    private int goal;
 
     /**
      * Get how close a level is.
@@ -102,13 +119,87 @@ public final class MapCamera implements Movable
         level = 0;
         place = 0;
         held = false;
+        sliding = false;
         clamp();
+    }
+
+    /**
+     * Take the panels of the map.
+     * 
+     * @param leftEnd The panel at its left end, 0 for the first one.
+     * @param rightEnd The panel at its right end, 0 for the first one.
+     */
+    public void setPanels(int leftEnd, int rightEnd)
+    {
+        first = leftEnd;
+        last = rightEnd;
+        sliding = false;
+        clamp();
+    }
+
+    /**
+     * Slide to a panel until it is in the middle of the display.
+     * 
+     * @param panel The panel.
+     */
+    public void slide(int panel)
+    {
+        goal = Maths.clamp(panel, first, last);
+        sliding = true;
+    }
+
+    /**
+     * Get the panel in the middle of the display.
+     * 
+     * @return The panel, 0 for the first one.
+     */
+    public int getPanel()
+    {
+        return Maths.clamp((int) Math.floor(getPictureX(width / 2) / frame.width()), first, last);
+    }
+
+    /**
+     * Tell whether a panel is on the display or close to it.
+     * 
+     * @param panel The panel.
+     * @param margin How far out of the display it is still close, in pixels.
+     * @return <code>true</code> if it is.
+     */
+    boolean isShown(int panel, double margin)
+    {
+        final double start = left + panel * getPanelWidth(place);
+        return start < width + margin && start + getPanelWidth(place) > -margin;
+    }
+
+    /**
+     * Follow another camera from a panel of its map: places are then the ones of the picture of this panel.
+     * 
+     * @param other The camera of the first panel.
+     * @param panel The panel.
+     */
+    void follow(MapCamera other, int panel)
+    {
+        frame = other.frame;
+        width = other.width;
+        height = other.height;
+        level = other.level;
+        place = other.place;
+        held = other.held;
+        left = other.left + panel * other.getPanelWidth(other.place);
+        top = other.top;
+        anchorX = other.anchorX;
+        anchorY = other.anchorY;
+        focusX = other.focusX;
+        focusY = other.focusY;
+        first = other.first - panel;
+        last = other.last - panel;
     }
 
     @Override
     public void zoom(int steps, double x, double y)
     {
         level = Maths.clamp(level + steps, 0, LEVELS - 1);
+        sliding = false;
         anchorX = x;
         anchorY = y;
     }
@@ -124,6 +215,7 @@ public final class MapCamera implements Movable
     public void pinch(double factor, double x, double y)
     {
         held = true;
+        sliding = false;
         anchorX = x;
         anchorY = y;
         scale(Maths.clamp(place + DOUBLE * Maths.log2(factor), 0, LEVELS - 1.0));
@@ -152,6 +244,10 @@ public final class MapCamera implements Movable
     @Override
     public void drag(double right, double down)
     {
+        if (Double.compare(right, 0) != 0 || Double.compare(down, 0) != 0)
+        {
+            sliding = false;
+        }
         left += right;
         top += down;
         clamp();
@@ -168,6 +264,27 @@ public final class MapCamera implements Movable
         {
             final double next = place + (level - place) * Math.min(1, SPEED * stepSeconds);
             scale(Math.abs(level - next) < END ? level : next);
+        }
+        if (sliding)
+        {
+            slideOn(stepSeconds);
+        }
+    }
+
+    /**
+     * Slide on to the panel.
+     * 
+     * @param stepSeconds The duration of the step, in seconds.
+     */
+    private void slideOn(double stepSeconds)
+    {
+        final double wide = getPanelWidth(place);
+        final double end = clampLeft(Math.floor((width - wide) / 2) - goal * wide, place);
+        left += (end - left) * Math.min(1, SLIDE * stepSeconds);
+        if (Math.abs(end - left) < SLIDE_END)
+        {
+            left = end;
+            sliding = false;
         }
     }
 
@@ -301,8 +418,8 @@ public final class MapCamera implements Movable
      */
     double getLeft(int rest)
     {
-        final double end = getEnd(left, anchorX, width - frame.width() * getScale(level));
-        return rest == level ? end : getRest(end, focusX, rest, width - frame.width() * getScale(rest));
+        final double end = Math.rint(clampLeft(getEnd(left, anchorX), level));
+        return rest == level ? end : Math.rint(clampLeft(getRest(end, focusX, rest), rest));
     }
 
     /**
@@ -313,8 +430,8 @@ public final class MapCamera implements Movable
      */
     double getTop(int rest)
     {
-        final double end = getEnd(top, anchorY, height - frame.height() * getScale(level));
-        return rest == level ? end : getRest(end, focusY, rest, height - frame.height() * getScale(rest));
+        final double end = Math.rint(clampTop(getEnd(top, anchorY), level));
+        return rest == level ? end : Math.rint(clampTop(getRest(end, focusY, rest), rest));
     }
 
     @Override
@@ -370,13 +487,11 @@ public final class MapCamera implements Movable
      * 
      * @param start Where it is now.
      * @param anchor What the map glides around.
-     * @param free What the map leaves free on the display at the end.
-     * @return Where it stops.
+     * @return Where it stops, if the map covers the display.
      */
-    private double getEnd(double start, double anchor, double free)
+    private double getEnd(double start, double anchor)
     {
-        final double end = isMoving() ? anchor - (anchor - start) * getScale(level) / getScale() : start;
-        return Math.rint(clamp(end, free));
+        return isMoving() ? anchor - (anchor - start) * getScale(level) / getScale() : start;
     }
 
     /**
@@ -385,12 +500,11 @@ public final class MapCamera implements Movable
      * @param end Where it is before.
      * @param focus What the map would glide around.
      * @param rest The level after it.
-     * @param free What the map leaves free on the display then.
-     * @return Where it would stop.
+     * @return Where it would stop, if the map covers the display.
      */
-    private double getRest(double end, double focus, int rest, double free)
+    private double getRest(double end, double focus, int rest)
     {
-        return Math.rint(clamp(focus - (focus - end) * getCloseness((double) rest - level), free));
+        return focus - (focus - end) * getCloseness((double) rest - level);
     }
 
     /**
@@ -398,8 +512,45 @@ public final class MapCamera implements Movable
      */
     private void clamp()
     {
-        left = clamp(left, width - frame.width() * getScale());
-        top = clamp(top, height - frame.height() * getScale());
+        left = clampLeft(left, place);
+        top = clampTop(top, place);
+    }
+
+    /**
+     * Get the width of a panel at a level.
+     * 
+     * @param at The level.
+     * @return The width, in pixels of the display.
+     */
+    private double getPanelWidth(double at)
+    {
+        return frame.width() * getScale(at);
+    }
+
+    /**
+     * Keep all the panels of the map on the display.
+     * 
+     * @param start Where the first one starts.
+     * @param at The level.
+     * @return Where it starts at last.
+     */
+    private double clampLeft(double start, double at)
+    {
+        final double wide = getPanelWidth(at);
+        final double before = first * wide;
+        return clamp(start + before, width - (last - first + 1) * wide) - before;
+    }
+
+    /**
+     * Keep the height of the map on the display.
+     * 
+     * @param start Where it starts.
+     * @param at The level.
+     * @return Where it starts at last.
+     */
+    private double clampTop(double start, double at)
+    {
+        return clamp(start, height - frame.height() * getScale(at));
     }
 
     /**

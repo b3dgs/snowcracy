@@ -67,6 +67,27 @@ an enlarged picture: each closeness is painted again with its own details, one p
   look is the same for half a second, without painting them again. A change of the plan draws the runs, lifts and names
   again, not the ground.
 
+## Neighboring resorts
+
+An area has one or two neighbors, at its left and at its right, the same each time (`Neighbor`). While the whole map is
+shown, a yellow signpost at its edge names each one and tells what is between: a pass, or a far valley.
+
+- A press on the sign, or Page up and Page down for the left and the right, unfolds the map: the mountain of the neighbor
+  is created and painted by a worker while the days go on, then the map slides there. The next time it only slides. The
+  map can also be dragged from one resort to the other, at every closeness.
+- The title is the one of the resort in the middle of the display. The lifts and runs of a neighbor are pale, nothing
+  can be selected or placed there, and a tool brings the map back to the resort of the player. The panels keep the money,
+  the days and the figures of the player.
+- The signs leave their place to the cards and to the buttons of what is drawn.
+- Each resort has its own panel: a `PisteMap` with its ground, its lifts and its pictures, as large as the first one. Its
+  ground goes on from the one of the player (`Fold`): near the edge it takes the same altitudes, and it has the same
+  lowest ground, tree line, sun and far ranges. The valley, its river and its road go on, and what is random in the
+  painting is read at the place on the map, so that the fold is not seen. The first panel never changes.
+- The snow, the sky, the light, the clouds and the fog go over all the panels. The weather and the snow are those of the
+  player.
+- Nothing of a neighbor is saved: the sign unfolds the same one again. A display of another size shows again
+  the panel in its middle.
+
 ## Saved game
 
 There is one saved game, the one of the area shown, and it needs nothing from the player.
@@ -621,7 +642,7 @@ the class it tests. The shared logic of the `game` module:
 | `com.b3dgs.snowcracy.atmosphere` | The weather over the map: `WeatherEffects`, `Air` | `daylight`, `viewer`, `map`, `weather`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.daylight` | The sun, the moon and the light of the hour over the map: `DayEffects`, `Heavens`, `Light` | `calendar`, `viewer`, `map`, `terrain`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.viewer` | The map on the display: how close it is seen, and its tiles: `MapViewer`, `MapCamera` | `map`, `overlay`, `painting`, `resort`, `terrain`, `numeric`, the engine |
-| `com.b3dgs.snowcracy.map` | An area, from its settings to its picture: `PisteMap`, `MapView` | The packages below but `strings` |
+| `com.b3dgs.snowcracy.map` | An area, from its settings to its picture, and its neighbors: `PisteMap`, `MapView`, `Neighbor` | The packages below but `strings` |
 | `com.b3dgs.snowcracy.overlay` | Runs, lifts, snow cannons, names, symbols and legend over the picture: `MapOverlay`, and the outline fonts | `resort`, `panorama`, `terrain`, `numeric` |
 | `com.b3dgs.snowcracy.painting` | The picture of the mountain, the forest and the town: `MapPainter` | `resort`, `panorama`, `terrain`, `numeric` |
 | `com.b3dgs.snowcracy.resort` | The lifts, runs, snow cannons, town, services and names of an area, generated or placed by the player: `ResortPlanner`, `ResortEditor`, `Resort`, `Access` | `panorama`, `terrain`, `save`, `numeric` |

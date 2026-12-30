@@ -116,6 +116,10 @@ holidays and attendance, what is open or closed, available workers, the layout a
 - **REQ-61 Manual control on request.** The player can untick each automation later, to control it by hand.
 - **REQ-62 Growing beyond the resort.** Depending on the map, the resort grows by linking to another existing resort,
   bought or merged, or into a free area.
+- **REQ-65 The map unfolds.** The piste map unfolds on the neighboring resorts, with a nice fit: the two sides of a pass
+  in one continuous landscape, or a far valley linked by a cable car.
+- **REQ-66 The opposite valley.** The player can cross the range to the resort of the adjacent valley: the map then shows
+  the other side, with the opposite exposure (from north to south, for example).
 - **REQ-63 Game currency.** Money is a fictional currency of the game, never a real one. It is called Flakes,
   and its symbol is a gold snowflake.
 - **REQ-64 Snow cannons.** The player can place snow cannons, in several models.
@@ -241,6 +245,13 @@ holidays and attendance, what is open or closed, available workers, the layout a
   long one, and 500 Flakes for the call. Simulated on four ready-made resorts over six winters: up to about 24 breakdowns
   a winter, and 0.04 to 3 million a year, beside an upkeep of 3.2 to 4 million.
 
+- **P-60 Neighbors on the map** for REQ-65: an area has one or two neighbors, one on a side at most, always the same for
+  the same area. A yellow signpost at the edge of the map names the next resort. The first press creates its mountain
+  while the resort of the player lives on, then the map slides there. Its lifts and runs are pale: they are not the ones
+  of the player.
+- **P-61 Neighbors that wait** for Q-16: they are invented, do not compete for skiers, and wait to be bought or merged.
+  For now they can only be looked at.
+
 ## Open questions
 
 None of them blocks the first playable version (REQ-02).
@@ -263,7 +274,7 @@ None of them blocks the first playable version (REQ-02).
 - **Q-14 Can the player keep several resorts?** The game saves by itself, one resort only (P-21). Options: one resort;
   a few places to choose from at the start. *Recommended:* one for now; the screen of a new game (P-30)
   could show the places.
-- **Q-16 Who are the neighboring resorts?** They may compete for skiers, or only wait to be bought or merged.
+- **Q-16 Do the neighboring resorts compete for skiers?** *Recommended:* no, they only wait to be bought or merged (P-61).
 - **Q-17 Sound and music.** Nothing is defined.
 - **Q-19 Where does the water of the snow cannons come from?** Options: it never lacks; the river and the lake give a
   limited amount; the player builds reservoirs. *Recommended:* it never lacks until the budget is there, then reservoirs.

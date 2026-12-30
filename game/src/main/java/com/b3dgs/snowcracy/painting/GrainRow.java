@@ -128,11 +128,12 @@ final class GrainRow
      */
     private void add(double share, double size, double x, double y)
     {
+        final double step = 1 / (panorama.getSize() * grain.getWidth() * size);
         noise.addRow(values,
                      share,
                      new Noise.Row(panorama.getLeft(),
-                                   1 / (panorama.getSize() * grain.getWidth() * size),
-                                   x,
+                                   step,
+                                   x + (panorama.getMapLeft() - panorama.getLeft()) * step,
                                    (panorama.getTop() + row) / (panorama.getSize() * grain.getHeight() * size) + y));
     }
 }

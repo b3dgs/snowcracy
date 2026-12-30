@@ -17,6 +17,7 @@
 package com.b3dgs.snowcracy.scene;
 
 import com.b3dgs.snowcracy.map.MapView;
+import com.b3dgs.snowcracy.map.Neighbor;
 import com.b3dgs.snowcracy.map.PisteMap;
 import com.b3dgs.snowcracy.map.Start;
 import com.b3dgs.snowcracy.terrain.MapSettings;
@@ -51,6 +52,18 @@ interface MapSource
      * @return The area.
      */
     PisteMap create(MapSettings settings, Start start);
+
+    /**
+     * Create the area of a neighbor.
+     * 
+     * @param map The area of the player.
+     * @param neighbor The neighbor.
+     * @return The area of the neighbor.
+     */
+    default PisteMap create(PisteMap map, Neighbor neighbor)
+    {
+        return map.createNeighbor(neighbor);
+    }
 
     /**
      * Paint the view of an area.

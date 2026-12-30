@@ -211,17 +211,38 @@ final class ResortLayer
     }
 
     /**
-     * Draw the title and the legend while the whole map is shown.
+     * Draw the title while the whole map is shown.
      * 
      * @param pen Draws the pictures.
      * @param camera The camera.
      */
-    void drawPlates(TilePen pen, MapCamera camera)
+    void drawTitle(TilePen pen, MapCamera camera)
     {
         final PictureFrame frame = camera.getFrame();
-        final double alpha = 1 - LEAVE * (camera.getCloseness() - 1);
-        title.draw(pen, frame.x(), frame.y(), alpha);
-        legend.draw(pen, frame.x(), frame.y(), alpha);
+        title.draw(pen, frame.x(), frame.y(), getPlateAlpha(camera));
+    }
+
+    /**
+     * Draw the legend, which leaves when the map comes closer.
+     * 
+     * @param pen Draws the pictures.
+     * @param camera Where the map is.
+     */
+    void drawLegend(TilePen pen, MapCamera camera)
+    {
+        final PictureFrame frame = camera.getFrame();
+        legend.draw(pen, frame.x(), frame.y(), getPlateAlpha(camera));
+    }
+
+    /**
+     * Get the opacity of the title and of the legend.
+     * 
+     * @param camera Where the map is.
+     * @return The opacity, 0 or less once the map is close.
+     */
+    private static double getPlateAlpha(MapCamera camera)
+    {
+        return 1 - LEAVE * (camera.getCloseness() - 1);
     }
 
     /**

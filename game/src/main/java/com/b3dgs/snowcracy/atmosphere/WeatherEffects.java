@@ -112,7 +112,7 @@ public final class WeatherEffects
      */
     public void open(Elevations ground, Weather today)
     {
-        fog.open(ground);
+        fog.open(ground, camera);
         view.setGround(ground);
         air.clear();
         air.setWeather(today);
@@ -120,6 +120,19 @@ public final class WeatherEffects
         {
             fall.clear();
         }
+    }
+
+    /**
+     * Show the weather over another panel of the map.
+     * 
+     * @param ground The ground of the panel.
+     * @param place Where the panel is.
+     * @param panel The number of the panel, 0 for the first one.
+     */
+    public void unfold(Elevations ground, MapCamera place, int panel)
+    {
+        fog.unfold(ground, place, panel);
+        view.setGround(ground, place, panel);
     }
 
     /**
@@ -186,7 +199,7 @@ public final class WeatherEffects
      */
     public void drawFog(CommandBuffer commands)
     {
-        fog.draw(commands, camera, air, light, strength);
+        fog.draw(commands, air, light, strength);
     }
 
     /**

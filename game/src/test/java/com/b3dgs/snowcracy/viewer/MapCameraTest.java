@@ -51,7 +51,7 @@ final class MapCameraTest
      */
     private void rest()
     {
-        for (int i = 0; i < 60; i++)
+        for (int i = 0; i < 120; i++)
         {
             camera.update(STEP);
         }
@@ -204,5 +204,58 @@ final class MapCameraTest
             assertEquals(left, camera.getLeft(), 1);
             assertEquals(top, camera.getTop(), 1);
         }
+    }
+
+    /**
+     * Test that the map slides to a panel beside the first one, and comes back.
+     */
+    @Test
+    void testPanels()
+    {
+        camera.slide(1);
+        rest();
+        assertEquals(0, camera.getLeft(), "There is no panel yet");
+        camera.setPanels(-1, 1);
+        assertEquals(0, camera.getPanel());
+        camera.slide(1);
+        rest();
+        assertEquals(-WIDTH, camera.getLeft());
+        assertEquals(1, camera.getPanel());
+        assertTrue(camera.isShown(1, 0));
+        assertFalse(camera.isShown(0, 0));
+        camera.drag(-WIDTH, 0);
+        assertEquals(-WIDTH, camera.getLeft(), "The map ends there");
+        camera.slide(-1);
+        rest();
+        assertEquals(WIDTH, camera.getLeft());
+        assertEquals(-1, camera.getPanel());
+        camera.drag(-WIDTH / 2.0, 0);
+        assertTrue(camera.isShown(-1, 0));
+        assertTrue(camera.isShown(0, 0));
+        camera.setPanels(0, 0);
+        assertEquals(0, camera.getLeft());
+    }
+
+    /**
+     * Test that a panel follows the map, closer as well.
+     */
+    @Test
+    void testFollow()
+    {
+        camera.setPanels(0, 1);
+        final MapCamera panel = new MapCamera();
+        camera.drag(-WIDTH / 2.0, 0);
+        camera.zoom(2, WIDTH / 2.0, HEIGHT / 2.0);
+        rest();
+        panel.follow(camera, 1);
+        assertEquals(camera.getScale(), panel.getScale());
+        assertEquals(camera.getTop(), panel.getTop());
+        assertEquals(camera.getPictureX(700) - WIDTH, panel.getPictureX(700), 1.0E-6);
+        assertEquals(camera.getLeft(1) + WIDTH * camera.getScale(1), panel.getLeft(1), 1);
+        camera.zoom(-2, 0, 0);
+        rest();
+        camera.slide(0);
+        rest();
+        assertEquals(0, camera.getLeft());
     }
 }

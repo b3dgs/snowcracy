@@ -20,6 +20,7 @@ import java.util.Arrays;
 
 import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.numeric.Pause;
+import com.b3dgs.snowcracy.terrain.Fold;
 import com.b3dgs.snowcracy.terrain.Terrain;
 
 /**
@@ -261,6 +262,16 @@ public final class Panorama
     }
 
     /**
+     * Get the first column of the part on the whole map, where the pictures of its panels stand side by side.
+     * 
+     * @return The column, from the start of the first panel.
+     */
+    public double getMapLeft()
+    {
+        return left + terrain.getPanel() * fullWidth;
+    }
+
+    /**
      * Get the width of the picture.
      * 
      * @return The width, in pixels.
@@ -309,7 +320,7 @@ public final class Panorama
      */
     public double getScale(double v)
     {
-        return SCALE * scaleX / (1 + 0.42 * v);
+        return SCALE * scaleX / (1 + Fold.DEPTH * v);
     }
 
     /**
@@ -320,7 +331,7 @@ public final class Panorama
      */
     public double getLift(double v)
     {
-        return SCALE * scaleY / (1 + 0.42 * v) * (v < 1 ? 1.12 : 1.12 - 0.32 * Maths.smooth(1, 2.4, v));
+        return SCALE * scaleY / (1 + Fold.DEPTH * v) * (v < 1 ? 1.12 : 1.12 - 0.32 * Maths.smooth(1, 2.4, v));
     }
 
     /**

@@ -44,6 +44,9 @@ final class Forest
     /** The values of a tree: its place on the whole picture and from front to back, its size, look and tone. */
     private static final int VALUES = 7;
 
+    /** Width where the trees of a panel of the map can pass over the fold, in pixels. */
+    private static final double EDGE = 30;
+
     /** What is painted. */
     private final Subject subject;
     /** The ground. */
@@ -67,8 +70,9 @@ final class Forest
      * @param subject What is painted, on the whole picture.
      * @param relief The relief of the ski area.
      * @param streaks The broad streaks.
+     * @param beside The forest of the first panel of the map, <code>null</code> to plant it.
      */
-    Forest(Subject subject, Relief relief, Streaks streaks)
+    Forest(Subject subject, Relief relief, Streaks streaks, Forest beside)
     {
         super();
         this.subject = subject;
@@ -78,6 +82,35 @@ final class Forest
         clearings = new Clearings(terrain, subject.resort());
         amount = terrain.getSettings().trees();
         plant();
+        if (beside != null)
+        {
+            copyEdge(beside);
+        }
+    }
+
+    /**
+     * Copy the trees at the edge of the first panel of the map: a branch can pass over the fold.
+     * 
+     * @param beside The forest of the first panel.
+     */
+    private void copyEdge(Forest beside)
+    {
+        final double width = subject.panorama().getFullWidth();
+        final double shift = terrain.getPanel() * width;
+        for (int i = 0; i < beside.count; i++)
+        {
+            final double x = beside.getX(i) - shift;
+            if (Math.abs(x - width / 2) < width / 2 + EDGE)
+            {
+                add(x,
+                    beside.getY(i),
+                    beside.getV(i),
+                    beside.getSize(i),
+                    beside.getLook(i),
+                    beside.getTone(i),
+                    beside.getDry(i));
+            }
+        }
     }
 
     /**
@@ -186,7 +219,7 @@ final class Forest
             final int cell = grid.getNearestIndex(u * (grid.getWidth() - 1), v * (grid.getHeight() - 1));
             if (!clearings.isClear(cell) && terrain.getLake().getValues()[cell] <= 0)
             {
-                plant(new Place(u, v, cell), chance, height, look);
+                plant(new Place(u, v, terrain.getFirstU(u, v), cell), chance, height, look);
             }
         }
     }
@@ -204,12 +237,13 @@ final class Forest
         final Noise noise = terrain.getNoise();
         final double u = place.u;
         final double v = place.v;
+        final double mapU = place.mapU;
         final double shade = getShade(place.cell);
-        final double detail = noise.getFractal(u * 31 + 5, v * 31, 2);
+        final double detail = noise.getFractal(mapU * 31 + 5, v * 31, 2);
         final double altitude = relief.heights().grid().getValues()[place.cell];
         final double band = Maths.smooth(terrain.getTreeLine() + 90,
                                          terrain.getTreeLine() - 260,
-                                         altitude + 230 * noise.get(u * 17, v * 17) + 150 * detail);
+                                         altitude + 230 * noise.get(mapU * 17, v * 17) + 150 * detail);
         final double dense = getDensity(place, detail, shade) * band;
         if (dense < 0.02 || !isVisible(u, v))
         {
@@ -219,7 +253,7 @@ final class Forest
         if (chance <= density * 0.9)
         {
             final boolean sunny = relief.shadows().getValues()[place.cell] < 0.25 && shade < 0.25;
-            final double stand = 0.5 + 0.5 * noise.get(u * 44 + 12, v * 44);
+            final double stand = 0.5 + 0.5 * noise.get(mapU * 44 + 12, v * 44);
             final double dry = Maths.smooth(0.25, 0.85, 0.6 * stand + 0.4 * chance / Math.max(0.05, density));
             final double tone = 0.62 + 0.36 * stand + 0.34 * look;
             add(subject.panorama().getX(u, v),
@@ -289,7 +323,7 @@ final class Forest
         final double limit = Maths.mix(0.5, -0.24, amount);
         final double patch = Maths.smooth(limit - 0.16,
                                           limit + 0.2,
-                                          noise.getFractal(place.u * 6.5 + 3, place.v * 6.5 + 9, 3)
+                                          noise.getFractal(place.mapU * 6.5 + 3, place.v * 6.5 + 9, 3)
                                                        + 0.45 * detail
                                                        - 0.42 * Maths.clamp(shade, -0.5, 0.5)
                                                        + 0.25 * Maths.smooth(0.1, 0.45, slope));
@@ -297,7 +331,7 @@ final class Forest
         final boolean low = relief.heights().grid().getValues()[place.cell] < terrain.getBase() + 90;
         final double copse = low ? Maths.smooth(0.16,
                                                 0.34,
-                                                noise.getFractal(place.u * 17 + 2, place.v * 17 + 7, 2))
+                                                noise.getFractal(place.mapU * 17 + 2, place.v * 17 + 7, 2))
                                    * 0.8
                                  : 0;
         return Math.max(patch * ground, copse * (0.3 + 1.4 * amount));
@@ -314,7 +348,7 @@ final class Forest
     {
         final Panorama panorama = subject.panorama();
         final double streak = streaks.get((int) panorama.getX(place.u, place.v), (int) panorama.getY(place.u, place.v));
-        final double torn = 0.5 * terrain.getNoise().getFractal(place.u * 58 + 1, place.v * 58 + 2, 2)
+        final double torn = 0.5 * terrain.getNoise().getFractal(place.mapU * 58 + 1, place.v * 58 + 2, 2)
                             + density
                             - 0.62
                             - 1.15 * streak * Maths.smooth(0.08, 0.3, getSlope(place.cell));
@@ -332,9 +366,8 @@ final class Forest
     private boolean isVisible(double u, double v)
     {
         final Panorama panorama = subject.panorama();
-        final double x = panorama.getX(u, v);
         final double y = panorama.getY(u, v);
-        return Math.min(x, panorama.getWidth() - x) >= 2 && y >= 12 && panorama.isVisible(u, v);
+        return y >= 12 && panorama.isVisible(u, v);
     }
 
     /**
@@ -342,9 +375,10 @@ final class Forest
      * 
      * @param u The place from left to right.
      * @param v The place from front to back.
+     * @param mapU The place from left to right on the first panel of the map.
      * @param cell The index of the nearest cell of the ground.
      */
-    private record Place(double u, double v, int cell)
+    private record Place(double u, double v, double mapU, int cell)
     {
         // Values only.
     }

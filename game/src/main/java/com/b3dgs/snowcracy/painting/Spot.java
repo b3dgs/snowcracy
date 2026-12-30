@@ -55,6 +55,8 @@ final class Spot
     private double y;
     /** The place from left to right. */
     private double u;
+    /** The place from left to right on the first panel of the map. */
+    private double mapU;
     /** The place from front to back. */
     private double v;
     /** The slope, in meters per meter. */
@@ -113,12 +115,13 @@ final class Spot
         index = pixel;
         final int column = pixel % panorama.getWidth();
         final int line = panorama.getTop() + pixel / panorama.getWidth();
-        x = (panorama.getLeft() + column) / panorama.getSize();
+        x = (panorama.getMapLeft() + column) / panorama.getSize();
         y = line / panorama.getSize();
         v = panorama.getDepth(pixel);
         if (v >= 0)
         {
             u = panorama.getU(column + 0.5, v);
+            mapU = panorama.getTerrain().getFirstU(u, v);
             read(v <= 1 ? near : far);
         }
     }
@@ -172,7 +175,7 @@ final class Spot
         while (size > finest)
         {
             final double share = strength * Math.min(1, size / finest - 1);
-            final double right = u * Terrain.SIZE / size + 17 * octave;
+            final double right = mapU * Terrain.SIZE / size + 17 * octave;
             final double back = v * Terrain.SIZE / size + 31 * octave;
             final int squareX = (int) Math.floor(right);
             final int squareY = (int) Math.floor(back);
@@ -243,6 +246,16 @@ final class Spot
     double getU()
     {
         return u;
+    }
+
+    /**
+     * Get the place from left to right on the first panel of the map, to read a noise that goes on over all the panels.
+     * 
+     * @return The place, in sides of the area.
+     */
+    double getMapU()
+    {
+        return mapU;
     }
 
     /**

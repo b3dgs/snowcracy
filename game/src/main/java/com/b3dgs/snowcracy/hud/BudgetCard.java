@@ -111,6 +111,16 @@ final class BudgetCard
     }
 
     /**
+     * Tell whether it is shown.
+     * 
+     * @return <code>true</code> if it is.
+     */
+    boolean isShown()
+    {
+        return shown;
+    }
+
+    /**
      * Tell whether it is asked: it can still be hidden by another card.
      * 
      * @return <code>true</code> if it is.

@@ -89,6 +89,7 @@ final class Streaks
         final boolean far = panorama.getDepth(pixel) > 1;
         final double scale = (far ? 1.9 : 1) / panorama.getSize();
         final int length = far ? 5 : 11;
+        final double first = panorama.getMapLeft();
         double sum = 0;
         int count = 0;
         for (int side = -1; side <= 1; side += 2)
@@ -97,7 +98,7 @@ final class Streaks
             boolean more = true;
             for (int i = 0; i < length && more; i++)
             {
-                sum += getNoise(trail.getX() * scale, trail.getY() * scale);
+                sum += getNoise((first + trail.getX()) * scale, trail.getY() * scale);
                 count++;
                 more = trail.next();
             }

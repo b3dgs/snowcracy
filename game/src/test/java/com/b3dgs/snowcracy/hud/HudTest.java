@@ -471,4 +471,73 @@ final class HudTest
         }
         return found;
     }
+
+    /**
+     * Test that the signs to the resorts beside are found on their sides, on any display and over the day, and leave
+     * their place to what the player does.
+     * 
+     * @param frameWidth The width of the frame.
+     * @param frameHeight The height of the frame.
+     * @param right Whether the day is at the right.
+     */
+    @ParameterizedTest
+    @CsvSource(
+    {
+        "1280, 800, false", "1280, 800, true", "800, 360, false", "800, 480, true", "1920, 1080, false",
+        "1920, 1080, true"
+    })
+    void testWays(int frameWidth, int frameHeight, boolean right)
+    {
+        planning.cancel();
+        final PanelWay way = new PanelWay("Far resort", "In the far valley", false);
+        hud.setPlace(frameWidth, frameHeight, 14, PANEL);
+        hud.setDayPlace(right ? frameWidth : 0, right, frameHeight, frameHeight);
+        hud.show(planning, season, null, null);
+        assertEquals(0, countWay(frameWidth, frameHeight, Command.LEFTWARD, 0));
+        hud.showWays(way, way);
+        assertTrue(countWay(frameWidth, frameHeight, Command.LEFTWARD, 0) > 0);
+        assertTrue(countWay(frameWidth, frameHeight, Command.RIGHTWARD, frameWidth / 2) > 0);
+        assertEquals(0, countWay(frameWidth / 2, frameHeight, Command.RIGHTWARD, 0));
+        final CommandBuffer commands = new CommandBuffer(frameWidth, frameHeight, 512);
+        try (Shapes shapes = new Shapes(renderer.getTextureStore()))
+        {
+            hud.draw(commands, shapes);
+            final int both = commands.size();
+            hud.showWays(null, new PanelWay("Far resort", "Unfolding", true));
+            commands.clear();
+            hud.draw(commands, shapes);
+            assertTrue(commands.size() < both);
+        }
+        assertEquals(0, countWay(frameWidth, frameHeight, Command.LEFTWARD, 0));
+        hud.showVisitors(season, true, null);
+        assertEquals(0, countWay(frameWidth, frameHeight, Command.RIGHTWARD, 0), "The card comes first");
+        hud.close();
+    }
+
+    /**
+     * Count the points of a sign.
+     * 
+     * @param right The column after the last one.
+     * @param bottom The line after the last one.
+     * @param command What the sign asks.
+     * @param left The first column.
+     * @return The number of points found.
+     */
+    private int countWay(int right, int bottom, Command command, int left)
+    {
+        int count = 0;
+        for (int y = 0; y < bottom; y += 4)
+        {
+            for (int x = left; x < right; x += 4)
+            {
+                if (hud.find(x, y) == command)
+                {
+                    assertTrue(hud.contains(x, y));
+                    assertFalse(hud.isOnDay(x, y));
+                    count++;
+                }
+            }
+        }
+        return count;
+    }
 }

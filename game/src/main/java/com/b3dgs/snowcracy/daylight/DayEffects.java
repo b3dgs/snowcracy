@@ -16,6 +16,9 @@
  */
 package com.b3dgs.snowcracy.daylight;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import com.b3dgs.lionengine.render.BlendMode;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Material;
@@ -23,13 +26,14 @@ import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.snowcracy.map.Elevations;
 import com.b3dgs.snowcracy.terrain.Exposure;
+import com.b3dgs.snowcracy.viewer.GroundPicture;
 import com.b3dgs.snowcracy.viewer.MapCamera;
 
 /**
  * Shows the hour over the map: the light on the mountain, and the sun, the moon and the stars in its sky. It changes
  * nothing in the game. The night is clearer while the player places something.
  */
-public final class DayEffects
+public final class DayEffects // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|TrailingComment
 {
     /** How much of the night is left while the player places something. */
     static final double FAINT = 0.35;
@@ -52,14 +56,10 @@ public final class DayEffects
     private final Material material;
     /** Whether the renderer has this shader. */
     private final boolean ready;
-    /** The ground, <code>null</code> without a map. */
-    private Elevations ground;
+    /** The ground of each panel of the map, none without a map. */
+    private final List<GroundPicture> grounds = new ArrayList<>();
     /** The direction the main face looks at. */
     private Exposure exposure;
-    /** The texture of the ground. */
-    private int texture;
-    /** The texture of its slopes. */
-    private int slopes;
     /** Whether the player needs to see the ground. */
     private boolean needed;
     /** How much of the night is shown. */
@@ -105,13 +105,22 @@ public final class DayEffects
     public void open(Elevations elevations, Exposure face, double days)
     {
         close();
-        ground = elevations;
         exposure = face;
-        texture = textures.create(ground.getWidth(), ground.getHeight(), ground.getPixels());
-        slopes = textures.create(ground.getWidth(), ground.getHeight(), ground.getSlopes());
-        material.setDetail(slopes);
+        unfold(elevations, camera, 0);
         clock.set(days);
         show(0);
+    }
+
+    /**
+     * Show the hour over another panel of the map, under the same sky.
+     * 
+     * @param elevations The ground of the panel.
+     * @param place Where the panel is.
+     * @param panel The number of the panel, 0 for the first one.
+     */
+    public void unfold(Elevations elevations, MapCamera place, int panel)
+    {
+        grounds.add(new GroundPicture(textures, elevations, place, panel, true));
     }
 
     /**
@@ -119,12 +128,8 @@ public final class DayEffects
      */
     public void close()
     {
-        if (ground != null)
-        {
-            textures.release(texture);
-            textures.release(slopes);
-            ground = null;
-        }
+        grounds.forEach(GroundPicture::close);
+        grounds.clear();
     }
 
     /**
@@ -168,32 +173,20 @@ public final class DayEffects
      */
     public void draw(CommandBuffer commands)
     {
-        if (ground == null)
+        for (int i = 0; i < grounds.size(); i++)
         {
-            return;
+            final GroundPicture ground = grounds.get(i);
+            if (ground.isShown())
+            {
+                if (ready)
+                {
+                    material.setDetail(ground.getSlopes());
+                    ground.draw(commands);
+                    commands.material(material).blend(BlendMode.MULTIPLY);
+                }
+                sky.draw(commands, ground, camera.getCloseness());
+            }
         }
-        if (ready)
-        {
-            commands.add(texture, 0, 0, ground.getWidth(), ground.getHeight())
-                    .material(material)
-                    .blend(BlendMode.MULTIPLY);
-            place(commands);
-        }
-        if (sky.draw(commands, texture, ground.getWidth(), ground.getHeight(), camera.getCloseness()))
-        {
-            place(commands);
-        }
-    }
-
-    /**
-     * Put the last picture over the map.
-     * 
-     * @param commands The frame.
-     */
-    private void place(CommandBuffer commands)
-    {
-        final float scale = (float) (camera.getScale() * ground.getStep());
-        commands.position((float) camera.getLeft(), (float) camera.getTop()).scale(scale, scale);
     }
 
     /**

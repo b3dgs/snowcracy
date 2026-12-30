@@ -16,6 +16,8 @@
  */
 package com.b3dgs.snowcracy.atmosphere;
 
+import java.util.Arrays;
+
 import com.b3dgs.snowcracy.map.Elevations;
 import com.b3dgs.snowcracy.viewer.MapCamera;
 
@@ -28,11 +30,15 @@ final class WeatherView
 {
     /** The height of the display, in units. */
     static final double HEIGHT = 10;
+    /** The most panels of a map: the first one is in the middle. */
+    private static final int PANELS = 3;
 
     /** The camera. */
     private final MapCamera camera;
-    /** The ground, <code>null</code> without a map. */
-    private Elevations ground;
+    /** The ground of each panel, from left to right, <code>null</code> without it. */
+    private final Elevations[] grounds = new Elevations[PANELS];
+    /** Where each panel is, <code>null</code> before it is unfolded. */
+    private final MapCamera[] cameras = new MapCamera[PANELS];
     /** The width of the display, in pixels. */
     private double width = 1;
     /** The height of the display, in pixels. */
@@ -72,13 +78,27 @@ final class WeatherView
     }
 
     /**
-     * Take the ground.
+     * Take the ground of the first panel, and forget the other ones.
      * 
      * @param elevations The ground, <code>null</code> without a map.
      */
     void setGround(Elevations elevations)
     {
-        ground = elevations;
+        Arrays.fill(grounds, null);
+        setGround(elevations, camera, 0);
+    }
+
+    /**
+     * Take the ground of a panel.
+     * 
+     * @param elevations The ground.
+     * @param place Where the panel is.
+     * @param panel The number of the panel, 0 for the first one.
+     */
+    void setGround(Elevations elevations, MapCamera place, int panel)
+    {
+        grounds[panel + 1] = elevations;
+        cameras[panel + 1] = place;
     }
 
     /**
@@ -165,7 +185,7 @@ final class WeatherView
      */
     boolean contains(double x, double y)
     {
-        return ground != null && ground.contains(camera.getPictureX(x), camera.getPictureY(y));
+        return find(x, y) >= 0;
     }
 
     /**
@@ -177,6 +197,26 @@ final class WeatherView
      */
     double getAltitude(double x, double y)
     {
-        return ground.getAltitude(camera.getPictureX(x), camera.getPictureY(y));
+        final int found = find(x, y);
+        return grounds[found].getAltitude(cameras[found].getPictureX(x), cameras[found].getPictureY(y));
+    }
+
+    /**
+     * Find the panel behind a point of the display.
+     * 
+     * @param x The column, in pixels.
+     * @param y The line, in pixels.
+     * @return The index of the panel, negative without one.
+     */
+    private int find(double x, double y)
+    {
+        for (int i = 0; i < PANELS; i++)
+        {
+            if (grounds[i] != null && grounds[i].contains(cameras[i].getPictureX(x), cameras[i].getPictureY(y)))
+            {
+                return i;
+            }
+        }
+        return -1;
     }
 }

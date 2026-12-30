@@ -193,7 +193,11 @@ public enum Command
     /** Looks closer. */
     CLOSER(""),
     /** Looks from farther. */
-    FARTHER("");
+    FARTHER(""),
+    /** Shows the resort at the left, where the map unfolds. */
+    LEFTWARD(""),
+    /** Shows the resort at the right, where the map unfolds. */
+    RIGHTWARD("");
 
     /** The buttons of the tools, from top to bottom: the one that ends the game stays the last one. */
     static final List<Command> TOOLS = List.of(LIFT,

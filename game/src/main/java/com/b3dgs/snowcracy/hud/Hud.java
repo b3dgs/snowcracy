@@ -56,6 +56,8 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
     static final double ZOOM = 2.2;
     /** The height of a small frame for a letter: it is then under the smallest one, so that the buttons leave room. */
     private static final int SMALL_LETTERS = 40;
+    /** The line under the signs where the day is on the other side, in shares of the frame. */
+    private static final double SIGNS = 0.66;
     /** The space between two buttons, in letters. */
     private static final double SPACE = 0.35;
 
@@ -79,6 +81,10 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
     private final BudgetCard budget;
     /** The buttons of the zoom. */
     private final ZoomBar zoomBar = new ZoomBar();
+    /** The sign to the resort at the left. */
+    private final PanelSign leftSign;
+    /** The sign to the resort at the right. */
+    private final PanelSign rightSign;
     /** The light on the button under the pointer. */
     private final Hover hover = new Hover();
     /** The buttons of the tools. */
@@ -127,6 +133,8 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
         tag = new PriceTag(textures, fonts, strings);
         visitors = new VisitorCard(resources, textures, fonts, strings);
         budget = new BudgetCard(textures, fonts, strings);
+        leftSign = new PanelSign(textures, fonts, -1);
+        rightSign = new PanelSign(textures, fonts, 1);
         tools = ButtonRow.createButtons(textures, fonts, Command.getTools(exit));
         choices = new ChoiceRows(textures, fonts, strings, icons);
     }
@@ -266,6 +274,75 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
         // The buttons of the zoom stay at its right.
         card.setPlace(panelX, choices.getBottom(), width - (1 + ZOOM) * size - 2 * getSpace(), toolsY + getSpace());
         card.fit(height, toolsX - getSpace());
+        placeSigns();
+    }
+
+    /**
+     * Show the ways to the resorts beside the one shown.
+     * 
+     * @param left The way at the left, <code>null</code> without one.
+     * @param right The way at the right, <code>null</code> without one.
+     */
+    public void showWays(PanelWay left, PanelWay right)
+    {
+        leftSign.show(left, size);
+        rightSign.show(right, size);
+        placeSigns();
+    }
+
+    /**
+     * Place the signs at the edges of the map, over the day on its side.
+     */
+    private void placeSigns()
+    {
+        final double space = getSpace();
+        final double line = (day.isRight() ? SIGNS * height : day.getTop()) - space;
+        leftSign.setPlace(panelX, line - leftSign.getHeight());
+        final double limit = day.isRight() ? day.getTop() : height;
+        final double under = Math.max(line - rightSign.getHeight(), Math.max(toolsY, zoomBar.getBottom()) + space);
+        if (under + rightSign.getHeight() + space <= limit)
+        {
+            rightSign.setPlace((double) width - size, under);
+        }
+        else
+        {
+            // Beside the tools, on the line of the other sign: the town is under it.
+            rightSign.setPlace(Math.min(toolsX, zoomBar.getLeft()) - space,
+                               Math.min(line, limit - space) - rightSign.getHeight());
+        }
+    }
+
+    /**
+     * Tell whether a sign is shown: what the player does and the cards come first.
+     * 
+     * @param sign The sign.
+     * @return <code>true</code> if it is.
+     */
+    private boolean isShown(PanelSign sign)
+    {
+        final boolean free;
+        if (sign == leftSign)
+        {
+            free = choices.getBottom() <= sign.getTop();
+        }
+        else
+        {
+            free = !card.isShown() && !visitors.isShown() && !budget.isShown();
+        }
+        return free && sign.isShown();
+    }
+
+    /**
+     * Find the sign at a point.
+     * 
+     * @param x The column, in pixels.
+     * @param y The line, in pixels.
+     * @return What it asks, <code>null</code> if there is none.
+     */
+    private Command findSign(double x, double y)
+    {
+        final Command found = isShown(leftSign) ? leftSign.find(x, y) : null;
+        return found == null && isShown(rightSign) ? rightSign.find(x, y) : found;
     }
 
     /**
@@ -384,7 +461,11 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
         {
             found = zoomBar.find(x, y);
         }
-        return found == null ? choices.find(x, y) : found;
+        if (found == null)
+        {
+            found = choices.find(x, y);
+        }
+        return found == null ? findSign(x, y) : found;
     }
 
     /**
@@ -457,6 +538,14 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
         draw(tools, commands, shapes, hover);
         day.draw(commands, shapes, hover);
         zoomBar.draw(commands, shapes, closer, farther, hover);
+        if (isShown(leftSign))
+        {
+            leftSign.draw(commands, shapes, hover);
+        }
+        if (isShown(rightSign))
+        {
+            rightSign.draw(commands, shapes, hover);
+        }
         panel.draw(commands, (float) panelX, (float) panelY);
         choices.draw(commands, shapes, hover);
         card.draw(commands, shapes);
@@ -478,6 +567,8 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
         tag.close();
         visitors.close();
         budget.close();
+        leftSign.close();
+        rightSign.close();
     }
 
     /**

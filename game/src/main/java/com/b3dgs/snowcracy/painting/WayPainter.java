@@ -84,10 +84,12 @@ final class WayPainter
         for (int i = 0; i < RIVER_POINTS; i++)
         {
             final double u = i * 0.0015;
-            final double v = terrain.getValley(u) + 0.005 * Maths.sin(u * 43 + 1) + 0.0025 * Maths.sin(u * 101);
+            final double line = terrain.getValley(u);
+            final double place = terrain.getFirstU(u, line);
+            final double v = line + 0.005 * Maths.sin(place * 43 + 1) + 0.0025 * Maths.sin(place * 101);
             final double nextX = panorama.getX(u, v);
             final double nextY = panorama.getY(u, v);
-            final boolean visible = panorama.isVisible(u, v) && !terrain.isLake(u, v);
+            final boolean visible = isShown(u, v) && !terrain.isLake(u, v);
             if (visible && drawn)
             {
                 canvas.addPart(x, y + drop, nextX, nextY + drop, pen.width * size);
@@ -97,6 +99,20 @@ final class WayPainter
             drawn = visible;
         }
         canvas.paintWay(pen.color, pen.share);
+    }
+
+    /**
+     * Tell whether a part of a way is painted: what is seen, and what leaves the picture by a side, up to its edge.
+     * 
+     * @param u The place from left to right.
+     * @param v The place from front to back.
+     * @return <code>true</code> to paint it.
+     */
+    private boolean isShown(double u, double v)
+    {
+        final Panorama whole = panorama.getWhole();
+        final double x = whole.getX(u, v);
+        return x < 0 || x >= whole.getWidth() || panorama.isVisible(u, v);
     }
 
     /**
@@ -151,7 +167,7 @@ final class WayPainter
             final double v0 = path.getY(i - 1) / Terrain.SIZE;
             final double u1 = path.getX(i) / Terrain.SIZE;
             final double v1 = path.getY(i) / Terrain.SIZE;
-            if (!far || panorama.isVisible(u0, v0) && panorama.isVisible(u1, v1))
+            if (!far || isShown(u0, v0) && isShown(u1, v1))
             {
                 final double scale = far ? panorama.getScale(v0) / panorama.getScale(ROAD_DEPTH) : 1;
                 canvas.addPart(panorama.getX(u0, v0),

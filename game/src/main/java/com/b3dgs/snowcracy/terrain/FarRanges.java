@@ -72,6 +72,19 @@ final class FarRanges
         return new Field(new Grid(width, height, values), -0.38, 1.38, 0.86, 3.3);
     }
 
+    /**
+     * Get the place on the first panel of the map, whose ranges go on over the other ones.
+     * 
+     * @param fold The fold with the first panel, <code>null</code> on this one.
+     * @param u The place from left to right.
+     * @param v The place from front to back.
+     * @return The place from left to right on the first panel.
+     */
+    private static double getFirstU(Fold fold, double u, double v)
+    {
+        return fold == null ? u : fold.getFirstU(u, v);
+    }
+
     /** The noise of the area. */
     private final Noise noise;
     /** Cuts the computation into slices. */
@@ -82,6 +95,8 @@ final class FarRanges
     private final double[] heights = new double[COUNT];
     /** The number of summits of each range along its line. */
     private final double[] summits = new double[COUNT];
+    /** The height of the ranges against the one their erosion gives, 0 before they are built. */
+    private double scale;
 
     /**
      * Create the ranges.
@@ -112,13 +127,7 @@ final class FarRanges
      */
     Field build(double floor)
     {
-        final Field coarse = createField(WIDTH / 2, HEIGHT / 2, new float[WIDTH / 2 * (HEIGHT / 2)]);
-        fill(coarse);
-        erode(coarse, COARSE_STEPS);
-
-        final Field fine = createField(WIDTH, HEIGHT, new float[WIDTH * HEIGHT]);
-        refine(coarse.grid(), fine.grid());
-        erode(fine, FINE_STEPS);
+        final Field fine = raise(null);
 
         final float[] values = fine.grid().getValues();
         final float[] soft = fine.grid().blur(1).getValues();
@@ -127,20 +136,93 @@ final class FarRanges
         {
             highest = Math.max(highest, value);
         }
-        final double scale = heights[COUNT - 1] * 0.84 / highest;
+        scale = heights[COUNT - 1] * 0.84 / highest;
+        finish(values, soft, floor);
+        return fine;
+    }
+
+    /**
+     * Build the ground of another panel of the map, where the same ranges go on.
+     * 
+     * @param floor The height of the valleys, in meters.
+     * @param fold The fold with the panel of these ranges.
+     * @param first The heights of the panel of these ranges, over the valley of its ski area.
+     * @param base What is added to these heights, in meters.
+     * @return The heights over the valley of the ski area, in meters.
+     */
+    Field build(double floor, Fold fold, Field first, double base)
+    {
+        final Field fine = raise(fold);
+        final float[] values = fine.grid().getValues();
+        finish(values, fine.grid().blur(1).getValues(), floor);
+        fold(fine, first, fold, base);
+        return fine;
+    }
+
+    /**
+     * Raise the ranges and cut them.
+     * 
+     * @param fold The fold with the first panel of the map, <code>null</code> on this one.
+     * @return The ground, not at its height.
+     */
+    private Field raise(Fold fold)
+    {
+        final Field coarse = createField(WIDTH / 2, HEIGHT / 2, new float[WIDTH / 2 * (HEIGHT / 2)]);
+        fill(coarse, fold);
+        erode(coarse, COARSE_STEPS, fold);
+
+        final Field fine = createField(WIDTH, HEIGHT, new float[WIDTH * HEIGHT]);
+        refine(coarse.grid(), fine.grid());
+        erode(fine, FINE_STEPS, fold);
+        return fine;
+    }
+
+    /**
+     * Give the ranges their height.
+     * 
+     * @param values The ground, changed.
+     * @param soft The same ground, softened.
+     * @param floor The height of the valleys, in meters.
+     */
+    private void finish(float[] values, float[] soft, double floor)
+    {
         for (int i = 0; i < values.length; i++)
         {
             values[i] = (float) (floor + scale * (0.7 * values[i] + 0.3 * soft[i]));
         }
-        return fine;
+    }
+
+    /**
+     * Turn the ground beside the fold into the one of the first panel.
+     * 
+     * @param field The ground, changed.
+     * @param first The ground of the first panel.
+     * @param fold The fold between both.
+     * @param base What the ground of the first panel has more, in meters.
+     */
+    static void fold(Field field, Field first, Fold fold, double base)
+    {
+        final int width = field.grid().getWidth();
+        final float[] values = field.grid().getValues();
+        for (int i = 0; i < values.length; i++)
+        {
+            final double u = field.getU(i % width);
+            final double v = field.getV(i / width);
+            final double share = fold.getShare(u, v);
+            if (share > 0)
+            {
+                values[i] = (float) Maths.mix(values[i], first.get(fold.getFirstU(u, v), v) - base, share);
+            }
+        }
     }
 
     /**
      * Fill the ground before its erosion: low hills where the ranges will rise.
      * 
      * @param field The ground written.
+     * @param fold The fold with the first panel of the map, <code>null</code> on this one.
      */
-    private void fill(Field field)
+    private void fill(Field field, Fold fold)
     {
         final int width = field.grid().getWidth();
         final float[] values = field.grid().getValues();
@@ -149,7 +231,7 @@ final class FarRanges
             final int column = i % width;
             final int row = i / width;
             pause.take(i, width);
-            values[i] = (float) (40 * getUplift(field.getU(column), field.getV(row))
+            values[i] = (float) (40 * getUplift(getFirstU(fold, field.getU(column), field.getV(row)), field.getV(row))
                                  + 12 * noise.get(column * 0.7, row * 0.7));
         }
     }
@@ -203,8 +285,9 @@ final class FarRanges
      * 
      * @param field The ground, changed.
      * @param steps The number of steps.
+     * @param fold The fold with the first panel of the map, <code>null</code> on this one.
      */
-    private void erode(Field field, int steps)
+    private void erode(Field field, int steps, Fold fold)
     {
         final int width = field.grid().getWidth();
         final float[] values = field.grid().getValues();
@@ -214,8 +297,8 @@ final class FarRanges
         for (int i = 0; i < values.length; i++)
         {
             pause.take(i, width);
-            final double u = field.getU(i % width);
             final double v = field.getV(i / width);
+            final double u = getFirstU(fold, field.getU(i % width), v);
             outlets[i] = isEdge(field.grid(), i) || isRiver(field, u, v);
             uplift[i] = (float) getUplift(u, v);
             steepest[i] = (float) (0.42 + 0.62 * Maths.smooth(-0.25, 0.4, noise.getFractal(u * 5 + 50, v * 5, 2)));
