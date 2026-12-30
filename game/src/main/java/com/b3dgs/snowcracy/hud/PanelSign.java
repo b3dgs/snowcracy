@@ -25,7 +25,7 @@ import com.b3dgs.snowcracy.overlay.Fonts;
 
 /**
  * A signpost at an edge of the map, as those of the mountain paths: an arrow to the resort beside, where the map
- * unfolds.
+ * unfolds, or over the ridge, where it turns to its other side.
  */
 final class PanelSign
 {
@@ -41,11 +41,17 @@ final class PanelSign
     /** The numbers of the corners of the tip: a column and a line for each one. */
     private static final int POINTS = 6;
 
+    /** What the signs ask, from the left to the right. */
+    private static final Command[] COMMANDS =
+    {
+        Command.LEFTWARD, Command.ACROSS, Command.RIGHTWARD
+    };
+
     /** The text. */
     private final Label label;
     /** What it asks. */
     private final Command command;
-    /** Its side: -1 at the left, 1 at the right. */
+    /** Its side: -1 at the left, 1 at the right, 0 over the ridge. */
     private final int side;
     /** The corners of the tip, in pixels. */
     private final float[] corners = new float[POINTS];
@@ -63,14 +69,14 @@ final class PanelSign
      * 
      * @param textures The textures of the renderer.
      * @param fonts The fonts.
-     * @param side Its side: -1 at the left, 1 at the right.
+     * @param side Its side: -1 at the left, 1 at the right, 0 over the ridge.
      */
     PanelSign(TextureStore textures, Fonts fonts, int side)
     {
         super();
         label = new Label(textures, fonts);
         this.side = side;
-        command = side < 0 ? Command.LEFTWARD : Command.RIGHTWARD;
+        command = COMMANDS[side + 1];
     }
 
     /**
@@ -122,13 +128,23 @@ final class PanelSign
     }
 
     /**
+     * Get the first column.
+     * 
+     * @return The column, in pixels.
+     */
+    double getLeft()
+    {
+        return left;
+    }
+
+    /**
      * Get the width, tip included.
      * 
      * @return The width, in pixels.
      */
     double getWidth()
     {
-        return label.getWidth() + getTip();
+        return label.getWidth() + (side == 0 ? 0 : getTip());
     }
 
     /**
@@ -136,9 +152,9 @@ final class PanelSign
      * 
      * @return The height, in pixels.
      */
-    int getHeight()
+    double getHeight()
     {
-        return label.getHeight();
+        return label.getHeight() + (side == 0 ? getTip() : 0);
     }
 
     /**
@@ -189,12 +205,23 @@ final class PanelSign
     {
         final double start = side < 0 ? left + getTip() : left;
         final double base = side < 0 ? start : start + label.getWidth();
-        setPoint(0, base, top);
-        setPoint(1, base + side * getTip(), top + getHeight() / 2.0);
-        setPoint(2, base, top + getHeight());
+        final double line = side == 0 ? top + getTip() : top;
+        if (side == 0)
+        {
+            final double middle = left + getWidth() / 2;
+            setPoint(0, middle - 2 * getTip(), line);
+            setPoint(1, middle, top);
+            setPoint(2, middle + 2 * getTip(), line);
+        }
+        else
+        {
+            setPoint(0, base, top);
+            setPoint(1, base + side * getTip(), top + getHeight() / 2);
+            setPoint(2, base, top + getHeight());
+        }
         shapes.color(ground).fillPolygon(commands, corners);
-        label.draw(commands, (float) start, (float) top);
-        hover.draw(commands, shapes, start, top, label.getWidth(), getHeight());
+        label.draw(commands, (float) start, (float) line);
+        hover.draw(commands, shapes, start, line, label.getWidth(), label.getHeight());
     }
 
     /**

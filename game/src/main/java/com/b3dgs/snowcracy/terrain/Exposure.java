@@ -66,4 +66,20 @@ public enum Exposure
     {
         return northY;
     }
+
+    /**
+     * Get the direction the other side of the mountain looks at.
+     * 
+     * @return The opposite direction.
+     */
+    public Exposure getOpposite()
+    {
+        return switch (this)
+        {
+            case NORTH -> SOUTH;
+            case EAST -> WEST;
+            case SOUTH -> NORTH;
+            case WEST -> EAST;
+        };
+    }
 }

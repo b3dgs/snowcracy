@@ -24,7 +24,6 @@ import com.b3dgs.snowcracy.panorama.Panorama;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.resort.ResortEditor;
 import com.b3dgs.snowcracy.resort.ResortPlanner;
-import com.b3dgs.snowcracy.terrain.Fold;
 import com.b3dgs.snowcracy.terrain.Terrain;
 
 /**
@@ -75,7 +74,7 @@ public final class PisteMap
     {
         super();
         this.first = first;
-        terrain = new Terrain(neighbor.settings(), new Fold(first.terrain, neighbor.side(), neighbor.far()));
+        terrain = neighbor.createTerrain(first.terrain);
         final ResortPlanner planner = new ResortPlanner(terrain,
                                                         new Panorama(terrain, PLAN_WIDTH, PLAN_HEIGHT),
                                                         first.built,
@@ -85,7 +84,8 @@ public final class PisteMap
     }
 
     /**
-     * Create the area of a neighbor, whose landscape goes on from this one. It takes as long as this one.
+     * Create the area of a neighbor, whose landscape goes on from this one, or is behind its ridge. It
+     * takes as long as this one.
      * 
      * @param neighbor The neighbor.
      * @return The area.
@@ -98,7 +98,7 @@ public final class PisteMap
     /**
      * Get the neighbors of this area.
      * 
-     * @return The neighbors, one on a side at most.
+     * @return The neighbors, one on a side at most, and the one of the opposite valley.
      */
     public List<Neighbor> getNeighbors()
     {
@@ -135,7 +135,7 @@ public final class PisteMap
     public MapView createView(int width, int height)
     {
         final Panorama panorama = new Panorama(terrain, width, height);
-        final MapPainter beside = first == null ? null : first.last.get();
+        final MapPainter beside = first == null || terrain.isOpposite() ? null : first.last.get();
         final MapPainter painter = new MapPainter(terrain, panorama, built, beside);
         last.set(painter);
         return new MapView(panorama, terrain.getSettings().exposure(), painter.paint(), painter::paint);

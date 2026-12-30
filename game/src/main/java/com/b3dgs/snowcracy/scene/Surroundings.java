@@ -24,6 +24,7 @@ import com.b3dgs.snowcracy.daylight.DayEffects;
 import com.b3dgs.snowcracy.daylight.Light;
 import com.b3dgs.snowcracy.map.Elevations;
 import com.b3dgs.snowcracy.season.Season;
+import com.b3dgs.snowcracy.terrain.Exposure;
 import com.b3dgs.snowcracy.viewer.MapCamera;
 
 /**
@@ -35,6 +36,9 @@ final class Surroundings
     private final DayEffects day;
     /** The weather over the map. */
     private final WeatherEffects weather;
+
+    /** The direction the area looks at. */
+    private Exposure face;
 
     /**
      * Create the surroundings.
@@ -60,9 +64,10 @@ final class Surroundings
     void open(MapLoader loader, int width, int height)
     {
         final Season season = loader.getSeason();
+        face = loader.getMap().getTerrain().getSettings().exposure();
         weather.setFrame(width, height);
         weather.open(loader.getElevations(), season.getWeather(0));
-        day.open(loader.getElevations(), loader.getMap().getTerrain().getSettings().exposure(), season.getTime());
+        day.open(loader.getElevations(), face, season.getTime());
     }
 
     /**
@@ -76,6 +81,16 @@ final class Surroundings
     {
         weather.unfold(elevations, place, panel);
         day.unfold(elevations, place, panel);
+    }
+
+    /**
+     * Look at the area, or at the opposite valley.
+     * 
+     * @param opposite Whether the other side of the map is shown.
+     */
+    void turn(boolean opposite)
+    {
+        day.look(opposite ? face.getOpposite() : face);
     }
 
     /**

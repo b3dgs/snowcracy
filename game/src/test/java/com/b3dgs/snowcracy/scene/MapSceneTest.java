@@ -67,6 +67,7 @@ import com.b3dgs.snowcracy.town.StructureType;
 import com.b3dgs.snowcracy.town.TownEditor;
 import com.b3dgs.snowcracy.town.TownPlanning;
 import com.b3dgs.snowcracy.viewer.MapCamera;
+import com.b3dgs.snowcracy.viewer.MapViewer;
 import com.b3dgs.snowcracy.viewer.Workers;
 
 /**
@@ -916,7 +917,8 @@ final class MapSceneTest
         {
             Key.L, Key.R, Key.C, Key.T, Key.V, Key.B, Key.A, Key.DELETE, Key.U, Key.N, Key.Q, Key.DIGIT_0,
             Key.DIGIT_1, Key.DIGIT_2, Key.DIGIT_3, Key.DIGIT_4, Key.SPACE, Key.DIGIT_5, Key.DIGIT_6, Key.DIGIT_7,
-            Key.DIGIT_8, Key.D, Key.S, Key.EQUAL, Key.MINUS, Key.PAGE_UP, Key.PAGE_DOWN
+            Key.DIGIT_8, Key.D, Key.S, Key.EQUAL, Key.MINUS, Key.PAGE_UP, Key.PAGE_DOWN,
+            Key.X
         };
         final List<Command> commands = Arrays.stream(Command.values())
                                              .filter(command -> !command.isButtonOnly())
@@ -1124,6 +1126,45 @@ final class MapSceneTest
         press(scene, side < 0 ? Key.PAGE_UP : Key.PAGE_DOWN);
         iterate(150);
         assertTrue(scene.getViewer().isUnfolded(side));
+        launch.close();
+    }
+
+    /**
+     * Test that the map turns to the opposite valley and back, by the key and when the player takes a tool, and that it
+     * stays there when the display changes.
+     */
+    @Test
+    void testTurn()
+    {
+        final MapScene scene = start();
+        iterate(5);
+        final MapViewer viewer = scene.getViewer();
+        press(scene, Key.X);
+        assertEquals(1, neighbors);
+        iterate(150);
+        assertTrue(viewer.isTurned());
+        assertEquals(Neighbor.OPPOSITE, viewer.getPanel());
+        press(scene, Key.PAGE_UP);
+        press(scene, Key.PAGE_DOWN);
+        iterate(150);
+        assertEquals(Neighbor.OPPOSITE, viewer.getPanel(), "Only the ridge leads out of the opposite valley");
+        assertEquals(1, neighbors);
+
+        platform.resize(WIDTH + 100, HEIGHT);
+        iterate(200);
+        assertTrue(scene.getViewer().isTurned(), "The same side is shown at another size");
+        press(scene, Key.X);
+        iterate(150);
+        assertFalse(scene.getViewer().isTurned());
+        assertEquals(0, scene.getViewer().getPanel());
+        press(scene, Key.X);
+        iterate(150);
+        assertTrue(scene.getViewer().isTurned());
+        press(scene, Key.L);
+        iterate(150);
+        assertFalse(scene.getViewer().isTurned(), "The player builds in the own resort");
+        assertTrue(getResort(scene).lifts().isEmpty());
+        assertEquals(1, neighbors, "It is created only once");
         launch.close();
     }
 }

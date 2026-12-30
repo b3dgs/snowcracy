@@ -39,8 +39,8 @@ import com.b3dgs.snowcracy.viewer.Workers;
  */
 final class PanelLoader
 {
-    /** The number of panels of a map, the first one in the middle. */
-    private static final int PANELS = 3;
+    /** The number of panels of a map: beside the first one, this one, and on the other side. */
+    private static final int PANELS = 4;
 
     /** The workers. */
     private final Workers workers;

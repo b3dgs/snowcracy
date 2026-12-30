@@ -112,6 +112,16 @@ public final class DayEffects // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|Tr
     }
 
     /**
+     * Look at another face of the mountain, where the sun and the moon are elsewhere in the sky.
+     * 
+     * @param face The direction the face looks at.
+     */
+    public void look(Exposure face)
+    {
+        exposure = face;
+    }
+
+    /**
      * Show the hour over another panel of the map, under the same sky.
      * 
      * @param elevations The ground of the panel.

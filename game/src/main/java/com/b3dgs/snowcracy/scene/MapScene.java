@@ -169,7 +169,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         loader.getPanels().setListener((ground, panel) ->
         {
             surroundings.unfold(ground, getViewer().getCamera(panel), panel);
-            getViewer().getCamera().slide(panel);
+            loader.getWays().reach(panel);
         });
         save = new AutoSave(context, loader);
         viewer = loader.getViewer();
@@ -227,6 +227,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
             viewer.update(stepSeconds);
             if (viewer.isOpen())
             {
+                surroundings.turn(viewer.isTurned());
                 surroundings.update(stepSeconds, getSeason(), isPlacing());
             }
         }
@@ -288,7 +289,10 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
             viewer.drawGround(commands);
             surroundings.drawBehind(commands);
             viewer.drawResort(commands);
-            crowd.draw(commands, shapes, viewer.getCamera());
+            if (!viewer.isTurned())
+            {
+                crowd.draw(commands, shapes, viewer.getCamera());
+            }
             surroundings.drawFront(commands, alpha);
         }
         if (loader.isPending())
@@ -319,8 +323,12 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
      */
     private void drawOver(CommandBuffer commands)
     {
-        marks.draw(commands, shapes, viewer.getCamera());
+        if (!viewer.isTurned())
+        {
+            marks.draw(commands, shapes, viewer.getCamera());
+        }
         viewer.drawPlates(commands);
+        viewer.drawPage(commands, shapes);
         if (setup.isOpen())
         {
             setup.draw(commands, shapes);
@@ -809,8 +817,9 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     private boolean aim(double x, double y)
     {
         final double column = viewer.getCamera().getPictureX(x);
-        final boolean mine = !(column < 0 && viewer.isUnfolded(-1)
-                               || column >= loader.getView().getWidth() && viewer.isUnfolded(1));
+        final boolean beside = column < 0 && viewer.isUnfolded(-1)
+                               || column >= loader.getView().getWidth() && viewer.isUnfolded(1);
+        final boolean mine = !beside && !viewer.isTurned();
         if (mine)
         {
             planning.move(column, viewer.getCamera().getPictureY(y));
@@ -900,7 +909,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
             case UNDO -> planning.undo();
             case NEW -> setup.open(loader.getRequest(), RandomSource.mix64(steps));
             case PAUSE -> getSeason().togglePause();
-            case CLOSER, FARTHER, LEFTWARD, RIGHTWARD -> look(command);
+            case CLOSER, FARTHER, LEFTWARD, RIGHTWARD, ACROSS -> look(command);
             case DAY, SEASON, SLOW, MEDIUM, FAST, FASTEST -> run(command);
             default -> shape(command);
         }
@@ -978,7 +987,8 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
             case CLOSER -> hand.zoom(1);
             case FARTHER -> hand.zoom(-1);
             case LEFTWARD -> loader.getWays().go(-1);
-            default -> loader.getWays().go(1);
+            case RIGHTWARD -> loader.getWays().go(1);
+            default -> loader.getWays().cross();
         }
     }
 

@@ -88,6 +88,7 @@ final class Controls
                                           GamepadButton.LEFT_SHOULDER)
                                     .bind(getAction(Command.LEFTWARD), Key.PAGE_UP)
                                     .bind(getAction(Command.RIGHTWARD), Key.PAGE_DOWN)
+                                    .bind(getAction(Command.ACROSS), Key.X)
                                     .bind(LEFT, Key.LEFT, GamepadButton.DPAD_LEFT)
                                     .bind(RIGHT, Key.RIGHT, GamepadButton.DPAD_RIGHT)
                                     .bind(UP, Key.UP, GamepadButton.DPAD_UP)

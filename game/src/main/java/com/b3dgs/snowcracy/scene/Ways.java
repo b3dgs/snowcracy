@@ -21,7 +21,6 @@ import com.b3dgs.snowcracy.hud.Hud;
 import com.b3dgs.snowcracy.hud.PanelWay;
 import com.b3dgs.snowcracy.map.Neighbor;
 import com.b3dgs.snowcracy.overlay.Words;
-import com.b3dgs.snowcracy.viewer.MapCamera;
 import com.b3dgs.snowcracy.viewer.MapViewer;
 
 /**
@@ -30,7 +29,7 @@ import com.b3dgs.snowcracy.viewer.MapViewer;
 final class Ways
 {
     /** The number of states of a side of the map. */
-    private static final int STATES = 4;
+    private static final int STATES = 5;
     /** Nothing shown yet. */
     private static final int NONE = -1;
 
@@ -74,15 +73,40 @@ final class Ways
      */
     void go(int side)
     {
-        final MapViewer viewer = loader.getViewer();
-        final int panel = viewer.getCamera().getPanel() + side;
-        if (panel == 0 || Math.abs(panel) == 1 && viewer.isUnfolded(panel))
+        final int panel = loader.getViewer().getPanel();
+        if (panel != Neighbor.OPPOSITE && Math.abs(panel + side) <= 1)
         {
-            viewer.getCamera().slide(panel);
+            reach(panel + side);
+        }
+    }
+
+    /**
+     * Go over the ridge to the resort of the opposite valley, or back.
+     */
+    void cross()
+    {
+        reach(loader.getViewer().getPanel() == Neighbor.OPPOSITE ? 0 : Neighbor.OPPOSITE);
+    }
+
+    /**
+     * Go to a panel, which is prepared the first time.
+     * 
+     * @param panel The number of the panel.
+     */
+    void reach(int panel)
+    {
+        final MapViewer viewer = loader.getViewer();
+        if (!viewer.isUnfolded(panel))
+        {
+            loader.getPanels().unfold(panel, loader.getSeason().getSnow());
+        }
+        else if (panel == Neighbor.OPPOSITE || viewer.getPanel() == Neighbor.OPPOSITE)
+        {
+            viewer.turn(panel == Neighbor.OPPOSITE);
         }
         else
         {
-            loader.getPanels().unfold(panel, loader.getSeason().getSnow());
+            viewer.getCamera().slide(panel);
         }
     }
 
@@ -95,19 +119,31 @@ final class Ways
      */
     void show(Hud hud, boolean tool)
     {
-        if (tool && !placing && loader.getViewer().getCamera().getPanel() != 0)
+        if (tool && !placing && loader.getViewer().getPanel() != 0)
         {
-            loader.getViewer().getCamera().slide(0);
+            reach(0);
         }
         placing = tool;
-        final MapCamera camera = loader.getViewer().getCamera();
-        final int panel = camera.getPanel();
-        final int whole = camera.isWhole() ? 1 : 0;
-        final int state = ((panel + 1) * STATES + loader.getPanels().getPending() + 1) * 2 + whole;
+        final boolean whole = loader.getViewer().getCamera().isWhole();
+        final int panel = loader.getViewer().getPanel();
+        final int state = ((panel + 1) * STATES + loader.getPanels().getPending() + 1) * 2 + (whole ? 1 : 0);
         if (state != shown)
         {
             shown = state;
-            hud.showWays(camera.isWhole() ? getWay(panel - 1) : null, camera.isWhole() ? getWay(panel + 1) : null);
+            if (!whole)
+            {
+                hud.showWays(null, null, null);
+            }
+            else if (panel == Neighbor.OPPOSITE)
+            {
+                hud.showWays(null, null, getWay(0));
+            }
+            else
+            {
+                hud.showWays(getWay(panel - 1),
+                             panel < 1 ? getWay(panel + 1) : null,
+                             panel == 0 ? getWay(Neighbor.OPPOSITE) : null);
+            }
         }
     }
 
@@ -134,9 +170,33 @@ final class Ways
         else
         {
             final boolean busy = loader.getPanels().getPending() == panel;
-            final String place = neighbor.far() ? "way.far" : "way.pass";
-            way = new PanelWay(words.get(neighbor.name()), strings.get(busy ? "way.unfolding" : place), busy);
+            way = new PanelWay(words.get(neighbor.name()), strings.get(getNote(neighbor, busy)), busy);
         }
         return way;
+    }
+
+    /**
+     * Get what a sign tells under the name of the resort.
+     * 
+     * @param neighbor The resort.
+     * @param busy Whether the map is being prepared there.
+     * @return The key of the text.
+     */
+    private static String getNote(Neighbor neighbor, boolean busy)
+    {
+        final String note;
+        if (neighbor.isOpposite())
+        {
+            note = busy ? "way.turning" : "way.ridge";
+        }
+        else if (busy)
+        {
+            note = "way.unfolding";
+        }
+        else
+        {
+            note = neighbor.far() ? "way.far" : "way.pass";
+        }
+        return note;
     }
 }

@@ -16,11 +16,14 @@
  */
 package com.b3dgs.snowcracy.resort;
 
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.List;
 
 import com.b3dgs.lionengine.RandomSource;
 import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.panorama.Panorama;
+import com.b3dgs.snowcracy.terrain.Ridge;
 import com.b3dgs.snowcracy.terrain.Terrain;
 
 /**
@@ -30,6 +33,9 @@ import com.b3dgs.snowcracy.terrain.Terrain;
 public final class ResortPlanner // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|TrailingComment
 {
     // CHECKSTYLE OFF: MagicNumber (the seeds and the ground of the town, each read once beside what it is)
+
+    /** How close a summit is on both sides of a ridge, in meters. */
+    private static final double SAME = 500;
 
     /** The ground. */
     private final Survey survey;
@@ -191,7 +197,40 @@ public final class ResortPlanner // CHECKSTYLE IGNORE LINE: ClassDataAbstraction
         final Settlement settlement = new Settlement(survey, network, random);
         new RoadPlanner(survey, network, finder, random).plan(settlement, first);
         new TownPlanner(settlement, random).plan();
-        return new Publisher(survey, network, names).publish(name, settlement.getResult());
+        final Resort resort = new Publisher(survey, network, names).publish(name, settlement.getResult());
+        return first != null && survey.getTerrain().isOpposite() ? nameSummits(resort) : resort;
+    }
+
+    /**
+     * Give the summits of the ridge the names and the altitudes they have on the other side.
+     * 
+     * @param resort The resort.
+     * @return The resort with these names.
+     */
+    private Resort nameSummits(Resort resort)
+    {
+        final List<Peak> peaks = new ArrayList<>();
+        for (final Peak peak : resort.peaks())
+        {
+            final double x = Ridge.getOtherU(peak.x() / Terrain.SIZE) * Terrain.SIZE;
+            final double y = Ridge.getOtherV(peak.y() / Terrain.SIZE) * Terrain.SIZE;
+            Peak named = peak;
+            for (final Peak other : first.peaks())
+            {
+                if (Maths.length(other.x() - x, other.y() - y) < SAME)
+                {
+                    named = new Peak(other.name(), peak.x(), peak.y(), other.altitude());
+                }
+            }
+            peaks.add(named);
+        }
+        return new Resort(resort.name(),
+                          resort.stations(),
+                          resort.lifts(),
+                          resort.runs(),
+                          resort.services(),
+                          resort.town(),
+                          List.copyOf(peaks));
     }
 
     /**

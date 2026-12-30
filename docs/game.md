@@ -69,8 +69,9 @@ an enlarged picture: each closeness is painted again with its own details, one p
 
 ## Neighboring resorts
 
-An area has one or two neighbors, at its left and at its right, the same each time (`Neighbor`). While the whole map is
-shown, a yellow signpost at its edge names each one and tells what is between: a pass, or a far valley.
+An area has one or two neighbors, at its left and at its right, and one in the opposite valley, the same each time
+(`Neighbor`). While the whole map is shown, a yellow signpost at its edge names each one and tells what is between: a
+pass, a far valley, or the ridge at the top of the map.
 
 - A press on the sign, or Page up and Page down for the left and the right, unfolds the map: the mountain of the neighbor
   is created and painted by a worker while the days go on, then the map slides there. The next time it only slides. The
@@ -85,8 +86,13 @@ shown, a yellow signpost at its edge names each one and tells what is between: a
   painting is read at the place on the map, so that the fold is not seen. The first panel never changes.
 - The snow, the sky, the light, the clouds and the fog go over all the panels. The weather and the snow are those of the
   player.
+- The sign at the top, or the key X, turns the map to the opposite valley: a sheet of paper passes over the display and
+  the other side of the map is behind it. It is the same range seen from behind (`Ridge`): the same summits with their
+  names and altitudes, left and right swapped, over slopes of their own. This side looks the other way: the compass, the
+  sun and the moon follow. The same sign, the same key or a tool brings the map back, and the signs of the sides are not
+  shown there.
 - Nothing of a neighbor is saved: the sign unfolds the same one again. A display of another size shows again
-  the panel in its middle.
+  the panel in its middle, on the same side.
 
 ## Saved game
 

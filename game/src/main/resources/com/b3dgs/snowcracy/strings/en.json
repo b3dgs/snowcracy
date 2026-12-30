@@ -11,6 +11,8 @@
     "way.pass": "Over the pass",
     "way.far": "In the far valley",
     "way.unfolding": "Unfolding the map…",
+    "way.ridge": "Behind the ridge",
+    "way.turning": "Turning the map over…",
     "peak.form.0": "{0} Peak",
     "peak.form.1": "Mount {0}",
     "peak.form.2": "{0} Point",
