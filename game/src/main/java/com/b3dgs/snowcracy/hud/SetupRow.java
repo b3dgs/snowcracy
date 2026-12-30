@@ -74,7 +74,7 @@ final class SetupRow
     /** The width, in pixels. */
     private double width;
     /** The first column of the button that goes down, in pixels. */
-    private double slider;
+    private double start;
     /** The size of the letters, in pixels. */
     private double letter;
 
@@ -119,7 +119,7 @@ final class SetupRow
         x = left;
         y = top;
         width = wide;
-        slider = left + names;
+        start = left + names;
     }
 
     /**
@@ -162,7 +162,7 @@ final class SetupRow
      */
     boolean isControl(double pointX)
     {
-        return pointX >= slider && pointX < slider + CONTROL * letter;
+        return pointX >= start && pointX < start + CONTROL * letter;
     }
 
     /**
@@ -173,7 +173,7 @@ final class SetupRow
      */
     int getPart(double pointX)
     {
-        final double place = (pointX - slider) / letter;
+        final double place = (pointX - start) / letter;
         if (place < SIDE)
         {
             return LESS;
@@ -205,8 +205,8 @@ final class SetupRow
         value.draw(commands, (float) (x + width - value.getWidth()), (float) y);
         final double middle = y + getHeight() / 2.0;
         final double half = SIDE * letter / 2;
-        final double less = slider + half;
-        final double more = slider + CONTROL * letter - half;
+        final double less = start + half;
+        final double more = start + CONTROL * letter - half;
         shapes.color(TRACK_COLOR);
         fill(commands, shapes, less, middle, SIDE, SIDE);
         fill(commands, shapes, more, middle, SIDE, SIDE);
@@ -243,7 +243,7 @@ final class SetupRow
      */
     private double getTrack()
     {
-        return slider + (SIDE + GAP) * letter;
+        return start + (SIDE + GAP) * letter;
     }
 
     /**
