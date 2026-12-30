@@ -93,6 +93,8 @@ holidays and attendance, what is open or closed, available workers, the layout a
 - **REQ-47 Sun and moon on the map.** The sky of the map shows the sun and the moon, and the colors of the map shift with
   them. They move slowly at the normal speed and fast at the fast ones. The sun goes from east to west as in reality, seen
   from the direction the resort looks at.
+- **REQ-52 Conditions of the day.** The snow report shows all the conditions of the day, the quality of the snow, the
+  temperature, the wind, the clouds and the fog, and how many skiers are on the mountain, each with a ski pass.
 
 ### Skiers
 

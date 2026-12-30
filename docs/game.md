@@ -300,7 +300,9 @@ values are data, in the folder `season/` of the resources, which the editor chec
 `SeasonPanel` shows the day at the bottom of the map, on the side away from the town, as the snow report at the entrance
 of a resort: the date, the season or the holidays, the money and the visitors, then in large figures the snow at the
 highest station and in the town, the runs and the lifts open, and the weather of four days with the temperature half way
-up. A figure that is not needed at a glance goes to a card instead. The board has one size for a language, that of its
+up. Under them,
+one line has the gusts at the highest station, the share of the sky under clouds, how thick the fog of the valley is, and
+the skiers on the mountain now, each with a ski pass: 0 at night and when no run is open. A figure that is not needed at a glance goes to a card instead. The board has one size for a language, that of its
 longest texts and largest values, and stands over the legend, which it leaves visible. On a small display it goes to the
 other side of the map rather than over the buttons of the tools. A red
 no-entry sign marks what is built and closed in winter, and the panel under the title says why once it is selected.
