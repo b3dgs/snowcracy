@@ -53,8 +53,8 @@ final class SeasonPanel
     /** The space around the buttons, in letters. */
     private static final double SPACE = 0.35;
 
-    /** The height of the line of the money, in letters. */
-    private static final double LINE = 1.6;
+    /** The height of the line of the money, in letters: the texts over it must not cover it. */
+    private static final double LINE = 1.95;
     /** The place of the sign of the currency, in letters. */
     private static final double FLAKE = 1.6;
     /** The place of the money after this sign, in letters. */
