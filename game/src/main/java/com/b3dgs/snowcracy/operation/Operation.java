@@ -31,7 +31,10 @@ import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.resort.Run;
 import com.b3dgs.snowcracy.resort.Station;
 import com.b3dgs.snowcracy.snowmaking.Snowmaking;
+import com.b3dgs.snowcracy.terrain.Exposure;
 import com.b3dgs.snowcracy.terrain.Terrain;
+import com.b3dgs.snowcracy.weather.SnowDay;
+import com.b3dgs.snowcracy.weather.SnowQuality;
 import com.b3dgs.snowcracy.weather.Snowpack;
 import com.b3dgs.snowcracy.weather.Weather;
 
@@ -183,6 +186,30 @@ public final class Operation
     public double getDepth(int index)
     {
         return depths[index];
+    }
+
+    /**
+     * Get the direction most of a run looks at.
+     * 
+     * @param index The index of the run.
+     * @return The exposure.
+     */
+    public Exposure getExposure(int index)
+    {
+        return getSlope(resort.runs().get(index).path()).getExposure();
+    }
+
+    /**
+     * Get how the snow of a run is at an hour, in the middle of the side it mostly looks at.
+     * 
+     * @param index The index of the run.
+     * @param snow The snow, hour by hour.
+     * @param hour The hour.
+     * @return The quality.
+     */
+    public SnowQuality getQuality(int index, SnowDay snow, int hour)
+    {
+        return getSlope(resort.runs().get(index).path()).getQuality(snow, hour);
     }
 
     /**

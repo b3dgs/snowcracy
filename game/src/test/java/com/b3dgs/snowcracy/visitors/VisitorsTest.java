@@ -42,6 +42,7 @@ import com.b3dgs.snowcracy.season.SeasonRules;
 import com.b3dgs.snowcracy.terrain.Terrain;
 import com.b3dgs.snowcracy.town.Amenities;
 import com.b3dgs.snowcracy.weather.Sky;
+import com.b3dgs.snowcracy.weather.SnowDay;
 import com.b3dgs.snowcracy.weather.Snowpack;
 import com.b3dgs.snowcracy.weather.Weather;
 
@@ -93,6 +94,17 @@ final class VisitorsTest
     }
 
     /**
+     * Get the snow of a day of January.
+     * 
+     * @param weather The weather.
+     * @return The snow, hour by hour.
+     */
+    private SnowDay getSnow(Weather weather)
+    {
+        return new SnowDay(snowpack, weather, new GameDate(15), 17);
+    }
+
+    /**
      * Get the next Saturday or another day of the same week.
      * 
      * @param weekday The day of the week.
@@ -130,7 +142,7 @@ final class VisitorsTest
     {
         final Visitors crowd = RULES.visitors().create(terrain);
         crowd.come(editor.getResort(), operation, getDay(weekday), holidays, weather, 1);
-        crowd.ski(editor.getResort(), operation, weather, snowpack, Offer.USUAL);
+        crowd.ski(editor.getResort(), operation, getSnow(weather), Offer.USUAL);
         return crowd.getSummary();
     }
 
@@ -284,7 +296,7 @@ final class VisitorsTest
     private Party judge()
     {
         final Party party = new Party(1, PartyKind.FAMILY, 0, SkiLevel.BEGINNER, 4, true, 100, 1);
-        new DayJudge(RULES.visitors().opinion(), send(100), terrain, snowpack, FINE, Offer.USUAL, FULL).judge(party);
+        new DayJudge(RULES.visitors().opinion(), send(100), terrain, getSnow(FINE), Offer.USUAL, FULL).judge(party);
         return party;
     }
 
@@ -296,7 +308,7 @@ final class VisitorsTest
     {
         final double before = judge().getSatisfaction();
         final Opinion opinion = RULES.visitors().opinion();
-        final DayJudge usual = new DayJudge(opinion, send(100), terrain, snowpack, FINE, Offer.USUAL, FULL);
+        final DayJudge usual = new DayJudge(opinion, send(100), terrain, getSnow(FINE), Offer.USUAL, FULL);
         final double safe = usual.getDanger(SkiLevel.BEGINNER);
         for (int i = 0; i < editor.getResort().runs().size(); i++)
         {
@@ -306,7 +318,7 @@ final class VisitorsTest
         open(true);
 
         assertTrue(judge().getSatisfaction() < before);
-        final DayJudge judge = new DayJudge(opinion, send(100), terrain, snowpack, FINE, Offer.USUAL, FULL);
+        final DayJudge judge = new DayJudge(opinion, send(100), terrain, getSnow(FINE), Offer.USUAL, FULL);
         assertTrue(judge.getDanger(SkiLevel.BEGINNER) > safe);
     }
 
@@ -319,7 +331,7 @@ final class VisitorsTest
         final Resort resort = editor.getResort();
         visitors.come(resort, operation, getDay(GameDate.SATURDAY), true, FINE, 1);
         open(false);
-        visitors.ski(resort, operation, FINE, snowpack, Offer.USUAL);
+        visitors.ski(resort, operation, getSnow(FINE), Offer.USUAL);
         assertEquals(Reason.CLOSED, visitors.getSummary().getReason());
         final double reputation = visitors.getReputation();
         visitors.end(new GameDate(0));
@@ -335,7 +347,7 @@ final class VisitorsTest
         final Resort resort = editor.getResort();
         visitors.start();
         visitors.come(resort, operation, getDay(GameDate.SATURDAY), true, FINE, 1);
-        visitors.ski(resort, operation, FINE, snowpack, Offer.USUAL);
+        visitors.ski(resort, operation, getSnow(FINE), Offer.USUAL);
         final Summary first = visitors.getSummary();
         assertTrue(first.getSatisfaction() > 0.5);
         final Party guest = visitors.getParties().get(0);
@@ -390,7 +402,7 @@ final class VisitorsTest
             final Visitors crowd = RULES.visitors().create(terrain);
             crowd.come(resort, operation, getDay(GameDate.SUNDAY), false, FINE, prices[i]);
             people[i] = crowd.getSummary().getPeople();
-            crowd.ski(resort, operation, FINE, snowpack, new Offer(prices[i], run -> false));
+            crowd.ski(resort, operation, getSnow(FINE), new Offer(prices[i], run -> false));
             people[i] = crowd.getSummary().getPeople();
             opinions[i] = crowd.getSummary().getSatisfaction();
             assertEquals(i == 2, crowd.getSummary().getReason() == Reason.PRICE);
@@ -398,6 +410,28 @@ final class VisitorsTest
         assertTrue(people[0] > people[1]);
         assertTrue(people[1] > people[2]);
         assertTrue(opinions[1] > opinions[2]);
+    }
+
+    /**
+     * Test that the snow of the whole day counts: a day that thaws pleases less than a cold one, under the same sky.
+     */
+    @Test
+    void testThaw()
+    {
+        for (int i = 0; i < 6; i++)
+        {
+            snowpack.update(new Weather(Sky.CLOUDY, 0, 6, 0, 0.35, 10));
+        }
+        final Opinion opinion = RULES.visitors().opinion();
+        final double[] satisfactions = new double[2];
+        for (int i = 0; i < satisfactions.length; i++)
+        {
+            final Party party = new Party(1, PartyKind.ALONE, 0, SkiLevel.INTERMEDIATE, 1, false, 100, 1);
+            final SnowDay day = getSnow(new Weather(Sky.CLEAR, 4 + 14 * i, 6, 0, 0.35, 10));
+            new DayJudge(opinion, send(100), terrain, day, Offer.USUAL, FULL).judge(party);
+            satisfactions[i] = party.getSatisfaction();
+        }
+        assertTrue(satisfactions[0] > satisfactions[1]);
     }
 
     /**
@@ -409,10 +443,10 @@ final class VisitorsTest
         final Opinion opinion = RULES.visitors().opinion();
         final Offer rough = new Offer(1, run -> true);
         final Party party = new Party(1, PartyKind.ALONE, 0, SkiLevel.INTERMEDIATE, 1, false, 100, 1);
-        final DayJudge good = new DayJudge(opinion, send(100), terrain, snowpack, FINE, Offer.USUAL, FULL);
+        final DayJudge good = new DayJudge(opinion, send(100), terrain, getSnow(FINE), Offer.USUAL, FULL);
         good.judge(party);
         final double before = party.getSatisfaction();
-        final DayJudge bad = new DayJudge(opinion, send(100), terrain, snowpack, FINE, rough, FULL);
+        final DayJudge bad = new DayJudge(opinion, send(100), terrain, getSnow(FINE), rough, FULL);
         bad.judge(party);
         assertTrue(party.getSatisfaction() < before);
         assertTrue(bad.getDanger(SkiLevel.INTERMEDIATE) > good.getDanger(SkiLevel.INTERMEDIATE));

@@ -98,7 +98,7 @@ final class Ways
         final MapViewer viewer = loader.getViewer();
         if (!viewer.isUnfolded(panel))
         {
-            loader.getPanels().unfold(panel, loader.getSeason().getSnow());
+            loader.getPanels().unfold(panel, loader.getSeason().getSnowpack().getDepths());
         }
         else if (panel == Neighbor.OPPOSITE || viewer.getPanel() == Neighbor.OPPOSITE)
         {

@@ -22,6 +22,8 @@ import java.util.function.IntToDoubleFunction;
 import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.terrain.Exposure;
 import com.b3dgs.snowcracy.terrain.Terrain;
+import com.b3dgs.snowcracy.weather.SnowDay;
+import com.b3dgs.snowcracy.weather.SnowQuality;
 import com.b3dgs.snowcracy.weather.Snowpack;
 
 /**
@@ -72,5 +74,53 @@ final class Slope
         }
         Arrays.sort(depths);
         return depths[Maths.clamp((int) ((1 - cover) * depths.length), 0, depths.length - 1)];
+    }
+
+    /**
+     * Get the direction most of its points look at.
+     * 
+     * @return The exposure, the first one of equal counts.
+     */
+    Exposure getExposure()
+    {
+        final Exposure[] all = Exposure.values();
+        final int[] counts = new int[all.length];
+        Exposure most = all[0];
+        for (final Exposure exposure : exposures)
+        {
+            counts[exposure.ordinal()]++;
+        }
+        for (final Exposure exposure : all)
+        {
+            if (counts[exposure.ordinal()] > counts[most.ordinal()])
+            {
+                most = exposure;
+            }
+        }
+        return most;
+    }
+
+    /**
+     * Get how the snow is at an hour, on the side it mostly looks at and at the mean altitude of this side. One place
+     * is taken for all, since the most common snow of all the points would go back and forth.
+     * 
+     * @param snow The snow, hour by hour.
+     * @param hour The hour.
+     * @return The quality.
+     */
+    SnowQuality getQuality(SnowDay snow, int hour)
+    {
+        final Exposure side = getExposure();
+        double sum = 0;
+        int count = 0;
+        for (int i = 0; i < altitudes.length; i++)
+        {
+            if (exposures[i] == side)
+            {
+                sum += altitudes[i];
+                count++;
+            }
+        }
+        return snow.getRunQuality(sum / count, side, hour);
     }
 }

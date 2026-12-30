@@ -18,6 +18,7 @@ package com.b3dgs.snowcracy.hud;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import com.b3dgs.lionengine.StringTable;
 import com.b3dgs.snowcracy.calendar.Calendar;
@@ -25,6 +26,7 @@ import com.b3dgs.snowcracy.calendar.DayHours;
 import com.b3dgs.snowcracy.calendar.GameDate;
 import com.b3dgs.snowcracy.calendar.Holiday;
 import com.b3dgs.snowcracy.calendar.Period;
+import com.b3dgs.snowcracy.calendar.Rhythm;
 import com.b3dgs.snowcracy.operation.Operation;
 import com.b3dgs.snowcracy.operation.Status;
 import com.b3dgs.snowcracy.planning.Selection;
@@ -38,6 +40,7 @@ import com.b3dgs.snowcracy.visitors.Attendance;
 import com.b3dgs.snowcracy.visitors.Reason;
 import com.b3dgs.snowcracy.visitors.Summary;
 import com.b3dgs.snowcracy.visitors.Traffic;
+import com.b3dgs.snowcracy.weather.SnowDay;
 import com.b3dgs.snowcracy.weather.SnowQuality;
 import com.b3dgs.snowcracy.weather.Weather;
 
@@ -561,8 +564,39 @@ final class SeasonText
         }
         else
         {
-            lines.add(format("status.skiers", CardText.group(Math.round(traffic.getFlow(index)))));
+            final String side = season.getOperation().getExposure(index).name().toLowerCase(Locale.ENGLISH);
+            lines.add(format("status.skiers",
+                             CardText.group(Math.round(traffic.getFlow(index))),
+                             strings.get("exposure." + side)));
+            lines.add(getSnow(season, index));
         }
+    }
+
+    /**
+     * Tell how the snow of a run changes until the lifts close. The hours that passed are left out only while the
+     * player lives the day: when the days fly by, the text stays the same for the whole day.
+     * 
+     * @param season The days.
+     * @param index The index of the run.
+     * @return Its snow alone if it does not change, else the hour each snow starts.
+     */
+    private String getSnow(Season season, int index)
+    {
+        final SnowDay snow = season.getSnowDay();
+        final int first = season.getRhythm() == Rhythm.DAY ? DayHours.getHour(season.getTime()) : SnowDay.FIRST;
+        final List<String> changes = new ArrayList<>();
+        SnowQuality last = null;
+        for (int hour = first; hour < snow.getClosing(); hour++)
+        {
+            final SnowQuality next = season.getOperation().getQuality(index, snow, hour);
+            if (next != last)
+            {
+                changes.add(format("status.snow_at", Integer.toString(hour), strings.get(next.getShortKey())));
+                last = next;
+            }
+        }
+        return format("status.snow_day",
+                      changes.size() == 1 ? strings.get(last.getShortKey()) : String.join("  ·  ", changes));
     }
 
     /**
@@ -591,6 +625,22 @@ final class SeasonText
     }
 
     /**
+     * Get how the snow of a place is: now while the player lives the day, else most of the day, since the hours fly by.
+     * 
+     * @param season The days.
+     * @param site The place.
+     * @return The quality.
+     */
+    private static SnowQuality getQuality(Season season, Site site)
+    {
+        final SnowDay snow = season.getSnowDay();
+        return season.getRhythm() == Rhythm.DAY ? snow.getQuality(site.altitude(),
+                                                                  site.exposure(),
+                                                                  DayHours.getHour(season.getTime()))
+                                                : snow.getMain(site.altitude(), site.exposure());
+    }
+
+    /**
      * Tell about the snow of a place.
      * 
      * @param key The key of the text.
@@ -601,7 +651,7 @@ final class SeasonText
     private Figure getSite(String key, Season season, Site site)
     {
         final double depth = season.getSnowpack().getDepth(site.altitude(), site.exposure());
-        final SnowQuality quality = season.getSnowpack().getQuality(site.altitude(), site.exposure());
+        final SnowQuality quality = getQuality(season, site);
         final boolean none = quality == SnowQuality.NONE || depth < 1;
         return new Figure(format(key, round(season.getWeather(0).getTemperature(site.altitude()))),
                           format(DEPTH, none ? "0" : round(depth)),

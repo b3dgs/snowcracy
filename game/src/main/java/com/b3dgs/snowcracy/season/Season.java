@@ -35,12 +35,12 @@ import com.b3dgs.snowcracy.resort.Station;
 import com.b3dgs.snowcracy.save.StateReader;
 import com.b3dgs.snowcracy.save.StateWriter;
 import com.b3dgs.snowcracy.snowmaking.Snowmaking;
-import com.b3dgs.snowcracy.terrain.SnowDepths;
 import com.b3dgs.snowcracy.terrain.Terrain;
 import com.b3dgs.snowcracy.town.TownEditor;
 import com.b3dgs.snowcracy.visitors.Offer;
 import com.b3dgs.snowcracy.visitors.Party;
 import com.b3dgs.snowcracy.visitors.Visitors;
+import com.b3dgs.snowcracy.weather.SnowDay;
 import com.b3dgs.snowcracy.weather.Snowpack;
 import com.b3dgs.snowcracy.weather.Weather;
 import com.b3dgs.snowcracy.weather.WeatherSource;
@@ -97,6 +97,8 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
     private final WeatherSource weather;
     /** The snow. */
     private final Snowpack snowpack;
+    /** The snow of the current day, hour by hour. */
+    private SnowDay snowDay;
     /** The snow made by the cannons. */
     private final Snowmaking snowmaking;
     /** What is built. */
@@ -123,10 +125,8 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
     private Rhythm rhythm = Rhythm.SEASON;
     /** The index of the speed. */
     private int speed;
-    /** Whether the lifts were closed for the night at the last step. */
-    private boolean night;
-    /** Whether midnight was passed at the last step. */
-    private boolean late;
+    /** The hour at the last step: the lifts close, the date changes and the snow turns at a full one. */
+    private int hour = SnowDay.FIRST;
     /** Whether the time runs fast, with nothing to do. */
     private boolean quiet;
     /** Why the time stopped by itself, <code>null</code> once it runs again. */
@@ -204,10 +204,9 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
             passed -= 1;
             pass();
         }
-        if (rhythm == Rhythm.DAY && (night != isNight() || late != isLate()))
+        if (rhythm == Rhythm.DAY && hour != DayHours.getHour(getTime()))
         {
-            night = isNight();
-            late = isLate();
+            hour = DayHours.getHour(getTime());
             revision++;
         }
     }
@@ -505,13 +504,13 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
     }
 
     /**
-     * Get the snow of the day as the map shows it.
+     * Get the snow of the current day, hour by hour.
      * 
      * @return The snow.
      */
-    public SnowDepths getSnow()
+    public SnowDay getSnowDay()
     {
-        return snowpack.getDepths();
+        return snowDay;
     }
 
     /**
@@ -738,6 +737,7 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
      */
     private void open()
     {
+        snowDay = new SnowDay(snowpack, weather.get(0), date, calendar.closing());
         operation.update(editor.getResort(), isWinter(), weather.get(0), snowpack);
         snowmaking.plan(editor.getResort().cannons(), works::isBuilt, getDay());
     }
@@ -749,8 +749,7 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
     {
         visitors.ski(editor.getResort(),
                      operation,
-                     weather.get(0),
-                     snowpack,
+                     snowDay,
                      Offer.of(operation, budget.getDearness(operation, editor.getResort())));
     }
 
