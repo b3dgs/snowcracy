@@ -210,9 +210,6 @@ final class SetupScreen
     {
         final double x = input.getPointerX(0);
         final double y = input.getPointerY(0);
-        final boolean moved = x != pointerX || y != pointerY;
-        pointerX = x;
-        pointerY = y;
         if (input.wasPressed(Controls.CLICK))
         {
             return press(panel.findRow(x, y), panel.find(x, y), x);
@@ -225,11 +222,26 @@ final class SetupScreen
                 dragged = SetupPanel.NONE;
             }
         }
-        else if (moved && held == null)
+        else if (held == null && hasMoved(x, y))
         {
             focus(panel.findRow(x, y));
         }
         return false;
+    }
+
+    /**
+     * Tell whether the pointer has another place than the last time it was asked.
+     * 
+     * @param x The column of the pointer, in pixels.
+     * @param y The line of the pointer, in pixels.
+     * @return <code>true</code> if it moved.
+     */
+    private boolean hasMoved(double x, double y)
+    {
+        final boolean moved = Double.compare(x, pointerX) != 0 || Double.compare(y, pointerY) != 0;
+        pointerX = x;
+        pointerY = y;
+        return moved;
     }
 
     /**
@@ -270,17 +282,11 @@ final class SetupScreen
      */
     private void execute(Command command)
     {
-        if (command == Command.SETUP_CANCEL)
+        switch (command)
         {
-            close();
-        }
-        else if (command == Command.SETUP_RANDOM)
-        {
-            game.drawMountain(random);
-        }
-        else
-        {
-            game.reset();
+            case SETUP_CANCEL -> close();
+            case SETUP_RANDOM -> game.drawMountain(random);
+            default -> game.reset();
         }
         show();
     }

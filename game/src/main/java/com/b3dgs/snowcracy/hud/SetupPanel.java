@@ -24,7 +24,6 @@ import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.Resources;
-import com.b3dgs.snowcracy.overlay.Caption;
 import com.b3dgs.snowcracy.overlay.Fonts;
 import com.b3dgs.snowcracy.setup.NewGame;
 import com.b3dgs.snowcracy.setup.Section;
@@ -41,7 +40,7 @@ public final class SetupPanel
     /** The veil over the map. */
     private static final int VEIL = 0x90081428;
     /** The color of the titles of the sections. */
-    private static final int TITLES = 0xFFB9C8E6;
+    static final int TITLES = 0xFFB9C8E6;
     /** The color of the plate of a button to press again. */
     private static final int WARNING = 0xFFB4281E;
     /** The width of the edge, in letters. */
@@ -62,11 +61,11 @@ public final class SetupPanel
     /** The icons. */
     private final Icons icons;
     /** The title. */
-    private final Label title;
+    private final Label heading;
     /** What the setting in use changes. */
     private final Label help;
     /** The columns. */
-    private final List<Column> columns = new ArrayList<>();
+    private final List<SetupColumn> columns = new ArrayList<>();
     /** The rows, column by column. */
     private final List<SetupRow> rows = new ArrayList<>();
     /** The buttons. */
@@ -107,17 +106,17 @@ public final class SetupPanel
         this.fonts = fonts;
         text = new SetupText(strings);
         icons = new Icons(resources);
-        title = new Label(textures, fonts);
+        heading = new Label(textures, fonts);
         help = new Label(textures, fonts);
         for (final List<Section> sections : game.getColumns())
         {
-            final Column column = new Column(new ArrayList<>());
+            final SetupColumn column = new SetupColumn();
             for (final Section section : sections)
             {
                 final List<SetupRow> lines = new ArrayList<>();
                 section.settings().forEach(setting -> lines.add(new SetupRow(setting, textures, fonts)));
                 rows.addAll(lines);
-                column.blocks.add(new Block(section.key(), new Label(textures, fonts), lines));
+                column.add(new SetupColumn.Block(section.key(), new Label(textures, fonts), lines));
             }
             columns.add(column);
         }
@@ -249,7 +248,7 @@ public final class SetupPanel
      */
     public void draw(CommandBuffer commands, Shapes shapes)
     {
-        shapes.color(VEIL).fillRectangle(commands, 0, 0, frameWidth, frameHeight);
+        shapes.color(VEIL).fillRectangle(commands, 0, 0, (float) frameWidth, (float) frameHeight);
         final double edge = Math.ceil(EDGE * letter);
         shapes.color(Hud.TEXT)
               .fillRectangle(commands,
@@ -259,7 +258,7 @@ public final class SetupPanel
                              (float) (height + 2 * edge));
         shapes.color(Hud.PLATE).fillRectangle(commands, (float) x, (float) y, (float) width, (float) height);
         final float left = (float) (x + getSpace());
-        title.draw(commands, left, (float) (y + getSpace()));
+        heading.draw(commands, left, (float) (y + getSpace()));
         for (int i = 0; i < columns.size(); i++)
         {
             columns.get(i).draw(commands);
@@ -277,9 +276,9 @@ public final class SetupPanel
      */
     public void close()
     {
-        title.close();
+        heading.close();
         help.close();
-        columns.forEach(column -> column.blocks.forEach(block -> block.title.close()));
+        columns.forEach(SetupColumn::close);
         rows.forEach(SetupRow::close);
         buttons.close();
     }
@@ -291,7 +290,7 @@ public final class SetupPanel
      */
     private void layout(Command confirmed)
     {
-        title.show(List.of(text.get("setup.title")), (int) Math.round(TITLE * letter), Hud.PLATE, Hud.TEXT);
+        heading.show(List.of(text.get("setup.title")), (int) Math.round(TITLE * letter), Hud.PLATE, Hud.TEXT);
         help.show(List.of(text.getHelp(rows.get(focus).getSetting())), letter, Hud.PLATE, TITLES);
         for (final SetupRow row : rows)
         {
@@ -300,24 +299,24 @@ public final class SetupPanel
         final double space = getSpace();
         width = space;
         double tallest = 0;
-        for (final Column column : columns)
+        for (final SetupColumn column : columns)
         {
             column.measure(fonts, text, letter);
-            width += column.width + space;
-            tallest = Math.max(tallest, column.height);
+            width += column.getWidth() + space;
+            tallest = Math.max(tallest, column.getHeight());
         }
-        final double lines = title.getHeight() + tallest + help.getHeight();
+        final double lines = heading.getHeight() + tallest + help.getHeight();
         showButtons(confirmed);
         final int button = buttons.getButtons().get(0).getLabel().getHeight();
         height = lines + button + space * SPACES;
         x = Math.floor((frameWidth - width) / 2);
         y = Math.floor((frameHeight - height) / 2);
         double left = x + space;
-        final double top = y + 2 * space + title.getHeight();
-        for (final Column column : columns)
+        final double top = y + 2 * space + heading.getHeight();
+        for (final SetupColumn column : columns)
         {
             column.place(left, top);
-            left += column.width + space;
+            left += column.getWidth() + space;
         }
         helpY = top + tallest + space;
         buttons.place(x + space, helpY + help.getHeight(), x + width, space);
@@ -353,116 +352,5 @@ public final class SetupPanel
     private double getSpace()
     {
         return Math.ceil(SPACE * letter);
-    }
-
-    /**
-     * A section with its title.
-     * 
-     * @param key The key of its title.
-     * @param title Its title.
-     * @param rows Its settings.
-     */
-    private record Block(String key, Label title, List<SetupRow> rows)
-    {
-        // Values only.
-    }
-
-    /**
-     * Sections one over the other.
-     */
-    private static final class Column
-    {
-        /** The sections. */
-        private final List<Block> blocks;
-        /** The first column, in pixels. */
-        private double left;
-        /** The first line, in pixels. */
-        private double top;
-        /** The width of the names, in pixels. */
-        private double names;
-        /** The width, in pixels. */
-        private double width;
-        /** The height, in pixels. */
-        private double height;
-
-        /**
-         * Create the column.
-         * 
-         * @param blocks The sections.
-         */
-        private Column(List<Block> blocks)
-        {
-            super();
-            this.blocks = blocks;
-        }
-
-        /**
-         * Make the titles and measure everything.
-         * 
-         * @param fonts The fonts.
-         * @param text The texts.
-         * @param size The size of the letters, in pixels.
-         */
-        private void measure(Fonts fonts, SetupText text, int size)
-        {
-            final List<String> keys = new ArrayList<>();
-            final List<String> values = new ArrayList<>();
-            height = 0;
-            for (final Block block : blocks)
-            {
-                block.title.show(List.of(text.get(block.key)), size, Hud.PLATE, TITLES);
-                height += block.title.getHeight();
-                for (final SetupRow row : block.rows)
-                {
-                    keys.add(text.get(row.getSetting().getKey()));
-                    values.addAll(text.getLongest(row.getSetting()));
-                    height += row.getHeight();
-                }
-            }
-            names = Caption.getWidth(fonts, keys, size);
-            width = names + SetupRow.CONTROL * size + Caption.getWidth(fonts, values, size);
-        }
-
-        /**
-         * Give the settings their place.
-         * 
-         * @param x The first column, in pixels.
-         * @param y The first line, in pixels.
-         */
-        private void place(double x, double y)
-        {
-            left = x;
-            top = y;
-            double line = y;
-            for (final Block block : blocks)
-            {
-                line += block.title.getHeight();
-                for (final SetupRow row : block.rows)
-                {
-                    row.setPlace(x, line, names, width);
-                    line += row.getHeight();
-                }
-            }
-        }
-
-        /**
-         * Draw the titles.
-         * 
-         * @param commands The frame.
-         */
-        private void draw(CommandBuffer commands)
-        {
-            double line = top;
-            for (int i = 0; i < blocks.size(); i++)
-            {
-                final Block block = blocks.get(i);
-                block.title.draw(commands, (float) left, (float) line);
-                line += block.title.getHeight();
-                for (int j = 0; j < block.rows.size(); j++)
-                {
-                    line += block.rows.get(j).getHeight();
-                }
-            }
-        }
     }
 }
