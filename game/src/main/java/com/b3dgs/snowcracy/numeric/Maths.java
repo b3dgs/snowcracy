@@ -220,6 +220,19 @@ public final class Maths
     }
 
     /**
+     * Round a value to the single precision, on every system. The JavaScript page computes a cast to float, and what
+     * follows from it, with the double precision until it is written in an array: the same area would get another
+     * ground there. Call it for a value used before that.
+     * 
+     * @param value The value.
+     * @return The nearest value of the single precision.
+     */
+    public static float round(double value)
+    {
+        return Float.intBitsToFloat(Float.floatToIntBits((float) value));
+    }
+
+    /**
      * Private constructor.
      */
     private Maths()

@@ -18,6 +18,7 @@ package com.b3dgs.snowcracy.resort;
 
 import java.util.List;
 
+import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.numeric.MinHeap;
 import com.b3dgs.snowcracy.numeric.Pause;
 
@@ -162,13 +163,13 @@ final class RouteFinder
      */
     private void reach(int cell, int from, double cost, int to)
     {
-        final float total = (float) cost;
+        final float total = Maths.round(cost);
         if (searches[cell] != search || total < costs[cell])
         {
             searches[cell] = search;
             costs[cell] = total;
             previous[cell] = from;
-            heap.push((float) (total + DISTANCE_WEIGHT * Survey.getDistance(cell, to)), cell);
+            heap.push(Maths.round(total + DISTANCE_WEIGHT * Survey.getDistance(cell, to)), cell);
         }
     }
 

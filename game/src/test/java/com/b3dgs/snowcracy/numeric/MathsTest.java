@@ -59,4 +59,15 @@ final class MathsTest
         assertEquals(0.2, Maths.turn(Math.PI - 0.1, 0.1 - Math.PI), 1.0E-9);
         assertEquals(5.0, Maths.length(3, 4));
     }
+
+    /**
+     * Test that a value is rounded as a cast does.
+     */
+    @Test
+    void testRound()
+    {
+        assertEquals(0.1F, Maths.round(0.1));
+        assertEquals(16777216F, Maths.round(16777217.0));
+        assertEquals(-1.5F, Maths.round(-1.5));
+    }
 }
