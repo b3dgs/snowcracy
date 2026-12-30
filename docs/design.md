@@ -65,6 +65,9 @@ holidays and attendance, what is open or closed, available workers, the layout a
   allowed, and a second click on the same place plans the lift. A point placed stays there and is the start of the next
   part, for a lift as for a run.
 
+- **REQ-31 Zoom of the map.** The player zooms into the map as into an online map. It is painted again at each level, with
+  more detail when closer: it is never an enlarged picture. It feels immediate.
+
 ### The town
 
 - **REQ-30 Town view.** A special view develops the resort town: buildings, accommodation, food, parking, bus link and
@@ -114,10 +117,23 @@ holidays and attendance, what is open or closed, available workers, the layout a
   and its symbol is a gold snowflake.
 - **REQ-64 Snow cannons.** The player can place snow cannons, in several models.
 
+### Interface
+
+- **REQ-80 Ergonomics.** The game is as easy to use as possible: it follows the natural reading of the eyes and natural
+  actions, from known good practices and from tests.
+- **REQ-81 An interface of its own.** The interface is not the one of the large games, made many times before. What the
+  players expect everywhere and is considered mandatory can be the same.
+- **REQ-82 Buttons.** Each button has a simple icon that represents it best. One button ends the game.
+- **REQ-83 Read without color.** Each level of a run has a sign as well as a color, on the map, in the legend and on its
+  button.
+- **REQ-84 Price at the pointer.** While the player draws, the price and the money left are beside the pointer.
+
 ### Texts and technology
 
 - **REQ-70 Translatable.** Every text can be translated, the names written on the map included. No language is written
   in the code.
+- **REQ-72 No trademark.** The game holds no trademark and no direct reference to a real resort, brand or product. Real
+  references can be kept for the work, outside what is packaged with the game.
 - **REQ-71 Engine.** The game is written in Java with LionEngine v11.
 
 ## Proposed
