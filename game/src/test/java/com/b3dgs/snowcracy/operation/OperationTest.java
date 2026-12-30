@@ -24,6 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.snowcracy.Game;
+import com.b3dgs.snowcracy.maintenance.Maintenance;
 import com.b3dgs.snowcracy.map.Start;
 import com.b3dgs.snowcracy.map.TestArea;
 import com.b3dgs.snowcracy.resort.Lift;
@@ -55,7 +56,8 @@ final class OperationTest
     private final Operation operation = new Operation(terrain,
                                                       RULES.operation(),
                                                       works,
-                                                      RULES.snowmaking().create(terrain));
+                                                      RULES.snowmaking().create(terrain),
+                                                      new Maintenance(RULES.maintenance(), 1, 146));
     /** The snow. */
     private final Snowpack snowpack = new Snowpack(terrain.getBase(), terrain.getSettings().maxHeight());
 

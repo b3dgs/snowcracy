@@ -323,7 +323,7 @@ final class HudTest
             {
                 days.toggle(automation);
             }
-            assertEquals(4, text.getLines(planning, days, Page.RULES, null).size());
+            assertEquals(5, text.getLines(planning, days, Page.RULES, null).size());
             assertEquals(3, text.getLines(planning, days, Page.MONEY, null).size());
         }
         hud.close();
@@ -340,7 +340,7 @@ final class HudTest
         assertEquals(EnumSet.noneOf(Command.class), findRow());
         hud.askRules(true);
         assertTrue(hud.isRulesAsked());
-        assertEquals(EnumSet.of(Command.OPENING, Command.GROOMING, Command.PRICE), findRow());
+        assertEquals(EnumSet.of(Command.OPENING, Command.GROOMING, Command.OVERHAUL, Command.PRICE), findRow());
         season.toggle(Automation.PRICE);
         assertEquals(EnumSet.copyOf(Command.AUTOMATIONS), findRow());
         hud.askBudget(true);

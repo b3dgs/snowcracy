@@ -26,7 +26,9 @@ public enum Automation
     /** All the open runs are groomed. */
     GROOMING("rule.grooming"),
     /** The price of the lifts follows what is open. */
-    PRICE("rule.price");
+    PRICE("rule.price"),
+    /** The lifts that need it are overhauled in summer. */
+    OVERHAUL("rule.overhaul");
 
     /** The key of its text. */
     private final String key;

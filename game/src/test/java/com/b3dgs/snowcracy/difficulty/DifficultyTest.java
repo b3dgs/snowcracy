@@ -135,8 +135,8 @@ final class DifficultyTest
             for (final int percent : List.of(weight.getLeast(), weight.getMost()))
             {
                 final SeasonRules rules = weigh(weight, percent);
-                assertNotEquals(List.of(RULES.climate(), RULES.visitors(), RULES.prices()),
-                                List.of(rules.climate(), rules.visitors(), rules.prices()),
+                assertNotEquals(List.of(RULES.climate(), RULES.visitors(), RULES.prices(), RULES.maintenance()),
+                                List.of(rules.climate(), rules.visitors(), rules.prices(), rules.maintenance()),
                                 weight.name());
             }
         }
@@ -202,5 +202,7 @@ final class DifficultyTest
         assertTrue(play(weigh(Weight.DEMANDS, 200)).getReport().getAttendance().getSatisfaction()
                    < usual.getReport().getAttendance().getSatisfaction());
         assertEquals(0, play(weigh(Weight.ACCIDENTS, 0)).getReport().getAttendance().getAccidents());
+        assertEquals(0, play(weigh(Weight.BREAKDOWNS, 0)).getReport().getBreakdowns());
+        assertTrue(play(weigh(Weight.BREAKDOWNS, 300)).getReport().getBreakdowns() > usual.getReport().getBreakdowns());
     }
 }

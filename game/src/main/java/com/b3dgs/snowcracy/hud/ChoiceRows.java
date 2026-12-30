@@ -176,38 +176,80 @@ final class ChoiceRows
     }
 
     /**
-     * Show what the player can ask of the lift or of the run that is selected, once it is built.
+     * Show what the player can ask of the selected lift or run.
      * 
      * @param planning What the player is doing.
      * @param season The days.
      */
     private void showOrders(Planning planning, Season season)
     {
-        final Resort resort = planning.getEditor().getResort();
-        final Lift lift = planning.getSelectedLift();
-        final Run run = planning.getSelectedRun();
         final Orders asked = season.getOperation().getOrders();
-        final boolean opening = !asked.isAutomatic(Automation.OPENING);
-        final boolean grooming = run != null && !asked.isAutomatic(Automation.GROOMING);
-        final boolean there = SeasonText.isBuilt(season, planning.getSelection()) && (opening || grooming);
+        final boolean built = SeasonText.isBuilt(season, planning.getSelection());
+        final Lift lift = built ? planning.getSelectedLift() : null;
+        final Run run = built ? planning.getSelectedRun() : null;
+        boolean there = false;
+        for (final Button button : orders.getButtons())
+        {
+            if (lift != null)
+            {
+                showOrder(button, asked, planning.getEditor().getResort(), lift);
+            }
+            else if (run != null)
+            {
+                showOrder(button, asked, run);
+            }
+            there |= built && button.isPresent();
+        }
         orders.setShown(there);
         if (there)
         {
-            final Order used = run == null ? asked.getLift(resort, lift) : asked.getRun(run);
-            for (final Button button : orders.getButtons())
-            {
-                final Command command = button.getCommand();
-                if (command == Command.GROOMED)
-                {
-                    button.setPresent(grooming);
-                    showBox(button, run != null && asked.isGroomed(run));
-                }
-                else
-                {
-                    showOrder(button, used, opening, run == null);
-                }
-            }
             placeRow(orders);
+        }
+    }
+
+    /**
+     * Show what the player can ask of a lift.
+     * 
+     * @param button The button.
+     * @param asked What the player asks.
+     * @param resort The resort.
+     * @param lift The lift.
+     */
+    private void showOrder(Button button, Orders asked, Resort resort, Lift lift)
+    {
+        final Command command = button.getCommand();
+        if (command == Command.OVERHAULED)
+        {
+            button.setPresent(!asked.isAutomatic(Automation.OVERHAUL));
+            showBox(button, asked.isOverhauled(resort, lift));
+        }
+        else
+        {
+            // A lift cannot open early: the wind and the snow under it are not for the player to judge.
+            button.setPresent(command.getOrder() != null && command != Command.ORDER_OPEN
+                              && !asked.isAutomatic(Automation.OPENING));
+            showOrder(button, asked.getLift(resort, lift));
+        }
+    }
+
+    /**
+     * Show what the player can ask of a run.
+     * 
+     * @param button The button.
+     * @param asked What the player asks.
+     * @param run The run.
+     */
+    private void showOrder(Button button, Orders asked, Run run)
+    {
+        if (button.getCommand() == Command.GROOMED)
+        {
+            button.setPresent(!asked.isAutomatic(Automation.GROOMING));
+            showBox(button, asked.isGroomed(run));
+        }
+        else
+        {
+            button.setPresent(button.getCommand().getOrder() != null && !asked.isAutomatic(Automation.OPENING));
+            showOrder(button, asked.getRun(run));
         }
     }
 
@@ -215,15 +257,15 @@ final class ChoiceRows
      * Show an order.
      * 
      * @param button The button.
-     * @param used The order given.
-     * @param opening Whether the player gives them.
-     * @param lift Whether it is for a lift: its wind and its snow are not for the player to judge.
+     * @param used The order that is followed.
      */
-    private void showOrder(Button button, Order used, boolean opening, boolean lift)
+    private void showOrder(Button button, Order used)
     {
-        button.setPresent(opening && !(lift && button.getCommand() == Command.ORDER_OPEN));
-        show(button, Hud.PLATE, true);
-        button.setLook(Hud.PLATE, button.getCommand().getOrder() == used);
+        if (button.isPresent())
+        {
+            show(button, Hud.PLATE, true);
+            button.setLook(Hud.PLATE, button.getCommand().getOrder() == used);
+        }
     }
 
     /**

@@ -25,6 +25,7 @@ import java.util.Set;
 import java.util.function.IntPredicate;
 import java.util.stream.IntStream;
 
+import com.b3dgs.snowcracy.resort.Cable;
 import com.b3dgs.snowcracy.resort.Lift;
 import com.b3dgs.snowcracy.resort.Path;
 import com.b3dgs.snowcracy.resort.Resort;
@@ -46,6 +47,8 @@ public final class Orders
     private static final String OPEN_KEY = "openRuns";
     /** The name of the runs that are not groomed in a saved game. */
     private static final String ROUGH_KEY = "roughRuns";
+    /** The name of the lifts to overhaul. */
+    private static final String OVERHAULS_KEY = "overhauls";
 
     /** What the player does. */
     private final Set<Automation> manual = EnumSet.noneOf(Automation.class);
@@ -55,6 +58,8 @@ public final class Orders
     private final Map<Path, Order> runs = new IdentityHashMap<>();
     /** The lines of the runs that are not groomed. */
     private final Set<Path> rough = Collections.newSetFromMap(new IdentityHashMap<>());
+    /** The lifts the player wants to overhaul. */
+    private final Set<Cable> overhauls = new HashSet<>();
 
     /**
      * Create the orders: the game does everything.
@@ -167,6 +172,41 @@ public final class Orders
     }
 
     /**
+     * Check if the player wants the next overhaul of a lift.
+     * 
+     * @param resort Its resort.
+     * @param lift The lift.
+     * @return <code>true</code> if so.
+     */
+    public boolean isOverhauled(Resort resort, Lift lift)
+    {
+        return overhauls.contains(Cable.of(resort, lift));
+    }
+
+    /**
+     * Ask to overhaul a lift with the next works, or not anymore.
+     * 
+     * @param resort Its resort.
+     * @param lift The lift.
+     */
+    public void toggleOverhaul(Resort resort, Lift lift)
+    {
+        final Cable cable = Cable.of(resort, lift);
+        if (!overhauls.remove(cable))
+        {
+            overhauls.add(cable);
+        }
+    }
+
+    /**
+     * Forget the overhauls, once they are done.
+     */
+    public void endOverhauls()
+    {
+        overhauls.clear();
+    }
+
+    /**
      * Write the orders for a saved game, by the place of the lifts and runs in the resort.
      * 
      * @param resort The resort.
@@ -182,6 +222,7 @@ public final class Orders
                  find(resort.lifts().size(), i -> lifts.contains(Cable.of(resort, resort.lifts().get(i)))));
         file.put(CLOSED_KEY, findRuns(resort, Order.CLOSED));
         file.put(OPEN_KEY, findRuns(resort, Order.OPEN));
+        file.put(OVERHAULS_KEY, find(resort.lifts().size(), i -> isOverhauled(resort, resort.lifts().get(i))));
         file.put(ROUGH_KEY, find(resort.runs().size(), i -> rough.contains(resort.runs().get(i).path())));
     }
 
@@ -215,6 +256,11 @@ public final class Orders
         for (final int index : file.getInts(OPEN_KEY))
         {
             setRun(resort.runs().get(index), Order.OPEN);
+        }
+        overhauls.clear();
+        for (final int index : file.getInts(OVERHAULS_KEY))
+        {
+            overhauls.add(Cable.of(resort, resort.lifts().get(index)));
         }
         rough.clear();
         for (final int index : file.getInts(ROUGH_KEY))

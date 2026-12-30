@@ -119,6 +119,8 @@ public enum Command
     GROOMING(Automation.GROOMING),
     /** Lets the game choose the price of the lifts, or the player. */
     PRICE(Automation.PRICE),
+    /** Overhaul the lifts that need it, or let the player ask for it. */
+    OVERHAUL(Automation.OVERHAUL),
     /** Lets a lift or a run open by itself. */
     ORDER_AUTOMATIC(Order.AUTOMATIC),
     /** Opens a run with little snow. */
@@ -127,6 +129,8 @@ public enum Command
     ORDER_CLOSED(Order.CLOSED),
     /** Grooms a run, or no longer. */
     GROOMED("order.groomed"),
+    /** Overhaul the selected lift with the next works, or not. */
+    OVERHAULED("order.overhaul"),
     /** Lowers the price of the lifts. */
     CHEAPER("price.lower"),
     /** Raises the price of the lifts. */
@@ -235,9 +239,14 @@ public enum Command
                                               FULL,
                                               STOPPED);
     /** The buttons of what the player asks of a lift or of a run, from left to right. */
-    static final List<Command> ORDERS = List.of(ORDER_AUTOMATIC, ORDER_OPEN, ORDER_CLOSED, GROOMED);
+    static final List<Command> ORDERS = List.of(ORDER_AUTOMATIC, ORDER_OPEN, ORDER_CLOSED, GROOMED, OVERHAULED);
     /** The buttons of what the game does by itself, from left to right, with the price the player chooses. */
-    static final List<Command> AUTOMATIONS = List.of(OPENING, GROOMING, PRICE, CHEAPER, DEARER);
+    static final List<Command> AUTOMATIONS = List.of(OPENING,
+                                                     GROOMING,
+                                                     OVERHAUL,
+                                                     PRICE,
+                                                     CHEAPER,
+                                                     DEARER);
     /** The buttons of the money, from left to right. */
     static final List<Command> MONEY = List.of(BORROW, REPAY, PRICE, CHEAPER, DEARER);
     /** The buttons of what the player lives, from left to right: they have a sign and no text. */
@@ -451,7 +460,7 @@ public enum Command
      */
     boolean isBox()
     {
-        return getAutomation() != null || this == GROOMED;
+        return getAutomation() != null || this == GROOMED || this == OVERHAULED;
     }
 
     /**

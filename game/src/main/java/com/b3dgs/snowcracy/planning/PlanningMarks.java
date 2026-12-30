@@ -87,6 +87,8 @@ public final class PlanningMarks
     private final List<Stroke> strokes = new ArrayList<>();
     /** The round marks, over the lines. */
     private final List<Dot> dots = new ArrayList<>();
+    /** The life left of the lifts. */
+    private final LiftGauges gauges = new LiftGauges();
     /** The view of the area. */
     private MapView view;
 
@@ -109,6 +111,7 @@ public final class PlanningMarks
         clear();
         view = planning.getView();
         final Resort resort = planning.getEditor().getResort();
+        gauges.show(resort, operation, view);
         addMarks(resort, planning.getEditor().getAccess(), operation);
         if (planning.getTool() != Tool.SELECT && planning.getTool() != Tool.CANNONS)
         {
@@ -143,6 +146,7 @@ public final class PlanningMarks
     {
         strokes.clear();
         dots.clear();
+        gauges.clear();
     }
 
     /**
@@ -174,6 +178,7 @@ public final class PlanningMarks
                                 (float) (top + stroke.ys[j] * scale));
                 }
             }
+            gauges.draw(commands, shapes, left, top, scale, unit);
             for (int i = 0; i < dots.size(); i++)
             {
                 final Dot dot = dots.get(i);
@@ -343,7 +348,8 @@ public final class PlanningMarks
     {
         return switch (status)
         {
-            case OPEN -> 0;
+            // A broken lift has its own mark.
+            case OPEN, BROKEN -> 0;
             case SNOW, WIND, ORDER, LINK -> CLOSED;
             case PLANNED, SEASON -> link == Access.Link.LINKED ? 0 : UNLINKED;
         };

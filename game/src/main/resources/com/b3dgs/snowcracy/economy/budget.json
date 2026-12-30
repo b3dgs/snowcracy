@@ -22,6 +22,12 @@
     "interest": 0.05,
     "years": 10.0
   },
+  "repair": {
+    "overhaul": 0.05,
+    "brief": 0.002,
+    "serious": 0.015,
+    "call": 500.0
+  },
   "running": {
     "lift": 900.0,
     "power": 0.0002,

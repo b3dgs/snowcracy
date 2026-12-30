@@ -26,5 +26,7 @@ public enum WeightGroup
     /** What comes and what goes. */
     MONEY,
     /** Who comes, and what they think. */
-    VISITORS
+    VISITORS,
+    /** The lifts: their wear, their breakdowns and what they cost. */
+    LIFTS
 }

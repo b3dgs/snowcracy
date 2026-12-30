@@ -40,7 +40,8 @@ final class ManualControl
      */
     static boolean execute(Command command, Planning planning, Season season)
     {
-        final boolean asking = command == Command.GROOMED || command.getOrder() != null;
+        final boolean asking = command == Command.GROOMED || command == Command.OVERHAULED
+                               || command.getOrder() != null;
         final boolean done = asking || command.getAutomation() != null || command.isMoney();
         if (command.getAutomation() != null)
         {
@@ -96,7 +97,11 @@ final class ManualControl
         {
             orders.setRun(run, command.getOrder());
         }
-        else if (run != null)
+        else if (lift != null && command == Command.OVERHAULED)
+        {
+            orders.toggleOverhaul(planning.getEditor().getResort(), lift);
+        }
+        else if (run != null && command == Command.GROOMED)
         {
             orders.toggleGrooming(run);
         }

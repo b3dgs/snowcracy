@@ -51,7 +51,13 @@ public enum Weight
     /** How much the price of the lifts keeps them away. */
     PRICE(WeightGroup.VISITORS, Percent.NONE, Percent.DOUBLE),
     /** How often they hurt themselves. */
-    ACCIDENTS(WeightGroup.VISITORS, Percent.NONE, Percent.TRIPLE);
+    ACCIDENTS(WeightGroup.VISITORS, Percent.NONE, Percent.TRIPLE),
+    /** How fast the lifts wear. */
+    WEAR(WeightGroup.LIFTS, Percent.HALF, Percent.DOUBLE),
+    /** How often the lifts break down. */
+    BREAKDOWNS(WeightGroup.LIFTS, Percent.NONE, Percent.TRIPLE),
+    /** What the repairs and the overhauls cost. */
+    REPAIRS(WeightGroup.LIFTS, Percent.HALF, Percent.TRIPLE);
 
     /** What each weight is changed by, in percent. */
     public static final int STEP = 10;

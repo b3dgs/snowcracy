@@ -28,6 +28,8 @@ import com.b3dgs.snowcracy.terrain.Exposure;
  */
 public final class MapOverlay // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|TrailingComment
 {
+    /** The place of the gauge of a lift, kept free on its line, from 0 at its bottom to 1 at its top. */
+    public static final double GAUGE = 0.86;
     /** The smallest unit, so that the names can be read on a small picture. */
     private static final double MIN_UNIT = 0.8;
     /** The width kept free of names for the buttons of the tools, in units of the marks. */

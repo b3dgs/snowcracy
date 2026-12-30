@@ -109,6 +109,13 @@ final class LiftLayer
         }
         for (final Lift lift : lifts)
         {
+            // The gauge of the lift goes there.
+            final Route route = sheet.getRoute(lift);
+            final Route.Mark gauge = route.getMark(MapOverlay.GAUGE * route.getLength());
+            sheet.room().take(Box.around(gauge.x(), gauge.y(), 9 * unit));
+        }
+        for (final Lift lift : lifts)
+        {
             if (sheet.getRoute(lift).getLength() >= 46 * unit)
             {
                 drawSymbol(lift);

@@ -20,6 +20,7 @@ import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.snowcracy.difficulty.Difficulty;
+import com.b3dgs.snowcracy.maintenance.Breakdown;
 import com.b3dgs.snowcracy.operation.Works;
 import com.b3dgs.snowcracy.resort.Lift;
 
@@ -96,5 +97,29 @@ public record Prices(LiftCosts lifts, CannonCosts cannons, BudgetRules budget)
     public long getRunCost(double length)
     {
         return Math.round(budget.runMeter() * length / ROUND) * (long) ROUND;
+    }
+
+    /**
+     * Get what the overhaul of a lift costs.
+     * 
+     * @param lift The lift.
+     * @return The cost, in Flakes, rounded to thousands.
+     */
+    public long getOverhaulCost(Lift lift)
+    {
+        return Math.round(budget.repair().overhaul() * getCost(lift) / ROUND) * (long) ROUND;
+    }
+
+    /**
+     * Get what the repair of a lift costs.
+     * 
+     * @param breakdown The lift and what it needs.
+     * @return The cost, in Flakes.
+     */
+    public long getRepairCost(Breakdown breakdown)
+    {
+        final RepairRules rules = budget.repair();
+        final double share = breakdown.serious() ? rules.serious() : rules.brief();
+        return Math.round(rules.call() + share * getCost(breakdown.lift()));
     }
 }

@@ -18,6 +18,7 @@ package com.b3dgs.snowcracy.economy;
 
 import java.util.List;
 import java.util.function.Predicate;
+import java.util.function.ToLongFunction;
 
 import com.b3dgs.snowcracy.calendar.GameDate;
 import com.b3dgs.snowcracy.operation.Automation;
@@ -62,6 +63,8 @@ public final class Budget
     private final Loan loan;
     /** The town. */
     private TownAccount town = TownAccount.NONE;
+    /** What the overhauls planned in a resort cost. */
+    private ToLongFunction<Resort> overhauls = plan -> 0;
     /** The money, in Flakes. */
     private long cash;
     /** The price of the lifts the player chose, in Flakes. */
@@ -100,6 +103,26 @@ public final class Budget
     }
 
     /**
+     * Set what the overhauls planned cost: they are set aside and paid with the works.
+     * 
+     * @param planned The cost of those of a resort, in Flakes.
+     */
+    public void setOverhauls(ToLongFunction<Resort> planned)
+    {
+        overhauls = planned;
+    }
+
+    /**
+     * Pay the repair of a lift.
+     * 
+     * @param cost The cost, in Flakes.
+     */
+    public void repair(long cost)
+    {
+        spend(Entry.REPAIRS, cost);
+    }
+
+    /**
      * Tell whether something more can be planned.
      * 
      * @param plan The plan as it is.
@@ -132,7 +155,7 @@ public final class Budget
      */
     public long getPlanned(Resort plan)
     {
-        return getCost(plan, false) + town.getPlanned();
+        return getCost(plan, false) + town.getPlanned() + overhauls.applyAsLong(plan);
     }
 
     /**
@@ -142,7 +165,8 @@ public final class Budget
      */
     public void build(Resort plan)
     {
-        spend(Entry.WORKS, getPlanned(plan));
+        spend(Entry.WORKS, getCost(plan, false) + town.getPlanned());
+        spend(Entry.REPAIRS, overhauls.applyAsLong(plan));
     }
 
     /**
