@@ -102,10 +102,8 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     private SetupScreen setup;
     /** The skiers, <code>null</code> before the scene is entered. */
     private CrowdLayer crowd;
-    /** Shown while a map is painted. */
-    private Notice drawing;
-    /** Shown when a map could not be painted. */
-    private Notice failed;
+    /** Shown while a map is painted, and when it could not be. */
+    private Notices notices;
     /** Tells when the display has another size. */
     private SurfaceWatch surface;
     /** What the player does on the map, <code>null</code> before the first one. */
@@ -251,7 +249,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
             {
                 viewer.drawPlates(commands);
             }
-            drawing.draw(commands, shapes, time);
+            notices.drawing().draw(commands, shapes, time);
         }
         else
         {
@@ -261,7 +259,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
             }
             if (loader.isFailed())
             {
-                failed.draw(commands, shapes, -1);
+                notices.failed().draw(commands, shapes, -1);
             }
         }
     }
@@ -403,8 +401,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         final Platform platform = context.getPlatform();
         platform.setLogicalSize(new LogicalSize(platform.getSurfaceWidth(), platform.getSurfaceHeight()));
         viewer.setFrame(platform.getLogicalWidth(), platform.getLogicalHeight());
-        drawing = createNotice("map.drawing");
-        failed = createNotice("map.failed");
+        notices = new Notices(createNotice("map.drawing"), createNotice("map.failed"));
     }
 
     /**
@@ -417,8 +414,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         {
             surroundings.close();
         }
-        failed.close();
-        drawing.close();
+        notices.close();
     }
 
     /**
