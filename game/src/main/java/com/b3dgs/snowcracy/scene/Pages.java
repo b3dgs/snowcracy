@@ -36,15 +36,15 @@ final class Pages
         if (command == Command.VISITORS)
         {
             crowd.toggle();
-            hud.askBudget(false);
+            hud.askCard(null);
         }
         else
         {
             final boolean hidden = crowd.hide();
             switch (command)
             {
-                case BUDGET -> hud.askBudget(hidden || !hud.isBudgetAsked());
-                case STAFF -> hud.askStaff(hidden || !hud.isStaffAsked());
+                case BUDGET -> hud.askCard(hidden || !hud.isBudgetAsked() ? command : null);
+                case STAFF -> hud.askCard(hidden || !hud.isStaffAsked() ? command : null);
                 case RULES -> hud.askRules(!hud.isRulesAsked());
                 default -> hud.askSound(!hud.isSoundAsked());
             }

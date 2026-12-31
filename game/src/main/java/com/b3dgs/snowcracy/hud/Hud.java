@@ -497,15 +497,21 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
     }
 
     /**
-     * Ask for the card of the budget, or no longer.
+     * Ask for the card of the budget or of the staff, in the place of the other pages, or for none.
      * 
-     * @param asked Whether it is asked.
+     * @param command The command of its button, <code>null</code> for no card.
      */
-    public void askBudget(boolean asked)
+    public void askCard(Command command)
     {
-        pages.ask(asked ? Page.MONEY : null);
-        rules = false;
-        sound.ask(false);
+        askRules(false);
+        if (command == Command.BUDGET)
+        {
+            pages.ask(Page.MONEY);
+        }
+        else if (command == Command.STAFF)
+        {
+            pages.ask(Page.STAFF);
+        }
     }
 
     /**
@@ -602,17 +608,6 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
                            toolsX - getSpace(),
                            height);
         }
-    }
-
-    /**
-     * Ask for the card of the staff, or not.
-     * 
-     * @param asked Whether it is asked.
-     */
-    public void askStaff(boolean asked)
-    {
-        askRules(false);
-        pages.ask(asked ? Page.STAFF : null);
     }
 
     /**
