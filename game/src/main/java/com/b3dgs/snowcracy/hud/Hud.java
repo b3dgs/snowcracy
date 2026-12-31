@@ -23,6 +23,7 @@ import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.snowcracy.audio.Volumes;
 import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.overlay.Fonts;
 import com.b3dgs.snowcracy.planning.Planning;
@@ -98,6 +99,8 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
     private final List<Button> tools;
     /** The buttons for what is drawn or selected. */
     private final ChoiceRows choices;
+    /** The volumes. */
+    private final SoundPage sound;
     /** The width of the frame, in pixels. */
     private int width;
     /** The height of the frame, in pixels. */
@@ -124,9 +127,15 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
      * @param textures The textures of the renderer.
      * @param fonts The fonts.
      * @param strings The texts.
+     * @param volumes The volumes.
      * @param exit Whether there is a button that ends the game.
      */
-    public Hud(Resources resources, TextureStore textures, Fonts fonts, StringTable strings, boolean exit)
+    public Hud(Resources resources,
+               TextureStore textures,
+               Fonts fonts,
+               StringTable strings,
+               Volumes volumes,
+               boolean exit)
     {
         super();
         this.strings = strings;
@@ -145,6 +154,7 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
         };
         tools = ButtonRow.createButtons(textures, fonts, Command.getTools(exit));
         choices = new ChoiceRows(textures, fonts, strings, icons);
+        sound = new SoundPage(textures, fonts, strings, icons, volumes);
     }
 
     /**
@@ -273,25 +283,11 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
         day.setTools(width, toolsY);
         day.show(season, planning.getEditor().getResort(), size);
         final double limit = placeZoom();
-        final boolean idle = planning.getTool() == Tool.SELECT && planning.getSelection() == null;
-        final boolean offered = idle && getPage() == Page.SALE;
-        panel.show(offered ? sale.getLines(strings) : lines.getLines(planning, season, getPage(), warning),
-                   size,
-                   PLATE,
-                   TEXT);
-        choices.setPlace(panelX, panelY + panel.getHeight() + getSpace(), limit, getSpace());
-        choices.show(planning, season, getPage(), size);
-        if (offered)
-        {
-            choices.showSale(sale.getWays(), sale.getOpen(), confirmed);
-        }
-        else if (idle)
-        {
-            showLink(season.getLink());
-        }
+        final boolean idle = isIdle(planning);
+        showPanel(planning, season, confirmed, warning, limit);
         postcard.show(season.getEvents(), size);
         postcard.setPlace(new Postcard.Room(panelX,
-                                            choices.getBottom(),
+                                            sound.getBottom(),
                                             toolsX - getSpace(),
                                             day.getTop() - getSpace(),
                                             height),
@@ -300,11 +296,70 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
         tag.show(planning, season, size);
         // The buttons of the zoom stay at its right.
         card.setPlace(panelX,
-                      Math.max(choices.getBottom(), postcard.getBottom()),
+                      Math.max(sound.getBottom(), postcard.getBottom()),
                       width - (1 + ZOOM) * size - 2 * getSpace(),
                       toolsY + getSpace());
         card.fit(height, toolsX - getSpace());
         placeSigns();
+    }
+
+    /**
+     * Tell whether nothing is drawn nor selected.
+     * 
+     * @param planning What the player is doing.
+     * @return <code>true</code> if the panel shows a page.
+     */
+    private static boolean isIdle(Planning planning)
+    {
+        return planning.getTool() == Tool.SELECT && planning.getSelection() == null;
+    }
+
+    /**
+     * Show the panel and the buttons under it.
+     * 
+     * @param planning What the player is doing.
+     * @param season The days.
+     * @param confirmed The command to ask again before it is done, <code>null</code> for none.
+     * @param warning The key of a warning to show first, <code>null</code> for none.
+     * @param limit The column that the buttons do not pass, in pixels.
+     */
+    private void showPanel(Planning planning, Season season, Command confirmed, String warning, double limit)
+    {
+        final boolean idle = isIdle(planning);
+        final Page page = getPage();
+        final List<String> text = idle ? getLines(planning, season, warning)
+                                       : lines.getLines(planning, season, page, warning);
+        panel.show(text, size, PLATE, TEXT);
+        choices.setPlace(panelX, panelY + panel.getHeight() + getSpace(), limit, getSpace());
+        choices.show(planning, season, page, size);
+        if (idle && page == Page.SALE)
+        {
+            choices.showSale(sale.getWays(), sale.getOpen(), confirmed);
+        }
+        else if (idle && page == Page.RESORT)
+        {
+            showLink(season.getLink());
+        }
+        sound.show(idle && page == Page.SOUND, size);
+        sound.place(panelX, choices.getBottom(), limit, getSpace());
+    }
+
+    /**
+     * Get the lines of the page shown while nothing is drawn nor selected.
+     * 
+     * @param planning What the player is doing.
+     * @param season The days.
+     * @param warning The key of a warning to show first, <code>null</code> for none.
+     * @return The lines.
+     */
+    private List<String> getLines(Planning planning, Season season, String warning)
+    {
+        return switch (getPage())
+        {
+            case SOUND -> sound.getLines();
+            case SALE -> sale.getLines(strings);
+            default -> lines.getLines(planning, season, getPage(), warning);
+        };
     }
 
     /**
@@ -314,7 +369,7 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
      */
     private void showLink(ResortLink link)
     {
-        if (link != null && getPage() == Page.RESORT && link.isOffered())
+        if (link != null && link.isOffered())
         {
             choices.showLink(link.isPossible(), link.isPlanned());
         }
@@ -373,7 +428,7 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
         final boolean free;
         if (sign == posts[LEFT])
         {
-            free = Math.max(choices.getBottom(), postcard.getBottom()) <= sign.getTop();
+            free = Math.max(sound.getBottom(), postcard.getBottom()) <= sign.getTop();
         }
         else if (sign == posts[RIDGE])
         {
@@ -446,6 +501,7 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
     {
         budget.ask(asked);
         rules = false;
+        sound.ask(false);
     }
 
     /**
@@ -457,6 +513,28 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
     {
         budget.ask(false);
         rules = asked;
+        sound.ask(false);
+    }
+
+    /**
+     * Ask for the volumes, in the place of the budget and of the rules, or no longer.
+     * 
+     * @param asked Whether they are asked.
+     */
+    public void askSound(boolean asked)
+    {
+        askRules(false);
+        sound.ask(asked);
+    }
+
+    /**
+     * Tell whether the volumes are asked.
+     * 
+     * @return <code>true</code> if they are.
+     */
+    public boolean isSoundAsked()
+    {
+        return sound.isAsked();
     }
 
     /**
@@ -486,7 +564,8 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
     {
         final Page usual = sale == null ? Page.RESORT : Page.SALE;
         final Page other = budget.isAsked() ? Page.MONEY : usual;
-        return rules ? Page.RULES : other;
+        final Page asked = sound.isAsked() ? Page.SOUND : other;
+        return rules ? Page.RULES : asked;
     }
 
     /**
@@ -547,6 +626,10 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
         if (found == null)
         {
             found = choices.find(x, y);
+        }
+        if (found == null)
+        {
+            found = sound.find(x, y);
         }
         return found == null ? findSign(x, y) : found;
     }
@@ -630,6 +713,7 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
         }
         panel.draw(commands, (float) panelX, (float) panelY);
         choices.draw(commands, shapes, hover);
+        sound.draw(commands, shapes, hover);
         card.draw(commands, shapes);
         visitors.draw(commands, shapes);
         budget.draw(commands, shapes);
@@ -646,6 +730,7 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
         day.close();
         tools.forEach(button -> button.getLabel().close());
         choices.close();
+        sound.close();
         card.close();
         tag.close();
         visitors.close();

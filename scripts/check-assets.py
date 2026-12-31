@@ -38,6 +38,7 @@ LIMITS = {
     ".txt": 64 * KIB,
     ".wav": 8 * MIB,
     ".ogg": 8 * MIB,
+    ".mp3": 2 * MIB,
     ".tmj": MIB,
     ".tsj": 256 * KIB,
     ".vert": 64 * KIB,

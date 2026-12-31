@@ -74,6 +74,16 @@ public enum EventType
     }
 
     /**
+     * Tell whether it is good news, which asks nothing.
+     * 
+     * @return <code>false</code> for a trouble or a proposal.
+     */
+    public boolean isGood()
+    {
+        return this == VIDEO || this == GRANT;
+    }
+
+    /**
      * Get its name in the files.
      * 
      * @return The name, in lower case.

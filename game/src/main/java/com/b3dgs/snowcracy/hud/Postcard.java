@@ -410,16 +410,16 @@ final class Postcard
     private void drawCard(CommandBuffer commands, Shapes shapes, Hover hover)
     {
         final double margin = MARGIN * letter;
-        final float left = (float) Math.floor(x + margin);
+        final double left = Math.floor(x + margin);
         final float line = (float) Math.floor(y + margin);
         final double words = Math.floor(x + margin + IMAGE * letter);
-        picture.draw(commands, left, line);
+        picture.draw(commands, (float) left, line);
         // The space around each text is paper: the next one covers it.
         final double first = Math.floor(y + margin - TIGHT * letter);
         // The words of both start at the same column.
         title.draw(commands, (float) Math.floor(words - (LARGE - 1) * letter), (float) first);
         body.draw(commands, (float) words, (float) Math.floor(first + FIRST * letter));
-        status.draw(commands, (float) Math.floor(left - letter), (float) Math.floor(y + margin + top));
+        status.draw(commands, (float) (left - letter), (float) Math.floor(y + margin + top));
         for (int i = 0; i < buttons.size(); i++)
         {
             if (buttons.get(i).isPresent())

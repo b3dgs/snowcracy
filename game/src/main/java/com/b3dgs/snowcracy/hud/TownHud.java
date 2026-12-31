@@ -23,6 +23,7 @@ import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.snowcracy.audio.Volumes;
 import com.b3dgs.snowcracy.overlay.Fonts;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.season.Season;
@@ -59,6 +60,8 @@ public final class TownHud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupli
     private final List<Button> tools;
     /** The buttons of the buildings. */
     private final ButtonRow buildings;
+    /** The volumes, in place of the buildings while they are asked. */
+    private final SoundPage sound;
     /** Lights the button under the pointer. */
     private final Hover hover = new Hover();
     /** The width of the frame, in pixels. */
@@ -77,9 +80,15 @@ public final class TownHud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupli
      * @param textures The textures of the renderer.
      * @param fonts The fonts.
      * @param strings The texts.
+     * @param volumes The volumes.
      * @param exit Whether there is a button that ends the game.
      */
-    public TownHud(Resources resources, TextureStore textures, Fonts fonts, StringTable strings, boolean exit)
+    public TownHud(Resources resources,
+                   TextureStore textures,
+                   Fonts fonts,
+                   StringTable strings,
+                   Volumes volumes,
+                   boolean exit)
     {
         super();
         this.strings = strings;
@@ -92,7 +101,7 @@ public final class TownHud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupli
         postcard = new Postcard(resources, textures, fonts, strings, icons);
         tools = ButtonRow.createButtons(textures, fonts, Command.getTownTools(exit));
         buildings = new ButtonRow(textures, fonts, Command.BUILDINGS);
-        buildings.setShown(true);
+        sound = new SoundPage(textures, fonts, strings, icons, volumes);
     }
 
     /**
@@ -143,6 +152,14 @@ public final class TownHud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupli
     }
 
     /**
+     * Show the volumes in place of the buildings, or the buildings again.
+     */
+    public void toggleSound()
+    {
+        sound.ask(!sound.isAsked());
+    }
+
+    /**
      * Fold the card of what happens, or open it.
      */
     public void foldEvent()
@@ -169,7 +186,13 @@ public final class TownHud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupli
         final double left = Button.stack(tools, width, size, space);
         final double top = Button.getBottom(tools, size, space);
         zoomBar.setPlace((double) width - size, top + space, Hud.ZOOM * size, space);
-        panel.show(lines.getLines(planning, season, resort, warning), size, Hud.PLATE, Hud.TEXT);
+        final boolean heard = sound.isAsked() && !planning.isPlacing();
+        panel.show(heard ? sound.getLines() : lines.getLines(planning, season, resort, warning),
+                   size,
+                   Hud.PLATE,
+                   Hud.TEXT);
+        buildings.setShown(!heard);
+        sound.show(heard, size);
         for (final Button button : buildings.getButtons())
         {
             final Command command = button.getCommand();
@@ -184,6 +207,7 @@ public final class TownHud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupli
         final double margin = getMargin();
         tallest = Math.max(tallest, panel.getHeight());
         buildings.place(margin, margin + tallest + space, left - size, space);
+        sound.place(margin, margin + tallest + space, left - size, space);
         day.show(season, resort, size);
         postcard.show(season.getEvents(), size);
         postcard.setPlace(new Postcard.Room(margin, buildings.getBottom(), left - space, day.getTop() - space, height),
@@ -263,6 +287,10 @@ public final class TownHud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupli
         {
             found = zoomBar.find(x, y);
         }
+        if (found == null)
+        {
+            found = sound.find(x, y);
+        }
         return found == null ? buildings.find(x, y) : found;
     }
 
@@ -318,6 +346,7 @@ public final class TownHud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupli
         zoomBar.draw(commands, shapes, hover);
         panel.draw(commands, (float) getMargin(), (float) getMargin());
         buildings.draw(commands, shapes, hover);
+        sound.draw(commands, shapes, hover);
         if (budget.isAsked())
         {
             budget.draw(commands, shapes);
@@ -338,6 +367,7 @@ public final class TownHud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupli
         day.close();
         tools.forEach(button -> button.getLabel().close());
         buildings.close();
+        sound.close();
         card.close();
         budget.close();
         postcard.close();

@@ -201,7 +201,7 @@ final class EventText
                 texts.add(strings.get(type.getKey() + DONE));
                 texts.add(strings.get(type.getKey() + FAILED));
             }
-            else if (isActed(type))
+            else if (!type.isGood())
             {
                 texts.add(strings.get(type.getKey() + ACTED));
             }
@@ -241,7 +241,7 @@ final class EventText
         final List<String> texts = new ArrayList<>();
         for (final EventType type : EventType.values())
         {
-            if (type.isOffer() || isActed(type))
+            if (type.isOffer() || !type.isGood())
             {
                 texts.add(getAct(type, MOST));
             }
@@ -257,17 +257,6 @@ final class EventText
     List<String> getLeaves()
     {
         return List.of(getLeave(EventType.STRIKE), getLeave(EventType.RACE));
-    }
-
-    /**
-     * Tell whether the player can act on something that happens by itself.
-     * 
-     * @param type The event.
-     * @return <code>false</code> for good news.
-     */
-    private static boolean isActed(EventType type)
-    {
-        return type != EventType.VIDEO && type != EventType.GRANT;
     }
 
     /**

@@ -24,6 +24,7 @@ import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.snowcracy.audio.Soundscape;
 import com.b3dgs.snowcracy.daylight.Light;
 import com.b3dgs.snowcracy.hud.Command;
 import com.b3dgs.snowcracy.hud.TownHud;
@@ -32,7 +33,6 @@ import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.season.Season;
 import com.b3dgs.snowcracy.season.Site;
 import com.b3dgs.snowcracy.town.Cell;
-import com.b3dgs.snowcracy.town.StructureType;
 import com.b3dgs.snowcracy.town.TownEditor;
 import com.b3dgs.snowcracy.town.TownPlanning;
 import com.b3dgs.snowcracy.townview.TownView;
@@ -56,6 +56,8 @@ final class TownScreen
     private final MapHand hand;
     /** The buttons and the panels. */
     private final TownHud hud;
+    /** Answers with sounds. */
+    private final ActionSounds sounds;
     /** The days, <code>null</code> while the map is shown. */
     private Season season;
     /** What the player does in the town, <code>null</code> before it was seen. */
@@ -75,17 +77,25 @@ final class TownScreen
      * @param input What the player asks.
      * @param fonts The fonts.
      * @param strings The texts.
+     * @param sounds Plays what is heard.
      * @param exit Whether the player can end the game.
      */
-    TownScreen(GameContext context, Workers workers, InputState input, Fonts fonts, StringTable strings, boolean exit)
+    TownScreen(GameContext context,
+               Workers workers,
+               InputState input,
+               Fonts fonts,
+               StringTable strings,
+               Soundscape sounds,
+               boolean exit)
     {
         super();
         this.context = context;
         this.input = input;
+        this.sounds = new ActionSounds(sounds);
         final Resources resources = context.getOptions().shaders();
         final TextureStore textures = context.getRenderer().getTextureStore();
         view = new TownView(resources, textures, workers);
-        hud = new TownHud(resources, textures, fonts, strings, exit);
+        hud = new TownHud(resources, textures, fonts, strings, sounds.getVolumes(), exit);
         hand = new MapHand(view.getCamera(), this::isFree);
     }
 
@@ -211,7 +221,7 @@ final class TownScreen
         if (hand.wasClicked())
         {
             aim(hand.getX(), hand.getY());
-            planning.click();
+            sounds.click(planning);
         }
         else if (hud.contains(x, y))
         {
@@ -256,6 +266,23 @@ final class TownScreen
         {
             return null;
         }
+        final Command left = perform(command);
+        if (left == null && command.isOfTown())
+        {
+            sounds.answer(command, planning.getTown().getChanges());
+        }
+        return left;
+    }
+
+    /**
+     * Do a command of the town.
+     * 
+     * @param command The command.
+     * @return The command if it is not of the town, <code>null</code> once done.
+     */
+    private Command perform(Command command)
+    {
+        sounds.remember(planning);
         Command left = null;
         switch (command)
         {
@@ -263,11 +290,12 @@ final class TownScreen
             case REMOVE -> planning.remove(season.isWorksSeason());
             case UNDO -> planning.undo();
             case BUDGET -> toggleBudget();
+            case SOUND -> toggleSound();
             case EVENT_FOLD -> foldEvent();
             case CLOSER -> hand.zoom(1);
             case FARTHER -> hand.zoom(-1);
             case TOWN, EXIT, PAUSE, DAY, SEASON, SLOW, MEDIUM, FAST, FASTEST, EVENT_ACT, EVENT_LEAVE -> left = command;
-            default -> choose(command.getStructure());
+            default -> choose(command);
         }
         return left;
     }
@@ -291,15 +319,29 @@ final class TownScreen
     }
 
     /**
-     * Choose what to build.
-     * 
-     * @param type The type, <code>null</code> for a command of the mountain, which does nothing here.
+     * Show the volumes, or the buildings again.
      */
-    private void choose(StructureType type)
+    private void toggleSound()
     {
-        if (type != null)
+        planning.cancel();
+        hud.toggleSound();
+        shown = STALE;
+    }
+
+    /**
+     * Choose what to build, or change a volume.
+     * 
+     * @param command The command, which does nothing here if it is one of the mountain.
+     */
+    private void choose(Command command)
+    {
+        if (command.getStructure() != null)
         {
-            planning.choose(type);
+            planning.choose(command.getStructure());
+        }
+        else if (sounds.execute(command))
+        {
+            shown = STALE;
         }
     }
 

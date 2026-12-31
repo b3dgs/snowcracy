@@ -328,6 +328,21 @@ public final class Operation
     }
 
     /**
+     * Count the lifts under repair.
+     * 
+     * @return The count.
+     */
+    public int countBroken()
+    {
+        int count = 0;
+        for (int i = 0; i < resort.lifts().size(); i++)
+        {
+            count += getRepair(i) > 0 ? 1 : 0;
+        }
+        return count;
+    }
+
+    /**
      * Count the open lifts.
      * 
      * @return The count.

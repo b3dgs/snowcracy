@@ -804,6 +804,61 @@
         "NumPy 2.5.3"
       ],
       "comment": "Icon of a button, a swimmer over waves, drawn by scripts/generate-button-icons.py"
+    },
+    "tool-sound.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a loudspeaker and its waves, the sound settings, drawn by scripts/generate-button-icons.py"
+    },
+    "sound-music-lower.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a music note and an arrow down, drawn by scripts/generate-button-icons.py"
+    },
+    "sound-music-higher.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a music note and an arrow up, drawn by scripts/generate-button-icons.py"
+    },
+    "sound-sounds-lower.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a cowbell and an arrow down, drawn by scripts/generate-button-icons.py"
+    },
+    "sound-sounds-higher.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a cowbell and an arrow up, drawn by scripts/generate-button-icons.py"
     }
   }
 }
