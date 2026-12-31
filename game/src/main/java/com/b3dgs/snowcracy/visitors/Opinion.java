@@ -40,6 +40,7 @@ import com.b3dgs.snowcracy.weather.SnowQuality;
  * @param snows The opinion of each snow, from 0 to 1.
  * @param skies The opinion of each sky, from 0 to 1.
  * @param gear What the equipment changes.
+ * @param school What the ski school changes.
  */
 public record Opinion(double patience,
                       double closed,
@@ -50,7 +51,8 @@ public record Opinion(double patience,
                       Map<Concern, Double> weights,
                       Map<SnowQuality, Double> snows,
                       Map<Sky, Double> skies,
-                      GearOpinion gear)
+                      GearOpinion gear,
+                      SchoolOpinion school)
 {
     /** The members of the file. */
     static final Schema SCHEMA = new Schema();
@@ -115,6 +117,11 @@ public record Opinion(double patience,
                                                                    .description("What the equipment changes.")
                                                                    .required();
 
+    /** What the ski school changes. */
+    private static final Parameter<Configuration> SCHOOL_KEY = SCHEMA.object("school", SchoolOpinion.SCHEMA)
+                                                                     .description("What the ski school changes.")
+                                                                     .required();
+
     /**
      * Create the rules.
      */
@@ -143,7 +150,8 @@ public record Opinion(double patience,
                            WEIGHTS_TABLE.read(WEIGHTS_KEY.read(file)),
                            SNOWS_TABLE.read(SNOWS_KEY.read(file)),
                            SKIES_TABLE.read(SKIES_KEY.read(file)),
-                           GearOpinion.read(GEAR_KEY.read(file)));
+                           GearOpinion.read(GEAR_KEY.read(file)),
+                           SchoolOpinion.read(SCHOOL_KEY.read(file)));
     }
 
     /**
@@ -166,6 +174,7 @@ public record Opinion(double patience,
                            weighed,
                            snows,
                            skies,
-                           gear);
+                           gear,
+                           school);
     }
 }

@@ -27,6 +27,8 @@ public enum Entry
     SHOPS("budget.shops", true),
     /** What they pay to rent skis and snowboards. */
     RENTALS("budget.rentals", true),
+    /** What they pay for the lessons of the ski school. */
+    LESSONS("budget.lessons", true),
     /** What the owners of the beds pay to the resort. */
     RENTS("budget.rents", true),
     /** What the events bring. */

@@ -45,6 +45,7 @@ public record ButtonPictures(Map<String, PixelBuffer> pictures)
         final List<Command> commands = new ArrayList<>(Command.getTools(true));
         // On the screen since the first lift.
         commands.add(Command.STAMPS);
+        commands.add(Command.SCHOOL);
         for (final Command command : commands)
         {
             pictures.put(command.getKey(), CardPictures.read(resources, Icons.getFile(command.getKey()), pause));

@@ -22,6 +22,7 @@ import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.Parameter;
 import com.b3dgs.lionengine.Schema;
 import com.b3dgs.snowcracy.difficulty.Difficulty;
+import com.b3dgs.snowcracy.school.SchoolRules;
 import com.b3dgs.snowcracy.terrain.Terrain;
 
 /**
@@ -30,8 +31,9 @@ import com.b3dgs.snowcracy.terrain.Terrain;
  * @param market How many people think of coming.
  * @param people Who they are.
  * @param opinion What they think of their days.
+ * @param school How long they learn at the ski school.
  */
-public record VisitorRules(Market market, People people, Opinion opinion)
+public record VisitorRules(Market market, People people, Opinion opinion, SchoolRules school)
 {
     /** The format of the file. */
     public static final String FORMAT = "game.visitors";
@@ -51,6 +53,10 @@ public record VisitorRules(Market market, People people, Opinion opinion)
     private static final Parameter<Configuration> OPINION_KEY = SCHEMA.object("opinion", Opinion.SCHEMA)
                                                                       .description("What the visitors think.")
                                                                       .required();
+    /** The ski school. */
+    private static final Parameter<Configuration> SCHOOL_KEY = SCHEMA.object("school", SchoolRules.SCHEMA)
+                                                                     .description("How long the pupils learn.")
+                                                                     .required();
 
     /**
      * Read the rules.
@@ -65,7 +71,8 @@ public record VisitorRules(Market market, People people, Opinion opinion)
         HEADER.read(file);
         final VisitorRules rules = new VisitorRules(Market.read(MARKET_KEY.read(file)),
                                                     People.read(PEOPLE_KEY.read(file)),
-                                                    Opinion.read(OPINION_KEY.read(file)));
+                                                    Opinion.read(OPINION_KEY.read(file)),
+                                                    SchoolRules.read(SCHOOL_KEY.read(file)));
         file.checkAllRead();
         return rules;
     }
@@ -89,6 +96,9 @@ public record VisitorRules(Market market, People people, Opinion opinion)
      */
     public VisitorRules weigh(Difficulty difficulty)
     {
-        return new VisitorRules(market.weigh(difficulty), people.weigh(difficulty), opinion.weigh(difficulty));
+        return new VisitorRules(market.weigh(difficulty),
+                                people.weigh(difficulty),
+                                opinion.weigh(difficulty),
+                                school);
     }
 }

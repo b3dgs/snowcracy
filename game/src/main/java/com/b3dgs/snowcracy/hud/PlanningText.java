@@ -151,6 +151,7 @@ final class PlanningText
             case STAFF -> staff.addPeople(lines, season);
             case ACCESS -> road.addAccess(lines, season);
             case STAMPS -> bank.addStamps(lines, season);
+            case SCHOOL -> lines.add(strings.get("hint.school"));
             case MONEY -> addMoney(lines, season, planning.getEditor().getResort());
             default -> addDay(lines, season, planning);
         }

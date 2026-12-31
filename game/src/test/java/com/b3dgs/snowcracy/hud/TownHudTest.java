@@ -143,8 +143,11 @@ final class TownHudTest
         hud.show(planning, season, resort, null, null);
         assertEquals(before, findBuildings(hud));
         assertFalse(hud.contains(WIDTH / 2.0, HEIGHT / 2.0));
-        hud.toggleBudget();
+        hud.toggle(Command.BUDGET);
         hud.show(planning, season, resort, Command.EXIT, "hud.unsaved");
+        assertEquals(expected, findAll(hud));
+        hud.toggle(Command.SCHOOL);
+        hud.show(planning, season, resort, null, null);
         assertEquals(expected, findAll(hud));
         hud.close();
     }

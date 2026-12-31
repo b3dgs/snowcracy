@@ -41,6 +41,8 @@ import com.b3dgs.snowcracy.map.TestArea;
 import com.b3dgs.snowcracy.overlay.Tunnel;
 import com.b3dgs.snowcracy.resort.LiftDraft;
 import com.b3dgs.snowcracy.resort.LiftFamily;
+import com.b3dgs.snowcracy.school.Age;
+import com.b3dgs.snowcracy.school.Lessons;
 import com.b3dgs.snowcracy.season.Season;
 import com.b3dgs.snowcracy.viewer.MapCamera;
 import com.b3dgs.snowcracy.viewer.PictureFrame;
@@ -195,6 +197,39 @@ final class CrowdTest
         assertEquals(0, crowd.getAlpha(), "Too fast to be seen");
         run(1, 2, true);
         assertEquals(1, crowd.getAlpha());
+    }
+
+    /**
+     * Test that a class of the ski school is drawn behind an instructor, on the same equipment, all of one age.
+     */
+    @Test
+    void testClass()
+    {
+        Walker group = null;
+        while (group == null)
+        {
+            if (season.isPaused())
+            {
+                season.togglePause();
+            }
+            season.update(DAY, false);
+            crowd.clear();
+            crowd.show(view, season.getVisitors());
+            for (final Walker walker : crowd.getWalkers())
+            {
+                group = walker.getParty().getLessons().isTaught() ? walker : group;
+            }
+        }
+        assertTrue(group.count() > 4);
+        final Lessons lessons = group.getParty().getLessons();
+        assertEquals(10, group.getOutfit(0, 7, 3), "The instructor");
+        for (int i = 1; i < group.count(); i++)
+        {
+            final int outfit = group.getOutfit(i, 7, 3);
+            assertTrue(outfit < 10);
+            assertEquals(lessons.getAge() == Age.CHILD, outfit >= 7);
+            assertEquals(group.isBoarder(0), group.isBoarder(i));
+        }
     }
 
     /**

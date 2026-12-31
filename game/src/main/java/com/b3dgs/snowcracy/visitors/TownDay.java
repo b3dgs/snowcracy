@@ -34,8 +34,6 @@ public final class TownDay
                                                                Double.valueOf(3),
                                                                Service.GROCERIES,
                                                                Double.valueOf(2),
-                                                               Service.SCHOOL,
-                                                               Double.valueOf(1),
                                                                Service.LEISURE,
                                                                Double.valueOf(2));
 
@@ -62,7 +60,7 @@ public final class TownDay
         people.put(Service.MEALS, Double.valueOf(all));
         people.put(Service.GROCERIES, Double.valueOf(staying));
         people.put(Service.RENTAL, Double.valueOf(present.getRenting() * all));
-        people.put(Service.SCHOOL, Double.valueOf(present.getPeople(SkiLevel.BEGINNER)));
+        people.put(Service.SCHOOL, Double.valueOf(present.getPupils()));
         people.put(Service.LEISURE, Double.valueOf(wet ? staying * WET : staying));
         for (final Service service : WEIGHTS.keySet())
         {
@@ -82,8 +80,8 @@ public final class TownDay
     }
 
     /**
-     * Get the part of what all the visitors look for that they find, but the equipment to rent, which each party finds
-     * or not.
+     * Get the part of what all the visitors look for that they find, but the equipment to rent and the lessons,
+     * which each party finds or not.
      * 
      * @return From 0 to 1.
      */
@@ -101,7 +99,7 @@ public final class TownDay
     }
 
     /**
-     * Get the part of what a party looks for that it finds, but the equipment to rent.
+     * Get the part of what a party looks for that it finds, but the equipment to rent and the lessons.
      * 
      * @param party The party.
      * @return From 0 to 1.
@@ -134,7 +132,6 @@ public final class TownDay
         return switch (service)
         {
             case GROCERIES, LEISURE -> party.getDays() > 1;
-            case SCHOOL -> party.getLevel() == SkiLevel.BEGINNER;
             default -> true;
         };
     }

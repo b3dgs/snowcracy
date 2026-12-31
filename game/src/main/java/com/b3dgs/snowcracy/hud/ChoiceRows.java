@@ -186,22 +186,28 @@ final class ChoiceRows
     }
 
     /**
-     * Show the button of the booklet, with a frame while a stamp is new, and the one of a new game once this one is
-     * lost, under the other rows.
+     * Show the button of the booklet, with a frame while a stamp is new, the one of the ski school, and the one of a
+     * new game once this one is lost, under the other rows. The page of one of them has its button alone.
      * 
      * @param season The days.
+     * @param page The page.
      */
-    void showBooklet(Season season)
+    void showBooklet(Season season, Page page)
     {
         booklet.setShown(true);
         final boolean lost = season.getBudget().isLost();
         final boolean fresh = !lost && season.getGoals().getNew(season.getDate().number()) != null;
         for (final Button button : booklet.getButtons())
         {
-            final boolean stamps = button.getCommand() == Command.STAMPS;
-            button.setPresent(stamps || lost);
+            final Command command = button.getCommand();
+            button.setPresent(switch (command)
+            {
+                case STAMPS -> page != Page.SCHOOL;
+                case SCHOOL -> page != Page.STAMPS && !lost;
+                default -> lost;
+            });
             show(button, Hud.PLATE, true);
-            button.setLook(Hud.PLATE, !stamps || fresh);
+            button.setLook(Hud.PLATE, command == Command.NEW || command == Command.STAMPS && fresh);
         }
         placeRow(booklet);
     }

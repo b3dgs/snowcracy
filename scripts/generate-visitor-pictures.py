@@ -22,13 +22,15 @@ goggles and their strap, a face with its smile), inked, shaded on the lower righ
 figure, on skis that follow the snow and cast their shadow on it, or on a snowboard, with its bindings in the portrait
 of the rider alone.
 
-skiers.png is a sheet with a transparent background of cells of 64 by 64 pixels, 8 columns by 8 rows. A column is a
+skiers.png is a sheet with a transparent background of cells of 64 by 64 pixels, 8 columns by 9 rows. A column is a
 pose. The skiers: 0 skiing down to the left, 1 skiing down to the right, 2 standing seen from the front, 3 sitting as
 on a chairlift, facing right. The snowboarders, who never hold a pole: 4 riding down to the left, 5 riding down to the
 right, sideways on the board, the feet apart, the knees bent and the arms out, 6 standing seen from the front, both
 feet on the board lying across, 7 sitting as on a chairlift, facing right, the board hanging under the boots. A row is
-an outfit, the rows 6 and 7 being children; the board has the color of the skis of its row, and is shorter and much
-wider than a ski. The figure is centered in its cell, its lowest point 4 pixels above the bottom of the cell, a
+an outfit, the rows 6 and 7 being children and the row 8 the instructor of the ski and snowboard school, an adult in
+a uniform no visitor wears: a turquoise jacket with a broad bright yellow band across the chest and around the arms,
+a yellow helmet and dark trousers. The board has the color of the skis of its row, and is shorter and much wider than
+a ski. The figure is centered in its cell, its lowest point 4 pixels above the bottom of the cell, a
 standing adult 56 pixels tall, a thin navy line around the whole silhouette. The shapes are bold and flat, to still
 read as a skier or as a snowboarder in a cell shrunk to 10 pixels.
 
@@ -945,14 +947,19 @@ OUTFITS = (
     ((40, 200, 214), (226, 50, 130), (252, 216, 44), (40, 54, 92), (224, 36, 44)),
     ((140, 84, 214), (250, 210, 40), (240, 80, 150), (40, 54, 92), (30, 150, 160)),
 )
+# The rows of the children, and the outfit of the instructor of the school, the last row, with the band of the jacket.
+CHILDREN = (6, 7)
+INSTRUCTOR = ((0, 176, 190), (30, 38, 66), (255, 212, 26), (30, 44, 84), (255, 212, 26))
+INSTRUCTOR_BAND = (255, 222, 30)
 SPRITE_SKIN = (246, 196, 160)
 
 
 class Sprite:
     """One small skier being drawn, eight times larger than its cell: its colors, and the mask of its outline."""
 
-    def __init__(self, outfit, child, mirror):
+    def __init__(self, outfit, child, mirror, band=None):
         self.jacket, self.pants, self.helmet, self.lens, self.skis = outfit
+        self.band = band
         self.scale = 0.7 if child else 0.93
         self.big = 1.24 if child else 1.0
         self.mirror = -1.0 if mirror else 1.0
@@ -972,6 +979,24 @@ class Sprite:
         circles = [self.place(x, y) + (r * k,) for (x, y), r in zip(points, radii)]
         lay(self.draw_ink, circles, 255, wrap, grow * FINE)
         solid(self.draw_color, circles, color + (255,), wrap, 0.0, shade, -0.2, glint)
+
+    def chest(self, start, end):
+        """Draws the band of a uniform across the jacket, from a point to another, when the outfit has one."""
+        if self.band:
+            self.limb([start, end], [2.5, 2.5], self.band, shade=False, grow=0.0)
+
+    def across(self, low, high, part=0.66, half=2.5):
+        """Draws the band of a uniform across a jacket seen from the side, at a part of the way up its axis."""
+        length = math.hypot(high[0] - low[0], high[1] - low[1])
+        nx, ny = -(high[1] - low[1]) / length * half, (high[0] - low[0]) / length * half
+        x, y = low[0] + (high[0] - low[0]) * part, low[1] + (high[1] - low[1]) * part
+        self.chest((x - nx, y - ny), (x + nx, y + ny))
+
+    def cuff(self, start, end, part=0.5):
+        """Draws the band of a uniform around a sleeve, at a part of the way from a point to another."""
+        if self.band:
+            x, y = start[0] + (end[0] - start[0]) * part, start[1] + (end[1] - start[1]) * part
+            self.limb([(x, y)], [2.9], self.band, shade=False, grow=0.0)
 
     def head(self, x, y, turn):
         """Draws the head above a neck: a helmet, the face and the goggles, seen from the front (0) or the side (1)."""
@@ -1040,9 +1065,11 @@ def sprite_downhill(sprite, tuck):
     sprite.limb([(1.4, 9.8), (1.8, 6.6), (4.6, 5.5)], [3.0, 3.0, 2.4], (44, 52, 78), shade=False)
     # The jacket, the head, the near arm and its pole.
     sprite.limb([(hip[0], hip[1] + 1.2), chest], [4.8, 5.0], sprite.jacket, wrap=True)
+    sprite.across((hip[0], hip[1] + 1.2), chest)
     sprite.head(neck[0], neck[1], 1)
     sprite.limb([hand, tip], [0.6, 0.6], OUTLINE, shade=False, grow=0.35)
     sprite.limb([(chest[0] - 1.2, chest[1] - 0.6), elbow, hand], [3.2, 2.9, 2.6], sleeve)
+    sprite.cuff((chest[0] - 1.2, chest[1] - 0.6), elbow)
     sprite.limb([hand], [2.8], OUTLINE, shade=False)
 
 
@@ -1055,8 +1082,10 @@ def sprite_standing(sprite):
         sprite.limb([(side * 3.7, 25.0), (side * 5.0, 9.6)], [4.1, 3.4], sprite.pants)
         sprite.limb([(side * 5.0, 10.0), (side * 5.2, 7.2)], [3.1, 3.1], (44, 52, 78), shade=False)
     sprite.limb([(-3.8, 26.0), (3.8, 26.0), (-5.4, 38.2), (5.4, 38.2)], [5.0, 5.0, 5.0, 5.0], sprite.jacket, wrap=True)
+    sprite.chest((-7.0, 33.6), (7.0, 33.6))
     for side in (-1.0, 1.0):
         sprite.limb([(side * 8.9, 38.6), (side * 11.4, 31.5), (side * 11.2, 25.6)], [3.1, 2.8, 2.6], sleeve)
+        sprite.cuff((side * 8.9, 38.6), (side * 11.4, 31.5), 0.7)
         sprite.limb([(side * 11.2, 24.6)], [2.8], OUTLINE, shade=False)
     sprite.head(0.0, 42.3, 0)
 
@@ -1071,11 +1100,13 @@ def sprite_seated(sprite):
     sprite.limb([(12.6, 13.2), (13.0, 10.0), (15.6, 9.2)], [2.8, 2.8, 2.2], OUTLINE, shade=False)
     sprite.limb([(-9.0, 2.6), (21.0, 5.4), (23.4, 7.2)], [1.35, 1.35, 1.15], skis, shade=False)
     sprite.limb([(-4.4, 26.6), (-6.0, 37.6)], [4.9, 5.0], sprite.jacket, wrap=True)
+    sprite.across((-4.4, 26.6), (-6.0, 37.6))
     sprite.limb([(-4.0, 22.6), (7.6, 23.2), (9.8, 11.2)], [3.9, 3.5, 3.1], sprite.pants)
     sprite.limb([(9.8, 10.8), (10.2, 7.4), (13.0, 6.6)], [3.0, 3.0, 2.4], (44, 52, 78), shade=False)
     sprite.head(-4.8, 40.4, 1)
     sprite.limb([(-2.0, 32.0), (15.0, 20.0)], [0.6, 0.6], OUTLINE, shade=False, grow=0.35)
     sprite.limb([(-6.0, 37.0), (-2.4, 30.0), (4.2, 27.2)], [3.2, 2.9, 2.6], sleeve)
+    sprite.cuff((-6.0, 37.0), (-2.4, 30.0))
     sprite.limb([(4.8, 27.0)], [2.8], OUTLINE, shade=False)
 
 
@@ -1096,6 +1127,7 @@ def sprite_riding(sprite):
     boot = (44, 52, 78)
     # The trailing arm, behind the jacket, raised to the back.
     sprite.limb([(-9.4, 34.6), (-15.6, 34.0), (-20.6, 38.0)], [3.0, 2.8, 2.5], sleeve)
+    sprite.cuff((-9.4, 34.6), (-15.6, 34.0), 0.9)
     sprite.limb([(-21.4, 38.8)], [2.8], OUTLINE, shade=False)
     # The board under both feet, along the slope.
     sprite_board(sprite, [(-18.4, 9.8), (-15.6, 7.6), (14.4, 1.4), (17.6, 2.4)])
@@ -1107,8 +1139,10 @@ def sprite_riding(sprite):
     # The jacket, open to the viewer and leaning back into the slope, the head turned to the way down, the leading
     # arm low ahead.
     sprite.limb([(-7.0, 23.8), (0.4, 23.0), (-7.4, 35.6), (2.6, 35.0)], [4.8, 4.8, 5.0, 5.0], sprite.jacket, wrap=True)
+    sprite.chest((-9.2, 31.4), (4.2, 30.8))
     sprite.head(-0.6, 39.0, 1)
     sprite.limb([(5.4, 33.6), (12.0, 30.2), (18.0, 28.4)], [3.1, 2.8, 2.5], sleeve)
+    sprite.cuff((5.4, 33.6), (12.0, 30.2), 0.9)
     sprite.limb([(18.8, 28.0)], [2.8], OUTLINE, shade=False)
 
 
@@ -1120,8 +1154,10 @@ def sprite_strapped(sprite):
         sprite.limb([(side * 3.9, 25.0), (side * 8.0, 9.6)], [4.1, 3.4], sprite.pants)
         sprite.limb([(side * 8.0, 9.6), (side * 8.3, 6.0)], [3.2, 3.4], (44, 52, 78), shade=False)
     sprite.limb([(-3.8, 26.0), (3.8, 26.0), (-5.4, 38.2), (5.4, 38.2)], [5.0, 5.0, 5.0, 5.0], sprite.jacket, wrap=True)
+    sprite.chest((-7.0, 33.6), (7.0, 33.6))
     for side in (-1.0, 1.0):
         sprite.limb([(side * 8.9, 38.6), (side * 12.6, 32.6), (side * 14.6, 27.4)], [3.1, 2.8, 2.6], sleeve)
+        sprite.cuff((side * 8.9, 38.6), (side * 12.6, 32.6), 0.7)
         sprite.limb([(side * 15.0, 26.4)], [2.8], OUTLINE, shade=False)
     sprite.head(0.0, 42.3, 0)
 
@@ -1134,10 +1170,12 @@ def sprite_lifted(sprite):
     sprite.limb([(12.6, 13.2), (13.0, 10.0), (15.6, 9.2)], [2.8, 2.8, 2.2], OUTLINE, shade=False)
     sprite_board(sprite, [(-5.0, -2.6), (-2.4, -1.2), (20.4, 9.4), (22.2, 12.2)])
     sprite.limb([(-4.4, 26.6), (-6.0, 37.6)], [4.9, 5.0], sprite.jacket, wrap=True)
+    sprite.across((-4.4, 26.6), (-6.0, 37.6))
     sprite.limb([(-4.0, 22.6), (7.6, 23.2), (9.8, 11.2)], [3.9, 3.5, 3.1], sprite.pants)
     sprite.limb([(9.8, 10.8), (10.2, 7.4), (13.0, 6.6)], [3.0, 3.0, 2.4], (44, 52, 78), shade=False)
     sprite.head(-4.8, 40.4, 1)
     sprite.limb([(-6.0, 37.0), (-3.0, 30.0), (3.4, 26.6)], [3.2, 2.9, 2.6], sleeve)
+    sprite.cuff((-6.0, 37.0), (-3.0, 30.0))
     sprite.limb([(4.0, 26.2)], [2.8], OUTLINE, shade=False)
 
 
@@ -1146,13 +1184,15 @@ POSES = 8
 
 
 def picture_skiers(name, seed):
-    """The sheet of the skiers and snowboarders of the piste map: four poses of each by eight outfits."""
+    """The sheet of the skiers and snowboarders of the piste map: four poses of each by eight outfits and a uniform."""
     del name, seed
-    board = Image.new("RGBA", (CELL * POSES, CELL * len(OUTFITS)), (0, 0, 0, 0))
-    for row, outfit in enumerate(OUTFITS):
-        child = row >= 6
+    outfits = OUTFITS + (INSTRUCTOR,)
+    board = Image.new("RGBA", (CELL * POSES, CELL * len(outfits)), (0, 0, 0, 0))
+    for row, outfit in enumerate(outfits):
+        child = row in CHILDREN
+        band = INSTRUCTOR_BAND if outfit is INSTRUCTOR else None
         for column in range(POSES):
-            sprite = Sprite(outfit, child, column in (0, 4))
+            sprite = Sprite(outfit, child, column in (0, 4), band)
             if column < 2:
                 sprite_downhill(sprite, column)
             elif column == 2:
@@ -1196,7 +1236,8 @@ def provenance(folder, names):
     for name in names:
         if name == "skiers":
             comment = ("Sprite sheet of the skiers and snowboarders who move on the piste map, cells of 64 by 64 "
-                       "pixels, drawn by ")
+                       "pixels, 8 columns of poses by 9 rows of outfits, the last row the instructor of the school in "
+                       "a turquoise jacket with a yellow band, drawn by ")
         elif name == "alone-board":
             comment = ("Picture of the visitors of the kind alone who ride a snowboard, shown above their data, "
                        "drawn by ")

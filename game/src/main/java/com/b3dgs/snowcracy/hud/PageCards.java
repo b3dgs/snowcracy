@@ -26,7 +26,7 @@ import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.season.Season;
 
 /**
- * The cards beside the buttons of a page, one at a time: the budget, the staff, the road and the stamps.
+ * The cards beside the buttons of a page, one at a time: the budget, the staff, the road, the stamps, the ski school.
  */
 final class PageCards
 {
@@ -38,6 +38,8 @@ final class PageCards
     private final RoadCard road;
     /** The booklet of stamps. */
     private final StampCard stamps;
+    /** The board of the ski school. */
+    private final SchoolCard school;
     /** The days whose end was shown, <code>null</code> before a game is lost. */
     private Season ended;
 
@@ -56,6 +58,7 @@ final class PageCards
         staff = new StaffCard(textures, fonts, strings);
         road = new RoadCard(resources, textures, fonts, strings);
         stamps = new StampCard(resources, textures, fonts, strings);
+        school = new SchoolCard(resources, textures, fonts, strings);
     }
 
     /**
@@ -69,6 +72,7 @@ final class PageCards
         staff.ask(page == Page.STAFF);
         road.ask(page == Page.ACCESS);
         stamps.ask(page == Page.STAMPS);
+        school.ask(page == Page.SCHOOL);
     }
 
     /**
@@ -94,19 +98,20 @@ final class PageCards
      */
     Page getAsked()
     {
-        final Page last = road.isAsked() ? Page.ACCESS : getStamps();
+        final Page last = road.isAsked() ? Page.ACCESS : getBadges();
         final Page other = staff.isAsked() ? Page.STAFF : last;
         return budget.isAsked() ? Page.MONEY : other;
     }
 
     /**
-     * Get the page of the stamps if it is asked.
+     * Get the page of the stamps or of the ski school if it is asked.
      * 
-     * @return The page, <code>null</code> if it is not.
+     * @return The page, <code>null</code> if none of them is.
      */
-    private Page getStamps()
+    private Page getBadges()
     {
-        return stamps.isAsked() ? Page.STAMPS : null;
+        final Page last = school.isAsked() ? Page.SCHOOL : null;
+        return stamps.isAsked() ? Page.STAMPS : last;
     }
 
     /**
@@ -116,7 +121,8 @@ final class PageCards
      */
     boolean isShown()
     {
-        return budget.isShown() || staff.isShown() || road.isShown() || stamps.isShown();
+        final boolean badges = stamps.isShown() || school.isShown();
+        return budget.isShown() || staff.isShown() || road.isShown() || badges;
     }
 
     /**
@@ -128,6 +134,7 @@ final class PageCards
         staff.hide();
         road.hide();
         stamps.hide();
+        school.hide();
     }
 
     /**
@@ -156,6 +163,10 @@ final class PageCards
         {
             stamps.show(season, size);
         }
+        else if (school.isAsked())
+        {
+            school.show(season, size);
+        }
     }
 
     /**
@@ -173,6 +184,7 @@ final class PageCards
         staff.setPlace(right, top, tools, bottom);
         road.setPlace(panel, tools, bottom);
         stamps.setPlace(right, top, tools, bottom);
+        school.setPlace(right, top, tools, bottom);
     }
 
     /**
@@ -182,7 +194,8 @@ final class PageCards
      */
     double getLeft()
     {
-        final double last = stamps.isShown() ? stamps.getLeft() : budget.getLeft();
+        final double first = school.isShown() ? school.getLeft() : budget.getLeft();
+        final double last = stamps.isShown() ? stamps.getLeft() : first;
         final double other = road.isShown() ? road.getLeft() : last;
         return staff.isShown() ? staff.getLeft() : other;
     }
@@ -217,7 +230,8 @@ final class PageCards
      */
     boolean contains(double x, double y)
     {
-        return budget.contains(x, y) || staff.contains(x, y) || road.contains(x, y) || stamps.contains(x, y);
+        final boolean onBadges = stamps.contains(x, y) || school.contains(x, y);
+        return budget.contains(x, y) || staff.contains(x, y) || road.contains(x, y) || onBadges;
     }
 
     /**
@@ -232,6 +246,7 @@ final class PageCards
         staff.draw(commands, shapes);
         road.draw(commands, shapes);
         stamps.draw(commands, shapes);
+        school.draw(commands, shapes);
     }
 
     /**
@@ -243,5 +258,6 @@ final class PageCards
         staff.close();
         road.close();
         stamps.close();
+        school.close();
     }
 }

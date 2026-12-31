@@ -33,6 +33,8 @@ public enum Page
     ACCESS,
     /** The stamps of what is achieved. */
     STAMPS,
+    /** The badges of the ski school. */
+    SCHOOL,
     /** The volumes. */
     SOUND,
     /** A neighbor for sale. */
@@ -56,6 +58,7 @@ public enum Page
             case STAFF -> STAFF;
             case ACCESS -> ACCESS;
             case STAMPS -> STAMPS;
+            case SCHOOL -> SCHOOL;
             default -> null;
         };
     }

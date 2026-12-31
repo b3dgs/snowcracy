@@ -32,6 +32,7 @@ import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.resort.Run;
 import com.b3dgs.snowcracy.save.StateReader;
 import com.b3dgs.snowcracy.save.StateWriter;
+import com.b3dgs.snowcracy.school.Lessons;
 import com.b3dgs.snowcracy.visitors.Party;
 
 /**
@@ -593,6 +594,7 @@ public final class Budget
         double passes = 0;
         double shops = 0;
         double rented = 0;
+        double learnt = 0;
         double nights = 0;
         for (final Party party : parties)
         {
@@ -604,18 +606,36 @@ public final class Budget
                             ? rental.getPaid(party.getSize() - boarders, boarders, left)
                             : 0;
             rented += gear * rental.share();
-            shops += income.getShops(left * party.getSize() - gear, town.getServices());
+            final double lessons = getLessons(party, left - gear / party.getSize());
+            learnt += lessons * prices.budget().lesson().share();
+            shops += income.getShops(left * party.getSize() - gear - lessons, town.getServices());
             nights += party.getDays() > 1 ? party.getSize() : 0;
         }
         if (merged)
         {
             final double rents = nights * town.getRent();
-            spend(Entry.PARTNERS, Math.round(prices.budget().merger().share() * (passes + shops + rented + rents)));
+            final double takings = passes + shops + rented + learnt + rents;
+            spend(Entry.PARTNERS, Math.round(prices.budget().merger().share() * takings));
         }
         earn(Entry.PASSES, Math.round(passes));
         earn(Entry.SHOPS, Math.round(shops));
         earn(Entry.RENTALS, Math.round(rented));
+        earn(Entry.LESSONS, Math.round(learnt));
         earn(Entry.RENTS, Math.round(nights * town.getRent()));
+    }
+
+    /**
+     * Get what a party pays for the lessons of the day.
+     * 
+     * @param party The party.
+     * @param left What is left of the budget of each one, in Flakes.
+     * @return The price for all of them, in Flakes.
+     */
+    private double getLessons(Party party, double left)
+    {
+        final Lessons lessons = party.getLessons();
+        return lessons.isTaught() ? prices.budget().lesson().getPaid(lessons.getChildren(), lessons.getAdults(), left)
+                                  : 0;
     }
 
     /**

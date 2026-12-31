@@ -588,6 +588,24 @@ final class HudTest
     }
 
     /**
+     * Test that the board of the ski school takes the place of the booklet of stamps, with its button alone.
+     */
+    @Test
+    void testSchool()
+    {
+        planning.cancel();
+        hud.askCard(Command.STAMPS);
+        hud.askCard(Command.SCHOOL);
+        assertTrue(hud.isAsked(Page.SCHOOL));
+        assertFalse(hud.isAsked(Page.STAMPS));
+        assertEquals(EnumSet.of(Command.SCHOOL), findRow());
+        assertEquals(0, countHidden(), "buttons under the card");
+        hud.askCard(null);
+        assertFalse(hud.isAsked(Page.SCHOOL));
+        hud.close();
+    }
+
+    /**
      * Test that the booklet of stamps opens by itself once when a game is lost, inside the frame, beside the button that
      * starts a new one.
      * 
@@ -626,7 +644,7 @@ final class HudTest
                 }
             }
         }
-        assertEquals(EnumSet.copyOf(Command.BOOKLET), found);
+        assertEquals(EnumSet.of(Command.STAMPS, Command.NEW), found);
         assertFalse(covered, "The card hides a button");
         assertTrue(card > 0);
         hud.askCard(null);
@@ -636,7 +654,7 @@ final class HudTest
     }
 
     /**
-     * Test that the button of the booklet comes with the first lift, and not the one of a new game.
+     * Test that the buttons of the booklet and of the ski school come with the first lift, and not the one of a new game.
      */
     @Test
     void testBooklet()
@@ -644,13 +662,16 @@ final class HudTest
         final PisteMap built = TestArea.create(Start.DEVELOPED);
         hud.show(new Planning(built.getEditor(), view), TestArea.createSeason(built, true), null, null);
         boolean stamps = false;
+        boolean school = false;
         for (int i = 0; i < WIDTH / 2 * HEIGHT; i += 7)
         {
             final Command command = hud.find(i % (WIDTH / 2), i / (WIDTH / 2.0));
             stamps |= command == Command.STAMPS;
+            school |= command == Command.SCHOOL;
             assertNotEquals(Command.NEW, command);
         }
         assertTrue(stamps);
+        assertTrue(school);
         hud.close();
     }
 

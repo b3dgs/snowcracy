@@ -23,6 +23,8 @@ import java.util.Locale;
 import com.b3dgs.lionengine.StringTable;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.snowcracy.resort.Lift;
+import com.b3dgs.snowcracy.school.Lessons;
+import com.b3dgs.snowcracy.school.SchoolRules;
 import com.b3dgs.snowcracy.season.Season;
 import com.b3dgs.snowcracy.visitors.Party;
 import com.b3dgs.snowcracy.visitors.PartyKind;
@@ -116,8 +118,9 @@ final class VisitorText
      * Tell about a party.
      * 
      * @param party The party.
+     * @param school How long the pupils of the ski school learn.
      */
-    void read(Party party)
+    void read(Party party, SchoolRules school)
     {
         start(getPicture(party), getName(party), party.getSatisfaction());
         add("visitors.level", strings.get(party.getLevel().getKey()));
@@ -125,11 +128,23 @@ final class VisitorText
         add(BOARDS,
             format(PART, Integer.toString(party.getBoarders()), Integer.toString(party.getSize())));
         add("visitors.gear", strings.get(getGear(party)));
+        final Lessons lessons = party.getLessons();
+        if (lessons.getPupils() > 0)
+        {
+            add("visitors.school",
+                format("visitors.learning",
+                       strings.get(lessons.getCourse().getKey(lessons.getAge())),
+                       Long.toString(Math.round(lessons.getProgress(school) * PERCENT))));
+        }
         add(BUDGET, format(FLAKES, Integer.toString(party.getBudget())));
         add("visitors.stay",
             format(PART, Integer.toString(party.getDay()), Integer.toString(party.getDays())));
         add(OPINION, getPercent(satisfaction));
         notes.add(strings.get(party.getReason().getKey()));
+        if (lessons.getBadge() != null)
+        {
+            notes.add(format("visitors.badge", strings.get(lessons.getBadge().getKey(lessons.getAge()))));
+        }
         if (party.isGone())
         {
             notes.add(strings.get("visitors.gone"));

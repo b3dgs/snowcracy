@@ -31,7 +31,7 @@ import com.b3dgs.snowcracy.town.TownPlanning;
 
 /**
  * The buttons and the panels over the town: the tools at the right, the buildings under the panel at the top, the day
- * at the bottom, and the card of the town or of the budget.
+ * at the bottom, and the card of the town, of the budget or of the ski school.
  */
 public final class TownHud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|TrailingComment
 {
@@ -48,10 +48,8 @@ public final class TownHud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupli
     private final Label panel;
     /** The day. */
     private final SeasonPanel day;
-    /** The card of the town. */
-    private final TownCard card;
-    /** The card of the budget. */
-    private final BudgetCard budget;
+    /** The card of the town, of the budget or of the ski school. */
+    private final TownCards cards;
     /** What happens to the resort. */
     private final Postcard postcard;
     /** The buttons of the zoom. */
@@ -96,8 +94,7 @@ public final class TownHud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupli
         lines = new TownText(strings);
         panel = new Label(textures, fonts);
         day = new SeasonPanel(textures, fonts, strings);
-        card = new TownCard(textures, fonts, strings);
-        budget = new BudgetCard(textures, fonts, strings);
+        cards = new TownCards(resources, textures, fonts, strings);
         postcard = new Postcard(resources, textures, fonts, strings, icons);
         tools = ButtonRow.createButtons(textures, fonts, Command.getTownTools(exit));
         buildings = new ButtonRow(textures, fonts, Command.BUILDINGS);
@@ -144,11 +141,13 @@ public final class TownHud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupli
     }
 
     /**
-     * Show the card of the budget, or the one of the town again.
+     * Show the card of a tool, or the one of the town again.
+     * 
+     * @param command The tool: the budget or the ski school.
      */
-    public void toggleBudget()
+    public void toggle(Command command)
     {
-        budget.ask(!budget.isAsked());
+        cards.toggle(command);
     }
 
     /**
@@ -213,17 +212,8 @@ public final class TownHud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupli
         postcard.setPlace(new Postcard.Room(margin, buildings.getBottom(), left - space, day.getTop() - space, height),
                           !planning.isPlacing());
         final double right = width - (1 + Hud.ZOOM) * size - 2 * space;
-        if (budget.isAsked())
-        {
-            budget.show(season, resort, size);
-            budget.setPlace(right, top + space, left - space, height);
-        }
-        else
-        {
-            budget.hide();
-            card.show(planning, season, size);
-            card.setPlace(right, top + space, left - space, height);
-        }
+        cards.show(planning, season, resort, size);
+        cards.setPlace(right, top + space, left - space, height);
     }
 
     /**
@@ -326,8 +316,7 @@ public final class TownHud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupli
         final double margin = getMargin();
         final boolean inPanel = x >= margin && x < margin + panel.getWidth()
                                 && y >= margin && y < margin + panel.getHeight();
-        final boolean inCard = budget.isAsked() ? budget.contains(x, y) : card.contains(x, y);
-        return inPanel || inCard || day.contains(x, y) || find(x, y) != null;
+        return inPanel || cards.contains(x, y) || day.contains(x, y) || find(x, y) != null;
     }
 
     /**
@@ -347,14 +336,7 @@ public final class TownHud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupli
         panel.draw(commands, (float) getMargin(), (float) getMargin());
         buildings.draw(commands, shapes, hover);
         sound.draw(commands, shapes, hover);
-        if (budget.isAsked())
-        {
-            budget.draw(commands, shapes);
-        }
-        else
-        {
-            card.draw(commands, shapes);
-        }
+        cards.draw(commands, shapes);
         postcard.draw(commands, shapes, hover);
     }
 
@@ -368,8 +350,7 @@ public final class TownHud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupli
         tools.forEach(button -> button.getLabel().close());
         buildings.close();
         sound.close();
-        card.close();
-        budget.close();
+        cards.close();
         postcard.close();
     }
 }

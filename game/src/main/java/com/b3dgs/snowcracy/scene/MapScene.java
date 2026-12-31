@@ -956,7 +956,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         switch (command)
         {
             case TOWN -> toggleTown();
-            case VISITORS, BUDGET, STAFF, ACCESS, STAMPS, RULES, SOUND -> showPage(command);
+            case VISITORS, BUDGET, STAFF, ACCESS, STAMPS, SCHOOL, RULES, SOUND -> showPage(command);
             case STAFF_BEFORE, STAFF_NEXT -> hud.turnStaff(command == Command.STAFF_NEXT ? 1 : -1);
             case EXIT -> end();
             case BUY, MERGE, OPEN_AREA -> take(command);

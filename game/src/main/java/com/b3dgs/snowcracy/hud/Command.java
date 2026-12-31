@@ -54,6 +54,8 @@ public enum Command
     ACCESS("tool.access"),
     /** Shows or hides the stamps of what is achieved. */
     STAMPS("tool.stamps"),
+    /** Shows the badges of the ski school. */
+    SCHOOL("tool.school"),
     /** Shows what the game does by itself. */
     RULES("tool.rules"),
     /** Shows the volumes. */
@@ -283,7 +285,7 @@ public enum Command
                                                NEW,
                                                EXIT);
     /** The buttons of the tools of the town, from top to bottom. */
-    static final List<Command> TOWN_TOOLS = List.of(TOWN, ROAD, REMOVE, UNDO, BUDGET, SOUND, EXIT);
+    static final List<Command> TOWN_TOOLS = List.of(TOWN, ROAD, REMOVE, UNDO, SCHOOL, BUDGET, SOUND, EXIT);
     /** The buttons of the buildings, from left to right. */
     static final List<Command> BUILDINGS = List.of(CHALETS,
                                                    RESIDENCE,
@@ -382,8 +384,8 @@ public enum Command
     static final List<Command> SALES = List.of(BUY, MERGE, OPEN_AREA);
     /** The button of the link between two resorts. */
     static final List<Command> LINKS = List.of(LINK);
-    /** The booklet, and what follows the end of a game. */
-    static final List<Command> BOOKLET = List.of(STAMPS, NEW);
+    /** The booklet, the ski school, and what follows the end of a game. */
+    static final List<Command> BOOKLET = List.of(STAMPS, SCHOOL, NEW);
     /** The buttons of what the player lives, from left to right: they have a sign and no text. */
     static final List<Command> RHYTHMS = List.of(DAY, SEASON);
     /** The buttons of the speeds, from left to right: they have a sign and no text. */

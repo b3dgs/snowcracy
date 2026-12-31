@@ -17,6 +17,7 @@
 package com.b3dgs.snowcracy.visitors;
 
 import com.b3dgs.snowcracy.resort.Grade;
+import com.b3dgs.snowcracy.school.Course;
 
 /**
  * How well a party skis: the runs it likes, and how fast it goes down them.
@@ -53,6 +54,24 @@ public enum SkiLevel
         this.key = key;
         this.speed = speed;
         this.tastes = tastes;
+    }
+
+    /**
+     * Get the level of who ends a course.
+     * 
+     * @param badge The course.
+     * @param before The level before it.
+     * @return The level after it.
+     */
+    static SkiLevel getLevel(Course badge, SkiLevel before)
+    {
+        return switch (badge)
+        {
+            case FIRST_TURNS -> INTERMEDIATE;
+            case FAST_TURNS -> ADVANCED;
+            case STEEP_RUNS -> EXPERT;
+            default -> before;
+        };
     }
 
     /**

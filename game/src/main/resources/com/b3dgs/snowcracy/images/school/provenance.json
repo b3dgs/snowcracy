@@ -1,0 +1,17 @@
+{
+  "format": "game.provenance",
+  "version": 1,
+  "files": {
+    "badges.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Enamel badges of the ski and snowboard school, on a transparent ground, 5 columns by 4 rows of cells of 192 pixels, a column for each level from 1 to 5, the rows children on skis, children on a snowboard, adults on skis, adults on a snowboard. The children: a mitten, a snowball and the track it rolled down a slope, a wooden sledge, a snowman, an igloo lit from inside at dusk, edged by beads. The adults: a wooden signpost with blank arms, a cairn, a mountain hut, a track winding up to a pass between two mountains, a summit with its bare pole at sunrise, in a laurel of fir branches. The band of enamel has the colour of the runs of the level, green, green, blue, red, black, the metal goes from bronze to copper, silver, gold and bright gold, and the badge is pinned on a pair of crossed skis or on one snowboard laid across, drawn by scripts/generate-school-pictures.py"
+    }
+  }
+}

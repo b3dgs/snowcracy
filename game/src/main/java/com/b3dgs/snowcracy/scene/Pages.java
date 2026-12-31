@@ -49,6 +49,7 @@ final class Pages
                 case STAFF -> ask(command, Page.STAFF, hidden, hud);
                 case ACCESS -> ask(command, Page.ACCESS, hidden, hud);
                 case STAMPS -> ask(command, Page.STAMPS, hidden, hud);
+                case SCHOOL -> ask(command, Page.SCHOOL, hidden, hud);
                 case RULES -> hud.askRules(!hud.isAsked(Page.RULES));
                 default -> hud.askSound(!hud.isAsked(Page.SOUND));
             }

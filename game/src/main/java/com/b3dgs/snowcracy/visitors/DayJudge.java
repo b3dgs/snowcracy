@@ -311,8 +311,12 @@ final class DayJudge
         {
             verdict.add(rules.gear().missing(), 1, Reason.RENTAL, 1);
         }
+        final double learning = party.getLearning();
+        final boolean taught = party.getLessons().isTaught();
+        verdict.add(taught ? 1 : Maths.mix(1, rules.school().missing(), learning), 1, Reason.SCHOOL, 1);
         verdict.add(mood, 1, Reason.EVENT, 1);
-        party.setToday(verdict.getOpinion(), verdict.getReason());
+        final double pleasure = taught ? rules.school().pleasure() * learning : 0;
+        party.setToday(Maths.mix(verdict.getOpinion(), 1, pleasure), verdict.getReason());
     }
 
     /**

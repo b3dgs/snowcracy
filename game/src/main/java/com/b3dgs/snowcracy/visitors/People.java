@@ -32,12 +32,16 @@ import com.b3dgs.snowcracy.difficulty.Weight;
  * @param shares The share of the people of each level.
  * @param rentals The share of each level who rent their equipment.
  * @param boards The share of each level who are on a snowboard.
+ * @param lessons The share of the parties of each level that take lessons, when they stay.
+ * @param parents The share of the parents who learn with their children.
  */
 public record People(double leastBudget,
                      double mostBudget,
                      Map<SkiLevel, Double> shares,
                      Map<SkiLevel, Double> rentals,
-                     Map<SkiLevel, Double> boards)
+                     Map<SkiLevel, Double> boards,
+                     Map<SkiLevel, Double> lessons,
+                     double parents)
 {
     /** The members of the file. */
     static final Schema SCHEMA = new Schema();
@@ -69,6 +73,18 @@ public record People(double leastBudget,
     /** The shares on a snowboard. */
     private static final Parameter<Configuration> BOARDS_KEY =
         BOARDS_TABLE.declare(SCHEMA, "boards", "The share of each level who are on a snowboard.");
+    /** The shares who take lessons. */
+    private static final EnumTable<SkiLevel> LESSONS_TABLE = new EnumTable<>(SkiLevel.class,
+                                                                             "Share of this level who take lessons.");
+    /** The shares who take lessons. */
+    private static final Parameter<Configuration> LESSONS_KEY =
+        LESSONS_TABLE.declare(SCHEMA, "lessons", "The share of each level who take lessons.");
+    /** The parents who learn. */
+    private static final Parameter<Double> PARENTS_KEY = SCHEMA.real("parents")
+                                                               .description("Share of parents who learn too.")
+                                                               .min(0.0)
+                                                               .max(1.0)
+                                                               .required();
 
     /**
      * Create the rules.
@@ -78,6 +94,7 @@ public record People(double leastBudget,
         shares = Map.copyOf(shares);
         rentals = Map.copyOf(rentals);
         boards = Map.copyOf(boards);
+        lessons = Map.copyOf(lessons);
     }
 
     /**
@@ -93,7 +110,9 @@ public record People(double leastBudget,
                           MOST_BUDGET_KEY.readDouble(file),
                           SHARES_TABLE.read(SHARES_KEY.read(file)),
                           RENTALS_TABLE.read(RENTALS_KEY.read(file)),
-                          BOARDS_TABLE.read(BOARDS_KEY.read(file)));
+                          BOARDS_TABLE.read(BOARDS_KEY.read(file)),
+                          LESSONS_TABLE.read(LESSONS_KEY.read(file)),
+                          PARENTS_KEY.readDouble(file));
     }
 
     /**
@@ -105,6 +124,6 @@ public record People(double leastBudget,
     People weigh(Difficulty difficulty)
     {
         final double factor = difficulty.getFactor(Weight.SPENDING);
-        return new People(leastBudget * factor, mostBudget * factor, shares, rentals, boards);
+        return new People(leastBudget * factor, mostBudget * factor, shares, rentals, boards, lessons, parents);
     }
 }
