@@ -334,6 +334,11 @@ holidays and attendance, what is open or closed, available workers, the layout a
   borrow by itself, and a lost game is lost for good. A slider sets the patience ([Bankruptcy](game.md#bankruptcy)).
 - **P-83 Stamp booklet** for REQ-15 and REQ-81: twelve goals, shown as the stamps of the mountain huts, with levels in blue,
   red and gold. Half of them always have a next level, twice higher. They give nothing but the stamp ([Stamp booklet](game.md#stamp-booklet)).
+- **P-84 Skis and snowboards** for REQ-50: 18 to 24 % of the visitors of a level are on a snowboard, more among friends, fewer in
+  families. Drag lifts and icy snow please them less than those on skis, so that the type of a lift matters for them ([Visitors](game.md#visitors)).
+- **P-85 Gear rental** for REQ-30, REQ-50 and REQ-60: a rental shop has skis and snowboards for 400 people, and the game shares them between
+  both. A day costs 22 or 26 Flakes and the resort gets 35 % of it. Who finds nothing left loses 4 tenths of the opinion of
+  the day, and the player only chooses how many shops to build ([Visitors](game.md#visitors)).
 
 ## Open questions
 
@@ -356,8 +361,8 @@ None of them blocks the first playable version (REQ-02).
 - **Q-16 Do the neighboring resorts compete for skiers?** *Recommended:* no, they only wait to be bought or merged (P-61).
 - **Q-19 Where does the water of the snow cannons come from?** Options: it never lacks; the river and the lake give a
   limited amount; the player builds reservoirs. *Recommended:* it never lacks until the budget is there, then reservoirs.
-- **Q-21 What do visitors pay for?** Options: the ski pass alone; also rentals, lessons, food and beds. *Recommended:*
-  the ski pass first, with a price the player can change (P-23).
+- **Q-21 What else do visitors pay for?** They pay the ski pass (P-23), the equipment they rent (P-85), the shops and the beds. *Recommended:*
+  lessons next, with the ski school.
 - **Q-22 Does fog close lifts or keep skiers away?** Real fog does both. Options: it is only seen (P-16); it makes the
   skiers less satisfied; it also slows or closes some lifts. *Recommended:* only seen until the visitors are there.
 

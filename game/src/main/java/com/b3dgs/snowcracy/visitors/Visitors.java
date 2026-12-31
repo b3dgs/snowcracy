@@ -92,6 +92,8 @@ public final class Visitors // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
     private final Terrain terrain;
     /** The random numbers. */
     private final RandomSource random;
+    /** The random numbers of the snowboards. */
+    private final RandomSource boards;
     /** What the random numbers of each day are drawn from. */
     private final long seed;
     /** The parties in the resort. */
@@ -136,6 +138,7 @@ public final class Visitors // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
         this.terrain = terrain;
         seed = terrain.getSettings().seed() * SPREAD + SHIFT;
         random = new RandomSource(seed);
+        boards = new RandomSource(seed);
         reputation = rules.opinion().start();
     }
 
@@ -216,6 +219,7 @@ public final class Visitors // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
         traffic = new Traffic(trails,
                               Arrays.stream(people).mapToInt(count -> (int) Math.round(count)).toArray(),
                               offer.arrival().heights());
+        equip();
         town = new TownDay(amenities, new Summary(parties), snow.getWeather().sky().isWet());
         judge = new DayJudge(rules.opinion(), traffic, terrain, snow, offer, town);
     }
@@ -592,6 +596,23 @@ public final class Visitors // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
     }
 
     /**
+     * Give the equipment of the town to those who rent, those who are there for the longest first.
+     */
+    private void equip()
+    {
+        double left = amenities.getCapacity(Service.RENTAL);
+        for (final Party party : parties)
+        {
+            if (party.isRenting())
+            {
+                final double need = amenities.getNeed(Service.RENTAL, party.getSize());
+                party.setEquipped(need <= left);
+                left -= party.isEquipped() ? need : 0;
+            }
+        }
+    }
+
+    /**
      * Add the parties that come.
      * 
      * @param people The people, nobody under 1.
@@ -628,7 +649,28 @@ public final class Visitors // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
                               * kind.getWealth() * (days == 1 ? DAY_WEALTH : 1);
         final int name = random.nextInt(0, NAMES - 1);
         next++;
-        return new Party(next, kind, name, level, size, renting, (int) Math.round(budget / ROUND) * ROUND, days);
+        final Gear gear = new Gear(renting, drawBoarders(kind, level, size));
+        return new Party(next, kind, name, level, size, gear, (int) Math.round(budget / ROUND) * ROUND, days);
+    }
+
+    /**
+     * Draw how many of a party are on a snowboard.
+     * 
+     * @param kind Who they are.
+     * @param level How well they ski.
+     * @param size How many they are.
+     * @return The people on a snowboard.
+     */
+    private int drawBoarders(PartyKind kind, SkiLevel level, int size)
+    {
+        final double chance = rules.people().boards().get(level).doubleValue() * kind.getBoards();
+        boards.reseed(RandomSource.mix64(seed - next));
+        int boarders = 0;
+        for (int i = 0; i < size; i++)
+        {
+            boarders += boards.nextDouble() < chance ? 1 : 0;
+        }
+        return boarders;
     }
 
     /**

@@ -42,6 +42,16 @@
       ],
       "comment": "Picture of the visitors of the kind alone shown above their data, drawn by scripts/generate-visitor-pictures.py"
     },
+    "alone-board.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0"
+      ],
+      "comment": "Picture of the visitors of the kind alone who ride a snowboard, shown above their data, drawn by scripts/generate-visitor-pictures.py"
+    },
     "everyone.png": {
       "author": "Byron 3D Games Studio",
       "source": "generated",
@@ -60,7 +70,7 @@
         "Claude",
         "Pillow 13.0.0"
       ],
-      "comment": "Sprite sheet of the skiers who move on the piste map, cells of 64 by 64 pixels, drawn by scripts/generate-visitor-pictures.py"
+      "comment": "Sprite sheet of the skiers and snowboarders who move on the piste map, cells of 64 by 64 pixels, drawn by scripts/generate-visitor-pictures.py"
     }
   }
 }

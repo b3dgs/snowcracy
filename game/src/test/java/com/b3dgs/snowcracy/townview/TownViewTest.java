@@ -255,7 +255,7 @@ final class TownViewTest
         }
         // Somebody stands on the ground.
         assertTrue(near.getTop(LifePictures.PEOPLE) < -10);
-        assertEquals(33 * 16, LifePictures.BEAMS - LifePictures.PEOPLE);
+        assertEquals(35 * 16, LifePictures.BEAMS - LifePictures.PEOPLE);
     }
 
     /**

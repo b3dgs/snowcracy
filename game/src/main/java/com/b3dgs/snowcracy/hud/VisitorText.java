@@ -36,6 +36,10 @@ import com.b3dgs.snowcracy.visitors.Visitors;
  */
 final class VisitorText
 {
+    /** The key of the name of the people on a snowboard. */
+    private static final String BOARDS = "visitors.boards";
+    /** The key of a number out of another one. */
+    private static final String PART = "visitors.stay_of";
     /** The key of the name of the satisfaction. */
     private static final String OPINION = "visitors.satisfaction";
     /** The key of the name of the budget. */
@@ -97,6 +101,7 @@ final class VisitorText
         {
             add(level.getKey(), CardText.group(summary.getPeople(level)));
         }
+        add(BOARDS, getPercent(summary.getBoarding()));
         add("visitors.renting", getPercent(summary.getRenting()));
         // One digit after the point, the same in all the languages.
         final long tenths = Math.round(summary.getSize() * TENTHS);
@@ -114,19 +119,45 @@ final class VisitorText
      */
     void read(Party party)
     {
-        start(party.getKind().name().toLowerCase(Locale.ENGLISH), getName(party), party.getSatisfaction());
+        start(getPicture(party), getName(party), party.getSatisfaction());
         add("visitors.level", strings.get(party.getLevel().getKey()));
         add("visitors.group", Integer.toString(party.getSize()));
-        add("visitors.skis", strings.get(party.isRenting() ? "visitors.rented" : "visitors.own"));
+        add(BOARDS,
+            format(PART, Integer.toString(party.getBoarders()), Integer.toString(party.getSize())));
+        add("visitors.gear", strings.get(getGear(party)));
         add(BUDGET, format(FLAKES, Integer.toString(party.getBudget())));
         add("visitors.stay",
-            format("visitors.stay_of", Integer.toString(party.getDay()), Integer.toString(party.getDays())));
+            format(PART, Integer.toString(party.getDay()), Integer.toString(party.getDays())));
         add(OPINION, getPercent(satisfaction));
         notes.add(strings.get(party.getReason().getKey()));
         if (party.isGone())
         {
             notes.add(strings.get("visitors.gone"));
         }
+    }
+
+    /**
+     * Get the picture of a party.
+     * 
+     * @param party The party.
+     * @return The name of its picture.
+     */
+    private static String getPicture(Party party)
+    {
+        final boolean board = party.getKind() == PartyKind.ALONE && party.getBoarders() > 0;
+        return board ? "alone-board" : party.getKind().name().toLowerCase(Locale.ENGLISH);
+    }
+
+    /**
+     * Get where the equipment of a party comes from.
+     * 
+     * @param party The party.
+     * @return The key of the text.
+     */
+    private static String getGear(Party party)
+    {
+        final String rented = party.isEquipped() ? "visitors.rented" : "visitors.missing";
+        return party.isRenting() ? rented : "visitors.own";
     }
 
     /**

@@ -33,14 +33,15 @@ each: the column is heading * 4 + frame.
 
     people.png  cells of 40 by 48, the feet on the ground at (20, 42), an adult 1.72 metre tall. Rows 0-7 walkers in
                 winter clothes (4 an older one with a cane, 5 with a rucksack, 6 with a shopping bag), 8-10 children,
-                11-15 skiers who carry their skis on the shoulder and their poles, 16 a ski instructor in red, 17 a
-                snowboarder, the board under the arm, 18-19 walkers under an umbrella, 20-21 walkers in summer
-                clothes, 22 a summer hiker with a rucksack and poles, 23 a dog, 24 a small child on a wooden sledge
-                which slides (its rope goes 1.1 metre forward and 0.8 up, to the hand which pulls it), 25-28 ice
-                skaters. The frames of these rows are a cycle of steps which loops: 0 the left foot ahead, 1 the feet
-                pass, 2 the right foot ahead, 3 the feet pass. Rows 29-30 stand in place and 31-32 are seated, the
-                seat not painted, 0.45 metre high and 0.38 metre behind the feet; their frames are small idle moves
-                (29 and 31 drink, 30 chats and stamps the feet, 32 chats and looks around).
+                11-15 skiers who carry their skis on the shoulder and their poles, 16 a ski instructor in red, 17-19
+                snowboarders, the board under the arm (17 in olive with an orange board, 18 in teal under a pink
+                bonnet with a green board, 19 in yellow with a purple board), 20-21 walkers under an umbrella, 22-23
+                walkers in summer clothes, 24 a summer hiker with a rucksack and poles, 25 a dog, 26 a small child on
+                a wooden sledge which slides (its rope goes 1.1 metre forward and 0.8 up, to the hand which pulls
+                it), 27-30 ice skaters. The frames of these rows are a cycle of steps which loops: 0 the left foot
+                ahead, 1 the feet pass, 2 the right foot ahead, 3 the feet pass. Rows 31-32 stand in place and 33-34
+                are seated, the seat not painted, 0.45 metre high and 0.38 metre behind the feet; their frames are
+                small idle moves (31 and 33 drink, 32 chats and stamps the feet, 34 chats and looks around).
 
     lights.png  cells of 192 by 128, eight in a row, soft light on transparent, to draw with normal alpha over a
                 picture already darkened. Rows 0-1: the beams of two headlamps on the ground for the 16 headings (row
@@ -1144,7 +1145,14 @@ SKIERS = (
     (suit((236, 236, 240), (214, 52, 48), (214, 52, 48), (250, 200, 90), 0, 3), (60, 160, 96)),
 )
 INSTRUCTOR = suit((206, 40, 40), (206, 40, 40), None, None, 0, 0, bonnet=(236, 236, 240), band=(250, 250, 250))
-BOARDER = dict(suit((84, 104, 60), (190, 150, 90), (60, 60, 70), (250, 140, 60), 1, 2), boot=2.5)
+# The snowboarders: their look, the arm which carries the board, the colour of the board.
+BOARDERS = (
+    (dict(suit((84, 104, 60), (190, 150, 90), (60, 60, 70), (250, 140, 60), 1, 2), boot=2.5), "R", (250, 140, 60)),
+    (dict(suit((36, 170, 180), (52, 54, 62), None, None, 3, 1, bonnet=(226, 60, 132)), boot=2.5), "L",
+     (150, 214, 40)),
+    (dict(suit((246, 190, 40), (90, 60, 120), (236, 236, 240), (120, 220, 240), 0, 3), boot=2.5), "R",
+     (150, 70, 170)),
+)
 SUMMER = (
     {"jacket": (250, 250, 246), "trousers": (60, 96, 150), "hat": ("sunhat", (236, 214, 160), (214, 52, 48)),
      "skin": SKINS[1], "hair": HAIRS[0], "sleeves": "short", "legs": "skirt", "boots": (214, 180, 140), "boot": 1.4,
@@ -1257,7 +1265,8 @@ def people():
         rows.append(walker(look, gear=(carried_skis(name, color), carried_poles(other)), stride=0.2, swing=0.08))
     rows.append(walker(INSTRUCTOR, gear=(carried_skis("R", (40, 60, 120)), carried_poles("L")), stride=0.2,
                        swing=0.08))
-    rows.append(walker(BOARDER, gear=(board("R", (250, 140, 60)),), stride=0.22))
+    for look, name, color in BOARDERS:
+        rows.append(walker(look, gear=(board(name, color),), stride=0.22))
     rows.append(walker(LOOKS[1], gear=(umbrella("R", ((214, 52, 48), (236, 80, 70))),), swing=0.1))
     rows.append(walker(LOOKS[2], gear=(umbrella("L", ((40, 104, 190), (250, 246, 236))),), swing=0.1))
     for look in SUMMER:
@@ -1464,8 +1473,8 @@ SHEETS = (
                          "by 64 pixels"),
     ("large", sheet_large, "A shuttle bus, a coach, a snow plough truck, a sleigh drawn by a horse and a tractor with "
                            "its trailer of hay, seen at 16 headings in isometric view, cells of 144 by 128 pixels"),
-    ("people", sheet_people, "Walkers, children, skiers, skaters, a dog, a sledge and people who stand or sit, 4 "
-                             "headings of 4 frames in isometric view, cells of 40 by 48 pixels"),
+    ("people", sheet_people, "Walkers, children, skiers, snowboarders, skaters, a dog, a sledge and people who stand "
+                             "or sit, 4 headings of 4 frames in isometric view, cells of 40 by 48 pixels"),
     ("lights", sheet_lights, "The beams of headlamps and the rear lamps of a vehicle for 16 headings, a beacon flash, "
                              "a lantern halo, a puff of steam and a sparkle, cells of 192 by 128 pixels"),
     ("birds", sheet_birds, "An alpine chough which flies, four frames in cells of 24 by 16 pixels"),

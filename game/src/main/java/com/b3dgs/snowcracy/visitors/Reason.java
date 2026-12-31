@@ -41,6 +41,10 @@ public enum Reason
     SERVICES("reason.services"),
     /** The way to the resort is long. */
     ROAD("reason.road"),
+    /** There was no equipment left to rent. */
+    RENTAL("reason.rental"),
+    /** The lifts that pull their skiers are tiring on a snowboard. */
+    DRAG("reason.drag"),
     /** What happens in the resort spoils the day. */
     EVENT("reason.event"),
     /** Nothing is open. */

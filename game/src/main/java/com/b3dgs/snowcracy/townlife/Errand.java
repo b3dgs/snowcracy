@@ -26,6 +26,8 @@ enum Errand
     SKI(Places.HOMES, Places.LIFTS, 7.5, 11.5, 6),
     /** Go skiing for the day. */
     SKI_DAY(Places.ARRIVALS, Places.LIFTS, 7.5, 11.5, 4),
+    /** Go skiing with what was just rented. */
+    SKI_RENT(Places.RENTALS, Places.LIFTS, 8, 11.5, 3),
     /** Go skiing for the afternoon. */
     SKI_AGAIN(Places.MEALS, Places.LIFTS, 12, 15, 2),
     /** Eat in the town between two runs. */

@@ -35,6 +35,7 @@ import com.b3dgs.snowcracy.numeric.Maths;
  * @param concession The price of the right to build on a free mountain, in Flakes.
  * @param merger What a resort asks to merge instead.
  * @param income What the visitors pay.
+ * @param rental What they pay for the equipment they rent.
  * @param fare The prices of the lifts the player can choose.
  * @param loan What the bank lends.
  * @param repair What the repairs and the overhauls of the lifts cost.
@@ -47,6 +48,7 @@ public record BudgetRules(double empty,
                           double concession,
                           MergerRules merger,
                           Income income,
+                          RentalRules rental,
                           FareRules fare,
                           LoanRules loan,
                           RepairRules repair,
@@ -91,6 +93,10 @@ public record BudgetRules(double empty,
     private static final Parameter<Configuration> INCOME_KEY = SCHEMA.object("income", Income.SCHEMA)
                                                                      .description("What the visitors pay.")
                                                                      .required();
+    /** What the visitors pay for their equipment. */
+    private static final Parameter<Configuration> RENTAL_KEY = SCHEMA.object("rental", RentalRules.SCHEMA)
+                                                                     .description("What renting equipment costs.")
+                                                                     .required();
     /** The prices the player can choose. */
     private static final Parameter<Configuration> FARE_KEY = SCHEMA.object("fare", FareRules.SCHEMA)
                                                                    .description("Prices the player can choose.")
@@ -126,6 +132,7 @@ public record BudgetRules(double empty,
                                                   CONCESSION_KEY.readDouble(file),
                                                   MergerRules.read(MERGER_KEY.read(file)),
                                                   Income.read(INCOME_KEY.read(file)),
+                                                  RentalRules.read(RENTAL_KEY.read(file)),
                                                   FareRules.read(FARE_KEY.read(file)),
                                                   LoanRules.read(LOAN_KEY.read(file)),
                                                   RepairRules.read(REPAIR_KEY.read(file)),
@@ -150,6 +157,7 @@ public record BudgetRules(double empty,
                                concession * difficulty.getFactor(Weight.BUILDING),
                                merger,
                                income,
+                               rental,
                                fare,
                                loan.weigh(difficulty),
                                repair.weigh(difficulty),

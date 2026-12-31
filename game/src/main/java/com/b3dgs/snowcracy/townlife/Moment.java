@@ -36,6 +36,8 @@ public final class Moment
     {
         1, 1.5, 2
     };
+    /** The share of the visitors on a snowboard when nobody is counted. */
+    private static final double USUAL_BOARDS = 0.2;
 
     /** The state of the days that is read. */
     private int revision = -1;
@@ -47,6 +49,8 @@ public final class Moment
     private double haste;
     /** The visitors in the resort. */
     private int visitors;
+    /** The share of the visitors on a snowboard. */
+    private double boards = USUAL_BOARDS;
     /** The beds. */
     private int beds;
     /** The shuttles from the car parks. */
@@ -91,6 +95,7 @@ public final class Moment
         {
             revision = season.getRevision();
             visitors = season.getVisitors().getSummary().getPeople();
+            boards = visitors > 0 ? season.getVisitors().getSummary().getBoarding() : USUAL_BOARDS;
             shuttles = season.getRoad().getDay().shuttles();
             skiing = season.isWinter() && season.getOperation().countLifts() > 0;
             beds = season.getTownEditor().getAmenities().getCapacity(Service.BEDS);
@@ -182,6 +187,16 @@ public final class Moment
     public int getVisitors()
     {
         return visitors;
+    }
+
+    /**
+     * Get the visitors on a snowboard.
+     * 
+     * @return Their share, from 0 to 1.
+     */
+    double getBoards()
+    {
+        return boards;
     }
 
     /**

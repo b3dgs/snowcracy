@@ -36,6 +36,8 @@ public final class Party
     private static final String SIZE_KEY = "size";
     /** The name in a saved game of: renting. */
     private static final String RENTING_KEY = "renting";
+    /** The name in a saved game of: boarders. */
+    private static final String BOARDERS_KEY = "boarders";
     /** The name in a saved game of: budget. */
     private static final String BUDGET_KEY = "budget";
     /** The name in a saved game of: days. */
@@ -57,8 +59,8 @@ public final class Party
     private final SkiLevel level;
     /** How many they are. */
     private final int size;
-    /** Whether they rent their equipment. */
-    private final boolean renting;
+    /** What they go down the runs with. */
+    private final Gear gear;
     /** What each one may spend a day, in Flakes. */
     private final int budget;
     /** The days they stay. */
@@ -73,6 +75,8 @@ public final class Party
     private Reason reason = Reason.NONE;
     /** Whether they went home. */
     private boolean gone;
+    /** Whether those who rent found their equipment today. */
+    private boolean equipped = true;
     /** Whether somebody was hurt today. */
     private boolean hurt;
 
@@ -84,11 +88,11 @@ public final class Party
      * @param name The number of their name.
      * @param level How well they ski.
      * @param size How many they are.
-     * @param renting Whether they rent their equipment.
+     * @param gear What they go down the runs with.
      * @param budget What each one may spend a day, in Flakes.
      * @param days The days they stay.
      */
-    Party(int number, PartyKind kind, int name, SkiLevel level, int size, boolean renting, int budget, int days)
+    Party(int number, PartyKind kind, int name, SkiLevel level, int size, Gear gear, int budget, int days)
     {
         super();
         this.number = number;
@@ -96,7 +100,7 @@ public final class Party
         this.name = name;
         this.level = level;
         this.size = size;
-        this.renting = renting;
+        this.gear = gear;
         this.budget = budget;
         this.days = days;
     }
@@ -161,7 +165,7 @@ public final class Party
                                       file.getInt(NAME_KEY, 0),
                                       file.getEnum(LEVEL_KEY, SkiLevel.INTERMEDIATE),
                                       file.getInt(SIZE_KEY, 1),
-                                      file.getBoolean(RENTING_KEY, false),
+                                      new Gear(file.getBoolean(RENTING_KEY, false), file.getInt(BOARDERS_KEY, 0)),
                                       file.getInt(BUDGET_KEY, 0),
                                       file.getInt(DAYS_KEY, 1));
         party.past = file.getInt(PAST_KEY, 0);
@@ -181,7 +185,8 @@ public final class Party
         file.put(NAME_KEY, name);
         file.put(LEVEL_KEY, level);
         file.put(SIZE_KEY, size);
-        file.put(RENTING_KEY, renting);
+        file.put(RENTING_KEY, gear.renting());
+        file.put(BOARDERS_KEY, gear.boarders());
         file.put(BUDGET_KEY, budget);
         file.put(DAYS_KEY, days);
         file.put(PAST_KEY, past);
@@ -275,7 +280,48 @@ public final class Party
      */
     public boolean isRenting()
     {
-        return renting;
+        return gear.renting();
+    }
+
+    /**
+     * Get the people on a snowboard.
+     * 
+     * @return How many of them, the others being on skis.
+     */
+    public int getBoarders()
+    {
+        return gear.boarders();
+    }
+
+    /**
+     * Tell whether one of them is on a snowboard.
+     * 
+     * @param member The rank of the person, from 0.
+     * @return <code>true</code> on a snowboard, <code>false</code> on skis.
+     */
+    public boolean isBoarder(int member)
+    {
+        return (member + number) % size < gear.boarders();
+    }
+
+    /**
+     * Tell whether they have what they need to go down the runs today.
+     * 
+     * @return <code>false</code> if they rent and nothing was left for them.
+     */
+    public boolean isEquipped()
+    {
+        return equipped;
+    }
+
+    /**
+     * Look for equipment in the shops of the town.
+     * 
+     * @param found Whether there was enough for them.
+     */
+    void setEquipped(boolean found)
+    {
+        equipped = found;
     }
 
     /**

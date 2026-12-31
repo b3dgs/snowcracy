@@ -34,8 +34,6 @@ public final class TownDay
                                                                Double.valueOf(3),
                                                                Service.GROCERIES,
                                                                Double.valueOf(2),
-                                                               Service.RENTAL,
-                                                               Double.valueOf(2),
                                                                Service.SCHOOL,
                                                                Double.valueOf(1),
                                                                Service.LEISURE,
@@ -66,10 +64,9 @@ public final class TownDay
         people.put(Service.RENTAL, Double.valueOf(present.getRenting() * all));
         people.put(Service.SCHOOL, Double.valueOf(present.getPeople(SkiLevel.BEGINNER)));
         people.put(Service.LEISURE, Double.valueOf(wet ? staying * WET : staying));
-        for (final Map.Entry<Service, Double> user : people.entrySet())
+        for (final Service service : WEIGHTS.keySet())
         {
-            final double cover = amenities.getCover(user.getKey(), user.getValue().doubleValue());
-            covers.put(user.getKey(), Double.valueOf(cover));
+            covers.put(service, Double.valueOf(amenities.getCover(service, people.get(service).doubleValue())));
         }
     }
 
@@ -85,7 +82,8 @@ public final class TownDay
     }
 
     /**
-     * Get the part of what all the visitors look for that they find.
+     * Get the part of what all the visitors look for that they find, but the equipment to rent, which each party finds
+     * or not.
      * 
      * @return From 0 to 1.
      */
@@ -103,7 +101,7 @@ public final class TownDay
     }
 
     /**
-     * Get the part of what a party looks for that it finds.
+     * Get the part of what a party looks for that it finds, but the equipment to rent.
      * 
      * @param party The party.
      * @return From 0 to 1.
@@ -136,7 +134,6 @@ public final class TownDay
         return switch (service)
         {
             case GROCERIES, LEISURE -> party.getDays() > 1;
-            case RENTAL -> party.isRenting();
             case SCHOOL -> party.getLevel() == SkiLevel.BEGINNER;
             default -> true;
         };

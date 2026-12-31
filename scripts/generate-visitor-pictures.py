@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
-"""Generates the pictures of the visitors of the resort: one for each kind of group, and the skiers of the piste map.
+"""Generates the pictures of the visitors of the resort: one for each kind of group, and the skiers and snowboarders of
+the piste map.
 
 Usage (from the repository root, Python 3 with Pillow 13.0.0):
     python3 -I scripts/generate-visitor-pictures.py [--only name[,name]] [--sheet contact-sheet.png] [--jobs n]
                                                     [--out folder]
 
 Writes into game/src/main/resources/com/b3dgs/snowcracy/images/visitors/ one opaque picture of 640 by 360 pixels for
-each kind of group (family, couple, friends, alone, everyone), shown above the data of the visitors, the sheet
-skiers.png of the small skiers who move on the piste map, and the provenance.json of the folder. --out writes them
-into another folder, --sheet also writes a contact sheet of the pictures, outside the resources.
+each kind of group (family, couple, friends, alone, everyone) and alone-board.png, the visitor alone who rides a
+snowboard, shown above the data of the visitors, the sheet skiers.png of the small skiers and snowboarders who move on
+the piste map, and the provenance.json of the folder. --out writes them into another folder, --sheet also writes a
+contact sheet of the pictures, outside the resources. A portrait weighs 150000 bytes at most, the sheet 200000.
 
 The pictures belong to the series of the lift pictures and are drawn with the same tools: this script loads
 generate-lift-pictures.py, which stands beside it, as a library, and uses its general parts only (the colors, the
@@ -17,13 +19,18 @@ It adds what a portrait needs: people large enough to be looked at. A skier is a
 meters, placed by a pose (hips, feet, hands, pole tips, head), whose knees and elbows are found from the lengths of
 the limbs. Its parts are rounded solids of the picture (limbs that taper, a jacket and its yoke, boots, a helmet with
 goggles and their strap, a face with its smile), inked, shaded on the lower right and sorted by depth inside the
-figure, on skis that follow the snow and cast their shadow on it.
+figure, on skis that follow the snow and cast their shadow on it, or on a snowboard, with its bindings in the portrait
+of the rider alone.
 
-skiers.png is a sheet with a transparent background of cells of 64 by 64 pixels, 4 columns by 8 rows. A column is a
-pose: 0 skiing down to the left, 1 skiing down to the right, 2 standing seen from the front, 3 sitting as on a
-chairlift, facing right. A row is an outfit, the rows 6 and 7 being children. The figure is centered in its cell, its
-lowest point 4 pixels above the bottom of the cell, a standing adult 56 pixels tall, a thin navy line around the
-whole silhouette. The shapes are bold and flat, to still read as a skier in a cell shrunk to 10 pixels.
+skiers.png is a sheet with a transparent background of cells of 64 by 64 pixels, 8 columns by 8 rows. A column is a
+pose. The skiers: 0 skiing down to the left, 1 skiing down to the right, 2 standing seen from the front, 3 sitting as
+on a chairlift, facing right. The snowboarders, who never hold a pole: 4 riding down to the left, 5 riding down to the
+right, sideways on the board, the feet apart, the knees bent and the arms out, 6 standing seen from the front, both
+feet on the board lying across, 7 sitting as on a chairlift, facing right, the board hanging under the boots. A row is
+an outfit, the rows 6 and 7 being children; the board has the color of the skis of its row, and is shorter and much
+wider than a ski. The figure is centered in its cell, its lowest point 4 pixels above the bottom of the cell, a
+standing adult 56 pixels tall, a thin navy line around the whole silhouette. The shapes are bold and flat, to still
+read as a skier or as a snowboarder in a cell shrunk to 10 pixels.
 
 Everything is drawn here, without third-party material and without generative image model. Two runs give the same
 bytes: every random choice comes from a fixed seed and nothing reads a clock.
@@ -44,8 +51,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 FOLDER = os.path.join(HERE, "..", "game", "src", "main", "resources", "com", "b3dgs", "snowcracy", "images", "visitors")
 SCRIPT = "scripts/generate-visitor-pictures.py"
 LIBRARY = "generate-lift-pictures.py"
-# The heaviest file allowed, in bytes.
+# The heaviest portrait allowed, in bytes, and the heaviest sheet, which keeps every color of its small figures.
 LIMIT = 150000
+SHEET_LIMIT = 200000
 
 
 def library():
@@ -359,8 +367,11 @@ def ski(body, base, forward, left, up, k, look, cast=True):
                          for t, s in ((-0.76, 1.0), (0.9, 1.0), (0.9, -1.0), (-0.76, -1.0))], 225)
 
 
-def board(body, base, across, forward, up, k, look):
-    """Draws a snowboard under two boots: a long rounded board lying across the way the rider faces."""
+def board(body, base, across, forward, up, k, look, bindings=None):
+    """Draws a snowboard under two boots: a long rounded board lying across the way the rider faces.
+
+    With bindings, the places of the two boots across the board, each boot stands on a dark plate with its straps.
+    """
     points = []
     for i in range(24):
         a = 2.0 * math.pi * i / 24
@@ -377,6 +388,13 @@ def board(body, base, across, forward, up, k, look):
     body.plate([along(base, (across, a * 0.5 * k + 0.02 * k), (forward, f * 0.5 * k), (up, 0.016 * k))
                 for a, f, u in points], tone(color, 0.3), depth=base, bias=0.28, ink=False)
     body.scene.cast([along(base, (across, a * k), (forward, f * k), (up, 0.02 * k)) for a, f, u in points], 225)
+    for place in bindings or ():
+        body.plate([along(base, (across, (place + a) * k), (forward, f * k), (up, 0.022 * k))
+                    for a, f in ((-0.1, -0.125), (0.1, -0.125), (0.11, 0.1), (0.06, 0.125), (-0.06, 0.125),
+                                 (-0.11, 0.1))], COAL, depth=base, bias=0.27, ink=False)
+        body.plate([along(base, (across, (place + a) * k), (forward, f * k), (up, 0.024 * k))
+                    for a, f in ((-0.125, -0.135), (0.125, -0.135), (0.125, -0.095), (-0.125, -0.095))],
+                   tone(color, -0.45), depth=base, bias=0.265, ink=False)
 
 
 POSE = {
@@ -392,8 +410,8 @@ POSE = {
     "hands": (None, None),
     # The poles, left then right: None, "plant", "trail", or the place of the tip (forward, left; on the snow).
     "poles": ("plant", "plant"),
-    # What is under the feet: "skis", "board" or None.
-    "ride": "skis",
+    # What is under the feet: "skis", "board" or None; whether a board shows its bindings.
+    "ride": "skis", "bindings": False,
     # Whether the knees fall inward, and how far the elbows stand out.
     "knees": 0.0, "elbows": 0.6,
     # Whether the legs go "under" the hem of the jacket or "over" it, as the thighs of a deep crouch do.
@@ -460,7 +478,7 @@ def skier(scene, frame, look, **pose):
         middle = at(0.0, 0.0, 0.0)
         if p["grounded"]:
             middle = scene.ground(middle[0], middle[1])
-        board(body, middle, l0, f0, u0, k, look)
+        board(body, middle, l0, f0, u0, k, look, [foot[1] for foot in p["feet"]] if p["bindings"] else None)
     # The jacket: from the hips to the shoulders, a yoke of another color, a collar.
     body.solid([(along(hips, (tl, 0.085 * k), (tu, -0.09 * k)), 0.128 * k),
                 (along(hips, (tl, -0.085 * k), (tu, -0.09 * k)), 0.128 * k),
@@ -750,6 +768,43 @@ def picture_alone(name, seed):
     return scene.result()
 
 
+def picture_alone_board(name, seed):
+    """One snowboarder, low on the toe edge of a carved turn, a glove near the snow and a spray of snow behind."""
+    scene = open_scene(name, seed, (1.0, 6.5, 0.9), (-0.3, 0.0, 0.66), 37.0, slope=0.15, tree_line=90.0,
+                       peaks=880.0, away=2400.0, rough=10.0)
+    scene.terrain(columns=COLUMNS)
+    look = wear(TEAL, (58, 62, 86), PINK, yoke=GOLD, skis=LIME, lens=(190, 70, 150), skin=2, beanie=True,
+                mouth="grin")
+    # The board points where the rider goes, to the left of the body, which faces the inside of the turn.
+    way = math.radians(152.0)
+    travel = (math.cos(way), math.sin(way), 0.0)
+    toward = (math.sin(way), -math.cos(way), 0.0)
+    base = scene.ground(0.0, 0.0)
+    ahead = scene.ground(travel[0] * 0.5, travel[1] * 0.5)
+    left = unit(sub(ahead, base))
+    up = rotate(unit(cross(toward, left)), left, 30.0)
+    frame = L.Frame(base, cross(left, up), up)
+    body = skier(scene, frame, look, ride="board", bindings=True, grounded=False, feet=((0.0, 0.27), (0.0, -0.27)),
+                 ski_turn=(12.0, -8.0), hip=(-0.2, -0.02, 0.64), lean=20.0, bend=-6.0, twist=24.0, turn=36.0,
+                 nod=-27.0, tilt=0.0, hands=((0.22, 0.78, 1.0), (0.52, -0.42, 0.5)), poles=(None, None),
+                 knees=-0.55, elbows=0.8, legs="over")
+    # The carved arc behind: one deep groove, and the snow thrown to the outside of the turn, behind the back.
+    back = mul(travel, -1.0)
+    away = mul(toward, -1.0)
+    points = []
+    for i in range(60):
+        d = i * 0.5
+        swing = d * d * 0.03
+        points.append(scene.ground(back[0] * d + toward[0] * (0.1 + swing), back[1] * d + toward[1] * (0.1 + swing)))
+    scene.mark(points, 0.3, (140, 184, 236), 215)
+    start = scene.ground(travel[0] * 0.5 + away[0] * 0.1, travel[1] * 0.5 + away[1] * 0.1)
+    end = scene.ground(back[0] * 2.8 + toward[0] * 0.2, back[1] * 2.8 + toward[1] * 0.2)
+    spray(scene, (start, end), away, back, seed, body.depth + 0.5)
+    glade(scene, lambda x, y: y < -24.0 and (x - y * 0.3 < -8.0 or x + y * 0.5 > 30.0), count=420)
+    scene.finish_ground()
+    return scene.result()
+
+
 def station(scene, x, y):
     """Builds the bottom station of a chairlift: a glazed hall on posts over the wheel, a snowy roof, a cabin."""
     frame = L.Frame(scene.ground(x, y), (1.0, 0.0, 0.0))
@@ -872,7 +927,7 @@ def picture_everyone(name, seed):
 
 
 # ----------------------------------------------------------------------------------------------------------------------
-# The sheet of the small skiers of the piste map.
+# The sheet of the small skiers and snowboarders of the piste map.
 
 CELL = 64
 FINE = 8
@@ -1024,20 +1079,92 @@ def sprite_seated(sprite):
     sprite.limb([(4.8, 27.0)], [2.8], OUTLINE, shade=False)
 
 
+def sprite_board(sprite, points, far=False):
+    """Draws a snowboard through points from tail to nose: one wide board, both ends turned up, a pale stripe."""
+    color = tone(sprite.skis, -0.25) if far else sprite.skis
+    sprite.limb(points, [2.3] * len(points), color, shade=False)
+    stripe = tone(color, 0.5 if sum(color) < 520 else -0.28)
+    (x0, y0), (x1, y1) = points[1], points[-2]
+    sprite.limb([(x0 + (x1 - x0) * 0.42, y0 + (y1 - y0) * 0.42), (x0 + (x1 - x0) * 0.58, y0 + (y1 - y0) * 0.58)],
+                [1.0, 1.0], stripe, shade=False, grow=0.0)
+
+
+def sprite_riding(sprite):
+    """A snowboarder going down to the right: sideways on the board, feet apart, knees bent, arms out for balance."""
+    far = tone(sprite.pants, -0.3)
+    sleeve = tone(sprite.jacket, -0.22)
+    boot = (44, 52, 78)
+    # The trailing arm, behind the jacket, raised to the back.
+    sprite.limb([(-9.4, 34.6), (-15.6, 34.0), (-20.6, 38.0)], [3.0, 2.8, 2.5], sleeve)
+    sprite.limb([(-21.4, 38.8)], [2.8], OUTLINE, shade=False)
+    # The board under both feet, along the slope.
+    sprite_board(sprite, [(-18.4, 9.8), (-15.6, 7.6), (14.4, 1.4), (17.6, 2.4)])
+    # The legs, wide apart and bent, the back one darker, and the boots across the board.
+    sprite.limb([(-6.4, 22.4), (-13.0, 17.6), (-8.6, 12.4)], [3.9, 3.5, 3.2], far)
+    sprite.limb([(-8.6, 12.2), (-8.9, 9.6)], [3.3, 3.4], boot, shade=False)
+    sprite.limb([(-0.6, 21.8), (9.4, 16.4), (7.4, 9.2)], [4.0, 3.6, 3.2], sprite.pants)
+    sprite.limb([(7.4, 9.0), (7.1, 6.4)], [3.3, 3.4], boot, shade=False)
+    # The jacket, open to the viewer and leaning back into the slope, the head turned to the way down, the leading
+    # arm low ahead.
+    sprite.limb([(-7.0, 23.8), (0.4, 23.0), (-7.4, 35.6), (2.6, 35.0)], [4.8, 4.8, 5.0, 5.0], sprite.jacket, wrap=True)
+    sprite.head(-0.6, 39.0, 1)
+    sprite.limb([(5.4, 33.6), (12.0, 30.2), (18.0, 28.4)], [3.1, 2.8, 2.5], sleeve)
+    sprite.limb([(18.8, 28.0)], [2.8], OUTLINE, shade=False)
+
+
+def sprite_strapped(sprite):
+    """A snowboarder standing, seen from the front, both feet on the board lying across, the hands free."""
+    sleeve = tone(sprite.jacket, -0.22)
+    sprite_board(sprite, [(-19.0, 3.4), (-16.2, 1.6), (16.2, 1.6), (19.0, 3.4)])
+    for side in (-1.0, 1.0):
+        sprite.limb([(side * 3.9, 25.0), (side * 8.0, 9.6)], [4.1, 3.4], sprite.pants)
+        sprite.limb([(side * 8.0, 9.6), (side * 8.3, 6.0)], [3.2, 3.4], (44, 52, 78), shade=False)
+    sprite.limb([(-3.8, 26.0), (3.8, 26.0), (-5.4, 38.2), (5.4, 38.2)], [5.0, 5.0, 5.0, 5.0], sprite.jacket, wrap=True)
+    for side in (-1.0, 1.0):
+        sprite.limb([(side * 8.9, 38.6), (side * 12.6, 32.6), (side * 14.6, 27.4)], [3.1, 2.8, 2.6], sleeve)
+        sprite.limb([(side * 15.0, 26.4)], [2.8], OUTLINE, shade=False)
+    sprite.head(0.0, 42.3, 0)
+
+
+def sprite_lifted(sprite):
+    """A snowboarder sitting as on a chairlift, facing right, the board hanging under the boots, the hands free."""
+    far = tone(sprite.pants, -0.3)
+    sleeve = tone(sprite.jacket, -0.22)
+    sprite.limb([(-3.0, 23.6), (9.4, 24.6), (12.6, 13.4)], [3.6, 3.3, 3.0], far)
+    sprite.limb([(12.6, 13.2), (13.0, 10.0), (15.6, 9.2)], [2.8, 2.8, 2.2], OUTLINE, shade=False)
+    sprite_board(sprite, [(-5.0, -2.6), (-2.4, -1.2), (20.4, 9.4), (22.2, 12.2)])
+    sprite.limb([(-4.4, 26.6), (-6.0, 37.6)], [4.9, 5.0], sprite.jacket, wrap=True)
+    sprite.limb([(-4.0, 22.6), (7.6, 23.2), (9.8, 11.2)], [3.9, 3.5, 3.1], sprite.pants)
+    sprite.limb([(9.8, 10.8), (10.2, 7.4), (13.0, 6.6)], [3.0, 3.0, 2.4], (44, 52, 78), shade=False)
+    sprite.head(-4.8, 40.4, 1)
+    sprite.limb([(-6.0, 37.0), (-3.0, 30.0), (3.4, 26.6)], [3.2, 2.9, 2.6], sleeve)
+    sprite.limb([(4.0, 26.2)], [2.8], OUTLINE, shade=False)
+
+
+# The poses of the sheet: four of a skier, then four of a snowboarder.
+POSES = 8
+
+
 def picture_skiers(name, seed):
-    """The sheet of the skiers of the piste map: four poses by eight outfits."""
+    """The sheet of the skiers and snowboarders of the piste map: four poses of each by eight outfits."""
     del name, seed
-    board = Image.new("RGBA", (CELL * 4, CELL * len(OUTFITS)), (0, 0, 0, 0))
+    board = Image.new("RGBA", (CELL * POSES, CELL * len(OUTFITS)), (0, 0, 0, 0))
     for row, outfit in enumerate(OUTFITS):
         child = row >= 6
-        for column in range(4):
-            sprite = Sprite(outfit, child, column == 0)
+        for column in range(POSES):
+            sprite = Sprite(outfit, child, column in (0, 4))
             if column < 2:
                 sprite_downhill(sprite, column)
             elif column == 2:
                 sprite_standing(sprite)
-            else:
+            elif column == 3:
                 sprite_seated(sprite)
+            elif column < 6:
+                sprite_riding(sprite)
+            elif column == 6:
+                sprite_strapped(sprite)
+            else:
+                sprite_lifted(sprite)
             board.alpha_composite(sprite.result(), (column * CELL, row * CELL))
     return board
 
@@ -1047,6 +1174,7 @@ PICTURES = (
     ("couple", picture_couple, 2207),
     ("friends", picture_friends, 2303),
     ("alone", picture_alone, 2409),
+    ("alone-board", picture_alone_board, 2713),
     ("everyone", picture_everyone, 2511),
     ("skiers", picture_skiers, 2617),
 )
@@ -1067,7 +1195,11 @@ def provenance(folder, names):
     files = {}
     for name in names:
         if name == "skiers":
-            comment = "Sprite sheet of the skiers who move on the piste map, cells of 64 by 64 pixels, drawn by "
+            comment = ("Sprite sheet of the skiers and snowboarders who move on the piste map, cells of 64 by 64 "
+                       "pixels, drawn by ")
+        elif name == "alone-board":
+            comment = ("Picture of the visitors of the kind alone who ride a snowboard, shown above their data, "
+                       "drawn by ")
         else:
             comment = "Picture of the visitors of the kind " + name + " shown above their data, drawn by "
         files[name + ".png"] = {
@@ -1104,8 +1236,9 @@ def save(image, path):
         image = image.quantize(256, palette=palette, dither=Image.Dither.NONE)
         image.save(path, "PNG", optimize=True)
         image = image.convert("RGB")
-    if os.path.getsize(path) > LIMIT:
-        raise ValueError(path + " is heavier than " + str(LIMIT) + " bytes")
+    limit = SHEET_LIMIT if image.mode == "RGBA" else LIMIT
+    if os.path.getsize(path) > limit:
+        raise ValueError(path + " is heavier than " + str(limit) + " bytes")
     return image
 
 

@@ -33,7 +33,7 @@
         "Pillow 13.0.0",
         "NumPy 2.5.3"
       ],
-      "comment": "Walkers, children, skiers, skaters, a dog, a sledge and people who stand or sit, 4 headings of 4 frames in isometric view, cells of 40 by 48 pixels, drawn by scripts/generate-town-life-pictures.py"
+      "comment": "Walkers, children, skiers, snowboarders, skaters, a dog, a sledge and people who stand or sit, 4 headings of 4 frames in isometric view, cells of 40 by 48 pixels, drawn by scripts/generate-town-life-pictures.py"
     },
     "lights.png": {
       "author": "Byron 3D Games Studio",

@@ -869,7 +869,7 @@
         "Pillow 13.0.0",
         "NumPy 2.5.3"
       ],
-      "comment": "Icon of a button, crossed skis and a tag, drawn by scripts/generate-button-icons.py"
+      "comment": "Icon of a button, a ski crossed with a snowboard and a tag, drawn by scripts/generate-button-icons.py"
     },
     "town-ski-school.png": {
       "author": "Byron 3D Games Studio",

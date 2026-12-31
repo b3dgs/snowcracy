@@ -39,6 +39,7 @@ import com.b3dgs.snowcracy.weather.SnowQuality;
  * @param weights The weight of each concern.
  * @param snows The opinion of each snow, from 0 to 1.
  * @param skies The opinion of each sky, from 0 to 1.
+ * @param gear What the equipment changes.
  */
 public record Opinion(double patience,
                       double closed,
@@ -48,7 +49,8 @@ public record Opinion(double patience,
                       double rough,
                       Map<Concern, Double> weights,
                       Map<SnowQuality, Double> snows,
-                      Map<Sky, Double> skies)
+                      Map<Sky, Double> skies,
+                      GearOpinion gear)
 {
     /** The members of the file. */
     static final Schema SCHEMA = new Schema();
@@ -108,6 +110,10 @@ public record Opinion(double patience,
     /** The opinion of each sky, from 0 to 1. */
     private static final Parameter<Configuration> SKIES_KEY =
         SKIES_TABLE.declare(SCHEMA, "skies", "The opinion of each sky, from 0 to 1.");
+    /** What the equipment changes. */
+    private static final Parameter<Configuration> GEAR_KEY = SCHEMA.object("gear", GearOpinion.SCHEMA)
+                                                                   .description("What the equipment changes.")
+                                                                   .required();
 
     /**
      * Create the rules.
@@ -136,7 +142,8 @@ public record Opinion(double patience,
                            ROUGH_KEY.readDouble(file),
                            WEIGHTS_TABLE.read(WEIGHTS_KEY.read(file)),
                            SNOWS_TABLE.read(SNOWS_KEY.read(file)),
-                           SKIES_TABLE.read(SKIES_KEY.read(file)));
+                           SKIES_TABLE.read(SKIES_KEY.read(file)),
+                           GearOpinion.read(GEAR_KEY.read(file)));
     }
 
     /**
@@ -158,6 +165,7 @@ public record Opinion(double patience,
                            rough,
                            weighed,
                            snows,
-                           skies);
+                           skies,
+                           gear);
     }
 }
