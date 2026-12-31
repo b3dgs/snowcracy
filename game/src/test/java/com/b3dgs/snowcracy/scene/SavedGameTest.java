@@ -54,6 +54,7 @@ import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.resort.ResortEditor;
 import com.b3dgs.snowcracy.season.Season;
 import com.b3dgs.snowcracy.season.SeasonRules;
+import com.b3dgs.snowcracy.terrain.Area;
 import com.b3dgs.snowcracy.terrain.MapSettings;
 import com.b3dgs.snowcracy.terrain.Terrain;
 import com.b3dgs.snowcracy.town.TownEditor;
@@ -279,6 +280,20 @@ final class SavedGameTest
         final AreaRequest request = read(first.getBytes(StandardCharsets.UTF_8));
         assertEquals(Start.DEVELOPED, request.start());
         assertEquals(Difficulty.USUAL, request.difficulty());
+    }
+
+    /**
+     * Test that the game of a mountain made by hand is read again, and refused by an older game, which would read it as a
+     * random one.
+     */
+    @Test
+    void testArea()
+    {
+        final PisteMap map = new PisteMap(new Terrain(Area.HILLS.createSettings(4)), Start.EMPTY);
+        final byte[] data = SavedGame.of(map, Start.EMPTY, TestArea.createSeason(map, true), List.of()).getData();
+        assertEquals(Area.HILLS.createSettings(4), read(data).settings());
+        assertEquals(Area.HILLS.createSettings(5), read(data).next().settings());
+        assertTrue(new String(data, StandardCharsets.UTF_8).replace(" ", "").contains("\"version\":4"));
     }
 
     /**

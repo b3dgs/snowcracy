@@ -29,11 +29,12 @@ import com.b3dgs.snowcracy.overlay.Caption;
 import com.b3dgs.snowcracy.overlay.Fonts;
 import com.b3dgs.snowcracy.setup.NewGame;
 import com.b3dgs.snowcracy.setup.Setting;
+import com.b3dgs.snowcracy.terrain.Area;
 
 /**
  * The settings of a new game, in the middle of the frame: the presets, columns of sliders, what the one in use changes,
- * and the buttons under them. The first page has the settings to choose first and a line about the mountain, the other
- * one has them all. The letters are smaller where the frame has no room for the usual ones.
+ * and the buttons under them. The first page has the mountains, the settings to choose first and a line about the
+ * mountain, the other one has all the settings. The letters are smaller where the frame has no room for the usual ones.
  */
 public final class SetupPanel
 {
@@ -41,6 +42,8 @@ public final class SetupPanel
     public static final int NONE = -1;
     /** The row of the presets, over the sliders. */
     public static final int PRESETS = -2;
+    /** The row of the mountains, between the presets and the sliders of the first page. */
+    public static final int AREAS = -3;
     /** The veil over the map. */
     private static final int VEIL = 0x90081428;
     /** The color of the titles of the sections. */
@@ -82,6 +85,8 @@ public final class SetupPanel
     private final ButtonRow choices;
     /** The preset under the pointer, <code>null</code> for none. */
     private Preset hint;
+    /** The mountains. */
+    private final AreaCards cards;
     /** The buttons. */
     private final ButtonRow buttons;
     /** Lights the button under the pointer. */
@@ -102,8 +107,6 @@ public final class SetupPanel
     private double width;
     /** The height, in pixels. */
     private double height;
-    /** The line of the mountain, in pixels. */
-    private double summaryY;
     /** The line of the sentence, in pixels. */
     private double helpY;
     /** The row the keys change. */
@@ -133,6 +136,7 @@ public final class SetupPanel
         page = first;
         choices = new ButtonRow(textures, fonts, Command.PRESETS);
         choices.setShown(true);
+        cards = new AreaCards(textures, fonts);
         buttons = new ButtonRow(textures, fonts, Command.SETUP);
         buttons.setShown(true);
     }
@@ -176,19 +180,54 @@ public final class SetupPanel
     }
 
     /**
-     * Explain a preset before it is chosen.
+     * Get the number of rows before the sliders: the presets, and the mountains on the first page.
+     * 
+     * @return The count.
+     */
+    public int getHeads()
+    {
+        return page == first ? 2 : 1;
+    }
+
+    /**
+     * Explain a preset or a mountain before it is chosen.
      * 
      * @param preset The preset, <code>null</code> to explain the one chosen.
+     * @param area The mountain, <code>null</code> to explain the one chosen.
      */
-    public void setHint(Preset preset)
+    public void setHint(Preset preset, Area area)
     {
         hint = preset;
+        cards.setHint(area);
+    }
+
+    /**
+     * Show the picture of a mountain.
+     * 
+     * @param area The mountain.
+     * @param pixels The pixels from {@link com.b3dgs.snowcracy.painting.Miniature}.
+     */
+    public void setPicture(Area area, int[] pixels)
+    {
+        cards.setPicture(area, pixels);
+    }
+
+    /**
+     * Find the mountain at a point.
+     * 
+     * @param pointX The column, in pixels.
+     * @param pointY The line, in pixels.
+     * @return The mountain, <code>null</code> if there is none.
+     */
+    public Area findArea(double pointX, double pointY)
+    {
+        return page == first ? cards.find(pointX, pointY) : null;
     }
 
     /**
      * Show the settings.
      * 
-     * @param row The row the keys change, or {@link #PRESETS}.
+     * @param row The row the keys change, {@link #PRESETS} or {@link #AREAS}.
      * @param confirmed The command to ask again before it is done, <code>null</code> for none.
      * @param size The size of the letters, in pixels.
      * @param frameX The width of the frame, in pixels.
@@ -338,10 +377,26 @@ public final class SetupPanel
         page.draw(commands, shapes, focus, hover);
         if (page == first)
         {
-            summary.draw(commands, left, (float) summaryY);
+            cards.draw(commands, shapes, game.getArea(), focus == AREAS, hover);
+            summary.draw(commands, left, (float) (helpY - summary.getHeight()));
         }
         help.draw(commands, left, (float) helpY);
         buttons.draw(commands, shapes, hover);
+    }
+
+    /**
+     * Show that the keys change a row of buttons.
+     * 
+     * @param commands The frame.
+     * @param shapes Draws the shapes.
+     * @param left The first column, in pixels.
+     * @param top The first line, in pixels.
+     * @param wide The width, in pixels.
+     * @param high The height, in pixels.
+     */
+    static void drawFocus(CommandBuffer commands, Shapes shapes, double left, double top, double wide, double high)
+    {
+        shapes.color(TITLES).width(1).rectangle(commands, (float) left, (float) top, (float) wide, (float) high);
     }
 
     /**
@@ -352,6 +407,7 @@ public final class SetupPanel
         heading.close();
         help.close();
         summary.close();
+        cards.close();
         first.close();
         all.close();
         choices.close();
@@ -365,28 +421,45 @@ public final class SetupPanel
      */
     private void layout(Command confirmed)
     {
-        heading.show(List.of(text.get("setup.title")), (int) Math.round(TITLE * letter), Hud.PLATE, Hud.TEXT);
+        text.setArea(game.getArea());
+        heading.show(List.of(getTitle()), (int) Math.round(TITLE * letter), Hud.PLATE, Hud.TEXT);
         help.show(List.of(getHelp()), letter, Hud.PLATE, TITLES);
         summary.show(List.of(text.getMountain(game.getMountain())), letter, Hud.PLATE, Hud.TEXT);
         final double space = getSpace();
         page.show(text, letter, space);
         showPresets();
         showButtons(confirmed);
-        final double needed = Math.max(getWidth(buttons, space), getWidth(choices, space));
+        cards.show(text, letter);
+        final double maps = page == first ? cards.getWidth() : 0;
+        final double needed = Math.max(maps, Math.max(getWidth(buttons, space), getWidth(choices, space)));
         final double inside = Math.max(Math.max(page.getWidth(), getTexts()), needed);
         width = inside + 2 * space;
         final int button = buttons.getButtons().get(0).getLabel().getHeight();
         final int line = page == first ? summary.getHeight() : 0;
-        height = heading.getHeight() + page.getHeight() + line + help.getHeight() + 2 * button + space * SPACES;
+        final double pictures = page == first ? cards.getHeight(inside) + space : 0;
+        final double texts = (double) heading.getHeight() + line + help.getHeight();
+        height = texts + pictures + page.getHeight() + 2 * button + space * SPACES;
         x = Math.floor((frameWidth - width) / 2);
         y = Math.floor((frameHeight - height) / 2);
         final double left = x + space;
         choices.place(left, y + space + heading.getHeight(), x + width, space);
-        final double top = choices.getBottom();
+        cards.place(left, choices.getBottom(), inside);
+        final double top = choices.getBottom() + pictures;
         page.place(left, top, space);
-        summaryY = top + page.getHeight() + space;
-        helpY = summaryY + line;
+        helpY = top + page.getHeight() + space + line;
         buttons.place(left, helpY + help.getHeight(), x + width, space);
+    }
+
+    /**
+     * Get the title. The page without the mountains names the one made by hand.
+     * 
+     * @return The title.
+     */
+    private String getTitle()
+    {
+        final String title = text.get("setup.title");
+        final Area area = game.getArea();
+        return page == first || area == Area.RANDOM ? title : title + "  ·  " + text.get(area.getKey());
     }
 
     /**
@@ -396,11 +469,12 @@ public final class SetupPanel
      */
     private String getHelp()
     {
-        if (focus != PRESETS)
+        return switch (focus)
         {
-            return text.getHelp(page.getRows().get(focus).getSetting());
-        }
-        return text.getHelp(hint == null ? game.getPreset() : hint);
+            case AREAS -> text.getHelp(cards.getExplained(game.getArea()));
+            case PRESETS -> text.getHelp(hint == null ? game.getPreset() : hint);
+            default -> text.getHelp(page.getRows().get(focus).getSetting());
+        };
     }
 
     /**
@@ -411,6 +485,7 @@ public final class SetupPanel
     private double getTexts()
     {
         final List<String> texts = new ArrayList<>(text.getPresetHelps());
+        texts.addAll(text.getAreaHelps());
         page.getRows().forEach(row -> texts.add(text.getHelp(row.getSetting())));
         return Math.max(summary.getWidth(), Caption.getWidth(fonts, texts, letter));
     }
@@ -487,14 +562,15 @@ public final class SetupPanel
      * 
      * @param pointX The column, in pixels.
      * @param pointY The line, in pixels.
-     * @return Its command, or the place of its row counted down or up, <code>null</code> if there is none.
+     * @return Its command, its mountain, or the place of its row counted down or up, <code>null</code> for none.
      */
     private Object getButton(double pointX, double pointY)
     {
         final int row = findRow(pointX, pointY);
         if (row == NONE || !isControl(row, pointX) || getSteps(row, pointX) == SetupRow.SLIDER)
         {
-            return find(pointX, pointY);
+            final Area area = findArea(pointX, pointY);
+            return area == null ? find(pointX, pointY) : area;
         }
         return Integer.valueOf((row + 1) * getSteps(row, pointX));
     }

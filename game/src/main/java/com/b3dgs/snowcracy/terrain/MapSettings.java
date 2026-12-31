@@ -21,7 +21,7 @@ import com.b3dgs.snowcracy.save.StateReader;
 import com.b3dgs.snowcracy.save.StateWriter;
 
 /**
- * What the player chooses for a random ski area. The same settings always give the same area.
+ * What the player chooses for a ski area. The same settings always give the same area.
  * 
  * @param seed The seed.
  * @param maxHeight The altitude of its highest summit, in meters.
@@ -30,6 +30,7 @@ import com.b3dgs.snowcracy.save.StateWriter;
  * @param trees The amount of forest, from 0 to 1.
  * @param liftAccess The difficulty to reach the ski fields, from 0 to 1: a steep wall grows above the valley.
  * @param exposure The direction its main face looks at, which also places the sun.
+ * @param area Whether chance shapes it, or which one made by hand it is.
  */
 public record MapSettings(long seed,
                           double maxHeight,
@@ -37,7 +38,8 @@ public record MapSettings(long seed,
                           double flatness,
                           double trees,
                           double liftAccess,
-                          Exposure exposure)
+                          Exposure exposure,
+                          Area area)
 {
     /** The name in a saved game of: seed. */
     private static final String SEED_KEY = "seed";
@@ -53,6 +55,8 @@ public record MapSettings(long seed,
     private static final String LIFT_ACCESS_KEY = "liftAccess";
     /** The name in a saved game of: exposure. */
     private static final String EXPOSURE_KEY = "exposure";
+    /** The name in a saved game of: area. */
+    private static final String AREA_KEY = "area";
     /** The highest summit of an area by default, in meters. */
     private static final double MAX_HEIGHT = 2700;
     /** The steepest slope of an area by default, in percent. */
@@ -70,7 +74,40 @@ public record MapSettings(long seed,
      */
     public static MapSettings of(long seed)
     {
-        return new MapSettings(seed, MAX_HEIGHT, MAX_SLOPE, AVERAGE, AVERAGE, LIFT_ACCESS, Exposure.EAST);
+        return new MapSettings(seed, MAX_HEIGHT, MAX_SLOPE, AVERAGE, AVERAGE, LIFT_ACCESS, Exposure.EAST, Area.RANDOM);
+    }
+
+    /**
+     * Create the settings of a random area.
+     * 
+     * @param seed The seed.
+     * @param maxHeight The altitude of its highest summit, in meters.
+     * @param maxSlope The steepest slope of its main face, in percent.
+     * @param flatness The amount of flat ground, from 0 to 1.
+     * @param trees The amount of forest, from 0 to 1.
+     * @param liftAccess The difficulty to reach the ski fields, from 0 to 1.
+     * @param exposure The direction its main face looks at.
+     */
+    public MapSettings(long seed,
+                       double maxHeight,
+                       double maxSlope,
+                       double flatness,
+                       double trees,
+                       double liftAccess,
+                       Exposure exposure)
+    {
+        this(seed, maxHeight, maxSlope, flatness, trees, liftAccess, exposure, Area.RANDOM);
+    }
+
+    /**
+     * Get the seed of the ground, of the ready-made resort and of the town.
+     * 
+     * @return The seed: of a mountain made by hand, always the same one.
+     */
+    public long getGroundSeed()
+    {
+        final Relief relief = area.getRelief();
+        return relief == null ? seed : relief.seed();
     }
 
     /**
@@ -89,14 +126,15 @@ public record MapSettings(long seed,
                                file.getDouble(FLATNESS_KEY, average.flatness),
                                file.getDouble(TREES_KEY, average.trees),
                                file.getDouble(LIFT_ACCESS_KEY, average.liftAccess),
-                               file.getEnum(EXPOSURE_KEY, average.exposure));
+                               file.getEnum(EXPOSURE_KEY, average.exposure),
+                               file.getEnum(AREA_KEY, Area.RANDOM));
     }
 
     /**
      * Create the settings.
      * 
      * @throws IllegalArgumentException If a height or a slope is not over 0, an amount is not from 0 to 1, or there is
-     *             no exposure.
+     *             no exposure or no area.
      */
     public MapSettings
     {
@@ -106,6 +144,7 @@ public record MapSettings(long seed,
         Checks.unit(trees, "Forest");
         Checks.unit(liftAccess, "Lift access difficulty");
         Checks.notNull(exposure, "Exposure");
+        Checks.notNull(area, "Area");
     }
 
     /**
@@ -122,5 +161,9 @@ public record MapSettings(long seed,
         file.put(TREES_KEY, trees);
         file.put(LIFT_ACCESS_KEY, liftAccess);
         file.put(EXPOSURE_KEY, exposure);
+        if (area != Area.RANDOM)
+        {
+            file.put(AREA_KEY, area);
+        }
     }
 }

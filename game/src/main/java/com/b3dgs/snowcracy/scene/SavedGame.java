@@ -27,6 +27,7 @@ import com.b3dgs.snowcracy.map.Start;
 import com.b3dgs.snowcracy.save.StateReader;
 import com.b3dgs.snowcracy.save.StateWriter;
 import com.b3dgs.snowcracy.season.Season;
+import com.b3dgs.snowcracy.terrain.Area;
 import com.b3dgs.snowcracy.terrain.MapSettings;
 
 /**
@@ -41,7 +42,11 @@ final class SavedGame
     /** The name of the days. */
     static final String SEASON = "season";
     /** The newest version this game reads: a new one is needed only when an older game would read the file wrong. */
-    static final int VERSION = 3;
+    static final int VERSION = 4;
+    /** The version that added the resorts the player bought. */
+    private static final int PARTNERS_VERSION = 3;
+    /** The version of the other games. */
+    private static final int USUAL_VERSION = 2;
     /** The kind of the file. */
     private static final String KIND = "game.save";
     /** The name of the kind of the file. */
@@ -69,8 +74,7 @@ final class SavedGame
         final MapSettings settings = map.getTerrain().getSettings();
         final StateWriter file = new StateWriter();
         file.put(FORMAT_KEY, KIND);
-        // An older game reads a file without partners as well, and must refuse the other ones.
-        file.put(VERSION_KEY, partners.isEmpty() ? VERSION - 1 : VERSION);
+        file.put(VERSION_KEY, getVersion(settings, partners));
         file.putPart(SETTINGS_KEY, settings::write);
         start.write(file);
         file.putPart(DIFFICULTY_KEY, season.getRules().difficulty()::write);
@@ -81,6 +85,22 @@ final class SavedGame
             file.putList(PARTNERS, partners, Partner::write);
         }
         return new SavedGame(file.end(), new AreaRequest(settings, start, season.getRules().difficulty(), null));
+    }
+
+    /**
+     * Get the oldest version that reads a game: an older one must refuse what it would lose.
+     * 
+     * @param settings What the area is made from.
+     * @param partners The resorts the player bought.
+     * @return The version.
+     */
+    private static int getVersion(MapSettings settings, Collection<Partner> partners)
+    {
+        if (settings.area() != Area.RANDOM)
+        {
+            return VERSION;
+        }
+        return partners.isEmpty() ? USUAL_VERSION : PARTNERS_VERSION;
     }
 
     /** The content of the file. */

@@ -102,7 +102,7 @@ final class SetupRow
     void show(SetupText text, int size)
     {
         letter = size;
-        name.show(List.of(text.get(setting.getKey())), size, Hud.PLATE, Hud.TEXT);
+        name.show(List.of(text.getName(setting)), size, Hud.PLATE, Hud.TEXT);
         value.show(List.of(text.getValue(setting)), size, Hud.PLATE, setting.isChanged() ? Button.FRAME : Hud.TEXT);
     }
 

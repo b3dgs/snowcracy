@@ -19,7 +19,9 @@ package com.b3dgs.snowcracy.resort;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import com.b3dgs.snowcracy.numeric.Maths;
 
@@ -29,6 +31,8 @@ import com.b3dgs.snowcracy.numeric.Maths;
  */
 final class Network
 {
+    /** The types chosen by hand. */
+    private final Map<LiftPlan, LiftType> types = new HashMap<>();
     /** The cells on each side of a run kept for it. */
     private static final int MARGIN = 3;
     /** How fast the ground is free again beside a run. */
@@ -217,6 +221,28 @@ final class Network
             junctions.add(junction);
         }
         return Survey.COUNT + index;
+    }
+
+    /**
+     * Choose the type of a lift.
+     * 
+     * @param lift The lift.
+     * @param type The type.
+     */
+    void setType(LiftPlan lift, LiftType type)
+    {
+        types.put(lift, type);
+    }
+
+    /**
+     * Get the type chosen for a lift.
+     * 
+     * @param lift The lift.
+     * @return The type, <code>null</code> to take the one that suits it.
+     */
+    LiftType getType(LiftPlan lift)
+    {
+        return types.get(lift);
     }
 
     /**

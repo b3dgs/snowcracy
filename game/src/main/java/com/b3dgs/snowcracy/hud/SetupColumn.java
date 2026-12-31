@@ -99,7 +99,7 @@ final class SetupColumn
             height += block.title.getHeight();
             for (final SetupRow row : block.rows)
             {
-                keys.add(text.get(row.getSetting().getKey()));
+                keys.addAll(text.getNames(row.getSetting()));
                 values.addAll(text.getLongest(row.getSetting()));
                 height += row.getHeight();
             }

@@ -24,6 +24,7 @@ import com.b3dgs.lionengine.StringTable;
 import com.b3dgs.snowcracy.difficulty.Preset;
 import com.b3dgs.snowcracy.setup.Setting;
 import com.b3dgs.snowcracy.setup.Unit;
+import com.b3dgs.snowcracy.terrain.Area;
 import com.b3dgs.snowcracy.terrain.Exposure;
 import com.b3dgs.snowcracy.terrain.MapSettings;
 
@@ -34,11 +35,15 @@ final class SetupText
 {
     /** The end of the key of a sentence. */
     private static final String HELP = ".help";
+    /** The end of the key of a setting that means something else on a mountain made by hand. */
+    private static final String MADE = ".made";
     /** All of something, in percents. */
     private static final int PERCENT = 100;
 
     /** The texts. */
     private final StringTable strings;
+    /** The mountain chosen. */
+    private Area area = Area.RANDOM;
 
     /**
      * Create the texts.
@@ -63,6 +68,38 @@ final class SetupText
     }
 
     /**
+     * Take the mountain chosen: its number does not mean the same on each one.
+     * 
+     * @param mountain The mountain.
+     */
+    void setArea(Area mountain)
+    {
+        area = mountain;
+    }
+
+    /**
+     * Get the name of a setting.
+     * 
+     * @param setting The setting.
+     * @return The name.
+     */
+    String getName(Setting setting)
+    {
+        return strings.get(getKey(setting, area));
+    }
+
+    /**
+     * Get the names of a setting, on a random mountain and on one made by hand.
+     * 
+     * @param setting The setting.
+     * @return The names.
+     */
+    List<String> getNames(Setting setting)
+    {
+        return List.of(strings.get(setting.getKey()), strings.get(getKey(setting, null)));
+    }
+
+    /**
      * Get what a setting changes.
      * 
      * @param setting The setting.
@@ -70,7 +107,46 @@ final class SetupText
      */
     String getHelp(Setting setting)
     {
-        return strings.get(setting.getKey() + HELP);
+        return strings.get(getKey(setting, area) + HELP);
+    }
+
+    /**
+     * Get what a mountain is like.
+     * 
+     * @param mountain The mountain.
+     * @return The sentence.
+     */
+    String getHelp(Area mountain)
+    {
+        return strings.get(mountain.getKey() + HELP);
+    }
+
+    /**
+     * Get what the mountains are like.
+     * 
+     * @return The sentences.
+     */
+    List<String> getAreaHelps()
+    {
+        final List<String> helps = new ArrayList<>();
+        for (final Area mountain : Area.values())
+        {
+            helps.add(getHelp(mountain));
+        }
+        return helps;
+    }
+
+    /**
+     * Get the key of a setting.
+     * 
+     * @param setting The setting.
+     * @param mountain The mountain, <code>null</code> for any one made by hand.
+     * @return The key.
+     */
+    private static String getKey(Setting setting, Area mountain)
+    {
+        final String key = setting.getKey();
+        return setting.getUnit() == Unit.NUMBER && mountain != Area.RANDOM ? key + MADE : key;
     }
 
     /**

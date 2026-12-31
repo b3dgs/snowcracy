@@ -144,16 +144,15 @@ public final class Terrain
         final Terrain first = fold == null ? null : fold.getFirst();
         final Terrain back = ridge == null ? null : ridge.first();
         final Terrain known = back == null ? first : back;
-        final RandomSource random = new RandomSource(settings.seed() * 7919 + 13);
-        final Noise shape = new Noise(settings.seed() * 31 + 0x5bd1e995L);
+        final RandomSource random = Measures.createRandom(settings);
+        final Noise shape = createNoise(settings);
         noise = first == null ? shape : first.noise;
-        final double drawn = Math.min(1000 + 400 * random.nextDouble(), 0.58 * settings.maxHeight());
-        rise = keep(back, drawn, ground -> ground.rise);
-        base = keep(known, settings.maxHeight() - rise, ground -> ground.base);
-        final double line = Maths.mix(base + rise * 0.37, 2000, 0.3) + 120 * (random.nextDouble() - 0.5);
-        treeLine = keep(known, line, ground -> ground.treeLine);
+        final Measures drawn = Measures.draw(settings, random);
+        rise = keep(back, drawn.rise(), ground -> ground.rise);
+        base = keep(known, drawn.base(), ground -> ground.base);
+        treeLine = keep(known, drawn.treeLine(), ground -> ground.treeLine);
         massif = new Massif(settings, shape, random, rise, fold, ridge);
-        ranges = first == null ? new FarRanges(noise, random, rise, pause) : first.ranges;
+        ranges = first == null ? new FarRanges(noise, random, rise * drawn.ranges(), pause) : first.ranges;
         final int side = random.nextDouble() < 0.5 ? 1 : -1;
         sunSide = (int) keep(known, side, ground -> ground.sunSide);
         sun = first == null ? Sun.of(settings.exposure(), sunSide) : first.sun;
@@ -165,6 +164,17 @@ public final class Terrain
         pause.take();
         shape(ground.blur(1), shape, random);
         highest = Math.max(getHighest(near), getHighest(far));
+    }
+
+    /**
+     * Create the noise of an area.
+     * 
+     * @param settings The settings of the area.
+     * @return The noise.
+     */
+    static Noise createNoise(MapSettings settings)
+    {
+        return new Noise(settings.getGroundSeed() * 31 + 0x5bd1e995L);
     }
 
     /**
@@ -213,7 +223,12 @@ public final class Terrain
             join(near, ridge.first().near, base);
             join(Field.ofArea(flow), Field.ofArea(ridge.first().flow), 0);
         }
-        if (random.nextDouble() < LAKE_EDGE)
+        final Relief relief = settings.area().getRelief();
+        if (relief != null)
+        {
+            relief.lakes().forEach(place -> new Lake(place, random).dig(near, lake.getValues()));
+        }
+        else if (random.nextDouble() < LAKE_EDGE)
         {
             Lake.dig(massif, random, near, lake.getValues());
         }
