@@ -50,6 +50,7 @@ import com.b3dgs.snowcracy.Game;
 import com.b3dgs.snowcracy.calendar.GameDate;
 import com.b3dgs.snowcracy.calendar.Rhythm;
 import com.b3dgs.snowcracy.economy.Budget;
+import com.b3dgs.snowcracy.guide.Advice;
 import com.b3dgs.snowcracy.hud.Command;
 import com.b3dgs.snowcracy.map.MapView;
 import com.b3dgs.snowcracy.map.Neighbor;
@@ -463,6 +464,51 @@ final class MapSceneTest
     }
 
     /**
+     * Test that a new player is guided until the note is closed, that it is kept, and that who already played is not.
+     */
+    @Test
+    void testGuide()
+    {
+        launch.openStorage((name, log, limit) -> store);
+        final MapScene scene = start();
+        iterate(100);
+        assertEquals(Advice.LIFT, scene.getGuide().getGuide().getAdvice());
+        final int marked = renderer.getLastFrame().size();
+        press(scene, Key.A);
+        iterate(5);
+        assertTrue(renderer.getLastFrame().size() < marked, "Another page is what the player looks at");
+        press(scene, Key.A);
+        placeLift(scene);
+        assertEquals(Advice.RUN, scene.getGuide().getGuide().getAdvice());
+        press(scene, Key.ESCAPE);
+        // The note is left of the buttons.
+        for (int i = 0; i < WIDTH * HEIGHT / 100 && scene.getGuide().getGuide().isOn(); i++)
+        {
+            final int x = i % (WIDTH / 10) * 10;
+            final int y = i / (WIDTH / 10) * 10;
+            if (scene.getGuide().isClosed(x, y))
+            {
+                scene.getInput().setPointer(0, x, y, true);
+                press(scene, PointerButton.LEFT);
+            }
+        }
+        assertFalse(scene.getGuide().getGuide().isOn());
+        assertNull(scene.getGuide().getGuide().getAdvice());
+        launch.close();
+
+        final GameLaunch second = open(store);
+        assertFalse(start(second).getGuide().getGuide().isOn());
+        second.close();
+
+        final SaveStore old = new SaveStore(new MemoryProvider());
+        old.write(AutoSave.KEY, read(AutoSave.KEY));
+        final MapScene played = start(open(old));
+        assertTrue(played.getGuide().getGuide().isOn());
+        iterate(5);
+        assertFalse(played.getGuide().getGuide().isOn(), "This player started before there was a guide");
+    }
+
+    /**
      * Test that a click on a button does its command, and does not go through to the map.
      */
     @Test
@@ -580,8 +626,8 @@ final class MapSceneTest
     @Test
     void testContinue()
     {
-        final GameLaunch first = open(store);
-        final MapScene scene = start(first);
+        launch.openStorage((name, log, limit) -> store);
+        final MapScene scene = start();
         iterate(5);
         placeLift(scene);
         press(scene, Key.ESCAPE);
@@ -589,7 +635,7 @@ final class MapSceneTest
         iterate(200);
         final double hour = scene.getSeason().getTime();
         assertTrue(scene.getSeason().isStarted());
-        first.close();
+        launch.close();
 
         final MapScene again = start(open(store));
         iterate(5);
@@ -608,8 +654,8 @@ final class MapSceneTest
     @Test
     void testTown()
     {
-        final GameLaunch first = open(store);
-        final MapScene scene = start(first);
+        launch.openStorage((name, log, limit) -> store);
+        final MapScene scene = start();
         iterate(5);
         press(scene, Key.T);
         assertTrue(scene.getTown().isOpen());
@@ -628,7 +674,7 @@ final class MapSceneTest
         assertFalse(planning.isPlacing());
         press(scene, Key.T);
         assertFalse(scene.getTown().isOpen());
-        first.close();
+        launch.close();
 
         final MapScene again = start(open(store));
         iterate(5);
@@ -643,11 +689,11 @@ final class MapSceneTest
     @Test
     void testContinueNext()
     {
-        final GameLaunch first = open(store);
-        final MapScene scene = start(first);
+        launch.openStorage((name, log, limit) -> store);
+        final MapScene scene = start();
         iterate(5);
         startDeveloped(scene);
-        first.close();
+        launch.close();
 
         final MapScene again = start(open(store));
         iterate(5);
@@ -736,6 +782,7 @@ final class MapSceneTest
     {
         broken = MapScene.FIRST_SEED;
         final MapScene scene = start();
+        scene.getGuide().getGuide().toggle();
         iterate(5);
         assertFalse(scene.isMapShown());
         assertEquals(2, renderer.getLastFrame().size());
@@ -817,6 +864,7 @@ final class MapSceneTest
     void testVisitors()
     {
         final MapScene scene = start();
+        scene.getGuide().getGuide().toggle();
         iterate(5);
         startDeveloped(scene);
         iterate(2);
@@ -861,6 +909,7 @@ final class MapSceneTest
     void testManual()
     {
         final MapScene scene = start();
+        scene.getGuide().getGuide().toggle();
         iterate(5);
         startDeveloped(scene);
         iterate(2);
@@ -1046,6 +1095,7 @@ final class MapSceneTest
     void testDrag()
     {
         final MapScene scene = start();
+        scene.getGuide().getGuide().toggle();
         iterate(5);
         final MapCamera camera = scene.getViewer().getCamera();
         final InputState input = scene.getInput();
@@ -1367,8 +1417,8 @@ final class MapSceneTest
     @Test
     void testBuy()
     {
-        final GameLaunch first = open(store);
-        final MapScene scene = start(first);
+        launch.openStorage((name, log, limit) -> store);
+        final MapScene scene = start();
         iterate(5);
         startDeveloped(scene);
         iterate(20);
@@ -1414,7 +1464,7 @@ final class MapSceneTest
         platform.resize(WIDTH + 100, HEIGHT);
         iterate(200);
         assertSame(bought, scene.getSeason(), "The same resort is used at another size");
-        first.close();
+        launch.close();
 
         final MapScene again = start(open(store));
         iterate(5);

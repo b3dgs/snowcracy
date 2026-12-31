@@ -23,6 +23,7 @@ import com.b3dgs.lionengine.StringTable;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.render.TextureStore;
+import com.b3dgs.snowcracy.guide.Spot;
 import com.b3dgs.snowcracy.overlay.Fonts;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.season.Season;
@@ -280,6 +281,26 @@ final class SeasonPanel
             line = place.legend() - needed < HIGHEST * display ? place.map() : place.legend();
         }
         return line;
+    }
+
+    /**
+     * Get the place of the button that lets the time run.
+     * 
+     * @return The place.
+     */
+    Spot getStart()
+    {
+        return time.getStart();
+    }
+
+    /**
+     * Get the place of the board that tells the snow and what is open.
+     * 
+     * @return The place.
+     */
+    Spot getBoard()
+    {
+        return Spot.of(x, Math.floor(y + HEAD * letter), board, Math.floor((BODY - EDGE) * letter));
     }
 
     /**

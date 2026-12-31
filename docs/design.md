@@ -311,6 +311,9 @@ holidays and attendance, what is open or closed, available workers, the layout a
 - **P-76 Life of the workers** for REQ-14: each one has a form, a skill, a salary, a mood and exceptional days off, asked by the
   owner. They live by themselves: the player only chooses the pay for all, and looks at them on a card. Tired people do less and are off more
   often, the mood changes the opinion of the visitors, and some workers come back the next winter with their skill.
+- **P-77 Guide of the first minutes** for REQ-80 and REQ-81: a pencil draws on the map the way of a first lift and of a first run, and circles what to
+  press, with one short note at a time. It follows what the player does, never stops the game, closes with one press and comes back with a box of the
+  automatic rules. It is kept per device, and who already played does not get it ([First minutes](game.md#first-minutes)).
 
 ## Open questions
 

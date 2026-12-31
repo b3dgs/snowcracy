@@ -325,6 +325,16 @@ public final class MapCamera implements Movable
     }
 
     /**
+     * Get how close the map is seen.
+     * 
+     * @return The share, from 0 for the whole map to 1.
+     */
+    public double getNearness()
+    {
+        return level / (LEVELS - 1.0);
+    }
+
+    /**
      * Tell whether the map cannot come closer.
      * 
      * @return <code>true</code> at the last level.
@@ -560,7 +570,7 @@ public final class MapCamera implements Movable
      * @param at The level.
      * @return Where it starts at last.
      */
-    private double clampLeft(double start, double at)
+    double clampLeft(double start, double at)
     {
         final double wide = getPanelWidth(at);
         final double before = first * wide;
@@ -574,7 +584,7 @@ public final class MapCamera implements Movable
      * @param at The level.
      * @return Where it starts at last.
      */
-    private double clampTop(double start, double at)
+    double clampTop(double start, double at)
     {
         return clamp(start, height - frame.height() * getScale(at));
     }

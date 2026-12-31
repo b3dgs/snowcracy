@@ -20,6 +20,7 @@ import com.b3dgs.lionengine.StringTable;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.render.TextureStore;
+import com.b3dgs.snowcracy.guide.Spot;
 import com.b3dgs.snowcracy.overlay.Fonts;
 import com.b3dgs.snowcracy.season.Season;
 
@@ -104,6 +105,16 @@ final class TimeBar
         final double y = bottom - gap - side;
         speeds.setPlace(x, y, side, gap);
         clocks.setPlace(x + buttons, y);
+    }
+
+    /**
+     * Get the place of the button that lets the time run.
+     * 
+     * @return The place.
+     */
+    Spot getStart()
+    {
+        return speeds.getStart();
     }
 
     /**

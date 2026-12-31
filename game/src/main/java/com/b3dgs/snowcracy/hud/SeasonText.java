@@ -308,6 +308,17 @@ final class SeasonText
     }
 
     /**
+     * Get the last day of the works.
+     * 
+     * @param season The days.
+     * @return The day and the month.
+     */
+    String getEndOfWorks(Season season)
+    {
+        return getDay(season.getRules().calendar().works().last());
+    }
+
+    /**
      * Get the lines that tell why the time stopped.
      * 
      * @param season The days.
@@ -321,7 +332,7 @@ final class SeasonText
         {
             switch (season.getNotice())
             {
-                case START -> lines.add(format("notice.start", getDay(season.getRules().calendar().works().last())));
+                case START -> lines.add(format("notice.start", getEndOfWorks(season)));
                 case WINTER_STARTS -> addStart(lines, season, resort);
                 case EVENT -> lines.add(strings.get("notice.event"));
                 default -> addReport(lines, season.getReport());

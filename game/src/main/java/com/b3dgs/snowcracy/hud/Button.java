@@ -20,6 +20,7 @@ import java.util.List;
 
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
+import com.b3dgs.snowcracy.guide.Spot;
 
 /**
  * A button: an icon and a text on a plate, with a frame around it when it is the one in use.
@@ -197,6 +198,16 @@ final class Button
         x = left;
         y = top;
         width = plate;
+    }
+
+    /**
+     * Get its place.
+     * 
+     * @return The place.
+     */
+    Spot getSpot()
+    {
+        return new Spot(x, y, width, label.getHeight());
     }
 
     /**

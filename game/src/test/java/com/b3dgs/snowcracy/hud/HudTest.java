@@ -36,6 +36,8 @@ import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 import com.b3dgs.snowcracy.Game;
 import com.b3dgs.snowcracy.audio.Volumes;
+import com.b3dgs.snowcracy.guide.Advice;
+import com.b3dgs.snowcracy.guide.GuideMarks;
 import com.b3dgs.snowcracy.calendar.Rhythm;
 import com.b3dgs.snowcracy.map.MapView;
 import com.b3dgs.snowcracy.map.PisteMap;
@@ -341,11 +343,14 @@ final class HudTest
         assertEquals(List.of(strings.get("hint.cannon_none")), text.getLines(planning, season, Page.RESORT, null));
         planning.choose(Tool.LIFT);
         assertEquals(List.of(strings.get("hint.lift_first")), text.getLines(planning, season, Page.RESORT, null));
-        planning.move(view.getX(town), view.getY(town));
+        final GroundPoint start = new GroundPoint(town.x(), town.y() + 900);
+        planning.move(view.getX(start), view.getY(start));
         planning.click();
+        assertEquals(List.of(strings.get("hint.lift_second")), text.getLines(planning, season, Page.RESORT, null));
+        planning.move(view.getX(start) + 15, view.getY(start));
         final List<String> lines = text.getLines(planning, season, Page.RESORT, null);
         assertEquals(strings.get("hint.lift_second"), lines.get(0));
-        assertEquals(strings.get("problem.short"), lines.get(1));
+        assertEquals(strings.get("problem.flat"), lines.get(1));
 
         map.getEditor().add(map.getEditor().draftLift(List.of(town, new GroundPoint(town.x(), town.y() + 900)), null));
         planning.cancel();
@@ -353,6 +358,105 @@ final class HudTest
         assertEquals(2, text.getLines(planning, season, Page.RESORT, null).size());
         assertTrue(text.getLines(planning, season, Page.RESORT, null).get(1).contains("1"));
         hud.close();
+    }
+
+    /**
+     * Test that the note of the guide hides no button, in each language and from a phone to a large display, that it
+     * stops the clicks, and that it can be closed.
+     * 
+     * @param frameWidth The width of the frame.
+     * @param frameHeight The height of the frame.
+     */
+    @ParameterizedTest
+    @CsvSource(
+    {
+        "800, 480", "1280, 720", "1920, 1080"
+    })
+    void testGuide(int frameWidth, int frameHeight)
+    {
+        final GuideMarks marks = new GuideMarks();
+        for (final String language : Strings.LANGUAGES)
+        {
+            final Hud told = new Hud(Game.createResources(),
+                                     renderer.getTextureStore(),
+                                     Fonts.load(Game.createResources()),
+                                     Strings.load(Game.createResources(), language),
+                                     new Volumes(),
+                                     true);
+            told.setPlace(frameWidth, frameHeight, 0, frameHeight / 10.0);
+            told.setDayPlace(0, false, frameHeight * 0.88, frameHeight);
+            told.show(planning, season, null, null);
+            final Set<Command> buttons = findAll(told, frameWidth, frameHeight);
+            for (final Advice advice : Advice.values())
+            {
+                told.getNote().show(advice, season);
+                told.setGuided(advice != null, true);
+                told.show(planning, season, null, null);
+                told.getNote().place(told, marks);
+                final Set<Command> expected = EnumSet.copyOf(buttons);
+                if (!advice.isOnMap())
+                {
+                    expected.add(Command.GUIDE_CLOSE);
+                }
+                assertEquals(expected, findAll(told, frameWidth, frameHeight), advice + " in " + language);
+            }
+            // The map takes the clicks under the note while something is drawn on it.
+            planning.choose(Tool.LIFT);
+            told.show(planning, season, null, null);
+            assertTrue(findAll(told, frameWidth, frameHeight).contains(Command.GUIDE_CLOSE));
+            final int stopped = count(told, frameWidth, frameHeight);
+            told.getNote().show(null, season);
+            told.setGuided(false, true);
+            assertEquals(count(told, frameWidth, frameHeight), stopped, "The note stops no click");
+            planning.cancel();
+            told.close();
+        }
+        hud.close();
+    }
+
+    /**
+     * Count the places where the map takes no click, without the button that closes the note.
+     * 
+     * @param shown The buttons and the panel.
+     * @param frameWidth The width of the frame.
+     * @param frameHeight The height of the frame.
+     * @return The number of places.
+     */
+    private static int count(Hud shown, int frameWidth, int frameHeight)
+    {
+        int stopped = 0;
+        for (int i = 0; i < frameWidth / 5 * (frameHeight / 5); i++)
+        {
+            final double x = i % (frameWidth / 5) * 5.0;
+            final double y = i / (frameWidth / 5) * 5.0;
+            if (shown.contains(x, y) && shown.find(x, y) != Command.GUIDE_CLOSE)
+            {
+                stopped++;
+            }
+        }
+        return stopped;
+    }
+
+    /**
+     * Find the buttons of a frame.
+     * 
+     * @param shown The buttons and the panel.
+     * @param frameWidth The width of the frame.
+     * @param frameHeight The height of the frame.
+     * @return Their commands.
+     */
+    private static Set<Command> findAll(Hud shown, int frameWidth, int frameHeight)
+    {
+        final Set<Command> found = EnumSet.noneOf(Command.class);
+        for (int i = 0; i < frameWidth / 5 * (frameHeight / 5); i++)
+        {
+            final Command command = shown.find(i % (frameWidth / 5) * 5.0, i / (frameWidth / 5) * 5.0);
+            if (command != null)
+            {
+                found.add(command);
+            }
+        }
+        return found;
     }
 
     /**
@@ -439,37 +543,38 @@ final class HudTest
         planning.cancel();
         assertEquals(EnumSet.noneOf(Command.class), findRow());
         hud.askRules(true);
-        assertTrue(hud.isRulesAsked());
+        assertTrue(hud.isAsked(Page.RULES));
         assertEquals(EnumSet.of(Command.OPENING,
                                 Command.GROOMING,
                                 Command.OVERHAUL,
                                 Command.EVENTS,
                                 Command.PRICE,
-                                Command.HIRING),
+                                Command.HIRING,
+                                Command.GUIDE),
                      findRow());
         season.toggle(Automation.PRICE);
         season.toggle(Automation.HIRING);
         assertEquals(EnumSet.copyOf(Command.AUTOMATIONS), findRow());
         hud.askCard(Command.BUDGET);
-        assertFalse(hud.isRulesAsked());
+        assertFalse(hud.isAsked(Page.RULES));
         assertEquals(EnumSet.copyOf(Command.MONEY), findRow());
         assertEquals(0, countHidden(), "buttons under the card");
         hud.askCard(Command.STAFF);
-        assertTrue(hud.isStaffAsked());
-        assertFalse(hud.isBudgetAsked());
+        assertTrue(hud.isAsked(Page.STAFF));
+        assertFalse(hud.isAsked(Page.MONEY));
         assertEquals(EnumSet.copyOf(Command.PEOPLE), findRow());
         assertEquals(0, countHidden(), "buttons under the card");
         hud.askCard(Command.BUDGET);
-        assertFalse(hud.isStaffAsked());
+        assertFalse(hud.isAsked(Page.STAFF));
         season.toggle(Automation.PRICE);
         season.toggle(Automation.HIRING);
         assertEquals(EnumSet.of(Command.BORROW, Command.REPAY, Command.PRICE), findRow());
         hud.askSound(true);
-        assertTrue(hud.isSoundAsked());
-        assertFalse(hud.isBudgetAsked());
+        assertTrue(hud.isAsked(Page.SOUND));
+        assertFalse(hud.isAsked(Page.MONEY));
         assertEquals(EnumSet.copyOf(Command.VOLUMES), findRow());
         hud.askRules(false);
-        assertFalse(hud.isSoundAsked());
+        assertFalse(hud.isAsked(Page.SOUND));
         assertEquals(EnumSet.noneOf(Command.class), findRow());
         planning.choose(Tool.LIFT);
         assertEquals(EnumSet.copyOf(Command.TYPES), findRow());

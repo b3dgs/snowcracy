@@ -18,6 +18,7 @@ package com.b3dgs.snowcracy.scene;
 
 import com.b3dgs.snowcracy.hud.Command;
 import com.b3dgs.snowcracy.hud.Hud;
+import com.b3dgs.snowcracy.hud.Page;
 
 /**
  * The pages that the buttons open over the map, each one in the place of the others.
@@ -43,10 +44,10 @@ final class Pages
             final boolean hidden = crowd.hide();
             switch (command)
             {
-                case BUDGET -> hud.askCard(hidden || !hud.isBudgetAsked() ? command : null);
-                case STAFF -> hud.askCard(hidden || !hud.isStaffAsked() ? command : null);
-                case RULES -> hud.askRules(!hud.isRulesAsked());
-                default -> hud.askSound(!hud.isSoundAsked());
+                case BUDGET -> hud.askCard(hidden || !hud.isAsked(Page.MONEY) ? command : null);
+                case STAFF -> hud.askCard(hidden || !hud.isAsked(Page.STAFF) ? command : null);
+                case RULES -> hud.askRules(!hud.isAsked(Page.RULES));
+                default -> hud.askSound(!hud.isAsked(Page.SOUND));
             }
         }
     }

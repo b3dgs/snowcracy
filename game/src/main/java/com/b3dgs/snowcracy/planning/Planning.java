@@ -64,6 +64,8 @@ public final class Planning
     private double pointerY = Double.NaN;
     /** The place under the pointer, <code>null</code> if there is none. */
     private GroundPoint target;
+    /** The end of a lift the pointer catches too, <code>null</code> for none. */
+    private GroundPoint hint;
     /** Whether the target is a station or a point of a run. */
     private boolean caught;
     /** The lift drawn. */
@@ -102,6 +104,16 @@ public final class Planning
         this.view = view;
         picker = new Picker(view, editor.getResort(), closeness);
         leave();
+    }
+
+    /**
+     * Make the pointer catch the end of a lift that is proposed to the player.
+     * 
+     * @param proposed The place, <code>null</code> for none.
+     */
+    public void setHint(GroundPoint proposed)
+    {
+        hint = proposed;
     }
 
     /**
@@ -722,14 +734,21 @@ public final class Planning
     }
 
     /**
-     * Find the place the pointer catches: the last point of the lift drawn, else a station.
+     * Find the place the pointer catches: the last point of the lift drawn, else a station, else the end
+     * proposed for a lift.
      * 
      * @return The place, <code>null</code> if there is none.
      */
     private GroundPoint findPlace()
     {
         final GroundPoint end = lifts.getEnd();
-        return end != null && picker.isNear(end, pointerX, pointerY) ? end : picker.findStation(pointerX, pointerY);
+        if (end != null && picker.isNear(end, pointerX, pointerY))
+        {
+            return end;
+        }
+        final GroundPoint station = picker.findStation(pointerX, pointerY);
+        final boolean proposed = station == null && tool == Tool.LIFT && hint != null;
+        return proposed && picker.isNear(hint, pointerX, pointerY) ? hint : station;
     }
 
     /**

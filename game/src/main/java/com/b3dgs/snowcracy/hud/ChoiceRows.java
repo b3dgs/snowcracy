@@ -76,6 +76,8 @@ final class ChoiceRows
     private int size;
     /** The line under the buttons shown, in pixels. */
     private double bottom;
+    /** Whether the guide helps the player. */
+    private boolean guided;
 
     /**
      * Create the buttons.
@@ -193,6 +195,16 @@ final class ChoiceRows
                     ground,
                     on ? Hud.TEXT : Hud.OFF);
         button.setLook(ground, false);
+    }
+
+    /**
+     * Set whether the guide helps the player, for its box.
+     * 
+     * @param helped <code>true</code> if it does.
+     */
+    void setGuided(boolean helped)
+    {
+        guided = helped;
     }
 
     /**
@@ -386,6 +398,7 @@ final class ChoiceRows
                         show(button, Hud.PLATE, isPayable(command, season));
                     }
                     case STAFF_BEFORE, STAFF_NEXT -> show(button, Hud.PLATE, false);
+                    case GUIDE -> showBox(button, guided);
                     case BORROW -> show(button, Hud.PLATE, budget.getTreasury().canBorrow());
                     case REPAY -> show(button, Hud.PLATE, budget.getTreasury().canRepay());
                     default -> showBox(button, asked.isAutomatic(command.getAutomation()));
