@@ -45,6 +45,8 @@ public final class Party
     private static final String RENTING_KEY = "renting";
     /** The name in a saved game of: boarders. */
     private static final String BOARDERS_KEY = "boarders";
+    /** The name in a saved game of: riders. */
+    private static final String RIDERS_KEY = "riders";
     /** The name in a saved game of: budget. */
     private static final String BUDGET_KEY = "budget";
     /** The name in a saved game of: days. */
@@ -76,6 +78,8 @@ public final class Party
     private final int budget;
     /** The days they stay. */
     private final int days;
+    /** How many of them like the snowparks. */
+    private int riders;
     /** What they learn. */
     private Lessons lessons = Lessons.none();
     /** The days that are over. */
@@ -183,6 +187,7 @@ public final class Party
                                       file.getInt(DAYS_KEY, 1));
         party.past = file.getInt(PAST_KEY, 0);
         party.opinions = file.getDouble(OPINIONS_KEY, 0);
+        party.riders = file.getInt(RIDERS_KEY, 0);
         party.lessons = Lessons.read(file.getPart(LESSONS_KEY));
         return party;
     }
@@ -201,6 +206,7 @@ public final class Party
         file.put(SIZE_KEY, size);
         file.put(RENTING_KEY, gear.renting());
         file.put(BOARDERS_KEY, gear.boarders());
+        file.put(RIDERS_KEY, riders);
         file.put(BUDGET_KEY, budget);
         file.put(DAYS_KEY, days);
         file.put(PAST_KEY, past);
@@ -209,6 +215,26 @@ public final class Party
         {
             file.putPart(LESSONS_KEY, lessons::write);
         }
+    }
+
+    /**
+     * Set how many of them like the snowparks.
+     * 
+     * @param people The people, on skis or on a snowboard.
+     */
+    void setRiders(int people)
+    {
+        riders = people;
+    }
+
+    /**
+     * Get how many of them like the snowparks.
+     * 
+     * @return The people, on skis or on a snowboard.
+     */
+    public int getRiders()
+    {
+        return riders;
     }
 
     /**

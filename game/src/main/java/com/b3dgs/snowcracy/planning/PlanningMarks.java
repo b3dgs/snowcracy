@@ -35,6 +35,9 @@ import com.b3dgs.snowcracy.resort.Problem;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.resort.Run;
 import com.b3dgs.snowcracy.resort.RunDraft;
+import com.b3dgs.snowcracy.snowpark.ParkEditor;
+import com.b3dgs.snowcracy.snowpark.ParkProblem;
+import com.b3dgs.snowcracy.snowpark.ParkSite;
 import com.b3dgs.snowcracy.viewer.MapCamera;
 
 /**
@@ -72,6 +75,10 @@ public final class PlanningMarks
     private static final double WIDTH = 3;
     /** The width of the line around what is selected. */
     private static final double CHOSEN_WIDTH = 7;
+    /** The width of the snowpark. */
+    private static final double PARK_WIDTH = 5;
+    /** The radius of the sign of the snowpark. */
+    private static final double SIGN = 11;
     /** The radius of a point. */
     private static final double POINT = 5;
     /** The radius of a snow cannon. */
@@ -89,6 +96,10 @@ public final class PlanningMarks
     private final List<Dot> dots = new ArrayList<>();
     /** The life left of the lifts. */
     private final LiftGauges gauges = new LiftGauges();
+    /** The sign of the snowpark. */
+    private final ParkMark parkSign = new ParkMark();
+    /** Where the snowpark is, <code>null</code> without any. */
+    private GroundPoint park;
     /** The view of the area. */
     private MapView view;
 
@@ -113,7 +124,8 @@ public final class PlanningMarks
         final Resort resort = planning.getEditor().getResort();
         gauges.show(resort, operation, view);
         addMarks(resort, planning.getEditor().getAccess(), operation);
-        if (planning.getTool() != Tool.SELECT && planning.getTool() != Tool.CANNONS)
+        addPark(planning);
+        if (planning.getTool() == Tool.LIFT || planning.getTool() == Tool.RUN)
         {
             // Where lifts and runs can start and end, the town first.
             resort.stations().forEach(station -> addPoint(station.getPoint(), STATION, POINT));
@@ -147,6 +159,7 @@ public final class PlanningMarks
         strokes.clear();
         dots.clear();
         gauges.clear();
+        park = null;
     }
 
     /**
@@ -183,6 +196,14 @@ public final class PlanningMarks
             {
                 final Dot dot = dots.get(i);
                 drawDot(commands, shapes, dot, left + dot.x * scale, top + dot.y * scale, unit);
+            }
+            if (park != null)
+            {
+                parkSign.draw(commands,
+                          shapes,
+                          left + view.getX(park) * scale,
+                          top + view.getY(park) * scale,
+                          SIGN * unit);
             }
         }
     }
@@ -275,6 +296,40 @@ public final class PlanningMarks
         addLine(covered, edge, edgeWidth);
         addLine(covered, color, WIDTH);
         line.getPlaces().forEach(place -> addPoint(place, color, CANNON));
+    }
+
+    /**
+     * Add the snowpark, and where it would be with its tool in hand.
+     * 
+     * @param planning What the player is doing.
+     */
+    private void addPark(Planning planning)
+    {
+        final ParkEditor editor = planning.getParkTool().getPark();
+        final ParkSite placed = editor == null ? null : editor.getSite();
+        if (placed != null)
+        {
+            addPark(placed, ParkMark.COLOR);
+            park = placed.getPlace();
+        }
+        final ParkSite draft = planning.getParkTool().getSite();
+        if (draft != null)
+        {
+            addPark(draft, planning.getParkTool().getProblem() == ParkProblem.NONE ? ParkMark.COLOR : REFUSED);
+        }
+    }
+
+    /**
+     * Add the line of a snowpark.
+     * 
+     * @param site Where it is.
+     * @param color Its color.
+     */
+    private void addPark(ParkSite site, int color)
+    {
+        final List<GroundPoint> line = site.getLine();
+        addLine(line, EDGE, PARK_WIDTH + EDGE_WIDTH - WIDTH);
+        addLine(line, color, PARK_WIDTH);
     }
 
     /**

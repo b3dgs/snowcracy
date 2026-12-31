@@ -34,7 +34,6 @@ import com.b3dgs.snowcracy.resort.Lift;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.resort.ResortEditor;
 import com.b3dgs.snowcracy.resort.Run;
-import com.b3dgs.snowcracy.resort.Station;
 import com.b3dgs.snowcracy.road.RoadAccess;
 import com.b3dgs.snowcracy.save.StateReader;
 import com.b3dgs.snowcracy.save.StateWriter;
@@ -72,6 +71,8 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
     private static final String ORDERS_KEY = "orders";
     /** The name of the town in a saved game. */
     private static final String TOWN_KEY = "town";
+    /** The name of the snowpark in a saved game. */
+    private static final String PARK_KEY = "snowpark";
     /** The name of the visitors in a saved game. */
     private static final String VISITORS_KEY = "visitors";
     /** Saved cable car to the first resort. */
@@ -103,6 +104,8 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
     private final Budget budget;
     /** The town. */
     private final TownEditor town;
+    /** The snowpark. */
+    private final SnowparkDays park;
     /** The visitors. */
     private final Visitors visitors;
     /** How they reach the resort. */
@@ -151,6 +154,10 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
         editor.setPurse(budget::isAffordable);
         town = new TownEditor(terrain.getSettings().getGroundSeed(), rules.town(), development);
         town.setPurse(cost -> budget.isPayable(editor.getResort(), cost));
+        park = new SnowparkDays(terrain,
+                                rules.park(),
+                                editor::getResort,
+                                cost -> budget.isPayable(editor.getResort(), cost));
         lifts = new LiftCare(editor, works, operation, budget, rules.prices());
         budget.setOverhauls(lifts::getOverhaulCost);
         approach = new Approach(rules.road(), terrain, editor, country, town, operation);
@@ -160,7 +167,7 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
         road.setListener(this::changeRoad);
         editor.setEntrance(approach::findPlannedEntrance);
         visitors.setWay(approach::bring);
-        budget.setTown(new TownBooks(town, road, visitors));
+        budget.setTown(new TownBooks(town, road, park.getEditor(), visitors));
         report = new WinterReport(visitors.getAttendance());
         if (development > 0)
         {
@@ -360,6 +367,16 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
     }
 
     /**
+     * Get the snowpark.
+     * 
+     * @return Its plan and its day.
+     */
+    SnowparkDays getPark()
+    {
+        return park;
+    }
+
+    /**
      * Get the visitors.
      * 
      * @return The visitors.
@@ -410,6 +427,7 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
         file.putPart(SNOWMAKING_KEY, part -> snowmaking.write(resort, part));
         file.putPart(BUDGET_KEY, budget::write);
         file.putPart(TOWN_KEY, town::write);
+        file.putPart(PARK_KEY, park.getEditor()::write);
         file.putPart(VISITORS_KEY, visitors::write);
         if (link != null)
         {
@@ -448,6 +466,7 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
             // A game saved before the town could be changed: its visitors need a town.
             town.found(works.isEmpty() ? 0 : 1);
         }
+        park.getEditor().read(file.getPart(PARK_KEY));
         visitors.read(file.getPart(VISITORS_KEY));
         report = new WinterReport(visitors.getAttendance());
         report.read(file.getPart(REPORT_KEY));
@@ -529,17 +548,6 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
     }
 
     /**
-     * Get the least snow under snow cannons, fallen and made.
-     * 
-     * @param index The index of the cannons.
-     * @return The depth, in centimeters.
-     */
-    double getCannonDepth(int index)
-    {
-        return snowmaking.getDepth(editor.getResort().cannons().get(index), country.getSnowpack());
-    }
-
-    /**
      * Get the place where the snow of the town is measured.
      * 
      * @return The place.
@@ -556,20 +564,7 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
      */
     Site getTop()
     {
-        final Resort resort = editor.getResort();
-        if (resort.lifts().isEmpty())
-        {
-            return new Site(terrain.getBase() + terrain.getRise(), terrain.getSettings().exposure());
-        }
-        Station top = resort.stations().get(0);
-        for (final Station station : resort.stations())
-        {
-            if (station.altitude() > top.altitude())
-            {
-                top = station;
-            }
-        }
-        return Site.of(top, terrain);
+        return Site.ofTop(editor.getResort(), terrain);
     }
 
     /**
@@ -599,6 +594,7 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
                     leaving,
                     snowmaking.getWater() - water,
                     snowmaking.getEnergy() - energy);
+        park.settle(budget, isWinter());
         if (isWinter())
         {
             budget.hire(staff.getWages());
@@ -748,6 +744,8 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
         approach.open(resort);
         operation.update(editor.getResort(), isWinter(), country.getWeather(0), country.getSnowpack());
         snowmaking.plan(editor.getResort().cannons(), works::isBuilt, getDay());
+        park.open(country, operation, snowmaking);
+        visitors.setPark(park.getToday());
         visitors.setAmenities(town.getAmenities());
         visitors.open(editor.getResort(), operation);
     }

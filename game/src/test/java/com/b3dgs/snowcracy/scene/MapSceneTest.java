@@ -68,6 +68,9 @@ import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.resort.Station;
 import com.b3dgs.snowcracy.season.Notice;
 import com.b3dgs.snowcracy.season.Season;
+import com.b3dgs.snowcracy.snowpark.Feature;
+import com.b3dgs.snowcracy.snowpark.ParkEditor;
+import com.b3dgs.snowcracy.snowpark.TestPark;
 import com.b3dgs.snowcracy.staff.Staff;
 import com.b3dgs.snowcracy.terrain.MapSettings;
 import com.b3dgs.snowcracy.town.StructureType;
@@ -659,9 +662,9 @@ final class MapSceneTest
         final MapScene scene = start();
         iterate(5);
         press(scene, Key.T);
-        assertTrue(scene.getTown().isOpen());
-        assertTrue(scene.getTown().getView().isReady());
-        final TownPlanning planning = scene.getTown().getPlanning();
+        assertTrue(scene.getPlaces().town().isOpen());
+        assertTrue(scene.getPlaces().town().getView().isReady());
+        final TownPlanning planning = scene.getPlaces().town().getPlanning();
         final TownEditor town = scene.getSeason().getTownEditor();
         planning.choose(StructureType.CHALETS);
         for (int i = 0; i < 100 && town.getPlanned() == 0; i++)
@@ -674,7 +677,7 @@ final class MapSceneTest
         press(scene, Key.ESCAPE);
         assertFalse(planning.isPlacing());
         press(scene, Key.T);
-        assertFalse(scene.getTown().isOpen());
+        assertFalse(scene.getPlaces().town().isOpen());
         launch.close();
 
         final MapScene again = start(open(store));
@@ -706,11 +709,11 @@ final class MapSceneTest
             season.update(STEP, true);
         }
         press(scene, Key.T);
-        assertTrue(scene.getTown().isOpen());
+        assertTrue(scene.getPlaces().town().isOpen());
         season.setSpeed(2);
         iterate(300);
         assertTrue(season.getBudget().isLost());
-        assertFalse(scene.getTown().isOpen());
+        assertFalse(scene.getPlaces().town().isOpen());
         launch.close();
 
         final MapScene again = start(open(store));
@@ -1068,9 +1071,9 @@ final class MapSceneTest
     {
         final int[] keys =
         {
-            Key.L, Key.R, Key.C, Key.T, Key.V, Key.B, Key.W, Key.P, Key.K, Key.E, Key.A, Key.M, Key.DELETE, Key.U, Key.N,
-            Key.Q, Key.DIGIT_0, Key.DIGIT_1, Key.DIGIT_2, Key.DIGIT_3, Key.DIGIT_4, Key.SPACE, Key.DIGIT_5, Key.DIGIT_6,
-            Key.DIGIT_7, Key.DIGIT_8, Key.D, Key.S, Key.EQUAL, Key.MINUS, Key.PAGE_UP, Key.PAGE_DOWN,
+            Key.L, Key.R, Key.C, Key.T, Key.F, Key.V, Key.B, Key.W, Key.P, Key.K, Key.E, Key.A, Key.M, Key.DELETE, Key.U,
+            Key.N, Key.Q, Key.DIGIT_0, Key.DIGIT_1, Key.DIGIT_2, Key.DIGIT_3, Key.DIGIT_4, Key.SPACE, Key.DIGIT_5,
+            Key.DIGIT_6, Key.DIGIT_7, Key.DIGIT_8, Key.D, Key.S, Key.EQUAL, Key.MINUS, Key.PAGE_UP, Key.PAGE_DOWN,
             Key.X
         };
         final List<Command> commands = Arrays.stream(Command.values())
@@ -1479,8 +1482,8 @@ final class MapSceneTest
 
         press(scene, Key.T);
         iterate(20);
-        assertSame(bought.getTownEditor(), scene.getTown().getPlanning().getTown());
-        assertFalse(scene.getTown().getView().getLife().getVehicles().isEmpty(), "Its town is alive too");
+        assertSame(bought.getTownEditor(), scene.getPlaces().town().getPlanning().getTown());
+        assertFalse(scene.getPlaces().town().getView().getLife().getVehicles().isEmpty(), "Its town is alive too");
         press(scene, Key.T);
         iterate(5);
 
@@ -1514,5 +1517,55 @@ final class MapSceneTest
         assertNotSame(saved, again.getSeason(), "It is still a resort of the player");
         assertEquals(lifts, getResort(again).lifts().size());
         assertEquals(saved.getBudget().getCash(), again.getSeason().getBudget().getCash());
+    }
+
+    /**
+     * Test that the snowpark is placed on the map, that its own view opens at once, that a feature is placed there and
+     * saved, and that the sign on the map opens it again.
+     */
+    @Test
+    void testPark()
+    {
+        launch.openStorage((name, log, limit) -> store);
+        final MapScene scene = start();
+        iterate(5);
+        startDeveloped(scene);
+        iterate(5);
+        final ParkEditor park = scene.getSeason().getPark().getEditor();
+        press(scene, Key.F);
+        assertFalse(scene.getPlaces().park().isOpen());
+        assertEquals(Tool.SNOWPARK, scene.getPlanning().getTool());
+        click(scene, TestPark.find(park, getResort(scene), 0).getPlace());
+        assertTrue(park.isPlaced());
+        assertTrue(scene.getPlaces().park().isOpen());
+        iterate(5);
+
+        scene.getPlaces().park().getPlanning().choose(Feature.JUMP_SMALL);
+        scene.getInput().setPointer(0, WIDTH / 2.0, HEIGHT / 2.0, true);
+        press(scene, PointerButton.LEFT);
+        assertEquals(1, park.getPlan().fixtures().size());
+        assertTrue(park.getPlanned() > 0);
+        press(scene, Key.ESCAPE);
+        press(scene, Key.F);
+        assertFalse(scene.getPlaces().park().isOpen());
+        click(scene, park.getSign());
+        assertTrue(scene.getPlaces().park().isOpen(), "Its sign opens it");
+        press(scene, Key.T);
+        assertFalse(scene.getPlaces().park().isOpen(), "One place at a time");
+        press(scene, Key.F);
+        assertFalse(scene.getPlaces().town().isOpen());
+
+        park.undo();
+        iterate(2);
+        assertTrue(scene.getPlaces().park().isOpen());
+        park.undo();
+        iterate(2);
+        assertFalse(scene.getPlaces().park().isOpen(), "There is no park any more");
+        TestPark.fill(park, getResort(scene));
+        launch.close();
+
+        final MapScene again = start(open(store));
+        iterate(5);
+        assertEquals(park.getPlan(), again.getSeason().getPark().getEditor().getPlan());
     }
 }

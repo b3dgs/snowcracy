@@ -24,15 +24,15 @@ import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.snowcracy.overlay.Fonts;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.season.Season;
-import com.b3dgs.snowcracy.town.TownPlanning;
 
 /**
- * The cards of the town, one at a time: the town, unless the budget or the ski school is asked.
+ * The cards of the town or of the snowpark, one at a time: the one of the place, unless the budget or the ski school is
+ * asked.
  */
-final class TownCards
+final class InnerCards
 {
-    /** The card of the town. */
-    private final TownCard town;
+    /** The card of the place. */
+    private final FigureCard place;
     /** The card of the budget. */
     private final BudgetCard budget;
     /** The board of the ski school. */
@@ -45,17 +45,18 @@ final class TownCards
      * @param textures The textures.
      * @param fonts The fonts.
      * @param strings The texts.
+     * @param text What the card of the place tells.
      */
-    TownCards(Resources resources, TextureStore textures, Fonts fonts, StringTable strings)
+    InnerCards(Resources resources, TextureStore textures, Fonts fonts, StringTable strings, FigureText text)
     {
         super();
-        town = new TownCard(textures, fonts, strings);
+        place = new FigureCard(textures, fonts, text);
         budget = new BudgetCard(textures, fonts, strings);
         school = new SchoolCard(resources, textures, fonts, strings);
     }
 
     /**
-     * Show the card of a tool, or the one of the town again.
+     * Show the card of a tool, or the one of the place again.
      * 
      * @param command The tool: the budget or the ski school.
      */
@@ -66,11 +67,11 @@ final class TownCards
     }
 
     /**
-     * Tell whether the card of the town is the one shown.
+     * Tell whether the card of the place is the one shown.
      * 
      * @return <code>true</code> if no other is asked.
      */
-    private boolean isTown()
+    private boolean isPlace()
     {
         return !budget.isAsked() && !school.isAsked();
     }
@@ -78,12 +79,11 @@ final class TownCards
     /**
      * Show the card asked.
      * 
-     * @param planning What the player does in the town.
      * @param season The days.
      * @param resort The resort.
      * @param size The size of the letters, in pixels.
      */
-    void show(TownPlanning planning, Season season, Resort resort, int size)
+    void show(Season season, Resort resort, int size)
     {
         budget.hide();
         school.hide();
@@ -97,7 +97,7 @@ final class TownCards
         }
         else
         {
-            town.show(planning, season, size);
+            place.show(size);
         }
     }
 
@@ -111,9 +111,9 @@ final class TownCards
      */
     void setPlace(double right, double top, double tools, double bottom)
     {
-        if (isTown())
+        if (isPlace())
         {
-            town.setPlace(right, top, tools, bottom);
+            place.setPlace(right, top, tools, bottom);
         }
         else
         {
@@ -131,7 +131,7 @@ final class TownCards
      */
     boolean contains(double x, double y)
     {
-        return isTown() ? town.contains(x, y) : budget.contains(x, y) || school.contains(x, y);
+        return isPlace() ? place.contains(x, y) : budget.contains(x, y) || school.contains(x, y);
     }
 
     /**
@@ -144,9 +144,9 @@ final class TownCards
     {
         budget.draw(commands, shapes);
         school.draw(commands, shapes);
-        if (isTown())
+        if (isPlace())
         {
-            town.draw(commands, shapes);
+            place.draw(commands, shapes);
         }
     }
 
@@ -155,7 +155,7 @@ final class TownCards
      */
     void close()
     {
-        town.close();
+        place.close();
         budget.close();
         school.close();
     }

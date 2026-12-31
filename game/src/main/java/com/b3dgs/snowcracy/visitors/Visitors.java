@@ -37,6 +37,7 @@ import com.b3dgs.snowcracy.school.Course;
 import com.b3dgs.snowcracy.school.Ground;
 import com.b3dgs.snowcracy.school.Lessons;
 import com.b3dgs.snowcracy.school.SchoolDay;
+import com.b3dgs.snowcracy.snowpark.ParkDay;
 import com.b3dgs.snowcracy.terrain.Terrain;
 import com.b3dgs.snowcracy.town.Amenities;
 import com.b3dgs.snowcracy.town.Service;
@@ -61,6 +62,8 @@ public final class Visitors // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
     private static final String BADGES_KEY = "badges";
     /** Makes the numbers of the lessons other than those of the snowboards. */
     private static final long LEARNING = 7_368_787;
+    /** Makes the numbers of the riders other than those of the lessons. */
+    private static final long PARK_SEED = 6_700_417;
     /** The names a party can have, for families and for the others. */
     public static final int NAMES = 24;
     /** The best reputation. */
@@ -138,6 +141,8 @@ public final class Visitors // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
     private final BadgeBook badges = new BadgeBook();
     /** The ski school today. */
     private SchoolDay school;
+    /** The snowpark today. */
+    private ParkDay park = ParkDay.NONE;
     /** The number of the next party. */
     private int next;
 
@@ -178,6 +183,16 @@ public final class Visitors // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
     public void setWay(Way road)
     {
         way = road;
+    }
+
+    /**
+     * Set the snowpark of the day.
+     * 
+     * @param today The snowpark, {@link ParkDay#NONE} without any.
+     */
+    public void setPark(ParkDay today)
+    {
+        park = today;
     }
 
     /**
@@ -240,7 +255,9 @@ public final class Visitors // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
         equip();
         teach();
         town = new TownDay(amenities, new Summary(parties), snow.getWeather().sky().isWet());
+        park.setRiders(parties.stream().mapToInt(Party::getRiders).sum());
         judge = new DayJudge(rules.opinion(), traffic, terrain, snow, offer, town);
+        judge.ride(rules.riding(), park);
     }
 
     /**
@@ -425,7 +442,8 @@ public final class Visitors // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
         {
             final double[] shares = new double[LEVELS.length];
             final Market market = rules.market();
-            final double draw = getDraw(new Trails(resort, operation), shares) * market.getAppeal(price);
+            final double draw = getDraw(new Trails(resort, operation), shares) * market.getAppeal(price)
+                                * (1 + rules.riding().draw() * getParkAppeal());
             int staying = 0;
             for (final Party party : parties)
             {
@@ -639,6 +657,21 @@ public final class Visitors // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
     }
 
     /**
+     * Get what the snowpark is worth to those who think of coming.
+     * 
+     * @return From 0 to 1, the mean of all the levels.
+     */
+    private double getParkAppeal()
+    {
+        double appeal = 0;
+        for (final SkiLevel level : LEVELS)
+        {
+            appeal += park.getAppeal(level::getTaste) / LEVELS.length;
+        }
+        return appeal;
+    }
+
+    /**
      * Give the equipment of the town to those who rent, those who are there for the longest first.
      */
     private void equip()
@@ -719,6 +752,7 @@ public final class Visitors // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
         final int spent = (int) Math.round(budget / ROUND) * ROUND;
         final Party party = new Party(next, kind, name, level, size, gear, spent, days);
         party.setLessons(drawLessons(party));
+        party.setRiders(drawRiders(party));
         return party;
     }
 
@@ -750,6 +784,23 @@ public final class Visitors // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
         final int children = family ? party.getSize() - Party.PARENTS : 0;
         final int adults = family && !parents ? 0 : party.getSize() - children;
         return new Lessons(children, adults, course);
+    }
+
+    /**
+     * Draw how many of a party like the snowparks.
+     * 
+     * @param party The party.
+     * @return The people who ride there when there is one.
+     */
+    private int drawRiders(Party party)
+    {
+        choices.reseed(RandomSource.mix64(seed * PARK_SEED - next));
+        int riders = 0;
+        for (int i = 0; i < party.getSize(); i++)
+        {
+            riders += choices.nextDouble() < rules.riding().getChance(party.getLevel(), party.isBoarder(i)) ? 1 : 0;
+        }
+        return riders;
     }
 
     /**
@@ -811,16 +862,19 @@ public final class Visitors // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
     private void drawAccidents(SkiLevel level)
     {
         final double rate = rules.opinion().accidents() / THOUSAND;
-        final double expected = summary.getPeople(level) * rate * judge.getDanger(level);
-        final int count = (int) (expected + random.nextDouble());
+        int riders = 0;
         final List<Party> skiers = new ArrayList<>();
         for (final Party party : parties)
         {
             if (party.getLevel() == level)
             {
                 skiers.add(party);
+                riders += park.getOpen().isEmpty() ? 0 : party.getRiders();
             }
         }
+        final double expected = rate * (summary.getPeople(level) * judge.getDanger(level)
+                                        + riders * park.getRoom() * rules.riding().risk());
+        final int count = (int) (expected + random.nextDouble());
         for (int i = 0; i < count && !skiers.isEmpty(); i++)
         {
             skiers.get(random.nextInt(0, skiers.size() - 1)).hurt();

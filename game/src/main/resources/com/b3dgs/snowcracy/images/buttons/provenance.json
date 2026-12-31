@@ -1024,6 +1024,116 @@
         "NumPy 2.5.3"
       ],
       "comment": "Icon of a button, an enamel badge in front of two crossed skis, the ski and snowboard school, drawn by scripts/generate-button-icons.py"
+    },
+    "tool-snowpark.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a rider on a gold snowboard in the air over a jump, the snowpark, drawn by scripts/generate-button-icons.py"
+    },
+    "tool-park-move.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a jump and a gold arrow with four heads, the snowpark is moved, drawn by scripts/generate-button-icons.py"
+    },
+    "feature-box.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a wide box on two legs, a feature of the snowpark, drawn by scripts/generate-button-icons.py"
+    },
+    "feature-rainbow.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, an arched box, a feature of the snowpark, drawn by scripts/generate-button-icons.py"
+    },
+    "feature-rail.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a thin straight rail on two posts, a feature of the snowpark, drawn by scripts/generate-button-icons.py"
+    },
+    "feature-kink.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a rail with a kink on three posts, a feature of the snowpark, drawn by scripts/generate-button-icons.py"
+    },
+    "feature-jump-small.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a low jump and one gold dot, the small jump, drawn by scripts/generate-button-icons.py"
+    },
+    "feature-jump-medium.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a jump and two gold dots, the medium jump, drawn by scripts/generate-button-icons.py"
+    },
+    "feature-jump-big.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a high jump and three gold dots, the big jump, drawn by scripts/generate-button-icons.py"
+    },
+    "feature-halfpipe.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, the cross section of a halfpipe and a gold rider over its lip, drawn by scripts/generate-button-icons.py"
     }
   }
 }

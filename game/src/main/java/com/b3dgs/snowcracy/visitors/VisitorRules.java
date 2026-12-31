@@ -32,8 +32,9 @@ import com.b3dgs.snowcracy.terrain.Terrain;
  * @param people Who they are.
  * @param opinion What they think of their days.
  * @param school How long they learn at the ski school.
+ * @param riding What they do with a snowpark.
  */
-public record VisitorRules(Market market, People people, Opinion opinion, SchoolRules school)
+public record VisitorRules(Market market, People people, Opinion opinion, SchoolRules school, Riding riding)
 {
     /** The format of the file. */
     public static final String FORMAT = "game.visitors";
@@ -58,6 +59,11 @@ public record VisitorRules(Market market, People people, Opinion opinion, School
                                                                      .description("How long the pupils learn.")
                                                                      .required();
 
+    /** The snowpark. */
+    private static final Parameter<Configuration> RIDING_KEY = SCHEMA.object("riding", Riding.SCHEMA)
+                                                                     .description("What they do with a snowpark.")
+                                                                     .required();
+
     /**
      * Read the rules.
      * 
@@ -72,7 +78,8 @@ public record VisitorRules(Market market, People people, Opinion opinion, School
         final VisitorRules rules = new VisitorRules(Market.read(MARKET_KEY.read(file)),
                                                     People.read(PEOPLE_KEY.read(file)),
                                                     Opinion.read(OPINION_KEY.read(file)),
-                                                    SchoolRules.read(SCHOOL_KEY.read(file)));
+                                                    SchoolRules.read(SCHOOL_KEY.read(file)),
+                                                    Riding.read(RIDING_KEY.read(file)));
         file.checkAllRead();
         return rules;
     }
@@ -99,6 +106,7 @@ public record VisitorRules(Market market, People people, Opinion opinion, School
         return new VisitorRules(market.weigh(difficulty),
                                 people.weigh(difficulty),
                                 opinion.weigh(difficulty),
-                                school);
+                                school,
+                                riding);
     }
 }

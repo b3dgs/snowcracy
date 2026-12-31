@@ -897,6 +897,7 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
             case LIFT -> Command.LIFT;
             case RUN -> Command.RUN;
             case CANNONS -> Command.CANNONS;
+            case SNOWPARK -> Command.SNOWPARK;
             case SELECT -> null;
         };
     }

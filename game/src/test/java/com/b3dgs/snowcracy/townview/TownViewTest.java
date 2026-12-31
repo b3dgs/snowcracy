@@ -35,6 +35,8 @@ import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 import com.b3dgs.snowcracy.Game;
 import com.b3dgs.snowcracy.daylight.Light;
+import com.b3dgs.snowcracy.isometric.Atlas;
+import com.b3dgs.snowcracy.isometric.Bitmap;
 import com.b3dgs.snowcracy.numeric.Pause;
 import com.b3dgs.snowcracy.town.StructureType;
 import com.b3dgs.snowcracy.town.TownEditor;
@@ -141,13 +143,13 @@ final class TownViewTest
         final TownPictures pictures = new TownPictures(Game.createResources(), Pause.NONE);
         final TownSheet summer = new TownSheet(pictures, 60, 0, Pause.NONE);
         final TownSheet winter = new TownSheet(pictures, 60, TownSheet.SNOWS, Pause.NONE);
-        assertEquals(summer.getWidth(), winter.getWidth());
+        assertEquals(summer.getAtlas().getWidth(), winter.getAtlas().getWidth());
         for (final StructureType type : StructureType.values())
         {
-            final TownSheet.Region place = summer.getThing(type.ordinal());
+            final Atlas.Region place = summer.getThing(type.ordinal());
             assertEquals((type.getWidth() + type.getHeight()) * 30, place.width(), type.name());
-            assertTrue(place.x() >= 0 && place.x() + place.width() <= summer.getWidth());
-            assertTrue(place.y() >= 0 && place.y() + place.height() <= summer.getHeight());
+            assertTrue(place.x() >= 0 && place.x() + place.width() <= summer.getAtlas().getWidth());
+            assertTrue(place.y() >= 0 && place.y() + place.height() <= summer.getAtlas().getHeight());
             assertEquals(place, winter.getThing(type.ordinal()));
             assertNotEquals(getSum(summer, place), getSum(winter, place), type.name());
         }
@@ -160,12 +162,12 @@ final class TownViewTest
      * @param place The place of the picture.
      * @return The sum.
      */
-    private static long getSum(TownSheet sheet, TownSheet.Region place)
+    private static long getSum(TownSheet sheet, Atlas.Region place)
     {
         long sum = 0;
         for (int i = 0; i < place.width() * place.height(); i++)
         {
-            final int color = sheet.getPixels()[(place.y() + i / place.width()) * sheet.getWidth()
+            final int color = sheet.getAtlas().getPixels()[(place.y() + i / place.width()) * sheet.getAtlas().getWidth()
                                                 + place.x()
                                                 + i % place.width()];
             sum += (color >> 16 & 0xFF) + (color >> 8 & 0xFF) + (color & 0xFF);
@@ -246,11 +248,11 @@ final class TownViewTest
         final TownPictures pictures = new TownPictures(Game.createResources(), Pause.NONE);
         final TownSheet far = new TownSheet(pictures, 60, 0, Pause.NONE);
         final TownSheet near = new TownSheet(pictures, TownCamera.FULL, 0, Pause.NONE);
-        assertTrue(near.getWidth() <= 4096 && near.getHeight() <= 4096, () -> near.getHeight() + " lines");
+        assertTrue(near.getAtlas().getWidth() <= 4096 && near.getAtlas().getHeight() <= 4096, () -> near.getAtlas().getHeight() + " lines");
         for (int i = 0; i < LifePictures.COUNT; i++)
         {
-            final TownSheet.Region place = near.getFrame(i);
-            assertTrue(place.x() + place.width() <= near.getWidth() && place.y() + place.height() <= near.getHeight());
+            final Atlas.Region place = near.getFrame(i);
+            assertTrue(place.x() + place.width() <= near.getAtlas().getWidth() && place.y() + place.height() <= near.getAtlas().getHeight());
             assertTrue(far.getFrame(i).width() <= place.width());
         }
         // Somebody stands on the ground.

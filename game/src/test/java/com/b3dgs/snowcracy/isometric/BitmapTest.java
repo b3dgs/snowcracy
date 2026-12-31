@@ -14,13 +14,14 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.snowcracy.townview;
+package com.b3dgs.snowcracy.isometric;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.snowcracy.Game;
 import com.b3dgs.snowcracy.numeric.CountedPause;
 
@@ -29,6 +30,9 @@ import com.b3dgs.snowcracy.numeric.CountedPause;
  */
 final class BitmapTest
 {
+    /** The ground of the town. */
+    private static final ResourceKey GROUND = new ResourceKey("images/town/ground.png");
+
     /**
      * Create the test.
      */
@@ -44,7 +48,7 @@ final class BitmapTest
     void testPauses()
     {
         final CountedPause pause = new CountedPause();
-        final Bitmap ground = Bitmap.read(Game.createResources(), TownPictures.GROUND_FILE, pause.get());
+        final Bitmap ground = Bitmap.read(Game.createResources(), GROUND, pause.get());
         assertEquals(1536, ground.getWidth());
         assertTrue(pause.getCount() > 25, "Pauses: " + pause.getCount());
     }

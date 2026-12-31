@@ -27,6 +27,7 @@ import com.b3dgs.snowcracy.resort.CannonMode;
 import com.b3dgs.snowcracy.resort.CannonType;
 import com.b3dgs.snowcracy.resort.Grade;
 import com.b3dgs.snowcracy.resort.LiftType;
+import com.b3dgs.snowcracy.snowpark.Feature;
 import com.b3dgs.snowcracy.town.StructureType;
 
 /**
@@ -42,6 +43,10 @@ public enum Command
     CANNONS("tool.cannons"),
     /** Shows the town, or the mountain again. */
     TOWN("tool.town"),
+    /** Shows the snowpark or the map again, or places it on a run the first time. */
+    SNOWPARK("tool.snowpark"),
+    /** Goes back to the map to place the snowpark on another run. */
+    PARK_MOVE("tool.park_move"),
     /** Draws a road in the town. */
     ROAD("tool.road"),
     /** Show the visitors. */
@@ -244,6 +249,22 @@ public enum Command
     ICE_RINK(StructureType.ICE_RINK),
     /** Builds a swimming pool. */
     POOL(StructureType.POOL),
+    /** Chooses a box to slide on. */
+    PARK_BOX(Feature.BOX),
+    /** Chooses a rail like a rainbow. */
+    PARK_RAINBOW(Feature.RAINBOW),
+    /** Chooses a straight rail. */
+    PARK_RAIL(Feature.RAIL),
+    /** Chooses a rail with bends. */
+    PARK_KINK(Feature.KINK),
+    /** Chooses a small jump. */
+    PARK_JUMP_SMALL(Feature.JUMP_SMALL),
+    /** Chooses a jump. */
+    PARK_JUMP_MEDIUM(Feature.JUMP_MEDIUM),
+    /** Chooses a big jump. */
+    PARK_JUMP_BIG(Feature.JUMP_BIG),
+    /** Chooses a halfpipe. */
+    PARK_PIPE(Feature.HALFPIPE),
     /** Stops the time, or lets it run again. */
     PAUSE(""),
     /** Lets the time run at the first speed. */
@@ -276,6 +297,7 @@ public enum Command
                                                REMOVE,
                                                UNDO,
                                                TOWN,
+                                               SNOWPARK,
                                                VISITORS,
                                                BUDGET,
                                                STAFF,
@@ -286,6 +308,17 @@ public enum Command
                                                EXIT);
     /** The buttons of the tools of the town, from top to bottom. */
     static final List<Command> TOWN_TOOLS = List.of(TOWN, ROAD, REMOVE, UNDO, SCHOOL, BUDGET, SOUND, EXIT);
+    /** The tools of the snowpark. */
+    static final List<Command> PARK_TOOLS = List.of(SNOWPARK, REMOVE, UNDO, PARK_MOVE, BUDGET, SOUND, EXIT);
+    /** What can be built in the snowpark. */
+    static final List<Command> FEATURES = List.of(PARK_BOX,
+                                                  PARK_RAINBOW,
+                                                  PARK_RAIL,
+                                                  PARK_KINK,
+                                                  PARK_JUMP_SMALL,
+                                                  PARK_JUMP_MEDIUM,
+                                                  PARK_JUMP_BIG,
+                                                  PARK_PIPE);
     /** The buttons of the buildings, from left to right. */
     static final List<Command> BUILDINGS = List.of(CHALETS,
                                                    RESIDENCE,
@@ -377,7 +410,7 @@ public enum Command
                                                  SOUNDS_LOWER,
                                                  SOUNDS_HIGHER);
     /** The buttons without a key that are in no row. */
-    private static final List<Command> UNTAUGHT = List.of(ROAD, EVENT_FOLD, GUIDE_CLOSE);
+    private static final List<Command> UNTAUGHT = List.of(ROAD, PARK_MOVE, EVENT_FOLD, GUIDE_CLOSE);
     /** The answers to what happens, from left to right. */
     static final List<Command> ANSWERS = List.of(EVENT_ACT, EVENT_LEAVE);
     /** The buttons of a resort for sale. */
@@ -477,6 +510,16 @@ public enum Command
     }
 
     /**
+     * Create a command that chooses what to build in the snowpark.
+     * 
+     * @param feature The feature.
+     */
+    Command(Feature feature)
+    {
+        this(feature.getKey(), feature);
+    }
+
+    /**
      * Create the command of a type of building.
      * 
      * @param structure The type.
@@ -518,6 +561,17 @@ public enum Command
     static List<Command> getTownTools(boolean exit)
     {
         return exit ? TOWN_TOOLS : TOWN_TOOLS.subList(0, TOWN_TOOLS.indexOf(EXIT));
+    }
+
+    /**
+     * Get the tools of the snowpark.
+     * 
+     * @param exit Whether the player can end the game.
+     * @return The tools, in the order of their buttons.
+     */
+    static List<Command> getParkTools(boolean exit)
+    {
+        return exit ? PARK_TOOLS : PARK_TOOLS.subList(0, PARK_TOOLS.indexOf(EXIT));
     }
 
     /**
@@ -632,13 +686,24 @@ public enum Command
     }
 
     /**
+     * Get the feature of the snowpark it chooses.
+     * 
+     * @return The feature, <code>null</code> if it is about something else.
+     */
+    public Feature getFeature()
+    {
+        return gift instanceof final Feature feature ? feature : null;
+    }
+
+    /**
      * Tell whether it can only be asked with its button of the screen.
      * 
      * @return <code>true</code> if it has no key.
      */
     public boolean isButtonOnly()
     {
-        return getLiftType() != null || getStructure() != null || UNTAUGHT.contains(this)
+        final boolean built = getLiftType() != null || getStructure() != null || getFeature() != null;
+        return built || UNTAUGHT.contains(this)
                || Stream.of(SNOW,
                             ORDERS,
                             AUTOMATIONS,
@@ -670,6 +735,17 @@ public enum Command
     {
         final boolean shared = this == RUN || this == EVENT_FOLD || VOLUMES.contains(this);
         return shared || getStructure() != null || TOWN_TOOLS.contains(this);
+    }
+
+    /**
+     * Tell whether it is done in the snowpark, whatever it is on the map.
+     * 
+     * @return <code>true</code> if it is.
+     */
+    public boolean isOfPark()
+    {
+        final boolean shared = this == EVENT_FOLD || VOLUMES.contains(this);
+        return shared || getFeature() != null || PARK_TOOLS.contains(this);
     }
 
     /**

@@ -30,6 +30,7 @@ import com.b3dgs.snowcracy.maintenance.MaintenanceRules;
 import com.b3dgs.snowcracy.operation.OperationRules;
 import com.b3dgs.snowcracy.road.RoadRules;
 import com.b3dgs.snowcracy.snowmaking.SnowmakingRules;
+import com.b3dgs.snowcracy.snowpark.ParkRules;
 import com.b3dgs.snowcracy.staff.StaffRules;
 import com.b3dgs.snowcracy.town.TownRules;
 import com.b3dgs.snowcracy.visitors.VisitorRules;
@@ -83,6 +84,7 @@ public final class Editor implements EditorExtension
         registry.addFormat(CannonCosts.FORMAT, CannonCosts.SCHEMA, file -> CannonCosts.read(file.root()));
         registry.addFormat(LiftCosts.FORMAT, LiftCosts.SCHEMA, file -> LiftCosts.read(file.root()));
         registry.addFormat(TownRules.FORMAT, TownRules.SCHEMA, file -> TownRules.read(file.root()));
+        registry.addFormat(ParkRules.FORMAT, ParkRules.SCHEMA, file -> ParkRules.read(file.root()));
         registry.setPlaytest(new FirstScenePlaytest());
     }
 }

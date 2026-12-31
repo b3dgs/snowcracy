@@ -177,7 +177,7 @@ there, with the time stopped. The changes made before cannot be undone any more.
   how much was built at the start, the difficulty, the resort of the player, its town and the days. The mountain and the
   summits are not in
   the file: they are generated again. Each class that keeps a state writes it and reads it back beside its fields, with
-  `StateWriter` and `StateReader`: the date and the hour, the works, the orders of the player, the weather, the snow, the snow
+  `StateWriter` and `StateReader`: the date and the hour, the works, the snowpark, the orders of the player, the weather, the snow, the snow
   made, the money and the visitors. What follows from these (what is open, the queues, the opinions of the day) is computed again.
 - A continued game goes on exactly as one that never stopped: the chances of each day are drawn from the seed and the
   date, so there is no state of a generator to keep. `SavedGameTest` compares both, day after day.
@@ -286,6 +286,7 @@ What the player places is a plan (REQ-21, REQ-25). It is built when the winter s
 | Show or hide the [stamp booklet](#stamp-booklet) | Button `tool.stamps` under the panel, from the first lift on | K |
 | Show or hide the board of the [ski school](#ski-school) | Button `tool.school` under the panel, from the first lift on, and with the tools of the town | E |
 | Show or hide the road, the car parks and the shuttles | Button `tool.access`, or a click on the sign of a car park | P |
+| Show the [snowpark](#snowpark), or place it on a run when there is none; back to the mountain from there | Button `tool.snowpark`, or a click on its sign | F |
 | Follow a party of skiers, from close enough | A click on it without a tool | |
 | Choose the settings of a [new game](#new-game) | Button `tool.new` | N, Y of a gamepad |
 | Stop the time, or let it run | Button of the time with two bars | Space, Start of a gamepad |
@@ -699,8 +700,9 @@ rented. The rules are in
 - **Where they ski.** `Trails` is the network of what is open and `Traffic` sends each level on it. Skiers choose what
   fits them and avoid the long queues. A lift never carries more than its skiers an hour: beyond, the queue grows, up
   to 40 minutes.
-- **What they think.** `DayJudge` gives each party an opinion of its day, from eight things: the level of the runs,
-  their variety, the queues, the snow, the weather, the price of the lifts, the services of the town and the way to come. One bad thing
+- **What they think.** `DayJudge` gives each party an opinion of its day, from nine things: the level of the runs,
+  their variety, the queues, the snow, the weather, the price of the lifts, the services of the town, the way to come and the
+  room in the [snowpark](#snowpark). One bad thing
   is enough to spoil a day, and a day when all is closed is a very bad one. The satisfaction of a party is the mean of
   its days.
 - **Skis and snowboards** (P-84). About one visitor in five is on a snowboard, more among friends and fewer in families, and one party can
@@ -712,6 +714,8 @@ rented. The rules are in
   the complaint `reason.rental`.
 - **Learning** (P-87). Some of those who stay take lessons ([Ski school](#ski-school)). Who finds no place loses a part of the day, with
   the complaint `reason.school`; a lesson pleases, and a badge makes the pupils proud.
+- **Riding** (P-88). Some of them like the [snowpark](#snowpark), more on a snowboard and among the good ones. When it is open and suits them,
+  it pleases them. Without room they complain, with `reason.park`.
 - **A wrong level** (REQ-26). Skiers choose a run by the level the player gave, then ski the real one. A run harder than
   it says costs satisfaction and brings more accidents, as icy snow does.
 - **Reputation.** The satisfaction of those who go home changes the reputation of the resort, from 0 to 100 %, and the
@@ -766,6 +770,49 @@ badge on its picture, or the next one, pale, and how far it is.
 `images/school/badges.png` is drawn by `python3 -I scripts/generate-school-pictures.py`: change the script, not the file. Each badge
 is there with skis and with a snowboard. Their names and their pictures are those of the game: none is taken from a real school.
 
+## Snowpark
+
+The snowpark is a part of a run with rails, jumps and a halfpipe, for skiers and snowboarders (REQ-33, REQ-50, P-88). The rules are in the package
+`snowpark` and their values in `season/snowpark.json`; what the riders think is in `riding` of `season/visitors.json`.
+
+- **Placing it.** The button `tool.snowpark` asks for a click on a run. The park is 200 m long and 50 m wide, around this place or as near as
+  the ends of the run allow, where the slope is from 8 to 38 %. Its own view opens at once. A violet sign marks it on the map, and a click on the sign opens the view
+  again. There is one park in a resort. The button `tool.park_move` places it on another run, with all it has.
+- **Its view.** The park is seen from above at an angle, as the [town](#town), from the arch at the top to the hut at the bottom. The
+  player chooses a feature, sees it under the pointer, in red where it cannot be with the reason in the panel, and clicks. A click on a
+  feature selects it. The keys, the zoom, the time and the budget are those of the town.
+- **Room.** The ground is a grid of 40 by 10 cells of 5 m. Each feature keeps 2 free cells above it, to gain speed, and 2 below, to land.
+- **Works.** What is planned is on a yellow ground. It is paid and built in the next night, in every season, and gives nothing back when
+  it is removed. All can be undone before.
+
+| Feature | Level | Cells | Price | Riders a day | Snow |
+|---|---|---|---|---|---|
+| Box | Green | 2 x 1 | 15 000 | 60 | 20 cm |
+| Rainbow | Blue | 2 x 1 | 18 000 | 60 | 20 cm |
+| Rail | Blue | 3 x 1 | 12 000 | 60 | 20 cm |
+| Kinked rail | Red | 3 x 1 | 20 000 | 50 | 20 cm |
+| Small jump | Green | 4 x 2 | 25 000 | 100 | 30 cm |
+| Medium jump | Blue | 6 x 2 | 60 000 | 100 | 40 cm |
+| Big jump | Red | 9 x 3 | 140 000 | 80 | 50 cm |
+| Halfpipe | Red | 14 x 4 | 400 000 | 160 | 60 cm |
+
+- **Opening.** The park opens with its run. Each feature needs its depth of snow there, that of the cannons included, and the jumps and the halfpipe
+  close when the gusts pass 60 km/h. A closed feature has a no entry sign, and its card says why.
+- **Who rides.** From 2 to 18 % of those on skis and from 15 to 60 % of those on a snowboard, by level. Each level likes the features of its color and
+  those near it. A second feature of the same kind counts for 6 tenths of the first one, so a park with variety pleases more than a long row
+  of boxes.
+- **What it changes.** A good park gives the riders back up to half of what the day lacked, and draws up to 8 % more visitors. Too many riders for its places
+  leave some of them disappointed. Riding brings more accidents. The shapers cost 0.2 % of the price of the open features each day.
+
+The card at the right has the snow, what is open, the riders among the places, the cost of the shapers, how much those who learn and the good riders like
+the park, and one sentence on what is missing; or the figures of the feature chosen or selected.
+
+`ParkView` draws the park as `TownView` draws the town, with the camera, the light and the sheet of pictures of the package `isometric`, for all the zooms and
+seven depths of snow. `ParkLife` moves up to 36 riders, on skis and on a snowboard, who choose features of their level, turn in the air, slide, go
+from wall to wall in the halfpipe and fall sometimes. It changes no rule, and nothing of it is saved. The pictures `images/park/*.png` are drawn by
+`python3 -I scripts/generate-park-pictures.py`: change the script, not the files. A new feature needs a line in `Feature`, in `snowpark.json`,
+in `Profile` for the way of the riders and in `Command` for its button, its picture and its icon.
+
 ## Budget
 
 `Budget` keeps the money of a resort, in Flakes (REQ-63), in the update step. The resorts of the player share one
@@ -778,14 +825,14 @@ rest (P-17 to P-19).
 - **Plan.** Each lift, run, line of snow cannons, building and road has a price. What is planned is not paid yet, but its cost is set
   aside: what costs more than the money left cannot be planned, and the panel says so. Removing it or undoing it gives the
   cost back. A change that makes the plan cheaper is always allowed.
-- **Works.** The plan is paid when it is built, at the start of the winter. What is built and then removed gives nothing.
+- **Works.** The plan is paid when it is built, at the start of the winter, and the [snowpark](#snowpark) in the next night. What is built and then removed gives nothing.
 - **Income.** Each day, each visitor pays the lifts, with a discount for small budgets. Those who rent pay 22 Flakes a day for
   skis or 26 for a snowboard, half of what is left of their budget at most, and the resort gets 35 % of it (`RentalRules`). A day of
   lessons costs 38 Flakes for a child and 45 for an adult, half of what is left at most, and the resort gets 25 % of it (`LessonRules`). All leave a part of the rest
   of the budget in the shops, less when the town lacks services. Those who stay pay a rent for their bed. The price of
   the lifts follows the kilometers of open runs, unless the player chooses it ([Automatic rules](#automatic-rules)), and
   nobody pays with all closed.
-- **Costs.** Each day has the power of the open lifts, the machines that groom the open runs, in winter the pay of
+- **Costs.** Each day has the power of the open lifts, the machines that groom the open runs and shape the snowpark, in winter the pay of
   the [staff](#staff) and the [shuttles](#road-access), the water and the
   electricity of the snow cannons, the upkeep of all that is built, and the offices, in summer too. The repairs and the
   overhauls of the lifts come when they are needed ([Wear and breakdowns](#wear-and-breakdowns)), and so do the answers to
@@ -1066,20 +1113,24 @@ the class it tests. The shared logic of the `game` module:
 | Package | Role | May call |
 |---|---|---|
 | `com.b3dgs.snowcracy` | `Game`, what the launchers and the editor call: update rate, resources, launch options, first scene. It holds no rule of the game | All the packages below |
-| `com.b3dgs.snowcracy.scene` | The scenes: their state and the frame they draw. `MapScene`, `TownScreen`, `SetupScreen` | `audio`, `atmosphere`, `daylight`, `hud`, `guide`, `setup`, `difficulty`, `planning`, `town`, `townview`, `crowd`, `traffic`, `road`, `visitors`, `season`, `staff`, `viewer`, `map`, `overlay`, `painting`, `link`, `resort`, `save`, `strings`, `terrain`, `numeric`, the engine |
-| `com.b3dgs.snowcracy.hud` | The buttons, the panel, the cards of a lift, of snow cannons, of the visitors, of the budget, of the staff, of the road, of the stamps, of the ski school and of what happens, the day over the map, those of the town, and the panel of a new game: `Hud`, `TownHud`, `SeasonPanel`, `PriceTag`, `DataCard`, `VisitorCard`, `PageCards`, `BudgetCard`, `StaffCard`, `RoadCard`, `StampCard`, `SchoolCard`, `Postcard`, `TownCard`, `SoundPage`, `SetupPanel`, `GuideNote` | `audio`, `guide`, `setup`, `difficulty`, `planning`, `town`, `season`, `goals`, `road`, `traffic`, `events`, `visitors`, `school`, `crowd`, `economy`, `snowmaking`, `operation`, `maintenance`, `staff`, `weather`, `calendar`, `map`, `terrain`, `overlay`, `painting`, `link`, `resort`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.scene` | The scenes: their state and the frame they draw. `MapScene`, `TownScreen`, `ParkScreen`, `SetupScreen` | `snowpark`, `parkview`, `parklife`, `isometric`, `audio`, `atmosphere`, `daylight`, `hud`, `guide`, `setup`, `difficulty`, `planning`, `town`, `townview`, `crowd`, `traffic`, `road`, `visitors`, `season`, `staff`, `viewer`, `map`, `overlay`, `painting`, `link`, `resort`, `save`, `strings`, `terrain`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.hud` | The buttons, the panel, the cards of a lift, of snow cannons, of the visitors, of the budget, of the staff, of the road, of the stamps, of the ski school and of what happens, the day over the map, those of the town and of the snowpark, and the panel of a new game: `Hud`, `TownHud`, `ParkHud`, `SeasonPanel`, `PriceTag`, `DataCard`, `VisitorCard`, `PageCards`, `BudgetCard`, `StaffCard`, `RoadCard`, `StampCard`, `SchoolCard`, `Postcard`, `FigureCard`, `SoundPage`, `SetupPanel`, `GuideNote` | `snowpark`, `audio`, `guide`, `setup`, `difficulty`, `planning`, `town`, `season`, `goals`, `road`, `traffic`, `events`, `visitors`, `school`, `crowd`, `economy`, `snowmaking`, `operation`, `maintenance`, `staff`, `weather`, `calendar`, `map`, `terrain`, `overlay`, `painting`, `link`, `resort`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.guide` | What a new player should do next, and its marks on the map: `Guide`, `Advice`, `LiftIdea`, `GuideMarks` | `planning`, `season`, `resort`, `viewer`, `map`, `overlay`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.audio` | What is heard: `Soundscape`, `Effect`, `Ambience`, `Tune`, `Volumes` | `townlife`, `season`, `events`, `calendar`, `weather`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.setup` | The settings the player chooses for a new game: `NewGame`, `Setting`, `Section` | `difficulty`, `map`, `terrain`, `numeric` |
-| `com.b3dgs.snowcracy.planning` | What the player does on the map, and its marks: `Planning`, `PlanningMarks` | `viewer`, `map`, `overlay`, `operation`, `maintenance`, `resort`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.planning` | What the player does on the map, and its marks: `Planning`, `PlanningMarks`, `ParkTool` | `snowpark`, `viewer`, `map`, `overlay`, `operation`, `maintenance`, `resort`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.townlife` | Who goes through the streets of the town, why and when: `TownLife`, `Moment`, `Errand` | `season`, `town`, `calendar`, `weather`, `numeric`, the engine |
-| `com.b3dgs.snowcracy.townview` | The picture of the town and how close it is seen: `TownView`, `TownCamera`, `TownSheet`, `LifePainter` | `town`, `townlife`, `viewer`, `daylight`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.townview` | The picture of the town and how close it is seen: `TownView`, `TownCamera`, `TownSheet`, `LifePainter` | `isometric`, `town`, `townlife`, `viewer`, `daylight`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.isometric` | What the views from above at an angle share: `IsometricCamera`, `IsometricLight`, `Atlas`, `Bitmap` | `viewer`, `daylight`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.snowpark` | The snowpark, its features, what opens and what the player does there: `ParkEditor`, `ParkPlanning`, `ParkDay`, `ParkRules`, `Feature` | `difficulty`, `resort`, `terrain`, `save`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.parklife` | Those who ride in the snowpark: `ParkLife`, `Rider`, `Trick`, `Profile` | `snowpark`, `visitors`, `townlife`, `resort`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.parkview` | The picture of the snowpark: `ParkView`, `ParkCamera`, `ParkSheet`, `RiderPainter` | `snowpark`, `parklife`, `isometric`, `town`, `viewer`, `daylight`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.crowd` | The skiers who move on the map: `Crowd`, `CrowdPainter` | `visitors`, `school`, `viewer`, `map`, `overlay`, `resort`, `numeric`, the engine |
-| `com.b3dgs.snowcracy.season` | The days of a resort, and what they change: `Season`, `SeasonRules`. What the resorts of the player share, the time, the weather and the snow, is in `Country`, and what the days change in one of them in `ResortDays` | `goals`, `events`, `difficulty`, `town`, `economy`, `visitors`, `calendar`, `weather`, `operation`, `maintenance`, `staff`, `road`, `snowmaking`, `link`, `resort`, `terrain`, `save`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.season` | The days of a resort, and what they change: `Season`, `SeasonRules`. What the resorts of the player share, the time, the weather and the snow, is in `Country`, and what the days change in one of them in `ResortDays` | `snowpark`, `goals`, `events`, `difficulty`, `town`, `economy`, `visitors`, `calendar`, `weather`, `operation`, `maintenance`, `staff`, `road`, `snowmaking`, `link`, `resort`, `terrain`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.road` | How the visitors reach the resort, its car parks away from the town and its shuttles: `RoadAccess`, `RoadMap`, `Marshal`, `RoadRules` | `difficulty`, `weather`, `resort`, `terrain`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.traffic` | The vehicles and the car parks on the map: `RoadTraffic`, `TrafficPainter`, `ParkSign` | `road`, `season`, `town`, `crowd`, `calendar`, `viewer`, `map`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.events` | What happens by chance, and the answers of the player: `Events`, `EventType`, `EventRules` | `difficulty`, `save`, `numeric`, the engine |
-| `com.b3dgs.snowcracy.visitors` | Who comes, where they ski and what they think: `Visitors`, `Traffic`, `DayJudge`, `VisitorRules` | `school`, `difficulty`, `town`, `operation`, `weather`, `calendar`, `resort`, `terrain`, `save`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.visitors` | Who comes, where they ski and what they think: `Visitors`, `Traffic`, `DayJudge`, `VisitorRules` | `snowpark`, `school`, `difficulty`, `town`, `operation`, `weather`, `calendar`, `resort`, `terrain`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.school` | What the ski school teaches, and its badges: `Course`, `Lessons`, `SchoolDay`, `BadgeBook`, `SchoolRules` | `resort`, `save`, the engine |
 | `com.b3dgs.snowcracy.town` | The town, its buildings, roads and services, and what the player does there: `TownEditor`, `TownPlanning`, `TownRules`, `Amenities` | `difficulty`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.operation` | What is built, what is open and what the player asks: `Works`, `Operation`, `Orders`, `OperationRules` | `maintenance`, `staff`, `snowmaking`, `weather`, `resort`, `terrain`, `save`, `numeric`, the engine |

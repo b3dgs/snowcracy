@@ -1234,6 +1234,109 @@ def icon_tool_school(canvas):
     canvas.disc(64, 80, 15.0, GOLD)
 
 
+# --- The snowpark ---------------------------------------------------------------------------------------------------
+
+def kicker(canvas, left, right, base, top, color=WHITE, halo=0.0):
+    """Draws the kicker of a jump seen from the side: a curve which rises to its lip, cut straight after it."""
+    points = [(left + (right - left) * step / 12.0, base - (base - top) * (step / 12.0) ** 1.7) for step in range(13)]
+    canvas.poly(points + [(right, base)], color, halo, 3.0)
+
+
+def icon_tool_snowpark(canvas):
+    """Draws a rider crouched on a gold snowboard in the air, over the kicker of a jump."""
+    kicker(canvas, 8, 76, 118, 66)
+    canvas.line(((58, 50), (114, 34)), 11.0, GOLD)
+    canvas.line(((78, 40), (84, 22), (100, 30)), 12.0, WHITE, 4.0)
+    canvas.disc(84, 9, 9.0, WHITE)
+    for x, y, radius in ((92, 76, 5.0), (106, 90, 4.0), (94, 100, 3.5)):
+        canvas.disc(x, y, radius, SNOW)
+
+
+def icon_tool_park_move(canvas):
+    """Draws the kicker of a jump and a gold arrow with four heads: the park is moved."""
+    kicker(canvas, 6, 62, 120, 72)
+    x, y, arm = 84, 42, 22
+    canvas.line(((x - arm, y), (x + arm, y)), 9.0, GOLD)
+    canvas.line(((x, y - arm), (x, y + arm)), 9.0, GOLD)
+    for angle in (0.0, 90.0, 180.0, 270.0):
+        tip = polar(x, y, arm, angle)
+        arrow_head(canvas, tip[0], tip[1], angle, 14.0, 12.0, GOLD)
+
+
+def snow_line(canvas):
+    """Draws the snow under a feature of the park."""
+    canvas.line(((8, 116), (120, 116)), 8.0, SNOW)
+
+
+def icon_feature_box(canvas):
+    """Draws a wide box on two short legs."""
+    snow_line(canvas)
+    for x in (30, 98):
+        canvas.line(((x, 74), (x, 100)), 12.0, WHITE)
+    canvas.box(6, 36, 122, 74, 6.0, WHITE)
+    canvas.line(((18, 55), (110, 55)), 7.0, None)
+
+
+def icon_feature_rainbow(canvas):
+    """Draws an arched box, a wide bow which stands on the snow."""
+    snow_line(canvas)
+    canvas.arc(64, 106, 46, 180.0, 360.0, 20.0, WHITE)
+    canvas.clip(0, 0, SIZE, 110)
+    snow_line(canvas)
+
+
+def icon_feature_rail(canvas):
+    """Draws a thin straight rail on two posts."""
+    snow_line(canvas)
+    for x in (30, 98):
+        canvas.line(((x, 58), (x, 104)), 8.0, WHITE)
+    canvas.line(((10, 52), (118, 52)), 12.0, WHITE)
+    canvas.disc(10, 52, 4.0, None)
+    canvas.disc(118, 52, 4.0, None)
+
+
+def icon_feature_kink(canvas):
+    """Draws a rail which goes down, flat, then down again, on three posts."""
+    snow_line(canvas)
+    for x, y in ((22, 34), (64, 58), (106, 82)):
+        canvas.line(((x, y), (x, 104)), 8.0, WHITE)
+    canvas.line(((8, 22), (40, 54), (84, 54), (118, 88)), 12.0, WHITE)
+    canvas.disc(62, 54, 5.0, GOLD)
+
+
+def jump(canvas, top, dots):
+    """Draws a jump seen from the side, kicker, table and landing, and gold dots in the air for its size."""
+    points = [(6 + 34 * step / 10.0, 120 - (120 - top) * (step / 10.0) ** 1.7) for step in range(11)]
+    canvas.poly(points + [(40, top + (120 - top) * 0.22), (74, top + (120 - top) * 0.22), (122, 120)], WHITE, 0.0, 3.0)
+    for index in range(dots):
+        angle = math.radians(-125.0 + 35.0 * (index + (3 - dots) / 2.0))
+        canvas.disc(74 + 44 * math.cos(angle), top + 30 + 44 * math.sin(angle), 8.5, GOLD)
+
+
+def icon_feature_jump_small(canvas):
+    """Draws a low jump and one gold dot."""
+    jump(canvas, 84, 1)
+
+
+def icon_feature_jump_medium(canvas):
+    """Draws a jump of middle height and two gold dots."""
+    jump(canvas, 68, 2)
+
+
+def icon_feature_jump_big(canvas):
+    """Draws a high jump and three gold dots."""
+    jump(canvas, 52, 3)
+
+
+def icon_feature_halfpipe(canvas):
+    """Draws the cross section of a halfpipe, two walls which curve up from its floor, and a gold rider over a lip."""
+    canvas.box(4, 44, 124, 122, 6.0, WHITE)
+    canvas.oval(22, -34, 106, 104, None)
+    canvas.box(22, 30, 106, 50, 0.0, None)
+    canvas.disc(98, 20, 11.0, GOLD)
+    canvas.line(((76, 38), (118, 30)), 7.0, GOLD)
+
+
 # Each icon: name of its file, function which draws it, plate of its button, what it shows.
 ICONS = (
     ("tool-lift", icon_tool_lift, NAVY, "a chair hanging from its cable"),
@@ -1329,6 +1432,16 @@ ICONS = (
     ("sound-sounds-higher", icon_sound_sounds_higher, NAVY, "a cowbell and an arrow up"),
     ("tool-stamps", icon_tool_stamps, NAVY, "a rubber hand stamp over its gold mark, the booklet of stamps"),
     ("tool-school", icon_tool_school, NAVY, "an enamel badge in front of two crossed skis, the ski and snowboard school"),
+    ("tool-snowpark", icon_tool_snowpark, NAVY, "a rider on a gold snowboard in the air over a jump, the snowpark"),
+    ("tool-park-move", icon_tool_park_move, NAVY, "a jump and a gold arrow with four heads, the snowpark is moved"),
+    ("feature-box", icon_feature_box, NAVY, "a wide box on two legs, a feature of the snowpark"),
+    ("feature-rainbow", icon_feature_rainbow, NAVY, "an arched box, a feature of the snowpark"),
+    ("feature-rail", icon_feature_rail, NAVY, "a thin straight rail on two posts, a feature of the snowpark"),
+    ("feature-kink", icon_feature_kink, NAVY, "a rail with a kink on three posts, a feature of the snowpark"),
+    ("feature-jump-small", icon_feature_jump_small, NAVY, "a low jump and one gold dot, the small jump"),
+    ("feature-jump-medium", icon_feature_jump_medium, NAVY, "a jump and two gold dots, the medium jump"),
+    ("feature-jump-big", icon_feature_jump_big, NAVY, "a high jump and three gold dots, the big jump"),
+    ("feature-halfpipe", icon_feature_halfpipe, NAVY, "the cross section of a halfpipe and a gold rider over its lip"),
 )
 
 

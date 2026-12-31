@@ -33,7 +33,7 @@ import com.b3dgs.snowcracy.visitors.TownDay;
 /**
  * The texts of the card of the town: what the visitors use today, or what a building is.
  */
-final class TownCardText
+final class TownCardText extends FigureText
 {
     /** The services. */
     private static final Service[] SERVICES = Service.values();
@@ -70,17 +70,6 @@ final class TownCardText
     /** The sentences there can be under the figures. */
     private static final List<String> NOTES = List.of(RULE, LANDMARK, REMOVABLE, BUILT, PLANNED, NOBODY, FINE);
 
-    /** The texts. */
-    private final StringTable strings;
-    /** The names of the figures. */
-    private final List<String> names = new ArrayList<>();
-    /** The figures. */
-    private final List<String> figures = new ArrayList<>();
-    /** The title. */
-    private String title = "";
-    /** The sentence under the figures. */
-    private String note = "";
-
     /**
      * Create the texts.
      * 
@@ -88,8 +77,7 @@ final class TownCardText
      */
     TownCardText(StringTable strings)
     {
-        super();
-        this.strings = strings;
+        super(strings, SERVICES.length);
     }
 
     /**
@@ -100,28 +88,20 @@ final class TownCardText
      */
     void read(TownPlanning planning, Season season)
     {
-        names.clear();
-        figures.clear();
         final Structure selected = planning.getSelectedStructure();
         if (planning.getType() != null)
         {
             read(planning.getType(), planning.getTown().getRules());
-            note = strings.get(RULE);
+            end(get(RULE));
         }
         else if (selected != null)
         {
             read(selected.type(), planning.getTown().getRules());
-            note = strings.get(getState(planning, selected, season));
+            end(get(getState(planning, selected, season)));
         }
         else
         {
             read(season);
-        }
-        while (names.size() < SERVICES.length)
-        {
-            // The card keeps its height.
-            names.add("");
-            figures.add("");
         }
     }
 
@@ -159,7 +139,7 @@ final class TownCardText
      */
     private void read(StructureType type, TownRules rules)
     {
-        title = strings.get(type.getKey());
+        start(type.getKey());
         if (!type.isLandmark())
         {
             final TownRules.Building building = rules.buildings().get(type);
@@ -179,7 +159,7 @@ final class TownCardText
      */
     private void read(Season season)
     {
-        title = strings.get(HEADING);
+        start(HEADING);
         final Amenities amenities = season.getTownEditor().getAmenities();
         final Summary summary = season.getVisitors().getSummary();
         final TownDay day = season.getVisitors().getTown();
@@ -204,11 +184,11 @@ final class TownCardText
         }
         if (summary.getPeople() == 0)
         {
-            note = strings.get(NOBODY);
+            end(get(NOBODY));
         }
         else
         {
-            note = missing == null ? strings.get(FINE) : write(MISSING, strings.get(missing.getKey()));
+            end(missing == null ? get(FINE) : write(MISSING, get(missing.getKey())));
         }
     }
 
@@ -239,115 +219,39 @@ final class TownCardText
         return cover;
     }
 
-    /**
-     * Write a text with values.
-     * 
-     * @param key The key of the text.
-     * @param values The values.
-     * @return The text.
-     */
-    private String write(String key, String... values)
-    {
-        return strings.append(new StringBuilder(), key, values).toString();
-    }
-
-    /**
-     * Get the names of all the figures there can be.
-     * 
-     * @return The names.
-     */
+    @Override
     List<String> getAllNames()
     {
-        final List<String> all = new ArrayList<>(List.of(strings.get(PRICE), strings.get(RENT)));
+        final List<String> all = new ArrayList<>(List.of(get(PRICE), get(RENT)));
         for (final Service service : SERVICES)
         {
-            all.add(strings.get(service.getKey()));
+            all.add(get(service.getKey()));
         }
         return all;
     }
 
-    /**
-     * Get the widest figures there can be.
-     * 
-     * @return The figures.
-     */
+    @Override
     List<String> getWidestFigures()
     {
         return List.of(CardText.group(MOST_FLAKES), write(USE, CardText.group(MOST), CardText.group(MOST)));
     }
 
-    /**
-     * Get the titles and the sentences there can be.
-     * 
-     * @return The texts.
-     */
+    @Override
     List<String> getSentences()
     {
-        final List<String> all = new ArrayList<>(List.of(strings.get(HEADING)));
+        final List<String> all = new ArrayList<>(List.of(get(HEADING)));
         for (final StructureType type : StructureType.values())
         {
-            all.add(strings.get(type.getKey()));
+            all.add(get(type.getKey()));
         }
         for (final String key : NOTES)
         {
-            all.add(strings.get(key));
+            all.add(get(key));
         }
         for (final Service service : SERVICES)
         {
-            all.add(write(MISSING, strings.get(service.getKey())));
+            all.add(write(MISSING, get(service.getKey())));
         }
         return all;
-    }
-
-    /**
-     * Add a figure.
-     * 
-     * @param key The key of its name.
-     * @param figure The figure.
-     */
-    private void add(String key, String figure)
-    {
-        names.add(strings.get(key));
-        figures.add(figure);
-    }
-
-    /**
-     * Get the title.
-     * 
-     * @return The title.
-     */
-    String getTitle()
-    {
-        return title;
-    }
-
-    /**
-     * Get the names of the figures.
-     * 
-     * @return The names, line by line.
-     */
-    List<String> getNames()
-    {
-        return names;
-    }
-
-    /**
-     * Get the figures.
-     * 
-     * @return The figures, line by line.
-     */
-    List<String> getFigures()
-    {
-        return figures;
-    }
-
-    /**
-     * Get the sentence under the figures.
-     * 
-     * @return The sentence.
-     */
-    String getNote()
-    {
-        return note;
     }
 }

@@ -74,6 +74,8 @@ public final class Planning
     private RunDraft run;
     /** The snow cannons drawn. */
     private final CannonTool cannons = new CannonTool();
+    /** Places the snowpark. */
+    private final ParkTool parks = new ParkTool();
     /** What is selected, <code>null</code> for nothing. */
     private Selection selection;
     /** Counts what the player sees change. */
@@ -158,7 +160,11 @@ public final class Planning
         {
             pointerX = x;
             pointerY = y;
-            if (tool != Tool.SELECT)
+            if (tool == Tool.SELECT)
+            {
+                parks.look(picker, x, y);
+            }
+            else
             {
                 aim();
             }
@@ -172,6 +178,7 @@ public final class Planning
     {
         pointerX = Double.NaN;
         pointerY = Double.NaN;
+        parks.leave();
         if (target != null)
         {
             target = null;
@@ -197,6 +204,11 @@ public final class Planning
             {
                 case LIFT -> clickLift();
                 case CANNONS -> clickCannons();
+                case SNOWPARK ->
+                {
+                    tool = parks.click() ? Tool.SELECT : tool;
+                    aim();
+                }
                 default -> clickRun();
             }
         }
@@ -359,6 +371,16 @@ public final class Planning
             editor.setCannons(selection.index(), mode);
             change();
         }
+    }
+
+    /**
+     * Get what places the snowpark.
+     * 
+     * @return The tool.
+     */
+    public ParkTool getParkTool()
+    {
+        return parks;
     }
 
     /**
@@ -711,44 +733,54 @@ public final class Planning
         target = null;
         caught = false;
         cannons.leave();
-        if (tool == Tool.CANNONS && !Double.isNaN(pointerX))
+        parks.leave();
+        if (!Double.isNaN(pointerX))
         {
-            cannons.aim(picker, pointerX, pointerY);
-            caught = cannons.getTarget() != null;
-            target = caught ? cannons.getTarget().getPoint() : view.getGround(pointerX, pointerY);
-        }
-        else if (tool != Tool.SELECT && !Double.isNaN(pointerX))
-        {
-            target = findPlace();
-            if (target == null && tool == Tool.RUN)
+            switch (tool)
             {
-                target = picker.findRunPoint(pointerX, pointerY);
-            }
-            caught = target != null;
-            if (!caught)
-            {
-                target = view.getGround(pointerX, pointerY);
+                case LIFT, RUN -> aim(findPlace());
+                case CANNONS -> aim(cannons.aim(picker, pointerX, pointerY));
+                case SNOWPARK -> aim(parks.aim(picker, editor.getResort(), pointerX, pointerY));
+                default -> parks.look(picker, pointerX, pointerY);
             }
         }
         draft();
     }
 
     /**
+     * Point at a place.
+     * 
+     * @param place What the pointer catches, <code>null</code> for the ground under it.
+     */
+    private void aim(GroundPoint place)
+    {
+        caught = place != null;
+        target = caught ? place : view.getGround(pointerX, pointerY);
+    }
+
+    /**
      * Find the place the pointer catches: the last point of the lift drawn, else a station, else the end
-     * proposed for a lift.
+     * proposed for a lift, or a run to start from.
      * 
      * @return The place, <code>null</code> if there is none.
      */
     private GroundPoint findPlace()
     {
         final GroundPoint end = lifts.getEnd();
-        if (end != null && picker.isNear(end, pointerX, pointerY))
+        GroundPoint place = end;
+        if (end == null || !picker.isNear(end, pointerX, pointerY))
         {
-            return end;
+            place = picker.findStation(pointerX, pointerY);
+            if (place == null && tool == Tool.RUN)
+            {
+                place = picker.findRunPoint(pointerX, pointerY);
+            }
+            else if (place == null && hint != null && picker.isNear(hint, pointerX, pointerY))
+            {
+                place = hint;
+            }
         }
-        final GroundPoint station = picker.findStation(pointerX, pointerY);
-        final boolean proposed = station == null && tool == Tool.LIFT && hint != null;
-        return proposed && picker.isNear(hint, pointerX, pointerY) ? hint : station;
+        return place;
     }
 
     /**

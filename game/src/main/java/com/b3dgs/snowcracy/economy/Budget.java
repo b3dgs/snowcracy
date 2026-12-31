@@ -294,6 +294,18 @@ public final class Budget
     }
 
     /**
+     * Pay the shapers of the snowpark, after their night.
+     * 
+     * @param works What they shaped for the first time, in Flakes.
+     * @param care What the park costs each day, in Flakes.
+     */
+    public void shape(long works, long care)
+    {
+        spend(Entry.WORKS, works);
+        spend(Entry.RUNS, care);
+    }
+
+    /**
      * Pay the repair of a lift.
      * 
      * @param cost The cost, in Flakes.

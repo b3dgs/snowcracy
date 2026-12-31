@@ -101,8 +101,8 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     private SetupScreen setup;
     /** The skiers and the cable cars between the resorts, <code>null</code> before the scene is entered. */
     private CrowdLayer crowd;
-    /** The town, <code>null</code> before the scene is entered. */
-    private TownScreen town;
+    /** The town and the snowpark, <code>null</code> before the scene is entered. */
+    private InnerScreens places;
     /** Shown while a map is painted, and when it could not be. */
     private Notices notices;
     /** Tells when the display has another size. */
@@ -188,7 +188,8 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         final SetupPanel panel = new SetupPanel(context.getOptions().shaders(), getTextures(), fonts, strings, game);
         setup = new SetupScreen(game, panel, new AreaPictures(workers, game, panel)::update);
         crowd = new CrowdLayer(loader.getEstate(), context.getOptions().shaders(), getTextures());
-        town = new TownScreen(context, workers, input, fonts, strings, sounds, exit);
+        places = new InnerScreens(new TownScreen(context, workers, input, fonts, strings, sounds, exit),
+                                  new ParkScreen(context, workers, input, fonts, strings, sounds, exit));
         fit();
         context.addInput(input);
         save.attach();
@@ -227,8 +228,9 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
             {
                 surroundings.turn(viewer.isTurned());
                 surroundings.update(stepSeconds, getSeason(), isPlacing());
-                final double nearness = viewer.getCamera().getNearness();
-                answers.getSounds().update(stepSeconds, getSeason(), town.isOpen(), nearness, isPlacing());
+                final double nearness = places.park().isOpen() ? 1 : viewer.getCamera().getNearness();
+                answers.getSounds()
+                       .update(stepSeconds, getSeason(), places.town().isOpen(), nearness, isPlacing());
             }
         }
     }
@@ -246,9 +248,9 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         final CommandBuffer commands = context.getWiring().getCommands();
         shapes.color(GROUND)
               .fillRectangle(commands, 0F, 0F, (float) commands.getLogicalWidth(), (float) commands.getLogicalHeight());
-        if (town.isOpen() && !loader.isPending() && !loader.isFailed())
+        if (places.getOpen() != null && !loader.isPending() && !loader.isFailed())
         {
-            renderTown(commands, alpha);
+            renderPlace(commands, places.getOpen(), alpha);
         }
         else
         {
@@ -257,23 +259,24 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     }
 
     /**
-     * Draw the town in place of the map.
+     * Draw the town or the snowpark in place of the map.
      * 
      * @param commands The frame.
+     * @param place Its screen.
      * @param alpha The share of a step elapsed since the last update, from 0 to 1.
      */
-    private void renderTown(CommandBuffer commands, double alpha)
+    private void renderPlace(CommandBuffer commands, InnerScreen place, double alpha)
     {
-        if (town.getView().isReady())
+        if (place.isReady())
         {
-            town.draw(commands, shapes);
+            place.draw(commands, shapes);
             surroundings.drawFront(commands, alpha);
         }
         else
         {
             notices.drawing().draw(commands, shapes, elapsed.getTime());
         }
-        town.drawHud(commands, shapes);
+        place.drawHud(commands, shapes);
     }
 
     /**
@@ -357,7 +360,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         }
         hud.close();
         setup.release();
-        town.close();
+        places.close();
         crowd.close();
         shapes.close();
     }
@@ -423,13 +426,13 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     }
 
     /**
-     * Get the town.
+     * Get the town and the snowpark.
      * 
-     * @return Its screen.
+     * @return Their screens.
      */
-    TownScreen getTown()
+    InnerScreens getPlaces()
     {
-        return town;
+        return places;
     }
 
     /**
@@ -470,7 +473,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         final Platform platform = context.getPlatform();
         platform.setLogicalSize(new LogicalSize(platform.getSurfaceWidth(), platform.getSurfaceHeight()));
         viewer.setFrame(platform.getLogicalWidth(), platform.getLogicalHeight());
-        town.fit();
+        places.fit();
         notices = Notices.create(getTextures(), fonts, strings, platform.getLogicalHeight());
     }
 
@@ -513,7 +516,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         if (loader.getEstate().getPlanning() != planning)
         {
             viewer.getCamera().reset();
-            town.leave();
+            places.leave();
         }
         surroundings.open(loader, context.getPlatform().getLogicalWidth(), context.getPlatform().getLogicalHeight());
         hud.setPlace(context.getPlatform().getLogicalWidth(),
@@ -541,9 +544,19 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
             // Nothing else stays selected.
             planning.choose(Tool.SELECT);
         }
+        else if (planning.getParkTool().isOnSign())
+        {
+            toggle(places.park());
+        }
         else
         {
+            final boolean placing = planning.getTool() == Tool.SNOWPARK;
             answers.click(planning);
+            if (placing && planning.getTool() == Tool.SELECT)
+            {
+                // The next thing to do is to choose what to ride.
+                toggle(places.park());
+            }
         }
         shown.forget();
     }
@@ -592,9 +605,9 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         {
             prepare(stepSeconds);
         }
-        else if (planning != null && town.isOpen())
+        else if (planning != null && places.getOpen() != null)
         {
-            playTown(pressed, stepSeconds);
+            playPlace(places.getOpen(), pressed, stepSeconds);
         }
         else if (planning != null)
         {
@@ -682,70 +695,83 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     }
 
     /**
-     * Do what the player asks in the town, and let the time pass.
+     * Do what the player asks in the town or in the snowpark, and let the time pass.
      * 
+     * @param place Its screen.
      * @param pressed The command of a key, <code>null</code> for none.
      * @param stepSeconds The duration of the step, in seconds.
      */
-    private void playTown(Command pressed, double stepSeconds)
+    private void playPlace(InnerScreen place, Command pressed, double stepSeconds)
     {
-        final Command left = town.update(stepSeconds, pressed);
+        final Command left = place.update(stepSeconds, pressed);
         if (left != null)
         {
             execute(left);
         }
-        if (town.isOpen())
+        if (!place.isStanding() && place.isOpen())
+        {
+            toggle(place);
+        }
+        if (place.isOpen())
         {
             final boolean lost = getSeason().getBudget().isLost();
-            getSeason().update(stepSeconds, town.getPlanning().isPlacing());
+            getSeason().update(stepSeconds, place.isPlacing());
             if (getSeason().getBudget().isLost() && !lost)
             {
                 // The end is told on the map.
-                toggleTown();
+                toggle(place);
                 return;
             }
-            town.setTime(getSeason().getMinute(), elapsed.getMinute());
+            place.setTime(getSeason().getMinute(), elapsed.getMinute());
             final boolean over = confirmation.isOver(elapsed.getTime());
             if (over)
             {
                 confirmation.clear();
             }
             final boolean again = save.update(stepSeconds) || over || left != null;
-            town.refresh(surroundings.getLight(),
-                         planning.getEditor().getResort(),
-                         confirmation.getCommand(),
-                         save.getWarning(),
-                         again);
+            place.refresh(surroundings.getLight(),
+                          planning.getEditor().getResort(),
+                          confirmation.getCommand(),
+                          save.getWarning(),
+                          again);
         }
     }
 
     /**
      * Tell whether the player places something.
      * 
-     * @return <code>true</code> with a tool, on the mountain or in the town.
+     * @return <code>true</code> with a tool, on the mountain, in the town or in the snowpark.
      */
     private boolean isPlacing()
     {
-        return town.isOpen() ? town.getPlanning().isPlacing() : planning.getTool() != Tool.SELECT;
+        final InnerScreen place = places.getOpen();
+        return place == null ? planning.getTool() != Tool.SELECT : place.isPlacing();
     }
 
     /**
-     * Show the town, or the map again.
+     * Show the town or the snowpark, or the map again.
+     * 
+     * @param place Its screen, <code>null</code> to place the snowpark on a run.
      */
-    private void toggleTown()
+    private void toggle(InnerScreen place)
     {
-        if (town.isOpen())
-        {
-            town.leave();
-        }
-        else
-        {
-            planning.choose(Tool.SELECT);
-            town.open(getSeason());
-            guide.visit();
-        }
+        final boolean open = place != null && place.isOpen();
+        places.leave();
         confirmation.clear();
         shown.forgetAll();
+        if (place == null)
+        {
+            planning.choose(Tool.SNOWPARK);
+        }
+        else if (!open)
+        {
+            planning.choose(Tool.SELECT);
+            place.open(getSeason());
+            if (places.town().isOpen())
+            {
+                guide.visit();
+            }
+        }
     }
 
     /**
@@ -955,7 +981,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     {
         switch (command)
         {
-            case TOWN -> toggleTown();
+            case TOWN, SNOWPARK, PARK_MOVE -> toggle(places.find(command, getSeason()));
             case VISITORS, BUDGET, STAFF, ACCESS, STAMPS, SCHOOL, RULES, SOUND -> showPage(command);
             case STAFF_BEFORE, STAFF_NEXT -> hud.turnStaff(command == Command.STAFF_NEXT ? 1 : -1);
             case EXIT -> end();

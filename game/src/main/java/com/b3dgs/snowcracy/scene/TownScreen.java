@@ -19,11 +19,8 @@ package com.b3dgs.snowcracy.scene;
 import com.b3dgs.lionengine.StringTable;
 import com.b3dgs.lionengine.composition.GameContext;
 import com.b3dgs.lionengine.input.InputState;
-import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
-import com.b3dgs.lionengine.render.TextureStore;
-import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.snowcracy.audio.Soundscape;
 import com.b3dgs.snowcracy.daylight.Light;
 import com.b3dgs.snowcracy.hud.Command;
@@ -33,41 +30,23 @@ import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.season.Season;
 import com.b3dgs.snowcracy.season.Site;
 import com.b3dgs.snowcracy.town.Cell;
+import com.b3dgs.snowcracy.town.StructureType;
 import com.b3dgs.snowcracy.town.TownEditor;
 import com.b3dgs.snowcracy.town.TownPlanning;
 import com.b3dgs.snowcracy.townview.TownView;
 import com.b3dgs.snowcracy.viewer.Workers;
 
 /**
- * The town of the resort, in place of the map while the player develops it. The days go on.
+ * The town of the resort: its streets and its buildings.
  */
-final class TownScreen
+final class TownScreen extends InnerScreen
 {
-    /** The revision of something to show again. */
-    private static final int STALE = -1;
-
-    /** What the launcher gives the game. */
-    private final GameContext context;
-    /** What the player asks. */
-    private final InputState input;
     /** Draws the town. */
     private final TownView view;
-    /** Moves the town. */
-    private final MapHand hand;
     /** The buttons and the panels. */
     private final TownHud hud;
-    /** Answers with sounds. */
-    private final ActionSounds sounds;
-    /** The days, <code>null</code> while the map is shown. */
-    private Season season;
     /** What the player does in the town, <code>null</code> before it was seen. */
     private TownPlanning planning;
-    /** The state of the planning the buttons show. */
-    private int shown = STALE;
-    /** The state of the days they show. */
-    private int seen = STALE;
-    /** The changes of the town the days know. */
-    private int changes;
 
     /**
      * Create the screen, which is not shown.
@@ -88,74 +67,32 @@ final class TownScreen
                Soundscape sounds,
                boolean exit)
     {
-        super();
-        this.context = context;
-        this.input = input;
-        this.sounds = new ActionSounds(sounds);
-        final Resources resources = context.getOptions().shaders();
-        final TextureStore textures = context.getRenderer().getTextureStore();
-        view = new TownView(resources, textures, workers);
-        hud = new TownHud(resources, textures, fonts, strings, sounds.getVolumes(), exit);
-        hand = new MapHand(view.getCamera(), this::isFree);
+        this(context,
+             input,
+             sounds,
+             new TownView(context.getOptions().shaders(), context.getRenderer().getTextureStore(), workers),
+             new TownHud(context.getOptions().shaders(),
+                         context.getRenderer().getTextureStore(),
+                         fonts,
+                         strings,
+                         sounds.getVolumes(),
+                         exit));
     }
 
     /**
-     * Tell whether a pointer is on the town.
+     * Create the screen with its view and its buttons.
      * 
-     * @param pointer The index of the pointer.
-     * @return <code>false</code> if it is on a button or on a panel.
+     * @param context What the launcher gives the game.
+     * @param input What the player asks.
+     * @param sounds Plays what is heard.
+     * @param view Draws the town.
+     * @param hud The buttons and the panels.
      */
-    private boolean isFree(int pointer)
+    private TownScreen(GameContext context, InputState input, Soundscape sounds, TownView view, TownHud hud)
     {
-        return !hud.contains(input.getPointerX(pointer), input.getPointerY(pointer));
-    }
-
-    /**
-     * Give the screen the size of the frame.
-     */
-    void fit()
-    {
-        final Platform platform = context.getPlatform();
-        view.getCamera().setFrame(platform.getLogicalWidth(), platform.getLogicalHeight());
-        hud.setFrame(platform.getLogicalWidth(), platform.getLogicalHeight());
-        shown = STALE;
-    }
-
-    /**
-     * Show the town.
-     * 
-     * @param days The days of its area.
-     */
-    void open(Season days)
-    {
-        season = days;
-        final TownEditor town = days.getTownEditor();
-        if (planning == null || planning.getTown() != town)
-        {
-            planning = new TownPlanning(town);
-            view.getCamera().reset();
-        }
-        changes = town.getChanges();
-        view.getLife().clear();
-        shown = STALE;
-    }
-
-    /**
-     * Go back to the map.
-     */
-    void leave()
-    {
-        season = null;
-    }
-
-    /**
-     * Tell whether the town is shown.
-     * 
-     * @return <code>true</code> if it is, <code>false</code> for the map.
-     */
-    boolean isOpen()
-    {
-        return season != null;
+        super(context, input, sounds, view.getCamera(), hud);
+        this.view = view;
+        this.hud = hud;
     }
 
     /**
@@ -178,70 +115,28 @@ final class TownScreen
         return view;
     }
 
-    /**
-     * Follow the player.
-     * 
-     * @param stepSeconds The duration of the step, in seconds.
-     * @param pressed The command of a key, <code>null</code> for none.
-     * @return What the player asks that is not of the town, <code>null</code> for nothing.
-     */
-    Command update(double stepSeconds, Command pressed)
+    @Override
+    boolean enter(Season days)
     {
-        view.getMoment().read(season);
+        final TownEditor town = days.getTownEditor();
+        final boolean other = planning == null || planning.getTown() != town;
+        if (other)
+        {
+            planning = new TownPlanning(town);
+        }
+        view.getLife().clear();
+        return other;
+    }
+
+    @Override
+    void live(Season days, double stepSeconds)
+    {
+        view.getMoment().read(days);
         view.getLife().update(planning.getTown(), view.getMoment(), stepSeconds);
-        hand.update(input, stepSeconds, context.getPlatform().getLogicalHeight());
-        hand.look(input, context.getPlatform());
-        final double x = input.getPointerX(0);
-        final double y = input.getPointerY(0);
-        if (input.isPointerInside(0) && !hand.isMoving())
-        {
-            hud.light(x, y, stepSeconds);
-        }
-        else
-        {
-            hud.unlight();
-        }
-        final Command pointed = point(x, y);
-        if (input.wasPressed(Controls.CANCEL))
-        {
-            planning.cancel();
-        }
-        return execute(pointed == null ? pressed : pointed);
     }
 
-    /**
-     * Follow the pointer, on the town or over the buttons.
-     * 
-     * @param x The column, in pixels.
-     * @param y The line, in pixels.
-     * @return The command of the button pressed, <code>null</code> for none.
-     */
-    private Command point(double x, double y)
-    {
-        if (hand.wasClicked())
-        {
-            aim(hand.getX(), hand.getY());
-            sounds.click(planning);
-        }
-        else if (hud.contains(x, y))
-        {
-            planning.leave();
-            return input.wasPressed(Controls.CLICK) ? hud.find(x, y) : null;
-        }
-        else if (!hand.isMoving())
-        {
-            aim(x, y);
-        }
-        return null;
-    }
-
-    /**
-     * Point at the town.
-     * 
-     * @param x The column, in pixels.
-     * @param y The line, in pixels.
-     */
-    private void aim(double x, double y)
+    @Override
+    void aim(double x, double y)
     {
         final Cell cell = view.getCamera().getCell(x, y);
         if (cell == null)
@@ -254,166 +149,113 @@ final class TownScreen
         }
     }
 
-    /**
-     * Do a command of the town.
-     * 
-     * @param command The command, <code>null</code> for none.
-     * @return The command if it is not of the town, <code>null</code> once done.
-     */
-    private Command execute(Command command)
+    @Override
+    void release()
     {
-        if (command == null)
-        {
-            return null;
-        }
-        final Command left = perform(command);
-        if (left == null && command.isOfTown())
-        {
-            sounds.answer(command, planning.getTown().getChanges());
-        }
-        return left;
+        planning.leave();
     }
 
-    /**
-     * Do a command of the town.
-     * 
-     * @param command The command.
-     * @return The command if it is not of the town, <code>null</code> once done.
-     */
-    private Command perform(Command command)
+    @Override
+    void click(ActionSounds answers)
     {
-        sounds.remember(planning);
-        Command left = null;
+        answers.click(planning);
+    }
+
+    @Override
+    void cancel()
+    {
+        planning.cancel();
+    }
+
+    @Override
+    boolean perform(Command command, Season days)
+    {
+        boolean done = true;
         switch (command)
         {
             case ROAD, RUN -> planning.chooseRoad();
-            case REMOVE -> planning.remove(season.getRules().calendar().works().contains(season.getDate()));
+            case REMOVE -> planning.remove(days.getRules().calendar().works().contains(days.getDate()));
             case UNDO -> planning.undo();
             case BUDGET, SCHOOL -> toggleCard(command);
-            case SOUND -> toggleSound();
-            case EVENT_FOLD -> foldEvent();
-            case CLOSER -> hand.zoom(1);
-            case FARTHER -> hand.zoom(-1);
-            case TOWN, EXIT, PAUSE, DAY, SEASON, SLOW, MEDIUM, FAST, FASTEST, EVENT_ACT, EVENT_LEAVE -> left = command;
-            default -> choose(command);
+            default -> done = choose(command.getStructure());
         }
-        return left;
+        return done;
     }
 
     /**
-     * Show the card of a tool, or the one of the town again.
+     * Take a building in hand.
      * 
-     * @param command The tool: the budget or the ski school.
+     * @param structure The building, <code>null</code> for a button of something else.
+     * @return <code>true</code> if there is one.
      */
-    private void toggleCard(Command command)
+    private boolean choose(StructureType structure)
     {
-        hud.toggle(command);
-        shown = STALE;
-    }
-
-    /**
-     * Fold the card of what happens, or open it.
-     */
-    private void foldEvent()
-    {
-        hud.foldEvent();
-        shown = STALE;
-    }
-
-    /**
-     * Show the volumes, or the buildings again.
-     */
-    private void toggleSound()
-    {
-        planning.cancel();
-        hud.toggleSound();
-        shown = STALE;
-    }
-
-    /**
-     * Choose what to build, or change a volume.
-     * 
-     * @param command The command, which does nothing here if it is one of the mountain.
-     */
-    private void choose(Command command)
-    {
-        if (command.getStructure() != null)
+        if (structure != null)
         {
-            planning.choose(command.getStructure());
+            planning.choose(structure);
         }
-        else if (sounds.execute(command))
-        {
-            shown = STALE;
-        }
+        return structure != null;
     }
 
-    /**
-     * Give the hours to show.
-     * 
-     * @param resort The time at the resort, in minutes since midnight.
-     * @param real The time of the player, in minutes since midnight.
-     */
-    void setTime(int resort, int real)
+    @Override
+    boolean isOwn(Command command)
     {
-        hud.setTime(resort, real);
+        return command.isOfTown();
     }
 
-    /**
-     * Show what changed.
-     * 
-     * @param light The light of the hour.
-     * @param resort The resort.
-     * @param confirmed The command to ask again before it is done, <code>null</code> for none.
-     * @param warning The key of a warning, <code>null</code> for none.
-     * @param again Whether to show the panels again even if nothing changed in the town.
-     */
-    void refresh(Light light, Resort resort, Command confirmed, String warning, boolean again)
+    @Override
+    int getChanges()
     {
-        final TownEditor town = planning.getTown();
-        if (town.getChanges() != changes)
-        {
-            changes = town.getChanges();
-            season.refresh();
-        }
-        final Site site = season.getTown();
-        view.update(town, season.getSnowpack().getDepth(site.altitude(), site.exposure()), light);
-        hud.setZoom(!view.getCamera().isClosest(), !view.getCamera().isWhole());
-        if (again || shown != planning.getRevision() || seen != season.getRevision())
-        {
-            shown = planning.getRevision();
-            seen = season.getRevision();
-            hud.show(planning, season, resort, confirmed, warning);
-        }
+        return planning.getTown().getChanges();
     }
 
-    /**
-     * Draw the town.
-     * 
-     * @param commands The frame.
-     * @param shapes Draws the marks and the plates.
-     */
+    @Override
+    int getRevision()
+    {
+        return planning.getRevision();
+    }
+
+    @Override
+    void show(Season days, Light light)
+    {
+        final Site site = days.getTown();
+        view.update(planning.getTown(), days.getSnowpack().getDepth(site.altitude(), site.exposure()), light);
+    }
+
+    @Override
+    void showHud(Season days, Resort resort, Command confirmed, String warning)
+    {
+        hud.show(planning, days, resort, confirmed, warning);
+    }
+
+    @Override
+    boolean isPlacing()
+    {
+        return planning.isPlacing();
+    }
+
+    @Override
+    boolean isStanding()
+    {
+        return true;
+    }
+
+    @Override
+    boolean isReady()
+    {
+        return view.isReady();
+    }
+
+    @Override
     void draw(CommandBuffer commands, Shapes shapes)
     {
         view.draw(commands, shapes, planning);
     }
 
-    /**
-     * Draw the buttons and the panels.
-     * 
-     * @param commands The frame.
-     * @param shapes Draws the plates.
-     */
-    void drawHud(CommandBuffer commands, Shapes shapes)
-    {
-        hud.draw(commands, shapes);
-    }
-
-    /**
-     * Release the pictures.
-     */
+    @Override
     void close()
     {
         view.close();
-        hud.close();
+        super.close();
     }
 }

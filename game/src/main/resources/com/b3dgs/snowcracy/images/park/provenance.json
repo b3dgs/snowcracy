@@ -1,0 +1,446 @@
+{
+  "format": "game.provenance",
+  "version": 1,
+  "files": {
+    "box.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "A wide green box after its snow ramp in the snow, on a footprint of 2 by 1 cells in isometric view, drawn by scripts/generate-park-pictures.py"
+    },
+    "box-bare.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "A wide green box after its snow ramp in the green season, without snow, on a footprint of 2 by 1 cells in isometric view, drawn by scripts/generate-park-pictures.py"
+    },
+    "rainbow.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "A blue arched box after its snow ramp in the snow, on a footprint of 2 by 1 cells in isometric view, drawn by scripts/generate-park-pictures.py"
+    },
+    "rainbow-bare.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "A blue arched box after its snow ramp in the green season, without snow, on a footprint of 2 by 1 cells in isometric view, drawn by scripts/generate-park-pictures.py"
+    },
+    "rail.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "A blue round rail on posts after its snow ramp in the snow, on a footprint of 3 by 1 cells in isometric view, drawn by scripts/generate-park-pictures.py"
+    },
+    "rail-bare.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "A blue round rail on posts after its snow ramp in the green season, without snow, on a footprint of 3 by 1 cells in isometric view, drawn by scripts/generate-park-pictures.py"
+    },
+    "kink.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "A red rail with a kink after its snow ramp in the snow, on a footprint of 3 by 1 cells in isometric view, drawn by scripts/generate-park-pictures.py"
+    },
+    "kink-bare.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "A red rail with a kink after its snow ramp in the green season, without snow, on a footprint of 3 by 1 cells in isometric view, drawn by scripts/generate-park-pictures.py"
+    },
+    "jump-small.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "A small jump marked in orange: kicker, table and landing in the snow, on a footprint of 4 by 2 cells in isometric view, drawn by scripts/generate-park-pictures.py"
+    },
+    "jump-small-bare.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "A small jump marked in orange: kicker, table and landing in the green season, without snow, on a footprint of 4 by 2 cells in isometric view, drawn by scripts/generate-park-pictures.py"
+    },
+    "jump-medium.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "A medium jump marked in blue: kicker, table and landing in the snow, on a footprint of 6 by 2 cells in isometric view, drawn by scripts/generate-park-pictures.py"
+    },
+    "jump-medium-bare.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "A medium jump marked in blue: kicker, table and landing in the green season, without snow, on a footprint of 6 by 2 cells in isometric view, drawn by scripts/generate-park-pictures.py"
+    },
+    "jump-big.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "A big jump marked in red: kicker, table and landing in the snow, on a footprint of 9 by 3 cells in isometric view, drawn by scripts/generate-park-pictures.py"
+    },
+    "jump-big-bare.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "A big jump marked in red: kicker, table and landing in the green season, without snow, on a footprint of 9 by 3 cells in isometric view, drawn by scripts/generate-park-pictures.py"
+    },
+    "halfpipe.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "A halfpipe in the snow, on a footprint of 14 by 4 cells in isometric view, drawn by scripts/generate-park-pictures.py"
+    },
+    "halfpipe-bare.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "A halfpipe in the green season, without snow, on a footprint of 14 by 4 cells in isometric view, drawn by scripts/generate-park-pictures.py"
+    },
+    "halfpipe-front.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "A halfpipe, its near deck and outer bank alone, drawn over the riders in the snow, on a footprint of 14 by 4 cells in isometric view, drawn by scripts/generate-park-pictures.py"
+    },
+    "halfpipe-front-bare.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "A halfpipe, its near deck and outer bank alone, drawn over the riders in the green season, without snow, on a footprint of 14 by 4 cells in isometric view, drawn by scripts/generate-park-pictures.py"
+    },
+    "arch.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "An inflatable start arch of plain bands across the slope in the snow, on a footprint of 1 by 4 cells in isometric view, drawn by scripts/generate-park-pictures.py"
+    },
+    "arch-bare.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "An inflatable start arch of plain bands across the slope in the green season, without snow, on a footprint of 1 by 4 cells in isometric view, drawn by scripts/generate-park-pictures.py"
+    },
+    "hut.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "The timber cabin of the shapers, its loudspeakers and its deck chairs in the snow, on a footprint of 2 by 2 cells in isometric view, drawn by scripts/generate-park-pictures.py"
+    },
+    "hut-bare.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "The timber cabin of the shapers, its loudspeakers and its deck chairs in the green season, without snow, on a footprint of 2 by 2 cells in isometric view, drawn by scripts/generate-park-pictures.py"
+    },
+    "groomer.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "A red snow groomer parked, its blade down the slope in the snow, on a footprint of 2 by 1 cells in isometric view, drawn by scripts/generate-park-pictures.py"
+    },
+    "groomer-bare.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "A red snow groomer parked, its blade down the slope in the green season, without snow, on a footprint of 2 by 1 cells in isometric view, drawn by scripts/generate-park-pictures.py"
+    },
+    "fir-1.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "A tall fir in the snow, on a footprint of 1 by 1 cells in isometric view, drawn by scripts/generate-park-pictures.py"
+    },
+    "fir-1-bare.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "A tall fir in the green season, without snow, on a footprint of 1 by 1 cells in isometric view, drawn by scripts/generate-park-pictures.py"
+    },
+    "fir-2.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Two firs in the snow, on a footprint of 1 by 1 cells in isometric view, drawn by scripts/generate-park-pictures.py"
+    },
+    "fir-2-bare.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Two firs in the green season, without snow, on a footprint of 1 by 1 cells in isometric view, drawn by scripts/generate-park-pictures.py"
+    },
+    "fir-3.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Three firs in the snow, on a footprint of 1 by 1 cells in isometric view, drawn by scripts/generate-park-pictures.py"
+    },
+    "fir-3-bare.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Three firs in the green season, without snow, on a footprint of 1 by 1 cells in isometric view, drawn by scripts/generate-park-pictures.py"
+    },
+    "fir-4.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Two young firs in the snow, on a footprint of 1 by 1 cells in isometric view, drawn by scripts/generate-park-pictures.py"
+    },
+    "fir-4-bare.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Two young firs in the green season, without snow, on a footprint of 1 by 1 cells in isometric view, drawn by scripts/generate-park-pictures.py"
+    },
+    "fence.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "A low orange safety net along the slope in the snow, on a footprint of 1 by 1 cells in isometric view, drawn by scripts/generate-park-pictures.py"
+    },
+    "fence-bare.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "A low orange safety net along the slope in the green season, without snow, on a footprint of 1 by 1 cells in isometric view, drawn by scripts/generate-park-pictures.py"
+    },
+    "flag.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "A tall feather banner of plain bands in the snow, on a footprint of 1 by 1 cells in isometric view, drawn by scripts/generate-park-pictures.py"
+    },
+    "flag-bare.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "A tall feather banner of plain bands in the green season, without snow, on a footprint of 1 by 1 cells in isometric view, drawn by scripts/generate-park-pictures.py"
+    },
+    "ground.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "The ground of the park, cells of 128 by 80 pixels: four of groomed snow, four of natural snow, drawn by scripts/generate-park-pictures.py"
+    },
+    "ground-bare.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "The ground of the park in the green season, the same cells: mown grass, alpine meadow, drawn by scripts/generate-park-pictures.py"
+    },
+    "riders.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Four skiers on twin tips and four snowboarders in 20 poses of the park, cells of 64 by 64 pixels, drawn by scripts/generate-park-pictures.py"
+    },
+    "shadow.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "The soft oval shadow of a rider, drawn by scripts/generate-park-pictures.py"
+    }
+  }
+}

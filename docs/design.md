@@ -81,6 +81,8 @@ holidays and attendance, what is open or closed, available workers, the layout a
 
 - **REQ-32 Road access.** Heavy snow and the crowds of the holidays slow the arrivals. There are car parks at different places and
   heights, shuttles, also for the far car parks, and the traffic is seen.
+- **REQ-33 Snowpark.** A run has a snowpark, for skiers and snowboarders. It has a view of its own, from above at an angle, where the player
+  places rails, jumps and a halfpipe.
 
 ### Time and seasons
 
@@ -346,6 +348,9 @@ holidays and attendance, what is open or closed, available workers, the layout a
 - **P-87 Ski school** for REQ-30, REQ-50 and REQ-60: five courses on skis and on a snowboard, for children and for adults, each with its own badge, from the
   mitten to the igloo and from the signpost to the summit. A school has 250 places, a day costs 38 or 45 Flakes and the resort gets 25 % of
   it. A moving carpet makes beginners learn faster. The player only builds schools and opens the runs they need ([Ski school](game.md#ski-school)).
+- **P-88 Snowpark** for REQ-33 and REQ-50: one park of 200 by 50 m on a run of 8 to 38 %, moved whenever the player wants. Eight features from the box to the
+  halfpipe, for 12 000 to 400 000 Flakes, built in the next night, each with the snow it needs. The jumps close over 60 km/h. A small park pays for
+  itself in a winter or two; a large one is a luxury that draws visitors ([Snowpark](game.md#snowpark)).
 
 ## Open questions
 

@@ -68,6 +68,8 @@ public final class Snowmaking
     private final SnowmakingRules rules;
     /** The runs with snow made on them. */
     private final Map<Path, Bed> beds = new IdentityHashMap<>();
+    /** The lines of cannons, in the order of the resort. */
+    private final List<CannonLine> lines = new ArrayList<>();
     /** What each line of cannons does today. */
     private final List<CannonWork> works = new ArrayList<>();
     /** The water used since the last report, in cubic meters. */
@@ -122,9 +124,11 @@ public final class Snowmaking
      */
     public void plan(Iterable<CannonLine> cannons, Predicate<CannonLine> built, Day day)
     {
+        lines.clear();
         works.clear();
         for (final CannonLine line : cannons)
         {
+            lines.add(line);
             works.add(plan(line, built.test(line), day));
         }
     }
@@ -166,6 +170,18 @@ public final class Snowmaking
     {
         final Bed bed = beds.get(path);
         return bed == null ? 0 : getDepth(bed.getWater(index));
+    }
+
+    /**
+     * Get the least snow under cannons, fallen and made.
+     * 
+     * @param index The index of the cannons in the resort.
+     * @param snowpack The snow that fell.
+     * @return The depth, in centimeters.
+     */
+    public double getLeastDepth(int index, Snowpack snowpack)
+    {
+        return getDepth(lines.get(index), snowpack);
     }
 
     /**
