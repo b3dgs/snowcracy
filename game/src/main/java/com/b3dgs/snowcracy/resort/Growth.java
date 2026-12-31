@@ -22,7 +22,7 @@ import com.b3dgs.snowcracy.resort.Access.Link;
 
 /**
  * Finds what a resort was while it grew from its town: the first lifts, each one with a way down, and the runs that go
- * with them.
+ * with them. Lifts that only have a way down together open together.
  */
 final class Growth
 {
@@ -43,7 +43,7 @@ final class Growth
     /**
      * Keep a part of the resort. Everything kept is linked with the town both ways.
      * 
-     * @param share The share of the lifts, from 0 to 1: one of them at least.
+     * @param share The share of the lifts, from 0 to 1, never passed, except by the first lifts: some are always kept.
      * @return The resort.
      */
     Resort cut(double share)
@@ -58,7 +58,7 @@ final class Growth
         boolean grown = true;
         while (grown && lifts.cardinality() < wished)
         {
-            grown = grow(lifts);
+            grown = grow(lifts, lifts.isEmpty() ? count : wished - lifts.cardinality());
         }
         final BitSet runs = findRuns(lifts);
         final ResortBuilder builder = new ResortBuilder(whole);
@@ -80,23 +80,44 @@ final class Growth
     }
 
     /**
-     * Add the first lift that is reached and has a way down.
+     * Add the smallest group of lifts that are reached and have a way down together: one lift most of the time.
      * 
      * @param lifts The lifts kept, changed.
+     * @param most The most lifts to add.
+     * @return <code>false</code> if there is no such group.
+     */
+    private boolean grow(BitSet lifts, int most)
+    {
+        boolean grown = false;
+        for (int size = 1; size <= most && !grown; size++)
+        {
+            grown = addGroup(lifts, 0, size);
+        }
+        return grown;
+    }
+
+    /**
+     * Add the first group of lifts of a size that are reached and have a way down.
+     * 
+     * @param lifts The lifts kept, changed if there is one.
+     * @param from The index of the first lift that may be added.
+     * @param size The count of lifts to add.
      * @return <code>false</code> if there is none.
      */
-    private boolean grow(BitSet lifts)
+    private boolean addGroup(BitSet lifts, int from, int size)
     {
-        for (int i = lifts.nextClearBit(0); i < whole.lifts().size(); i = lifts.nextClearBit(i + 1))
+        boolean added = size == 0 && isLinked(lifts);
+        if (size > 0)
         {
-            lifts.set(i);
-            if (isLinked(lifts))
+            final int count = whole.lifts().size();
+            for (int i = lifts.nextClearBit(from); i < count && !added; i = lifts.nextClearBit(i + 1))
             {
-                return true;
+                lifts.set(i);
+                added = addGroup(lifts, i + 1, size - 1);
+                lifts.set(i, added);
             }
-            lifts.clear(i);
         }
-        return false;
+        return added;
     }
 
     /**
