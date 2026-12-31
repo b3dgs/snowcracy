@@ -16,10 +16,13 @@
  */
 package com.b3dgs.snowcracy.operation;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.IntStream;
 
 import com.b3dgs.snowcracy.maintenance.Maintenance;
 import com.b3dgs.snowcracy.numeric.Maths;
@@ -31,6 +34,7 @@ import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.resort.Run;
 import com.b3dgs.snowcracy.resort.Station;
 import com.b3dgs.snowcracy.snowmaking.Snowmaking;
+import com.b3dgs.snowcracy.staff.Team;
 import com.b3dgs.snowcracy.terrain.Exposure;
 import com.b3dgs.snowcracy.terrain.Terrain;
 import com.b3dgs.snowcracy.weather.SnowDay;
@@ -44,8 +48,12 @@ import com.b3dgs.snowcracy.weather.Weather;
  */
 public final class Operation
 {
+    /** The meters in a kilometer. */
+    private static final double KILOMETER = 1000;
     /** The points read under a lift. */
     private static final int LIFT_POINTS = 16;
+    /** More skiers an hour than any lift carries. */
+    private static final double CAPACITY = 100_000;
     /** The status of nothing. */
     private static final Status[] NOTHING = {};
 
@@ -75,6 +83,10 @@ public final class Operation
     private boolean unstable;
     /** The slope of the steep runs, in percent. */
     private double steepest = Double.MAX_VALUE;
+    /** The people at work. */
+    private Team team = Team.WHOLE;
+    /** Whether each run is not groomed because nobody has the time. */
+    private boolean[] forgotten = {};
     /** The steep runs that could open. */
     private int steep;
     /** The snow of the runs, in centimeters. */
@@ -115,6 +127,16 @@ public final class Operation
         dark = powerCut;
         unstable = avalanches;
         steepest = slope;
+    }
+
+    /**
+     * Set the people at work.
+     * 
+     * @param people The people.
+     */
+    public void setTeam(Team people)
+    {
+        team = people;
     }
 
     /**
@@ -169,6 +191,8 @@ public final class Operation
             }
         }
         link();
+        rest();
+        groom();
     }
 
     /**
@@ -280,7 +304,52 @@ public final class Operation
      */
     public boolean isRough(int index)
     {
-        return depths[index] < rules.runDepth() || !orders.isGroomed(resort.runs().get(index));
+        return depths[index] < rules.runDepth() || !isGroomed(index);
+    }
+
+    /**
+     * Tell whether a run is groomed when it is open.
+     * 
+     * @param index The index of the run.
+     * @return <code>false</code> if the player does not want it, or if nobody has the time.
+     */
+    public boolean isGroomed(int index)
+    {
+        return orders.isGroomed(resort.runs().get(index)) && !forgotten[index];
+    }
+
+    /**
+     * Get the length of the open runs that are groomed.
+     * 
+     * @return The length, in kilometers.
+     */
+    public double getGroomed()
+    {
+        return IntStream.range(0, runs.length)
+                        .filter(i -> runs[i] == Status.OPEN && isGroomed(i))
+                        .mapToDouble(i -> resort.runs().get(i).profile().length() / KILOMETER)
+                        .sum();
+    }
+
+    /**
+     * Tell whether a run is not groomed because there are too few drivers.
+     * 
+     * @param index The index of the run.
+     * @return <code>true</code> if so.
+     */
+    public boolean isForgotten(int index)
+    {
+        return forgotten[index];
+    }
+
+    /**
+     * Count the lifts closed because nobody is there to run them.
+     * 
+     * @return The count.
+     */
+    public int countUnstaffed()
+    {
+        return (int) Arrays.stream(lifts).filter(status -> status == Status.STAFF).count();
     }
 
     /**
@@ -449,6 +518,102 @@ public final class Operation
             {
                 lifts[i] = Status.LINK;
             }
+        }
+    }
+
+    /**
+     * Close the lifts nobody is there to run, the least useful first: each day has its own, as those stopped by the
+     * wind or by a repair leave their people to the others.
+     */
+    private void rest()
+    {
+        while (countCrew() > team.crew())
+        {
+            lifts[findSpare()] = Status.STAFF;
+            link();
+        }
+    }
+
+    /**
+     * Count the people the open lifts need.
+     * 
+     * @return The count.
+     */
+    public int countCrew()
+    {
+        int crew = 0;
+        for (int i = 0; i < lifts.length; i++)
+        {
+            crew += lifts[i] == Status.OPEN ? team.getCrew(resort.lifts().get(i).type()) : 0;
+        }
+        return crew;
+    }
+
+    /**
+     * Find the open lift that closes the least runs with it, then the one that carries the fewest skiers.
+     * 
+     * @return Its index.
+     */
+    private int findSpare()
+    {
+        int spare = 0;
+        double least = Double.MAX_VALUE;
+        for (int i = 0; i < lifts.length; i++)
+        {
+            if (lifts[i] == Status.OPEN)
+            {
+                // A share of a meter, only to choose between lifts that close the same runs.
+                final double lost = getLost(i) + resort.lifts().get(i).type().getFigures().capacity() / CAPACITY;
+                if (lost < least)
+                {
+                    least = lost;
+                    spare = i;
+                }
+            }
+        }
+        return spare;
+    }
+
+    /**
+     * Get the open runs that close with a lift.
+     * 
+     * @param closed The index of the lift.
+     * @return Their length, in meters.
+     */
+    private double getLost(int closed)
+    {
+        final Access access = new Access(resort,
+                                         i -> i != closed && lifts[i] == Status.OPEN,
+                                         i -> runs[i] == Status.OPEN);
+        double lost = 0;
+        for (int i = 0; i < runs.length; i++)
+        {
+            lost += runs[i] == Status.OPEN && !access.isSkied(i) ? resort.runs().get(i).profile().length() : 0;
+        }
+        return lost;
+    }
+
+    /**
+     * Share the open runs between the drivers, the easiest first: good skiers mind rough snow the least.
+     */
+    private void groom()
+    {
+        forgotten = new boolean[runs.length];
+        final List<Integer> open = new ArrayList<>();
+        for (int i = 0; i < runs.length; i++)
+        {
+            if (runs[i] == Status.OPEN && orders.isGroomed(resort.runs().get(i)))
+            {
+                open.add(Integer.valueOf(i));
+            }
+        }
+        open.sort(Comparator.comparing(i -> resort.runs().get(i.intValue()).grade()));
+        double left = team.reach();
+        for (final Integer index : open)
+        {
+            final double length = resort.runs().get(index.intValue()).profile().length() / KILOMETER;
+            forgotten[index.intValue()] = length > left;
+            left -= length > left ? 0 : length;
         }
     }
 

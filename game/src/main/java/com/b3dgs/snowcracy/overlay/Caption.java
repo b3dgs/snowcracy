@@ -34,6 +34,8 @@ public final class Caption
     private static final double PLAIN = 2.5;
     /** The line under the letters of the first line then, in shares of their size from the top. */
     private static final double PLAIN_BASE = 1.61;
+    /** The middle of a letter over its base, in shares of its size. */
+    private static final double HALF_LETTER = 0.36;
     /** The height of each other line, in shares of the size of the letters. */
     private static final double LINE = 1.6;
 
@@ -156,6 +158,18 @@ public final class Caption
     private static int getHeight(double tallness, int lines, double size)
     {
         return (int) Math.ceil((tallness + LINE * (lines - 1)) * size);
+    }
+
+    /**
+     * Get the place of a line in a text of several lines.
+     * 
+     * @param line The number of the line, from 0.
+     * @param size The size of the letters, in pixels.
+     * @return The middle of its letters, from the top, in pixels.
+     */
+    public static double getMiddle(int line, double size)
+    {
+        return (BASE - HALF_LETTER + LINE * line) * size;
     }
 
     /**

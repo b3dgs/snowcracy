@@ -66,6 +66,7 @@ import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.resort.Station;
 import com.b3dgs.snowcracy.season.Notice;
 import com.b3dgs.snowcracy.season.Season;
+import com.b3dgs.snowcracy.staff.Staff;
 import com.b3dgs.snowcracy.terrain.MapSettings;
 import com.b3dgs.snowcracy.town.StructureType;
 import com.b3dgs.snowcracy.town.TownEditor;
@@ -920,6 +921,14 @@ final class MapSceneTest
         assertTrue(budget.getFare() > fare);
         ManualControl.execute(Command.CHEAPER, planning, season);
         assertEquals(fare, budget.getFare());
+        final Staff staff = season.getStaff();
+        final int pay = staff.getPay();
+        ManualControl.execute(Command.HIRING, planning, season);
+        assertEquals(pay, staff.getPay());
+        ManualControl.execute(Command.PAY_MORE, planning, season);
+        assertTrue(staff.getPay() > pay);
+        ManualControl.execute(Command.PAY_LESS, planning, season);
+        assertEquals(pay, staff.getPay());
         assertTrue(ManualControl.execute(Command.ORDER_CLOSED, planning, season), "Nothing is selected");
         assertTrue(ManualControl.execute(Command.EVENT_ACT, planning, season), "Nothing happens");
         assertTrue(ManualControl.execute(Command.EVENT_LEAVE, planning, season), "Nothing happens");
@@ -971,8 +980,8 @@ final class MapSceneTest
     {
         final int[] keys =
         {
-            Key.L, Key.R, Key.C, Key.T, Key.V, Key.B, Key.A, Key.M, Key.DELETE, Key.U, Key.N, Key.Q, Key.DIGIT_0,
-            Key.DIGIT_1, Key.DIGIT_2, Key.DIGIT_3, Key.DIGIT_4, Key.SPACE, Key.DIGIT_5, Key.DIGIT_6, Key.DIGIT_7,
+            Key.L, Key.R, Key.C, Key.T, Key.V, Key.B, Key.W, Key.A, Key.M, Key.DELETE, Key.U, Key.N, Key.Q,
+            Key.DIGIT_0, Key.DIGIT_1, Key.DIGIT_2, Key.DIGIT_3, Key.DIGIT_4, Key.SPACE, Key.DIGIT_5, Key.DIGIT_6, Key.DIGIT_7,
             Key.DIGIT_8, Key.D, Key.S, Key.EQUAL, Key.MINUS, Key.PAGE_UP, Key.PAGE_DOWN,
             Key.X
         };

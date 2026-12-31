@@ -155,7 +155,7 @@ final class DayWatch
             if (season.getRhythm() == Rhythm.DAY
                 && (isPassed(DayHours.OPENING, now)
                     || isPassed(NOON, now)
-                    || isPassed(season.getCalendar().closing(), now)))
+                    || isPassed(season.getRules().calendar().closing(), now)))
             {
                 board.accept(Effect.BELL);
             }

@@ -16,7 +16,6 @@
  */
 package com.b3dgs.snowcracy.season;
 
-import com.b3dgs.snowcracy.calendar.Calendar;
 import com.b3dgs.snowcracy.calendar.GameDate;
 import com.b3dgs.snowcracy.calendar.Rhythm;
 import com.b3dgs.snowcracy.economy.Budget;
@@ -27,6 +26,7 @@ import com.b3dgs.snowcracy.resort.ResortEditor;
 import com.b3dgs.snowcracy.save.StateReader;
 import com.b3dgs.snowcracy.save.StateWriter;
 import com.b3dgs.snowcracy.snowmaking.Snowmaking;
+import com.b3dgs.snowcracy.staff.Staff;
 import com.b3dgs.snowcracy.terrain.Terrain;
 import com.b3dgs.snowcracy.town.TownEditor;
 import com.b3dgs.snowcracy.visitors.Visitors;
@@ -406,16 +406,6 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
     }
 
     /**
-     * Get the rules.calendar().
-     * 
-     * @return The rules.calendar().
-     */
-    public Calendar getCalendar()
-    {
-        return rules.calendar();
-    }
-
-    /**
      * Get the weather of the current day or of one of the next ones.
      * 
      * @param ahead The days after the current one, from 0 to {@link WeatherSource#FORECAST}.
@@ -474,6 +464,16 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
     public boolean isWorksSeason()
     {
         return rules.calendar().works().contains(getDate());
+    }
+
+    /**
+     * Get the people hired.
+     * 
+     * @return The people hired for the winter.
+     */
+    public Staff getStaff()
+    {
+        return days.getStaff();
     }
 
     /**

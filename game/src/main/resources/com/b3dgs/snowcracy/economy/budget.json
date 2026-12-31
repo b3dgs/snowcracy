@@ -37,7 +37,7 @@
   "running": {
     "lift": 900.0,
     "power": 0.0002,
-    "run": 200.0,
+    "run": 160.0,
     "water": 1.0,
     "energy": 0.15,
     "upkeep": 0.03,

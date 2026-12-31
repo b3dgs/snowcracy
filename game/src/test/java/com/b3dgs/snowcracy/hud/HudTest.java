@@ -422,8 +422,9 @@ final class HudTest
             {
                 days.toggle(automation);
             }
-            assertEquals(6, text.getLines(planning, days, Page.RULES, null).size());
+            assertEquals(9, text.getLines(planning, days, Page.RULES, null).size());
             assertEquals(3, text.getLines(planning, days, Page.MONEY, null).size());
+            assertTrue(text.getLines(planning, days, Page.STAFF, null).size() >= 4);
         }
         hud.close();
     }
@@ -439,14 +440,29 @@ final class HudTest
         assertEquals(EnumSet.noneOf(Command.class), findRow());
         hud.askRules(true);
         assertTrue(hud.isRulesAsked());
-        assertEquals(EnumSet.of(Command.OPENING, Command.GROOMING, Command.OVERHAUL, Command.EVENTS, Command.PRICE),
+        assertEquals(EnumSet.of(Command.OPENING,
+                                Command.GROOMING,
+                                Command.OVERHAUL,
+                                Command.EVENTS,
+                                Command.PRICE,
+                                Command.HIRING),
                      findRow());
         season.toggle(Automation.PRICE);
+        season.toggle(Automation.HIRING);
         assertEquals(EnumSet.copyOf(Command.AUTOMATIONS), findRow());
-        hud.askBudget(true);
+        hud.askCard(Command.BUDGET);
         assertFalse(hud.isRulesAsked());
         assertEquals(EnumSet.copyOf(Command.MONEY), findRow());
+        assertEquals(0, countHidden(), "buttons under the card");
+        hud.askCard(Command.STAFF);
+        assertTrue(hud.isStaffAsked());
+        assertFalse(hud.isBudgetAsked());
+        assertEquals(EnumSet.copyOf(Command.PEOPLE), findRow());
+        assertEquals(0, countHidden(), "buttons under the card");
+        hud.askCard(Command.BUDGET);
+        assertFalse(hud.isStaffAsked());
         season.toggle(Automation.PRICE);
+        season.toggle(Automation.HIRING);
         assertEquals(EnumSet.of(Command.BORROW, Command.REPAY, Command.PRICE), findRow());
         hud.askSound(true);
         assertTrue(hud.isSoundAsked());
@@ -458,6 +474,30 @@ final class HudTest
         planning.choose(Tool.LIFT);
         assertEquals(EnumSet.copyOf(Command.TYPES), findRow());
         hud.close();
+    }
+
+    /**
+     * Count the points of the buttons that the card of the budget, or of the staff, hides.
+     * 
+     * @return The number of points.
+     */
+    private int countHidden()
+    {
+        hud.show(planning, season, null, null);
+        hud.showPageCard(season, planning.getEditor().getResort());
+        int hidden = 0;
+        int card = 0;
+        for (int y = 0; y < HEIGHT; y += 2)
+        {
+            for (int x = 0; x < WIDTH; x += 2)
+            {
+                final boolean covered = hud.isOnBudget(x, y);
+                card += covered ? 1 : 0;
+                hidden += covered && hud.find(x, y) != null ? 1 : 0;
+            }
+        }
+        assertTrue(card > 0, "no card");
+        return hidden;
     }
 
     /**

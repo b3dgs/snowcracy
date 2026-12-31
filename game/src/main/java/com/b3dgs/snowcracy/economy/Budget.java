@@ -17,7 +17,7 @@
 package com.b3dgs.snowcracy.economy;
 
 import java.util.List;
-import java.util.function.Predicate;
+import java.util.function.IntPredicate;
 import java.util.function.Supplier;
 import java.util.function.ToLongFunction;
 
@@ -263,6 +263,16 @@ public final class Budget
     }
 
     /**
+     * Pay the people hired for the winter.
+     * 
+     * @param wages Their wages of the day, in Flakes.
+     */
+    public void hire(long wages)
+    {
+        spend(Entry.STAFF, wages);
+    }
+
+    /**
      * Pay the repair of a lift.
      * 
      * @param cost The cost, in Flakes.
@@ -375,7 +385,7 @@ public final class Budget
         {
             if (operation.getLift(i) == Status.OPEN)
             {
-                lifts += running.lift() + energyPrice * running.power() * prices.getCost(resort.lifts().get(i));
+                lifts += energyPrice * running.power() * prices.getCost(resort.lifts().get(i));
             }
         }
         if (link.isRunning())
@@ -383,7 +393,7 @@ public final class Budget
             lifts += running.lift() + energyPrice * running.power() * link.getValue();
         }
         spend(Entry.LIFTS, Math.round(lifts));
-        spend(Entry.RUNS, Math.round(running.run() * getOpen(operation, resort, operation.getOrders()::isGroomed)));
+        spend(Entry.RUNS, Math.round(running.run() * getOpen(operation, resort, operation::isGroomed)));
         spend(Entry.SNOW, Math.round(running.water() * water + energyPrice * running.energy() * energy));
         final long built = getCost(resort, true) + town.getValue() + link.getValue();
         spend(Entry.UPKEEP, Math.round(running.upkeep() * built / GameDate.YEAR));
@@ -634,12 +644,12 @@ public final class Budget
      * @param counted Tells which ones to count.
      * @return The length, in kilometers.
      */
-    private static double getOpen(Operation operation, Resort resort, Predicate<Run> counted)
+    private static double getOpen(Operation operation, Resort resort, IntPredicate counted)
     {
         double open = 0;
         for (int i = 0; i < resort.runs().size(); i++)
         {
-            if (operation.getRun(i) == Status.OPEN && counted.test(resort.runs().get(i)))
+            if (operation.getRun(i) == Status.OPEN && counted.test(i))
             {
                 open += resort.runs().get(i).profile().length() / KILOMETER;
             }

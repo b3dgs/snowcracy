@@ -80,7 +80,7 @@ public final class Moment
         day = season.getRhythm() == Rhythm.DAY;
         hour = day ? (time - Math.floor(time)) * DayHours.HOURS : STEADY;
         // The people of a day that passes faster hurry, but not as much, so that they can be followed by the eye.
-        haste = day ? Math.sqrt(season.getCalendar().pace().getHaste(speed)) : SEASON[speed];
+        haste = day ? Math.sqrt(season.getRules().calendar().pace().getHaste(speed)) : SEASON[speed];
         if (season.isPaused())
         {
             haste = 0;

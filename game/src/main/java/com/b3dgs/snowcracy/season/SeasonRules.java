@@ -26,6 +26,7 @@ import com.b3dgs.snowcracy.events.EventRules;
 import com.b3dgs.snowcracy.maintenance.MaintenanceRules;
 import com.b3dgs.snowcracy.operation.OperationRules;
 import com.b3dgs.snowcracy.snowmaking.SnowmakingRules;
+import com.b3dgs.snowcracy.staff.StaffRules;
 import com.b3dgs.snowcracy.town.TownRules;
 import com.b3dgs.snowcracy.visitors.VisitorRules;
 import com.b3dgs.snowcracy.weather.Climate;
@@ -37,6 +38,7 @@ import com.b3dgs.snowcracy.weather.Climate;
  * @param climate The climate.
  * @param operation When lifts and runs open.
  * @param maintenance How the lifts wear and break down.
+ * @param staff Who can be hired for the winter.
  * @param snowmaking How snow is made.
  * @param visitors What the visitors follow.
  * @param prices What things cost, and what the money follows.
@@ -48,6 +50,7 @@ public record SeasonRules(Calendar calendar,
                           Climate climate,
                           OperationRules operation,
                           MaintenanceRules maintenance,
+                          StaffRules staff,
                           SnowmakingRules snowmaking,
                           VisitorRules visitors,
                           Prices prices,
@@ -72,6 +75,7 @@ public record SeasonRules(Calendar calendar,
                                                                       reader)),
                                MaintenanceRules.read(resources.readJson(new ResourceKey("season/maintenance.json"),
                                                                         reader)),
+                               StaffRules.read(resources.readJson(new ResourceKey("season/staff.json"), reader)),
                                SnowmakingRules.read(resources.readJson(new ResourceKey("season/snowmaking.json"),
                                                                        reader)),
                                VisitorRules.read(resources.readJson(new ResourceKey("season/visitors.json"), reader)),
@@ -93,6 +97,7 @@ public record SeasonRules(Calendar calendar,
                                climate.weigh(weights),
                                operation,
                                maintenance.weigh(weights),
+                               staff.weigh(weights),
                                snowmaking,
                                visitors.weigh(weights),
                                prices.weigh(weights),

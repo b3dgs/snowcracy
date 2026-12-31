@@ -32,6 +32,7 @@ import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.operation.Automation;
 import com.b3dgs.snowcracy.save.StateReader;
 import com.b3dgs.snowcracy.save.StateWriter;
+import com.b3dgs.snowcracy.staff.Labor;
 import com.b3dgs.snowcracy.terrain.Terrain;
 import com.b3dgs.snowcracy.weather.SnowDay;
 import com.b3dgs.snowcracy.weather.Snowpack;
@@ -72,6 +73,8 @@ final class Country
     private final Snowpack snowpack;
     /** What happens. */
     private final Events events;
+    /** The people who look for work. */
+    private final Labor labor;
     /** The current day. */
     private GameDate date;
     /** The part of the day that passed, from 0 to 1. */
@@ -111,6 +114,7 @@ final class Country
             weather.advance();
         }
         date = calendar.start();
+        labor = new Labor(rules.staff(), terrain.getSettings().seed(), calendar.winter());
         events = new Events(rules.events(), terrain.getSettings().seed(), new ResortPlace(this, resorts));
     }
 
@@ -532,6 +536,16 @@ final class Country
     Events getEvents()
     {
         return events;
+    }
+
+    /**
+     * Get the people who can be hired for the winter, or for the coming one.
+     * 
+     * @return The part of the people wanted who come at the usual pay, over 1 when there are more than wanted.
+     */
+    double getWorkers()
+    {
+        return labor.getWorkers(date);
     }
 
     /**

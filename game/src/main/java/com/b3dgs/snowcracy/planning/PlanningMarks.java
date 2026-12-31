@@ -350,7 +350,7 @@ public final class PlanningMarks
         {
             // A broken lift has its own mark.
             case OPEN, BROKEN -> 0;
-            case SNOW, WIND, POWER, AVALANCHE, ORDER, LINK -> CLOSED;
+            case SNOW, WIND, STAFF, POWER, AVALANCHE, ORDER, LINK -> CLOSED;
             case PLANNED, SEASON -> link == Access.Link.LINKED ? 0 : UNLINKED;
         };
     }

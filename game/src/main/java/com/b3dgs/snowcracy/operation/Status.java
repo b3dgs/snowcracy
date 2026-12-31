@@ -33,6 +33,8 @@ public enum Status
     WIND("status.wind"),
     /** It broke down and is under repair. */
     BROKEN("status.broken"),
+    /** Nobody is there to run it. */
+    STAFF("status.staff"),
     /** There is no electricity. */
     POWER("status.power"),
     /** The snow above it is unstable. */

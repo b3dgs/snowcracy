@@ -28,6 +28,7 @@ import com.b3dgs.snowcracy.events.EventRules;
 import com.b3dgs.snowcracy.maintenance.MaintenanceRules;
 import com.b3dgs.snowcracy.operation.OperationRules;
 import com.b3dgs.snowcracy.snowmaking.SnowmakingRules;
+import com.b3dgs.snowcracy.staff.StaffRules;
 import com.b3dgs.snowcracy.town.TownRules;
 import com.b3dgs.snowcracy.visitors.VisitorRules;
 import com.b3dgs.snowcracy.weather.Climate;
@@ -72,6 +73,7 @@ public final class Editor implements EditorExtension
                            file -> MaintenanceRules.read(file.root()));
         registry.addFormat(EventRules.FORMAT, EventRules.SCHEMA, file -> EventRules.read(file.root()));
         registry.addFormat(SnowmakingRules.FORMAT, SnowmakingRules.SCHEMA, file -> SnowmakingRules.read(file.root()));
+        registry.addFormat(StaffRules.FORMAT, StaffRules.SCHEMA, file -> StaffRules.read(file.root()));
         registry.addFormat(VisitorRules.FORMAT, VisitorRules.SCHEMA, file -> VisitorRules.read(file.root()));
         registry.addFormat(BudgetRules.FORMAT, BudgetRules.SCHEMA, file -> BudgetRules.read(file.root()));
         registry.addFormat(CannonCosts.FORMAT, CannonCosts.SCHEMA, file -> CannonCosts.read(file.root()));

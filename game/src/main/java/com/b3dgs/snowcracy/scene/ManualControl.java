@@ -59,7 +59,7 @@ final class ManualControl
         }
         else if (done)
         {
-            pay(command, season.getBudget());
+            pay(command, season);
             season.refresh();
         }
         return done;
@@ -101,17 +101,20 @@ final class ManualControl
     }
 
     /**
-     * Change the price of the lifts or the loan.
+     * Change the price of the lifts, the loan or the pay of the people hired.
      * 
      * @param command The command.
-     * @param budget The money, changed.
+     * @param season The days, changed.
      */
-    private static void pay(Command command, Budget budget)
+    private static void pay(Command command, Season season)
     {
+        final Budget budget = season.getBudget();
         switch (command)
         {
             case CHEAPER -> budget.changeFare(-1);
             case DEARER -> budget.changeFare(1);
+            case PAY_LESS -> season.getStaff().changePay(-1);
+            case PAY_MORE -> season.getStaff().changePay(1);
             case BORROW -> budget.getTreasury().borrow();
             default -> budget.getTreasury().repay();
         }

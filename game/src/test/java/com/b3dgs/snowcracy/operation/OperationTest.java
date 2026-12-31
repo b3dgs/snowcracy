@@ -27,10 +27,13 @@ import com.b3dgs.snowcracy.Game;
 import com.b3dgs.snowcracy.maintenance.Maintenance;
 import com.b3dgs.snowcracy.map.Start;
 import com.b3dgs.snowcracy.map.TestArea;
+import com.b3dgs.snowcracy.resort.Grade;
 import com.b3dgs.snowcracy.resort.Lift;
 import com.b3dgs.snowcracy.resort.LiftType;
 import com.b3dgs.snowcracy.resort.Resort;
+import com.b3dgs.snowcracy.resort.Run;
 import com.b3dgs.snowcracy.season.SeasonRules;
+import com.b3dgs.snowcracy.staff.Team;
 import com.b3dgs.snowcracy.terrain.Terrain;
 import com.b3dgs.snowcracy.weather.Sky;
 import com.b3dgs.snowcracy.weather.Snowpack;
@@ -244,5 +247,93 @@ final class OperationTest
         assertFalse(operation.isRough(1));
         orders.toggleGrooming(resort.runs().get(0));
         assertFalse(operation.isRough(0));
+    }
+
+    /**
+     * Test that without enough people the least useful lifts close first, and that what stays open is still reached.
+     */
+    @Test
+    void testStaff()
+    {
+        works.build(resort);
+        snow(0);
+        operation.update(resort, true, FINE, snowpack);
+        assertEquals(0, operation.countUnstaffed());
+        final int lifts = operation.countLifts();
+        final int all = resort.lifts().stream().mapToInt(lift -> RULES.staff().getCrew(lift.type())).sum();
+
+        int last = lifts;
+        for (int crew = all - 1; crew >= 0; crew -= 10)
+        {
+            operation.setTeam(new Team(RULES.staff(), crew, 500));
+            operation.update(resort, true, FINE, snowpack);
+            int used = 0;
+            for (int i = 0; i < lifts; i++)
+            {
+                final boolean open = operation.getLift(i) == Status.OPEN;
+                used += open ? RULES.staff().getCrew(resort.lifts().get(i).type()) : 0;
+            }
+            assertTrue(used <= crew);
+            assertTrue(operation.countUnstaffed() > 0);
+            assertTrue(operation.countLifts() <= last);
+            assertEquals(operation.countLifts() > 0, operation.countRuns() > 0);
+            last = operation.countLifts();
+        }
+        assertEquals(1, lifts - countAfter(all - 1), "One lift is enough to free one person");
+
+        operation.setTeam(Team.WHOLE);
+        operation.update(resort, true, FINE, snowpack);
+        assertEquals(lifts, operation.countLifts());
+    }
+
+    /**
+     * Count the open lifts with a crew.
+     * 
+     * @param crew The people.
+     * @return The count.
+     */
+    private int countAfter(int crew)
+    {
+        operation.setTeam(new Team(RULES.staff(), crew, 500));
+        operation.update(resort, true, FINE, snowpack);
+        return operation.countLifts();
+    }
+
+    /**
+     * Test that too few drivers groom the easiest runs first, and that nobody grooms without any.
+     */
+    @Test
+    void testDrivers()
+    {
+        works.build(resort);
+        snow(0);
+        operation.setTeam(new Team(RULES.staff(), 1000, 2 * RULES.staff().reach()));
+        operation.update(resort, true, FINE, snowpack);
+        assertEquals(resort.runs().size(), operation.countRuns());
+        double groomed = 0;
+        Grade hardest = Grade.GREEN;
+        Grade easiest = Grade.BLACK;
+        for (int i = 0; i < resort.runs().size(); i++)
+        {
+            final Run run = resort.runs().get(i);
+            assertEquals(operation.isForgotten(i), operation.isRough(i));
+            assertEquals(operation.isForgotten(i), !operation.isGroomed(i));
+            if (operation.isForgotten(i))
+            {
+                hardest = run.grade().compareTo(hardest) > 0 ? run.grade() : hardest;
+            }
+            else
+            {
+                groomed += run.profile().length() / 1000;
+                easiest = run.grade().compareTo(easiest) < 0 ? run.grade() : easiest;
+            }
+        }
+        assertTrue(groomed > 0 && groomed <= 2 * RULES.staff().reach());
+        assertTrue(easiest.compareTo(hardest) < 0);
+
+        operation.setTeam(new Team(RULES.staff(), 1000, 0));
+        operation.update(resort, true, FINE, snowpack);
+        assertTrue(operation.isForgotten(0));
+        assertEquals(resort.runs().size(), operation.countRuns(), "A rough run is open");
     }
 }

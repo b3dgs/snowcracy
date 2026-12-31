@@ -48,6 +48,8 @@ public enum Command
     VISITORS("tool.visitors"),
     /** Shows the budget. */
     BUDGET("tool.budget"),
+    /** Shows the people who work there. */
+    STAFF("tool.staff"),
     /** Shows what the game does by itself. */
     RULES("tool.rules"),
     /** Shows the volumes. */
@@ -134,6 +136,8 @@ public enum Command
     PRICE(Automation.PRICE),
     /** Overhaul the lifts that need it, or let the player ask for it. */
     OVERHAUL(Automation.OVERHAUL),
+    /** Hires for the winter, or lets the player choose the pay. */
+    HIRING(Automation.HIRING),
     /** Lets the time go on when something happens, or stops it. */
     EVENTS(Automation.EVENTS),
     /** Acts on what happens, or accepts what is proposed. */
@@ -156,6 +160,14 @@ public enum Command
     CHEAPER("price.lower"),
     /** Raises the price of the lifts. */
     DEARER("price.higher"),
+    /** Lowers the pay of the people hired. */
+    PAY_LESS("staff.lower"),
+    /** Raises the pay of the people hired. */
+    PAY_MORE("staff.higher"),
+    /** Shows the people before those of the list. */
+    STAFF_BEFORE("staff.before"),
+    /** Shows the people after those of the list. */
+    STAFF_NEXT("staff.next"),
     /** Borrows money. */
     BORROW("loan.borrow"),
     /** Pays money back. */
@@ -240,6 +252,7 @@ public enum Command
                                                TOWN,
                                                VISITORS,
                                                BUDGET,
+                                               STAFF,
                                                RULES,
                                                SOUND,
                                                NEW,
@@ -302,9 +315,18 @@ public enum Command
                                                      EVENTS,
                                                      PRICE,
                                                      CHEAPER,
-                                                     DEARER);
+                                                     DEARER,
+                                                     HIRING,
+                                                     PAY_LESS,
+                                                     PAY_MORE);
     /** The buttons of the money, from left to right. */
-    static final List<Command> MONEY = List.of(BORROW, REPAY, PRICE, CHEAPER, DEARER);
+    static final List<Command> MONEY = List.of(BORROW,
+                                               REPAY,
+                                               PRICE,
+                                               CHEAPER,
+                                               DEARER);
+    /** The buttons of the staff, from left to right. */
+    static final List<Command> PEOPLE = List.of(HIRING, PAY_LESS, PAY_MORE, STAFF_BEFORE, STAFF_NEXT);
     /** The buttons of the volumes, from left to right. */
     static final List<Command> VOLUMES = List.of(MUSIC,
                                                  MUSIC_LOWER,
@@ -525,13 +547,13 @@ public enum Command
     }
 
     /**
-     * Tell whether it changes the price of the lifts or the loan.
+     * Tell whether it changes the price of the lifts, the pay of the staff or the loan.
      * 
      * @return <code>true</code> if it does.
      */
     public boolean isMoney()
     {
-        return getAutomation() == null && MONEY.contains(this);
+        return getAutomation() == null && (MONEY.contains(this) || this == PAY_LESS || this == PAY_MORE);
     }
 
     /**
@@ -572,7 +594,7 @@ public enum Command
     public boolean isButtonOnly()
     {
         return getLiftType() != null || getStructure() != null || UNTAUGHT.contains(this)
-               || Stream.of(SNOW, ORDERS, AUTOMATIONS, MONEY, ANSWERS, SALES, LINKS, SETUP, PRESETS, VOLUMES)
+               || Stream.of(SNOW, ORDERS, AUTOMATIONS, MONEY, PEOPLE, ANSWERS, SALES, LINKS, SETUP, PRESETS, VOLUMES)
                         .anyMatch(row -> row.contains(this));
     }
 
@@ -584,7 +606,7 @@ public enum Command
     public boolean isChoice()
     {
         return getLiftType() != null
-               || Stream.of(LEVELS, SNOW, ORDERS, AUTOMATIONS, MONEY, PRESETS, VOLUMES, RHYTHMS, SPEEDS)
+               || Stream.of(LEVELS, SNOW, ORDERS, AUTOMATIONS, MONEY, PEOPLE, PRESETS, VOLUMES, RHYTHMS, SPEEDS)
                         .anyMatch(row -> row.contains(this));
     }
 

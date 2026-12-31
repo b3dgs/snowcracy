@@ -44,6 +44,8 @@ public final class WinterReport
     private static final String BREAKDOWNS_KEY = "breakdowns";
     /** The name of the days lost to repairs. */
     private static final String REPAIR_KEY = "repairDays";
+    /** The name of the days without staff. */
+    private static final String UNSTAFFED_KEY = "unstaffedDays";
 
     /** The visitors. */
     private final Attendance attendance;
@@ -65,6 +67,8 @@ public final class WinterReport
     private int breakdowns;
     /** The days of repair, added over the lifts. */
     private int repairDays;
+    /** The days the lifts were closed without staff, all lifts together. */
+    private int unstaffedDays;
 
     /**
      * Create the report of a winter that starts.
@@ -123,6 +127,7 @@ public final class WinterReport
         file.put(ENERGY_KEY, energy);
         file.put(BREAKDOWNS_KEY, breakdowns);
         file.put(REPAIR_KEY, repairDays);
+        file.put(UNSTAFFED_KEY, unstaffedDays);
         if (accounts != null)
         {
             file.putPart(ACCOUNTS_KEY, accounts::write);
@@ -145,6 +150,7 @@ public final class WinterReport
         energy = file.getDouble(ENERGY_KEY, 0);
         breakdowns = file.getInt(BREAKDOWNS_KEY, 0);
         repairDays = file.getInt(REPAIR_KEY, 0);
+        unstaffedDays = file.getInt(UNSTAFFED_KEY, 0);
         accounts = file.has(ACCOUNTS_KEY) ? Ledger.read(file.getPart(ACCOUNTS_KEY)) : null;
     }
 
@@ -270,5 +276,25 @@ public final class WinterReport
     public int getRepairDays()
     {
         return repairDays;
+    }
+
+    /**
+     * Count the lifts closed without staff on a day.
+     * 
+     * @param lifts The count of lifts.
+     */
+    void addUnstaffed(int lifts)
+    {
+        unstaffedDays += lifts;
+    }
+
+    /**
+     * Get the days the lifts were closed without staff.
+     * 
+     * @return The days, all lifts together.
+     */
+    public int getUnstaffedDays()
+    {
+        return unstaffedDays;
     }
 }

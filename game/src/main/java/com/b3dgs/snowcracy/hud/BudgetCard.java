@@ -182,6 +182,16 @@ final class BudgetCard
     }
 
     /**
+     * Get the left of the card.
+     * 
+     * @return The column, in pixels.
+     */
+    double getLeft()
+    {
+        return x;
+    }
+
+    /**
      * Get the width.
      * 
      * @return The width, in pixels.

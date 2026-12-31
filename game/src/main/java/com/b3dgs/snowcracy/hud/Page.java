@@ -27,6 +27,8 @@ enum Page
     RULES,
     /** The price of the lifts and the loans. */
     MONEY,
+    /** The people who work there. */
+    STAFF,
     /** The volumes. */
     SOUND,
     /** A neighbor for sale. */
