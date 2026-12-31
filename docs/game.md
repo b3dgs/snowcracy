@@ -230,7 +230,7 @@ chosen is lost.
   with lifts, Start asks to be pressed again within 4 seconds, since the resort is lost.
 - **Already built.** [Growth](../game/src/main/java/com/b3dgs/snowcracy/resort/Growth.java) keeps a share of the lifts of
   the generated resort, those built first, with the runs that go with them: each lift is reached from the town and has a
-  way down. The town grows with it, from the village to the
+  way down. Lifts that only have one together open together: Cloudmere starts with two lifts at least. The town grows with it, from the village to the
   whole town ([Town](#town)). The money at the start goes from the one of an empty mountain to the
   one of a whole resort ([Budget](#budget)).
 - **Difficulty.** Each slider is a [Weight](../game/src/main/java/com/b3dgs/snowcracy/difficulty/Weight.java), a
