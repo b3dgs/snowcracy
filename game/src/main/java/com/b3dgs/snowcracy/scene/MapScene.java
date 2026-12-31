@@ -616,7 +616,8 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         }
         if (setup.update(input, stepSeconds))
         {
-            if (loader.getEstate().isPlayed() && confirmation.getCommand() != Command.SETUP_START)
+            final boolean kept = loader.getEstate().isPlayed() && !getSeason().getBudget().isLost();
+            if (kept && confirmation.getCommand() != Command.SETUP_START)
             {
                 confirmation.ask(Command.SETUP_START, elapsed.getTime());
                 setup.confirm(Command.SETUP_START);
@@ -695,7 +696,14 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         }
         if (town.isOpen())
         {
+            final boolean lost = getSeason().getBudget().isLost();
             getSeason().update(stepSeconds, town.getPlanning().isPlacing());
+            if (getSeason().getBudget().isLost() && !lost)
+            {
+                // The end is told on the map.
+                toggleTown();
+                return;
+            }
             town.setTime(getSeason().getMinute(), elapsed.getMinute());
             final boolean over = confirmation.isOver(elapsed.getTime());
             if (over)
@@ -948,7 +956,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         switch (command)
         {
             case TOWN -> toggleTown();
-            case VISITORS, BUDGET, STAFF, ACCESS, RULES, SOUND -> showPage(command);
+            case VISITORS, BUDGET, STAFF, ACCESS, STAMPS, RULES, SOUND -> showPage(command);
             case STAFF_BEFORE, STAFF_NEXT -> hud.turnStaff(command == Command.STAFF_NEXT ? 1 : -1);
             case EXIT -> end();
             case BUY, MERGE, OPEN_AREA -> take(command);

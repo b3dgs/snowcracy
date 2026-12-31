@@ -30,8 +30,9 @@ import com.b3dgs.snowcracy.difficulty.Weight;
  * @param share The part of the price of what is built that it lends in addition, from 0 to 1.
  * @param interest The part of what is left to pay that it asks each year, from 0 to 1.
  * @param years The years to pay a loan back.
+ * @param patience The least days the bank waits for a resort in debt, then until the end of the winter.
  */
-public record LoanRules(double step, double least, double share, double interest, double years)
+public record LoanRules(double step, double least, double share, double interest, double years, double patience)
 {
     /** The members of the file. */
     static final Schema SCHEMA = new Schema();
@@ -62,6 +63,11 @@ public record LoanRules(double step, double least, double share, double interest
                                                              .description("Years to pay a loan back.")
                                                              .min(1.0)
                                                              .required();
+    /** Least days the bank waits for a resort in debt. */
+    private static final Parameter<Double> PATIENCE_KEY = SCHEMA.real("patience")
+                                                                .description("Least days the bank waits in debt.")
+                                                                .min(1.0)
+                                                                .required();
 
     /**
      * Read the rules.
@@ -76,17 +82,23 @@ public record LoanRules(double step, double least, double share, double interest
                              LEAST_KEY.readDouble(file),
                              SHARE_KEY.readDouble(file),
                              INTEREST_KEY.readDouble(file),
-                             YEARS_KEY.readDouble(file));
+                             YEARS_KEY.readDouble(file),
+                             PATIENCE_KEY.readDouble(file));
     }
 
     /**
      * Get the rules of a difficulty.
      * 
      * @param difficulty How heavily each thing weighs.
-     * @return The rules, with a higher or a lower interest.
+     * @return The rules, with a higher or a lower interest, and a more or less patient bank.
      */
     LoanRules weigh(Difficulty difficulty)
     {
-        return new LoanRules(step, least, share, interest * difficulty.getFactor(Weight.INTEREST), years);
+        return new LoanRules(step,
+                             least,
+                             share,
+                             interest * difficulty.getFactor(Weight.INTEREST),
+                             years,
+                             patience * difficulty.getFactor(Weight.PATIENCE));
     }
 }

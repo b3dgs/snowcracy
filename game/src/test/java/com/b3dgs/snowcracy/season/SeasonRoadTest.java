@@ -147,6 +147,6 @@ final class SeasonRoadTest
         assertEquals(road.getDay(), other.getRoad().getDay());
         assertEquals(200, other.getRoad().getBuilt(CarPark.VALLEY));
         assertEquals(300, other.getRoad().getPlanned(CarPark.VALLEY));
-        assertFalse(other.isWorksSeason());
+        assertFalse(other.getRules().calendar().works().contains(other.getDate()));
     }
 }

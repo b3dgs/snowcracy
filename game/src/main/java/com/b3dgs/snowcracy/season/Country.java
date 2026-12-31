@@ -26,8 +26,11 @@ import com.b3dgs.snowcracy.calendar.DayHours;
 import com.b3dgs.snowcracy.calendar.GameDate;
 import com.b3dgs.snowcracy.calendar.Pace;
 import com.b3dgs.snowcracy.calendar.Rhythm;
+import com.b3dgs.snowcracy.economy.Solvency;
+import com.b3dgs.snowcracy.economy.Treasury;
 import com.b3dgs.snowcracy.events.EventType;
 import com.b3dgs.snowcracy.events.Events;
+import com.b3dgs.snowcracy.goals.Goals;
 import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.operation.Automation;
 import com.b3dgs.snowcracy.save.StateReader;
@@ -60,6 +63,8 @@ final class Country
     private static final String SNOW_KEY = "snow";
     /** The name of what happens. */
     private static final String EVENTS_KEY = "events";
+    /** The name of what is achieved. */
+    private static final String GOALS_KEY = "goals";
     /** The days before the first one, whose snow is on the ground at the start. */
     private static final int BEFORE = 75;
 
@@ -75,6 +80,8 @@ final class Country
     private final Events events;
     /** The people who look for work. */
     private final Labor labor;
+    /** What is achieved. */
+    private final ResortRecord achieved;
     /** The current day. */
     private GameDate date;
     /** The part of the day that passed, from 0 to 1. */
@@ -116,6 +123,7 @@ final class Country
         date = calendar.start();
         labor = new Labor(rules.staff(), terrain.getSettings().seed(), calendar.winter());
         events = new Events(rules.events(), terrain.getSettings().seed(), new ResortPlace(this, resorts));
+        achieved = new ResortRecord(this, resorts, rules.goals());
     }
 
     /**
@@ -218,6 +226,52 @@ final class Country
         file.putPart(WEATHER_KEY, weather::write);
         file.putPart(SNOW_KEY, snowpack::write);
         file.putPart(EVENTS_KEY, events::write);
+        file.putPart(GOALS_KEY, achieved.getGoals()::write);
+    }
+
+    /**
+     * Take what the resort has at the start as achieved.
+     */
+    void startGoals()
+    {
+        achieved.start();
+    }
+
+    /**
+     * Read what is achieved again from a saved game, once the resort is read. An older game starts with what it has.
+     * 
+     * @param file What was written.
+     */
+    void readGoals(StateReader file)
+    {
+        if (file.has(GOALS_KEY))
+        {
+            achieved.getGoals().read(file.getPart(GOALS_KEY));
+        }
+        else
+        {
+            startGoals();
+        }
+    }
+
+    /**
+     * Get what is achieved.
+     * 
+     * @return The goals.
+     */
+    Goals getGoals()
+    {
+        return achieved.getGoals();
+    }
+
+    /**
+     * Get the money the resorts share.
+     * 
+     * @return The money.
+     */
+    private Treasury getTreasury()
+    {
+        return resorts.get(0).getBudget().getTreasury();
     }
 
     /**
@@ -426,8 +480,9 @@ final class Country
      */
     private void setPaused(boolean stopped)
     {
-        paused = stopped;
-        if (!stopped)
+        // A bankrupt resort lives no more day.
+        paused = stopped || getTreasury().getSolvency().isBankrupt();
+        if (!paused)
         {
             notice = null;
         }
@@ -484,7 +539,7 @@ final class Country
         resorts.forEach(ResortDays::endDay);
         snowpack.update(weather.get(0));
         resorts.forEach(ResortDays::settle);
-        resorts.get(0).getBudget().getTreasury().pass();
+        getTreasury().pass();
         weather.advance();
         date = date.plus(1);
         if (calendar.winter().isStart(date))
@@ -495,17 +550,37 @@ final class Country
         else if (calendar.winter().isOver(date))
         {
             resorts.forEach(ResortDays::endWinter);
-            resorts.get(0).getBudget().getTreasury().close();
+            getTreasury().close();
             resorts.forEach(ResortDays::report);
             stop(Notice.WINTER_ENDS);
         }
+        followBank();
         happen();
         resorts.forEach(ResortDays::startDay);
         link(resorts);
         resorts.forEach(ResortDays::welcome);
         ski(resorts);
         resorts.forEach(ResortDays::count);
+        achieved.follow();
         revision++;
+    }
+
+    /**
+     * Stop the time when the bank starts to wait, soon stops to, or closes the resorts. The report of the winter is
+     * more important than a warning, but not than the end.
+     */
+    private void followBank()
+    {
+        final Solvency bank = getTreasury().getSolvency();
+        final boolean told = bank.follow(date, getTreasury().getCash(), calendar.winter());
+        if (bank.isBankrupt())
+        {
+            stop(Notice.BANKRUPT);
+        }
+        else if (told && !paused)
+        {
+            stop(Notice.DEBT);
+        }
     }
 
     /**

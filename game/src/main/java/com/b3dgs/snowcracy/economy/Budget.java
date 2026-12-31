@@ -172,6 +172,16 @@ public final class Budget
     }
 
     /**
+     * Tell whether the game is lost: the resorts of the player are bankrupt.
+     * 
+     * @return <code>true</code> if it is.
+     */
+    public boolean isLost()
+    {
+        return treasury.getSolvency().isBankrupt();
+    }
+
+    /**
      * Get the money of all the resorts of the player.
      * 
      * @return The money.

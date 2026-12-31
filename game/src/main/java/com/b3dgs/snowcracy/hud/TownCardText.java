@@ -142,7 +142,7 @@ final class TownCardText
         }
         else if (planning.getTown().isBuilt(structure))
         {
-            key = season.isWorksSeason() ? REMOVABLE : BUILT;
+            key = season.getRules().calendar().works().contains(season.getDate()) ? REMOVABLE : BUILT;
         }
         else
         {

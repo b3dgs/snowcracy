@@ -30,8 +30,10 @@ import com.b3dgs.snowcracy.maintenance.Maintenance;
 import com.b3dgs.snowcracy.operation.Automation;
 import com.b3dgs.snowcracy.operation.Operation;
 import com.b3dgs.snowcracy.operation.Works;
+import com.b3dgs.snowcracy.resort.Lift;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.resort.ResortEditor;
+import com.b3dgs.snowcracy.resort.Run;
 import com.b3dgs.snowcracy.resort.Station;
 import com.b3dgs.snowcracy.road.RoadAccess;
 import com.b3dgs.snowcracy.save.StateReader;
@@ -257,6 +259,28 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
     }
 
     /**
+     * Tell whether a run is built.
+     * 
+     * @param run The run.
+     * @return <code>true</code> if it is.
+     */
+    boolean isBuilt(Run run)
+    {
+        return works.isBuilt(run);
+    }
+
+    /**
+     * Tell whether a lift is built.
+     * 
+     * @param lift The lift.
+     * @return <code>true</code> if it is.
+     */
+    boolean isBuilt(Lift lift)
+    {
+        return works.isBuilt(editor.getResort(), lift);
+    }
+
+    /**
      * Get what is open.
      * 
      * @return What is open.
@@ -430,6 +454,11 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
         if (link != null)
         {
             link.read(file.getPart(LINK_KEY));
+        }
+        if (country.isFirst(this))
+        {
+            // What is built and who came have to be known before.
+            country.readGoals(file);
         }
         refresh();
     }

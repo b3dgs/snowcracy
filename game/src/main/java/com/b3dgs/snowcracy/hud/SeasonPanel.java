@@ -244,7 +244,7 @@ final class SeasonPanel
         {
             letter = size;
             dates = (double) CardText.getWidth(fonts, lines.getWidestLines(), size) - 2 * size;
-            money.measure(List.of(lines.getWidestMoney()), size);
+            money.measure(lines.getWidestMoney(), size);
             visitors.measure(List.of(lines.getWidestVisitors()), size);
             final List<List<SeasonText.Figure>> widest = lines.getWidestFigures();
             double room = 0;

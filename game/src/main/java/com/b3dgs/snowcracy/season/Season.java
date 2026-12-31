@@ -20,6 +20,7 @@ import com.b3dgs.snowcracy.calendar.GameDate;
 import com.b3dgs.snowcracy.calendar.Rhythm;
 import com.b3dgs.snowcracy.economy.Budget;
 import com.b3dgs.snowcracy.events.Events;
+import com.b3dgs.snowcracy.goals.Goals;
 import com.b3dgs.snowcracy.operation.Automation;
 import com.b3dgs.snowcracy.operation.Operation;
 import com.b3dgs.snowcracy.resort.ResortEditor;
@@ -65,6 +66,7 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
         country = new Country(rules, terrain);
         days = new ResortDays(rules, terrain, editor, development, country, null);
         country.add(days);
+        country.startGoals();
         days.refresh();
     }
 
@@ -144,7 +146,7 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
     public boolean merge(Season other)
     {
         final double least = rules.prices().budget().merger().reputation();
-        final boolean merged = !isOwned(other) && getVisitors().getFame() >= least;
+        final boolean merged = !getBudget().isLost() && !isOwned(other) && getVisitors().getFame() >= least;
         if (merged)
         {
             other.getBudget().merge();
@@ -327,6 +329,16 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
     }
 
     /**
+     * Get what the resorts of the player achieved.
+     * 
+     * @return The goals.
+     */
+    public Goals getGoals()
+    {
+        return country.getGoals();
+    }
+
+    /**
      * Get the report of the current winter, or of the last one.
      * 
      * @return The report.
@@ -446,16 +458,6 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
     public TownEditor getTownEditor()
     {
         return days.getTownEditor();
-    }
-
-    /**
-     * Tell whether what is built can be removed.
-     * 
-     * @return <code>true</code> in the works season.
-     */
-    public boolean isWorksSeason()
-    {
-        return rules.calendar().works().contains(getDate());
     }
 
     /**

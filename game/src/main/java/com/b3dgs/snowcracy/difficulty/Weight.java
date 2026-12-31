@@ -45,6 +45,8 @@ public enum Weight
     SPENDING(WeightGroup.MONEY, Percent.HALF, Percent.DOUBLE, 120, 100),
     /** What the bank asks for its loans. */
     INTEREST(WeightGroup.MONEY, Percent.NONE, Percent.TRIPLE, 50, 150),
+    /** How long the bank waits for a resort in debt. */
+    PATIENCE(WeightGroup.MONEY, Percent.NONE, Percent.TRIPLE, 300, 50),
     /** How many people think of coming. */
     CROWDS(WeightGroup.VISITORS, Percent.HALF, Percent.DOUBLE, 120, 100),
     /** How much what is wrong counts in their opinion. */

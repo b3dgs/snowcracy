@@ -1,0 +1,28 @@
+{
+  "format": "game.provenance",
+  "version": 1,
+  "files": {
+    "stamps.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Rubber stamps of the booklet of milestones, white with the ink as alpha, 4 columns by 3 rows of cells of 192 pixels in the order runs, drop, colors, types, visitors, crowd, satisfaction, season, profit, beds, resorts, winters: a winding run between piste poles; a cable climbing from a house of the valley to a summit; the four signs of the levels of a run; a chair and a cabin on their cable; a skier and a snowboarder; the sun over a slope busy with skiers; a smiling face with goggles and a woolly hat; a snowflake on the sheet of a calendar; a stack of coins marked with a snowflake; a chalet hotel with lit windows and a moon; two summits joined by a cable car; a fir under the snow on tree rings, drawn by scripts/generate-stamp-pictures.py"
+    },
+    "closed.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Rubber stamp of a bankrupt resort, white with the ink as alpha: an empty chair hanging still behind a crossed barrier, drawn by scripts/generate-stamp-pictures.py"
+    }
+  }
+}

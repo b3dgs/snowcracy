@@ -991,6 +991,17 @@
         "NumPy 2.5.3"
       ],
       "comment": "Icon of a button, a cowbell and an arrow up, drawn by scripts/generate-button-icons.py"
+    },
+    "tool-stamps.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a rubber hand stamp over its gold mark, the booklet of stamps, drawn by scripts/generate-button-icons.py"
     }
   }
 }

@@ -52,6 +52,8 @@ public enum Command
     STAFF("tool.staff"),
     /** Shows the road, the car parks and the shuttles. */
     ACCESS("tool.access"),
+    /** Shows or hides the stamps of what is achieved. */
+    STAMPS("tool.stamps"),
     /** Shows what the game does by itself. */
     RULES("tool.rules"),
     /** Shows the volumes. */
@@ -377,6 +379,8 @@ public enum Command
     static final List<Command> SALES = List.of(BUY, MERGE, OPEN_AREA);
     /** The button of the link between two resorts. */
     static final List<Command> LINKS = List.of(LINK);
+    /** The booklet, and what follows the end of a game. */
+    static final List<Command> BOOKLET = List.of(STAMPS, NEW);
     /** The buttons of what the player lives, from left to right: they have a sign and no text. */
     static final List<Command> RHYTHMS = List.of(DAY, SEASON);
     /** The buttons of the speeds, from left to right: they have a sign and no text. */

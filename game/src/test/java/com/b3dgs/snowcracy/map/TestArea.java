@@ -16,11 +16,15 @@
  */
 package com.b3dgs.snowcracy.map;
 
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 
+import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.snowcracy.Game;
 import com.b3dgs.snowcracy.painting.Painting;
 import com.b3dgs.snowcracy.panorama.Panorama;
+import com.b3dgs.snowcracy.save.StateReader;
+import com.b3dgs.snowcracy.save.StateWriter;
 import com.b3dgs.snowcracy.season.Season;
 import com.b3dgs.snowcracy.season.SeasonRules;
 import com.b3dgs.snowcracy.terrain.MapSettings;
@@ -35,6 +39,10 @@ public final class TestArea
     public static final long SEED = 38;
     /** The ground. */
     public static final Terrain TERRAIN = new Terrain(MapSettings.of(SEED));
+    /** A part of a day at the highest speed, in seconds. */
+    private static final double STEP = 0.4;
+    /** A debt that no winter pays. */
+    private static final long DEBT = -100_000_000;
     /** The color of the views, opaque. */
     private static final int COLOR = 0xFFF0F6FF;
 
@@ -100,6 +108,51 @@ public final class TestArea
                           map.getTerrain(),
                           map.getEditor(),
                           built ? 1 : 0);
+    }
+
+    /**
+     * Change what is written in a saved game of the days.
+     * 
+     * @param season The days, which go on from it.
+     * @param part What is written, a regular expression.
+     * @param other What replaces it.
+     */
+    public static void change(Season season, String part, String other)
+    {
+        final StateWriter file = new StateWriter();
+        season.write(file);
+        final String changed = new String(file.end(), StandardCharsets.UTF_8).replaceFirst(part, other);
+        season.read(new StateReader(new JsonReader().read(changed.getBytes(StandardCharsets.UTF_8), "test").asObject()));
+        season.refresh();
+    }
+
+    /**
+     * Change the money.
+     * 
+     * @param season The days.
+     * @param cash The money.
+     */
+    public static void setCash(Season season, long cash)
+    {
+        change(season, "\"cash\"\\s*:\\s*-?\\d+", "\"cash\": " + cash);
+    }
+
+    /**
+     * Let the days pass without a click until a game is lost.
+     * 
+     * @param season The days, in debt for too long at the end.
+     */
+    public static void lose(Season season)
+    {
+        while (!season.getBudget().isLost())
+        {
+            if (season.isPaused())
+            {
+                setCash(season, DEBT);
+                season.setSpeed(2);
+            }
+            season.update(STEP, true);
+        }
     }
 
     /**

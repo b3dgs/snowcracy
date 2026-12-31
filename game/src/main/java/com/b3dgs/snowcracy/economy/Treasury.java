@@ -35,11 +35,15 @@ public final class Treasury
     private static final String LAST_KEY = "last";
     /** The name of the loan in a saved game. */
     private static final String LOAN_KEY = "loan";
+    /** The name of what the bank waits for in a saved game. */
+    private static final String SOLVENCY_KEY = "solvency";
 
     /** The budgets of the resorts, the first one of the game first. */
     private final List<Budget> budgets = new ArrayList<>();
     /** What is owed to the bank. */
     private final Loan loan;
+    /** Whether the resorts can go on. */
+    private final Solvency solvency;
     /** The money, in Flakes. */
     private long cash;
     /** What came and went since the last winter. */
@@ -57,6 +61,7 @@ public final class Treasury
     {
         super();
         loan = new Loan(rules.loan());
+        solvency = new Solvency(rules.loan().patience());
         cash = Math.round(rules.getCash(development));
     }
 
@@ -140,7 +145,7 @@ public final class Treasury
      */
     public boolean canBorrow()
     {
-        return loan.getOwed() + loan.getStep() <= getCredit();
+        return !solvency.isBankrupt() && loan.getOwed() + loan.getStep() <= getCredit();
     }
 
     /**
@@ -189,11 +194,21 @@ public final class Treasury
     }
 
     /**
+     * Get whether the resorts can go on.
+     * 
+     * @return What the bank waits for.
+     */
+    public Solvency getSolvency()
+    {
+        return solvency;
+    }
+
+    /**
      * Get the money.
      * 
      * @return The money, in Flakes.
      */
-    long getCash()
+    public long getCash()
     {
         return cash;
     }
@@ -260,6 +275,7 @@ public final class Treasury
     {
         file.put(CASH_KEY, cash);
         file.putPart(LOAN_KEY, loan::write);
+        file.putPart(SOLVENCY_KEY, solvency::write);
         file.putPart(CURRENT_KEY, current::write);
         if (last != null)
         {
@@ -276,6 +292,7 @@ public final class Treasury
     {
         cash = file.getLong(CASH_KEY, cash);
         loan.read(file.getPart(LOAN_KEY));
+        solvency.read(file.getPart(SOLVENCY_KEY));
         current = Ledger.read(file.getPart(CURRENT_KEY));
         last = file.has(LAST_KEY) ? Ledger.read(file.getPart(LAST_KEY)) : null;
     }

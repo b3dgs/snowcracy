@@ -31,8 +31,32 @@ public enum Page
     STAFF,
     /** The road, the car parks and the shuttles. */
     ACCESS,
+    /** The stamps of what is achieved. */
+    STAMPS,
     /** The volumes. */
     SOUND,
     /** A neighbor for sale. */
-    SALE
+    SALE;
+
+    /**
+     * Get the page with a card that a button opens.
+     * 
+     * @param command The command of the button, <code>null</code> for none.
+     * @return The page, <code>null</code> for none.
+     */
+    static Page of(Command command)
+    {
+        if (command == null)
+        {
+            return null;
+        }
+        return switch (command)
+        {
+            case BUDGET -> MONEY;
+            case STAFF -> STAFF;
+            case ACCESS -> ACCESS;
+            case STAMPS -> STAMPS;
+            default -> null;
+        };
+    }
 }

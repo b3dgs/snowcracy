@@ -49,6 +49,8 @@ import com.b3dgs.snowcracy.weather.Weather;
  */
 final class SeasonText
 {
+    /** The text of the last day to be out of debt. */
+    private static final String DEBT = "board.debt";
     /** The key of what waits for next summer. */
     private static final String LATE = "status.planned_late";
     /** The kilowatt hours of a megawatt hour. */
@@ -206,7 +208,9 @@ final class SeasonText
     Figure getMoney(Season season, Resort plan)
     {
         final long planned = season.getBudget().getPlanned(plan);
-        return getMoney(season.getBudget().getCash(), planned);
+        final GameDate last = BankText.getLastDay(season);
+        final Figure money = getMoney(season.getBudget().getCash(), planned);
+        return last == null ? money : new Figure("", money.value(), format(DEBT, getDay(last.getDayOfYear())));
     }
 
     /**
@@ -223,13 +227,19 @@ final class SeasonText
     }
 
     /**
-     * Get the widest figure of the money.
+     * Get the widest figures of the money.
      * 
-     * @return The figure.
+     * @return The figures.
      */
-    Figure getWidestMoney()
+    List<Figure> getWidestMoney()
     {
-        return getMoney(-MOST_MONEY, MOST_MONEY);
+        final List<Figure> widest = new ArrayList<>(List.of(getMoney(-MOST_MONEY, MOST_MONEY)));
+        for (int month = 1; month <= MONTHS; month++)
+        {
+            final String day = format(DAY, FULL_DAY, strings.get(MONTH + month));
+            widest.add(new Figure("", "", format(DEBT, day)));
+        }
+        return widest;
     }
 
     /**
@@ -335,6 +345,10 @@ final class SeasonText
                 case START -> lines.add(format("notice.start", getEndOfWorks(season)));
                 case WINTER_STARTS -> addStart(lines, season, resort);
                 case EVENT -> lines.add(strings.get("notice.event"));
+                case DEBT, BANKRUPT ->
+                {
+                    // Told by the texts of the bank, as long as it lasts.
+                }
                 default -> addReport(lines, season.getReport());
             }
         }
@@ -707,7 +721,7 @@ final class SeasonText
      * @param dayOfYear The day, from 0.
      * @return The day and the month.
      */
-    private String getDay(int dayOfYear)
+    String getDay(int dayOfYear)
     {
         final GameDate date = new GameDate(dayOfYear);
         return format(DAY, Integer.toString(date.getDay()), strings.get(MONTH + date.getMonth()));

@@ -287,7 +287,7 @@ final class TownScreen
         switch (command)
         {
             case ROAD, RUN -> planning.chooseRoad();
-            case REMOVE -> planning.remove(season.isWorksSeason());
+            case REMOVE -> planning.remove(season.getRules().calendar().works().contains(season.getDate()));
             case UNDO -> planning.undo();
             case BUDGET -> toggleBudget();
             case SOUND -> toggleSound();
