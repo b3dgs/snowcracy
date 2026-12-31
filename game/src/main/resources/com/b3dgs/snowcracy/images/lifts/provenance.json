@@ -12,6 +12,16 @@
       ],
       "comment": "Picture of the lift type rope-tow shown while the player draws a lift, drawn by scripts/generate-lift-pictures.py"
     },
+    "carpet.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0"
+      ],
+      "comment": "Picture of the lift type carpet shown while the player draws a lift, drawn by scripts/generate-lift-pictures.py"
+    },
     "platter.png": {
       "author": "Byron 3D Games Studio",
       "source": "generated",

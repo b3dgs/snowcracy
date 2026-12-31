@@ -376,7 +376,10 @@ final class ResortEditorTest
     @Test
     void testSuggestedTypes()
     {
-        assertEquals(LiftType.ROPE_TOW, LiftType.of(200, 20, true));
+        assertEquals(LiftType.CARPET, LiftType.of(200, 20, true));
+        assertEquals(LiftType.CARPET, LiftType.of(390, 40, true));
+        assertEquals(LiftType.ROPE_TOW, LiftType.of(200, 20, false));
+        assertEquals(LiftType.PLATTER, LiftType.of(300, 90, true));
         assertEquals(LiftType.PLATTER, LiftType.of(600, 150, false));
         assertEquals(LiftType.CHAIR_3, LiftType.of(600, 400, false));
         assertEquals(LiftType.CHAIR_4, LiftType.of(1200, 300, false));
@@ -385,6 +388,30 @@ final class ResortEditorTest
         assertEquals(LiftType.GONDOLA, LiftType.of(1800, 500, true));
         assertEquals(LiftType.GONDOLA, LiftType.of(4000, 900, false));
         assertEquals(LiftType.CABLE_CAR, LiftType.of(6000, 1200, false));
+    }
+
+    /**
+     * Test that a moving carpet is suggested beside the town, on a gentle slope only, and never turns.
+     */
+    @Test
+    void testCarpet()
+    {
+        final LiftDraft carpet = TestArea.findCarpet(editor);
+        assertTrue(carpet.rise() / carpet.length() <= LiftType.CARPET.getFigures().maxSlope());
+        final List<GroundPoint> line = List.of(carpet.from().getPoint(), carpet.to().getPoint());
+        final double slope = carpet.rise() / line.get(0).getDistance(line.get(1));
+        assertEquals(slope <= 0.15, editor.draftLift(line, null).type() == LiftType.CARPET);
+
+        assertFalse(LiftFamily.CARPET.hasMiddle());
+        assertTrue(LiftFamily.SURFACE.hasMiddle());
+        for (int degrees = 0; degrees <= 90; degrees++)
+        {
+            assertFalse(LiftFamily.CARPET.isTurn(degrees));
+        }
+        editor.add(carpet);
+        assertFalse(editor.getResort().lifts().get(0).hasMidStation());
+        assertTrue(editor.getResort().services().stream().allMatch(service -> service.station() == 0),
+                   "No restaurant at the top of a moving carpet");
     }
 
     /**

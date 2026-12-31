@@ -6,6 +6,7 @@
   "dragLiftDepth": 10.0,
   "cover": 0.9,
   "gusts": {
+    "carpet": 100.0,
     "rope_tow": 90.0,
     "platter": 90.0,
     "t_bar": 90.0,

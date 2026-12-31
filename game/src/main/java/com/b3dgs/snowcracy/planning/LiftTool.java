@@ -183,7 +183,7 @@ final class LiftTool
         {
             found = LiftStep.CONFIRM;
         }
-        else if (isFull())
+        else if (isFull() || !hasMiddle())
         {
             found = LiftStep.FULL;
         }
@@ -193,6 +193,16 @@ final class LiftTool
             found = station ? LiftStep.STATION : LiftStep.TURN;
         }
         return found;
+    }
+
+    /**
+     * Tell whether the lift drawn may have something in its middle.
+     * 
+     * @return <code>true</code> if it may.
+     */
+    private boolean hasMiddle()
+    {
+        return draft == null || draft.type().getFamily().hasMiddle();
     }
 
     /**

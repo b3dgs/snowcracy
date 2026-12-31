@@ -18,11 +18,17 @@ package com.b3dgs.snowcracy.map;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
+import java.util.List;
 
 import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.snowcracy.Game;
 import com.b3dgs.snowcracy.painting.Painting;
 import com.b3dgs.snowcracy.panorama.Panorama;
+import com.b3dgs.snowcracy.resort.GroundPoint;
+import com.b3dgs.snowcracy.resort.LiftDraft;
+import com.b3dgs.snowcracy.resort.LiftType;
+import com.b3dgs.snowcracy.resort.Problem;
+import com.b3dgs.snowcracy.resort.ResortEditor;
 import com.b3dgs.snowcracy.save.StateReader;
 import com.b3dgs.snowcracy.save.StateWriter;
 import com.b3dgs.snowcracy.season.Season;
@@ -93,6 +99,31 @@ public final class TestArea
                                listener.run();
                                return paint(side, side);
                            });
+    }
+
+    /**
+     * Find a place for a moving carpet beside the town.
+     * 
+     * @param editor The editor of the resort.
+     * @return The longest one that is allowed, from the town.
+     */
+    public static LiftDraft findCarpet(ResortEditor editor)
+    {
+        final GroundPoint town = editor.getResort().stations().get(0).getPoint();
+        for (int distance = 390; distance >= 80; distance -= 10)
+        {
+            for (int angle = 0; angle < 360; angle += 5)
+            {
+                final GroundPoint top = new GroundPoint(town.x() + distance * Math.cos(Math.toRadians(angle)),
+                                                        town.y() + distance * Math.sin(Math.toRadians(angle)));
+                final LiftDraft draft = editor.draftLift(List.of(town, top), LiftType.CARPET);
+                if (draft.problem() == Problem.NONE && draft.from().getPoint().isSame(town))
+                {
+                    return draft;
+                }
+            }
+        }
+        throw new IllegalStateException("No place for a moving carpet");
     }
 
     /**

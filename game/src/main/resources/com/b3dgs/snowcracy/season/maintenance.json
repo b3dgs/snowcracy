@@ -11,6 +11,7 @@
   "shortest": 4,
   "longest": 10,
   "lives": {
+    "carpet": 600.0,
     "rope_tow": 600.0,
     "platter": 600.0,
     "t_bar": 600.0,

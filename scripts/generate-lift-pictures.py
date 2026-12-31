@@ -5,8 +5,8 @@ Usage (from the repository root, Python 3 with Pillow 13.0.0):
     python3 -I scripts/generate-lift-pictures.py [--only name[,name]] [--sheet contact-sheet.png] [--jobs n]
 
 Writes into game/src/main/resources/com/b3dgs/snowcracy/images/lifts/ one opaque picture of 640 by 360 pixels for each
-lift type (rope-tow, platter, t-bar, chair-2, chair-3, chair-4, express-4, express-6, egg, gondola, cable-car) and the
-provenance.json of the folder. --sheet also writes a contact sheet of the pictures, outside the resources.
+lift type (rope-tow, carpet, platter, t-bar, chair-2, chair-3, chair-4, express-4, express-6, egg, gondola, cable-car)
+and the provenance.json of the folder. --sheet also writes a contact sheet of the pictures, outside the resources.
 
 The pictures are a series in the manner of the piste map of the game, a painted and printed ski map: luminous snow with
 blue shadows that follow the slope, a deep blue sky, far ranges with brown rock, dark green firs, and the hardware of
@@ -870,7 +870,8 @@ def seated(scene, frame, look, rest=None, arms="lap", poles=False, skis=True):
     head(scene, frame.moved(-0.1, 0.0, 0.83), look)
 
 
-def standing(scene, frame, look, hands=None, crouch=0.0, poles="side", ski_tilt=0.0, turn=0.0, skis=True):
+def standing(scene, frame, look, hands=None, crouch=0.0, poles="side", ski_tilt=0.0, turn=0.0, skis=True,
+             stance=0.13):
     """Stands a skier on the ground; the frame is between the feet, forward where the skis point."""
     frame = Frame(frame.origin, frame.forward, frame.up, frame.size * look["size"])
     jacket = look["jacket"]
@@ -879,13 +880,13 @@ def standing(scene, frame, look, hands=None, crouch=0.0, poles="side", ski_tilt=
     hip_f, hip_u = -0.04 - 0.1 * c, 0.9 - 0.22 * c
     chest_f, chest_u = 0.02 + 0.12 * c, 1.38 - 0.3 * c
     for side in (-1, 1):
-        ankle = frame.at(0.0, side * 0.13, 0.12)
-        knee = frame.at(0.12 + 0.1 * c, side * 0.135, 0.5 - 0.05 * c)
+        ankle = frame.at(0.0, side * stance, 0.12)
+        knee = frame.at(0.12 + 0.1 * c, side * (0.135 + (stance - 0.13) * 0.6), 0.5 - 0.05 * c)
         hip = frame.at(hip_f, side * 0.1, hip_u)
         scene.tube([hip, knee, ankle], 0.08, pants)
-        scene.tube([frame.at(-0.06, side * 0.13, 0.07), frame.at(0.17, side * 0.13, 0.06)], 0.072, (52, 56, 70))
+        scene.tube([frame.at(-0.06, side * stance, 0.07), frame.at(0.17, side * stance, 0.06)], 0.072, (52, 56, 70))
         if skis:
-            ski(scene, frame, 0.0, side * 0.13, 0.0, look["skis"], tilt=ski_tilt)
+            ski(scene, frame, 0.0, side * stance, 0.0, look["skis"], tilt=ski_tilt)
         shoulder = frame.at(chest_f, side * 0.2, chest_u + 0.04)
         if hands is not None and hands[0 if side < 0 else 1] is not None:
             hand = frame.at(*hands[0 if side < 0 else 1])
@@ -1851,6 +1852,180 @@ def picture_rope_tow(name, seed):
     return scene.result()
 
 
+CARPET_HALF = 1.3
+CARPET_TALL = 2.4
+CARPET_BELT = 0.52
+
+
+def carpet_arch(steps=12):
+    """Returns the section of the gallery of a moving carpet, from the near foot to the far foot: (left, up)."""
+    section = []
+    for i in range(steps + 1):
+        a = math.pi * i / steps
+        section.append((-CARPET_HALF * math.copysign(abs(math.cos(a)) ** 0.8, math.cos(a)),
+                        CARPET_TALL * math.sin(a) ** 0.72))
+    return section
+
+
+def ground_patch(scene, points, color):
+    """Paints a polygon lying on the ground, under the shadows and under every part."""
+    scene.draw.polygon([scene.camera.project(p)[:2] for p in points], fill=color)
+
+
+def carpet_belt(scene, start, end, tunnel):
+    """Paints the moving carpet on the snow: the floor of the gallery, the ribbed rubber belt and its edges."""
+    step = 0.25
+    count = int(round((end - start) / step))
+    lift = 0.03
+
+    def strip(x0, x1, y0, y1, color):
+        ground_patch(scene, [add(scene.ground(x0, y0), (0, 0, lift)), add(scene.ground(x1, y0), (0, 0, lift)),
+                             add(scene.ground(x1, y1), (0, 0, lift)), add(scene.ground(x0, y1), (0, 0, lift))], color)
+
+    edge = CARPET_BELT + 0.1
+    for layer in range(5):
+        for i in range(count - 1, -1, -1):
+            x0 = start + i * step
+            x1 = x0 + step
+            if layer == 0 and x0 >= tunnel - 0.01:
+                # The floor inside the gallery: boards swept clear of snow on both sides of the belt.
+                strip(x0, x1, -CARPET_HALF + 0.06, CARPET_HALF - 0.06, (176, 196, 222) if i % 4 else (150, 174, 206))
+            elif layer == 1:
+                strip(x0, x1, -edge - 0.04, edge + 0.04, INK)
+            elif layer == 2:
+                strip(x0, x1, -edge, edge, GOLD)
+            elif layer == 3:
+                strip(x0, x1, -CARPET_BELT, CARPET_BELT, (40, 44, 58))
+            elif layer == 4:
+                strip(x0 + step * 0.55, x1, -CARPET_BELT, CARPET_BELT, (72, 80, 100))
+
+
+def carpet_gallery(scene, start, end, bay=1.6):
+    """Builds the gallery of a moving carpet: thin metal hoops and clear curved panels, lighter where the sky shines."""
+    section = carpet_arch()
+    steps = len(section) - 1
+    count = int(round((end - start) / bay))
+    metal = (92, 106, 124)
+    glass = (150, 196, 236)
+
+    def ring(x):
+        base = scene.ground(x, 0.0)
+        return [(x, left, base[2] + up) for left, up in section]
+
+    rings = [ring(start + i * bay) for i in range(count + 1)]
+    middle = steps // 2
+    for i, hoop in enumerate(rings):
+        portal = i in (0, count)
+        radius = 0.06 if portal else 0.035
+        color = NAVY if portal else metal
+        scene.tube(hoop[:middle + 1], radius, color, bias=-1.2, least=3.0)
+        scene.tube(hoop[middle:], radius, color, bias=1.2, least=3.0)
+    for i in range(count):
+        one = rings[i]
+        two = rings[i + 1]
+        scene.cast([one[0], two[0], two[middle], one[middle]], 84)
+        scene.cast([one[middle], two[middle], two[steps], one[steps]], 84)
+        for k in range(steps):
+            near = k < middle + 1
+            panel = [one[k], two[k], two[k + 1], one[k + 1]]
+            # The panels of the crown mirror the sky, the walls stay clear.
+            crown = smooth(0.25, 0.5, k / steps) * (1.0 - smooth(0.6, 0.85, k / steps))
+            alpha = int(44 + 56 * crown) if near else 30
+            tint = mix(glass, WHITE, 0.75 * crown)
+            scene.plate(panel, tint, ink=False, lit=False, alpha=alpha, bias=-1.4 if near else 1.4)
+            if k == middle - 2:
+                # The long gleam of the sky along the shoulder of the gallery.
+                band = [lerp(one[k], one[k + 1], 0.25), lerp(two[k], two[k + 1], 0.25), lerp(two[k], two[k + 1], 0.8),
+                        lerp(one[k], one[k + 1], 0.8)]
+                scene.plate(band, WHITE, ink=False, lit=False, alpha=105, bias=-1.5)
+            if near and k in (1, 2):
+                # A slanting gleam across the wall.
+                t0, t1 = 0.18 + 0.1 * (k - 1), 0.4 + 0.1 * (k - 1)
+                gleam = [lerp(one[k], two[k], t0), lerp(one[k], two[k], t1), lerp(one[k + 1], two[k + 1], t1 + 0.1),
+                         lerp(one[k + 1], two[k + 1], t0 + 0.1)]
+                scene.plate(gleam, WHITE, ink=False, lit=False, alpha=120, bias=-1.5)
+    for k, radius in ((0, 0.05), (steps, 0.05), (middle, 0.025)):
+        rail = [hoop[k] for hoop in rings]
+        scene.tube(rail, radius, metal, bias=-1.3 if k <= middle else 1.3, least=2.4, shine=False)
+
+
+def boarding(scene, frame, look, goofy=False):
+    """Stands a snowboarder across the board; the frame is under the middle of the board, forward where it slides."""
+    frame = Frame(frame.origin, frame.forward, frame.up, frame.size * look["size"])
+    half = 0.15
+    edge = []
+    for sign in (1, -1):
+        for f, s in ((0.52, half), (0.7, half * 0.8), (0.78, 0.0), (0.7, -half * 0.8), (0.52, -half)):
+            edge.append(frame.at(sign * f, sign * s, 0.035))
+    scene.plate(edge, look["skis"], lit=False, bias=0.02)
+    scene.tube([frame.at(-0.5, 0.0, 0.02), frame.at(0.5, 0.0, 0.02)], 0.016, INK, ink=False, shine=False, least=1.6,
+               bias=0.03)
+    body = Frame(frame.at(0.0, 0.0, 0.03), frame.forward, frame.up, frame.size).turned(90.0 if goofy else -90.0)
+    plain = dict(look)
+    plain["size"] = 1.0
+    standing(scene, body, plain, poles="none", skis=False, turn=-62.0 if goofy else 62.0, stance=0.24)
+    scene.cast_blob(add(frame.origin, mul(frame.up, 0.9 * frame.size)), 0.38 * frame.size, 200)
+
+
+def picture_carpet(name, seed):
+    """A moving carpet on the nursery slope: beginners stand on the belt inside a gallery of clear panels."""
+    height = mountain(seed, slope=0.11, rise=90.0, rough=6.0, peaks=620.0, away=2300.0, corridor=30.0)
+    h0 = height(0.0, 0.0)
+    cam = Camera((-12.2, -12.6, h0 + 4.6), (3.6, 1.1, h0 + 2.25), 50.0)
+    scene = Scene(name, cam, height, seed)
+    noise = scene.noise
+    scene.forest = woods(scene, 120.0, band=70.0)
+    scene.sky()
+    scene.terrain()
+    rng = scene.rng
+    start, tunnel, end = -2.7, 0.0, 28.8
+    carpet_belt(scene, start, end + 1.2, tunnel)
+    carpet_gallery(scene, tunnel, end)
+    # The start: the steel plate the skis slide over, and the drive box beside it.
+    lift = (0.0, 0.0, 0.04)
+    plate = [add(scene.ground(x, y), lift) for x, y in ((-3.9, -0.8), (start, -0.8), (start, 0.8), (-3.9, 0.8))]
+    ground_patch(scene, [add(p, mul(sub(p, lerp(plate[0], plate[2], 0.5)), 0.05)) for p in plate], INK)
+    ground_patch(scene, plate, STEEL)
+    for x in (-3.6, -3.3, -3.0):
+        groove = ((0.0, -0.7), (0.08, -0.7), (0.08, 0.7), (0.0, 0.7))
+        ground_patch(scene, [add(scene.ground(x + dx, y), lift) for dx, y in groove], STEEL_DARK)
+    drive = Frame(scene.ground(-2.0, 1.55), (1.0, 0.0, 0.0))
+    scene.box(drive, (-0.75, -0.4, 0.0), (0.75, 0.4, 0.8), RED, top=tone(RED, 0.25))
+    scene.box(drive, (-0.8, -0.45, 0.8), (0.8, 0.45, 0.9), SNOW_LIGHT, ink=False, bias=-0.1)
+    scene.cast([drive.at(-0.75, -0.4, 0.0), drive.at(0.75, -0.4, 0.0), drive.at(0.75, 0.4, 0.85),
+                drive.at(-0.75, 0.4, 0.85)])
+    # The beginners on the belt, standing still: skiers facing up the slope, snowboarders across their board.
+    places = ((-1.3, 0.78, "ski"), (4.0, 1.0, "board"), (7.2, 0.8, "goofy"), (10.4, 1.0, "ski"), (14.4, 0.74, "ski"),
+              (19.0, 0.96, "ski"), (24.6, 0.76, "ski"))
+    for x, size, kind in places:
+        look = outfit(rng, "modern", size)
+        look["skis"] = rng.choice((RED, (240, 240, 244), (40, 150, 200), (110, 190, 70), (236, 120, 40)))
+        frame = slope_frame(scene, x, 0.0, back=0.0)
+        frame = Frame(add(frame.origin, (0.0, 0.0, 0.04)), frame.forward, frame.up)
+        if kind == "ski":
+            standing(scene, frame, look, poles="none")
+        else:
+            boarding(scene, frame, look, goofy=kind == "goofy")
+    # The next one waits in front of the plate.
+    standing(scene, slope_frame(scene, -5.0, -0.1, back=0.0), outfit(rng, "modern", 0.98), poles="none")
+    # The nursery slope beside the carpet, with its green markers.
+    for x, y, heading in ((6.6, -4.9, 200.0), (19.0, 7.5, 170.0)):
+        downhill(scene, x, y, heading, outfit(rng, "modern", 0.8))
+    for x in (4.0, 16.0, 28.0, 40.0):
+        base = scene.ground(x, 12.0)
+        scene.tube([base, add(base, (0.0, 0.0, 1.7))], 0.035, (60, 64, 80), least=2.0)
+        scene.ball(add(base, (0.0, 0.0, 1.75)), 0.2, (52, 168, 84))
+        scene.cast([base, add(base, (0.0, 0.0, 1.7))], 200)
+    chalet(scene, 62.0, 44.0, 14.0, 1.2, floors=2)
+    chalet(scene, 96.0, 6.0, 96.0, 1.1, wall=WOOD_DARK, floors=1)
+    forest(scene, lambda x, y, z: 0.5 * smooth(50.0, 70.0, math.hypot(x, y)) * smooth(0.5, 0.66,
+                                                                                       noise.at(x / 20.0, y / 20.0)),
+           900, 260.0, tall=(7.0, 13.0), near=40.0)
+    forest(scene, scene.forest, 2600, 1400.0, near=200.0)
+    scene.finish_ground()
+    return scene.result()
+
+
 def surface_scene(name, seed, slope, peaks, away, places, tall, gauge, eye, aim, fov, tree_line, trees, rock, hero_x,
                   rough=26.0, rise=340.0):
     """Prepares the scene of a surface lift: the ground, the towers and the two strands."""
@@ -1970,6 +2145,7 @@ def picture_cable_car(name, seed):
 
 PICTURES = (
     ("rope-tow", picture_rope_tow, 101),
+    ("carpet", picture_carpet, 131),
     ("platter", picture_platter, 151),
     ("t-bar", picture_t_bar, 171),
     ("chair-2", picture_chair_2, 202),

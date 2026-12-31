@@ -102,7 +102,7 @@ final class LiftSurveyor
     private Problem getProblem(List<GroundPoint> line, LiftType type, double section, double slope)
     {
         final Problem problem;
-        if (isShort(line, type.getFamily() == LiftFamily.SURFACE ? 80 : 200))
+        if (isShort(line, type.getFamily().isOnGround() ? 80 : 200))
         {
             problem = Problem.SHORT;
         }
@@ -118,7 +118,7 @@ final class LiftSurveyor
         {
             problem = type.getFamily().hasMidStation() ? Problem.SECTION : Problem.LONG;
         }
-        else if (slope < 0.05)
+        else if (slope < (type == LiftType.CARPET ? 0.03 : 0.05))
         {
             problem = Problem.FLAT;
         }
@@ -145,7 +145,7 @@ final class LiftSurveyor
         {
             problem = Problem.STEEP;
         }
-        else if (type.getFamily() == LiftFamily.SURFACE)
+        else if (type.getFamily().isOnGround())
         {
             problem = ground.isSnowWay(line, maxSlope) ? Problem.NONE : Problem.SNOW_WAY;
         }

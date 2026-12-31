@@ -266,6 +266,17 @@
       ],
       "comment": "Icon of a button, a skier holding a rope tow, drawn by scripts/generate-button-icons.py"
     },
+    "type-carpet.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a beginner on the belt of a moving carpet, under its arch, drawn by scripts/generate-button-icons.py"
+    },
     "type-platter.png": {
       "author": "Byron 3D Games Studio",
       "source": "generated",

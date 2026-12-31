@@ -26,6 +26,7 @@ import java.util.Set;
 import com.b3dgs.lionengine.RandomSource;
 import com.b3dgs.snowcracy.map.MapView;
 import com.b3dgs.snowcracy.resort.GroundPoint;
+import com.b3dgs.snowcracy.resort.LiftFamily;
 import com.b3dgs.snowcracy.visitors.Leg;
 import com.b3dgs.snowcracy.visitors.Party;
 import com.b3dgs.snowcracy.visitors.SkiLevel;
@@ -65,6 +66,8 @@ public final class Crowd
     private Leg[] legs = {};
     /** The line of each leg. */
     private Track[] tracks = {};
+    /** The line of each moving carpet, under its tunnel. */
+    private final List<Track> tunnels = new ArrayList<>();
     /** The party followed, <code>null</code> for none. */
     private Party followed;
     /** How much all of them are seen, from 0 to 1. */
@@ -126,6 +129,7 @@ public final class Crowd
         rested = false;
         legs = new Leg[0];
         tracks = new Track[0];
+        tunnels.clear();
     }
 
     /**
@@ -194,6 +198,16 @@ public final class Crowd
     List<Walker> getWalkers()
     {
         return walkers;
+    }
+
+    /**
+     * Get the lines of the moving carpets that are open.
+     * 
+     * @return The lines.
+     */
+    List<Track> getTunnels()
+    {
+        return tunnels;
     }
 
     /**
@@ -279,9 +293,14 @@ public final class Crowd
         }
         legs = next;
         tracks = new Track[legs.length];
+        tunnels.clear();
         for (int i = 0; i < tracks.length; i++)
         {
             tracks[i] = new Track(view, trails.getResort(), legs[i]);
+            if (tracks[i].getFamily() == LiftFamily.CARPET)
+            {
+                tunnels.add(tracks[i]);
+            }
         }
         walkers.forEach(walker -> walker.change(indexes));
     }

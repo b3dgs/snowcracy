@@ -102,6 +102,11 @@ final class Track
         final Lift lift = resort.lifts().get(leg.index());
         final List<GroundPoint> line = resort.getLine(lift);
         final int last = line.size() - 1;
+        if (lift.type().getFamily() == LiftFamily.CARPET)
+        {
+            // Its tunnel is drawn straight.
+            return new GroundPoint[] {line.get(0), line.get(last)};
+        }
         final GroundPoint[] ends = switch (leg.kind())
         {
             case LOWER -> new GroundPoint[] {line.get(0), line.get(1)};
@@ -131,6 +136,28 @@ final class Track
     LiftFamily getFamily()
     {
         return family;
+    }
+
+    /**
+     * Get the column of an end.
+     * 
+     * @param end 0 for the first point, 1 for the last one.
+     * @return The column, in pixels of the picture.
+     */
+    double getX(int end)
+    {
+        return xs[end * (xs.length - 1)];
+    }
+
+    /**
+     * Get the line of an end.
+     * 
+     * @param end 0 for the first point, 1 for the last one.
+     * @return The line, in pixels of the picture.
+     */
+    double getY(int end)
+    {
+        return ys[end * (ys.length - 1)];
     }
 
     /**

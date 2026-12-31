@@ -30,6 +30,15 @@ final class LiftSymbol
     private static final double LINE = 1.5;
     /** The disc around the symbol. */
     private static final Outline DISC = Outline.circle(8);
+    /** The tunnel of a moving carpet. */
+    private static final Outline ARCH =
+        Outline.line(-4.6, 4, -4.6, -0.6, -3.4, -3.6, 0, -5, 3.4, -3.6, 4.6, -0.6, 4.6, 4);
+    /** The belt of a moving carpet. */
+    private static final Outline BELT = Outline.line(-5.6, 4, 5.6, 4);
+    /** The head of who stands on it. */
+    private static final Outline HEAD = Outline.ellipse(0, -1.6, 1.4, 1.4);
+    /** The body of who stands on it. */
+    private static final Outline BODY = Outline.line(0, -0.6, 0, 3.4);
     /** The rope of a rope tow. */
     private static final Outline ROPE = Outline.line(-5, 3, 5, -3);
     /** The hand on the rope. */
@@ -90,7 +99,14 @@ final class LiftSymbol
         final double line = LINE * placement.scale();
         pen.fill(DISC, placement, Sheet.WHITE);
         pen.draw(DISC, placement, line, Sheet.BLACK);
-        if (type.getFamily() == LiftFamily.SURFACE)
+        if (type.getFamily() == LiftFamily.CARPET)
+        {
+            pen.draw(ARCH, placement, line * 0.8, Sheet.BLACK);
+            pen.draw(BELT, placement, line, Sheet.BLACK);
+            pen.fill(HEAD, placement, Sheet.BLACK);
+            pen.draw(BODY, placement, line * 1.4, Sheet.BLACK);
+        }
+        else if (type.getFamily() == LiftFamily.SURFACE)
         {
             drawSurface(type, placement);
         }

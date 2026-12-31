@@ -37,6 +37,7 @@ import com.b3dgs.snowcracy.resort.CannonType;
 import com.b3dgs.snowcracy.resort.Grade;
 import com.b3dgs.snowcracy.resort.GroundPoint;
 import com.b3dgs.snowcracy.resort.Lift;
+import com.b3dgs.snowcracy.resort.LiftDraft;
 import com.b3dgs.snowcracy.resort.LiftType;
 import com.b3dgs.snowcracy.resort.Path;
 import com.b3dgs.snowcracy.resort.Problem;
@@ -523,6 +524,27 @@ final class PlanningTest
         click(top);
         assertEquals(1, getResort().lifts().size());
         assertTrue(getResort().lifts().get(0).hasMidStation());
+    }
+
+    /**
+     * Test that a moving carpet stops at its second point: it has nothing in its middle.
+     */
+    @Test
+    void testCarpet()
+    {
+        final LiftDraft carpet = TestArea.findCarpet(planning.getEditor());
+        planning.choose(Tool.LIFT);
+        planning.setLiftType(LiftType.CARPET, i -> true);
+        click(carpet.from().getPoint());
+        assertEquals(LiftStep.END, planning.getLiftStep());
+        click(carpet.to().getPoint());
+        assertEquals(LiftStep.CONFIRM, planning.getLiftStep());
+        click(new GroundPoint(carpet.to().x() + 200, carpet.to().y()));
+        assertEquals(LiftStep.FULL, planning.getLiftStep());
+        assertTrue(getResort().lifts().isEmpty());
+        click(carpet.to().getPoint());
+        click(carpet.to().getPoint());
+        assertEquals(LiftType.CARPET, getResort().lifts().get(0).type());
     }
 
     /**

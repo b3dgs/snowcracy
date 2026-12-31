@@ -1,6 +1,11 @@
 {
   "format": "game.lift_costs",
   "version": 1,
+  "carpet": {
+    "stations": 40000.0,
+    "meter": 1200.0,
+    "middle": 0.0
+  },
   "rope_tow": {
     "stations": 15000.0,
     "meter": 60.0,

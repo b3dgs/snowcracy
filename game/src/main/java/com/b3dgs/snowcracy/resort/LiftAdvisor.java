@@ -48,19 +48,33 @@ final class LiftAdvisor
      */
     LiftType suggest(List<GroundPoint> line, double length, double rise, boolean fromTown)
     {
-        final LiftType type;
+        LiftType type;
         if (line.size() == 2)
         {
             type = LiftType.of(length, rise, fromTown);
+            if (type == LiftType.CARPET && !isCarried(line, type))
+            {
+                // A part of the way is too steep for a belt.
+                type = LiftType.of(length, rise, false);
+            }
         }
         else
         {
             type = LiftFamily.CHAIR.isTurn(LiftLine.getTurn(line)) ? LiftType.ofStations(length, rise)
                                                                     : LiftType.PLATTER;
         }
-        final boolean carried = type.getFamily() != LiftFamily.SURFACE
-                                || line.size() > 2
-                                || ground.isSnowWay(line, type.getFigures().maxSlope());
-        return carried ? type : LiftType.CHAIR_3;
+        return line.size() > 2 || isCarried(line, type) ? type : LiftType.CHAIR_3;
+    }
+
+    /**
+     * Tell whether the ground lets a type go all the way.
+     * 
+     * @param line The points of the lift, from the bottom to the top.
+     * @param type The type.
+     * @return <code>true</code> if it does, or if the lift is in the air.
+     */
+    private boolean isCarried(List<GroundPoint> line, LiftType type)
+    {
+        return !type.getFamily().isOnGround() || ground.isSnowWay(line, type.getFigures().maxSlope());
     }
 }

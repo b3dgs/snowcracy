@@ -493,6 +493,18 @@ def icon_type_rope_tow(canvas):
     canvas.disc(88, 53, 9.0, GOLD, 3.0)
 
 
+def icon_type_carpet(canvas):
+    """Draws a beginner standing on the belt of a moving carpet, under the arch of its clear gallery."""
+    canvas.line([(12, 92)] + arc_points(64, 60, 52, 180.0, 360.0) + [(116, 92)], 9.0, SNOW)
+    canvas.line(((53, 97), (60, 76), (68, 76), (75, 97)), 11.0, WHITE)
+    canvas.line(((44, 78), (50, 58), (78, 58), (84, 78)), 10.0, WHITE)
+    canvas.line(((64, 60), (64, 76)), 20.0, WHITE)
+    canvas.disc(64, 33, 13.0, WHITE)
+    canvas.line(((16, 115), (112, 115)), 14.0, WHITE, 4.0)
+    canvas.disc(16, 115, 5.5, GOLD)
+    canvas.disc(112, 115, 5.5, GOLD)
+
+
 def icon_type_platter(canvas):
     """Draws the pole and the round disc of a platter lift."""
     cable(canvas)
@@ -1238,6 +1250,7 @@ ICONS = (
     ("grade-red", icon_grade_red, NAVY, "the sign of a red run, a red triangle pointing up edged with white"),
     ("grade-black", icon_grade_black, NAVY, "the sign of a black run, a black diamond edged with white"),
     ("type-rope-tow", icon_type_rope_tow, NAVY, "a skier holding a rope tow"),
+    ("type-carpet", icon_type_carpet, NAVY, "a beginner on the belt of a moving carpet, under its arch"),
     ("type-platter", icon_type_platter, NAVY, "the pole and disc of a platter lift"),
     ("type-t-bar", icon_type_t_bar, NAVY, "the pole and bar of a T-bar"),
     ("type-chair-2", icon_type_chair_2, NAVY, "a chair of two seats"),

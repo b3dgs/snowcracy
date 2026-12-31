@@ -23,6 +23,8 @@ public enum LiftFamily
 {
     // CHECKSTYLE OFF: MagicNumber (the angles of each family, in degrees)
 
+    /** Carries them standing on a belt laid on the ground, always in a straight line. */
+    CARPET(1, 0, false),
     /** Pulls them on the snow: the line may turn once, around a pulley. */
     SURFACE(30, 90, false),
     /** Carries them on chairs: there may be a mid station, almost in line with the others. */
@@ -59,6 +61,26 @@ public enum LiftFamily
     public boolean hasMidStation()
     {
         return station;
+    }
+
+    /**
+     * Tell whether the line may have something in its middle, a turn or a mid station.
+     * 
+     * @return <code>true</code> if it may.
+     */
+    public boolean hasMiddle()
+    {
+        return minTurn <= maxTurn;
+    }
+
+    /**
+     * Tell whether it stays on the ground all the way.
+     * 
+     * @return <code>true</code> if it does, <code>false</code> under a cable in the air.
+     */
+    boolean isOnGround()
+    {
+        return this == CARPET || this == SURFACE;
     }
 
     /**

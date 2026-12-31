@@ -36,6 +36,7 @@ import com.b3dgs.snowcracy.operation.Works;
 import com.b3dgs.snowcracy.resort.Grade;
 import com.b3dgs.snowcracy.resort.GroundPoint;
 import com.b3dgs.snowcracy.resort.Lift;
+import com.b3dgs.snowcracy.resort.LiftDraft;
 import com.b3dgs.snowcracy.resort.LiftType;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.resort.ResortEditor;
@@ -388,6 +389,27 @@ final class VisitorsTest
         assertTrue(boarder.getSatisfaction() < 0.7 * skier.getSatisfaction());
         assertEquals(Reason.DRAG, boarder.getReason());
         assertNotEquals(Reason.DRAG, skier.getReason());
+    }
+
+    /**
+     * Test that a moving carpet does not tire those on a snowboard, unlike the lifts that pull them.
+     */
+    @Test
+    void testCarpet()
+    {
+        final ResortEditor small = TestArea.create(Start.EMPTY).getEditor();
+        final LiftDraft carpet = TestArea.findCarpet(small);
+        small.add(carpet);
+        small.add(small.draftRun(List.of(carpet.to().getPoint(), carpet.from().getPoint()), null));
+        works.build(small.getResort());
+        operation.update(small.getResort(), true, FINE, snowpack);
+        assertEquals(1, operation.countLifts());
+        final Traffic traffic = new Traffic(new Trails(small.getResort(), operation), new int[]
+        {
+            40, 0, 0, 0
+        }, 0);
+        final Boarding boarding = new Boarding(RULES.visitors().opinion().gear(), traffic, terrain, getSnow(FINE));
+        assertEquals(1, boarding.getLifts(SkiLevel.BEGINNER), NEAR);
     }
 
     /**
