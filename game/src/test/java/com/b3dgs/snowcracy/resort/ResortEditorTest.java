@@ -480,7 +480,7 @@ final class ResortEditorTest
         assertEquals(Access.Link.NO_RETURN, editor.getAccess().getLift(0), "A run is planned back to the town");
         editor.add(editor.draftRun(List.of(top, middle), null));
 
-        final Access cabins = new Access(editor.getResort(), i -> true, i -> true, true);
+        final Access cabins = new Access(editor.getResort(), i -> true, i -> true, -1);
         assertEquals(Access.Link.LINKED, cabins.getLift(0));
         assertEquals(Access.Link.LINKED, cabins.getRun(0), "A cabin goes down from there");
     }

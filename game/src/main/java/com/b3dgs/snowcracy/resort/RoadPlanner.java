@@ -43,6 +43,12 @@ final class RoadPlanner
     /** The cells a road that climbs from the valley looks at. */
     private static final int FAR = 30_000;
 
+    /** The steepest a road may be: each one only when the one before leads nowhere. */
+    private static final double[] GRADES =
+    {
+        0.1, 0.12, 0.15
+    };
+
     /** The ground. */
     private final Survey survey;
     /** The lifts and runs. */
@@ -169,7 +175,11 @@ final class RoadPlanner
      */
     private boolean build(Settlement settlement, int from, int to, int variety, double tolerance, int limit)
     {
-        final int[] cells = finder.find(from, to, new RoadRule(survey, variety, limit));
+        int[] cells = finder.find(from, to, new RoadRule(survey, variety, limit, GRADES[0]));
+        for (int i = 1; i < GRADES.length && cells.length == 0; i++)
+        {
+            cells = finder.find(from, to, new RoadRule(survey, variety, Survey.COUNT, GRADES[i]));
+        }
         final boolean found = cells.length > 0;
         if (found)
         {
@@ -191,7 +201,7 @@ final class RoadPlanner
         {
             if (isFair(cell))
             {
-                final double score = random.nextDouble() - survey.getSlope(cell) * 3;
+                final double score = random.nextDouble() - survey.getSlope(cell) * 3 + (isBesideLift(cell) ? 1 : 0);
                 if (score > best)
                 {
                     best = score;
@@ -200,6 +210,20 @@ final class RoadPlanner
             }
         }
         return found;
+    }
+
+    /**
+     * Tell whether the foot of a lift is near a cell: skiers can start there too.
+     * 
+     * @param cell The cell.
+     * @return <code>true</code> if one is.
+     */
+    private boolean isBesideLift(int cell)
+    {
+        return network.getLifts()
+                      .stream()
+                      .anyMatch(lift -> lift.bottom() != network.getTown()
+                                        && Survey.getDistance(lift.bottom(), cell) < 350);
     }
 
     /**

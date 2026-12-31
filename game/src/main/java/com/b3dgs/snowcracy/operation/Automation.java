@@ -31,6 +31,8 @@ public enum Automation
     OVERHAUL("rule.overhaul"),
     /** The pay of the people hired for the winter follows how many look for work. */
     HIRING("rule.hiring"),
+    /** The shuttles that are needed take the visitors from the car parks to the lifts. */
+    SHUTTLES("rule.shuttles"),
     /** The time goes on when something happens. */
     EVENTS("rule.events");
 

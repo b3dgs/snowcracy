@@ -536,7 +536,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
      */
     private void click()
     {
-        if (planning.getTool() == Tool.SELECT && crowd.click(hand.getX(), hand.getY(), viewer.getCamera(getUsed())))
+        if (planning.getTool() == Tool.SELECT && Pages.click(hand, viewer.getCamera(getUsed()), hud, crowd))
         {
             // Nothing else stays selected.
             planning.choose(Tool.SELECT);
@@ -896,7 +896,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         hud.setSale(loader.getEstate().getSale());
         guide.show(hud, planning, getSeason());
         hud.show(planning, getSeason(), confirmation.getCommand(), save.getWarning());
-        crowd.show(getSeason(), planning.getView());
+        crowd.show(getSeason(), planning.getView(), Pages.isRoad(hud));
         hud.showVisitors(getSeason(), crowd.isAsked(), crowd.getFollowed());
         hud.showPageCard(getSeason(), planning.getEditor().getResort());
         guide.place(hud, viewer.getCamera(getUsed()));
@@ -948,7 +948,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         switch (command)
         {
             case TOWN -> toggleTown();
-            case VISITORS, BUDGET, STAFF, RULES, SOUND -> showPage(command);
+            case VISITORS, BUDGET, STAFF, ACCESS, RULES, SOUND -> showPage(command);
             case STAFF_BEFORE, STAFF_NEXT -> hud.turnStaff(command == Command.STAFF_NEXT ? 1 : -1);
             case EXIT -> end();
             case BUY, MERGE, OPEN_AREA -> take(command);

@@ -29,6 +29,8 @@ public enum Page
     MONEY,
     /** The people who work there. */
     STAFF,
+    /** The road, the car parks and the shuttles. */
+    ACCESS,
     /** The volumes. */
     SOUND,
     /** A neighbor for sale. */

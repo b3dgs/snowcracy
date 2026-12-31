@@ -29,6 +29,8 @@ public final class Access
     private static final int NEVER = Integer.MAX_VALUE;
     /** The point of a run that leads nowhere. */
     private static final int NOWHERE = -1;
+    /** No other entrance than the town. */
+    private static final int ALONE = -1;
 
     /** The resort. */
     private final Resort resort;
@@ -52,7 +54,7 @@ public final class Access
      */
     public Access(Resort resort)
     {
-        this(resort, lift -> true, run -> true, false);
+        this(resort, lift -> true, run -> true, false, ALONE);
     }
 
     /**
@@ -61,10 +63,11 @@ public final class Access
      * @param resort The resort.
      * @param lifts Tells whether the lift of an index is open.
      * @param runs Tells whether the run of an index is open.
+     * @param entrance Another station where skiers start and end, as the town, negative for none.
      */
-    public Access(Resort resort, IntPredicate lifts, IntPredicate runs)
+    public Access(Resort resort, IntPredicate lifts, IntPredicate runs, int entrance)
     {
-        this(resort, lifts, runs, true);
+        this(resort, lifts, runs, true, entrance);
     }
 
     /**
@@ -74,8 +77,9 @@ public final class Access
      * @param lifts Tells whether the lift of an index is followed.
      * @param runs Tells whether the run of an index is followed.
      * @param down Whether the gondolas bring skiers down.
+     * @param entrance Another station where skiers start and end, as the town, negative for none.
      */
-    Access(Resort resort, IntPredicate lifts, IntPredicate runs, boolean down)
+    Access(Resort resort, IntPredicate lifts, IntPredicate runs, boolean down, int entrance)
     {
         super();
         this.resort = resort;
@@ -88,6 +92,11 @@ public final class Access
         Arrays.fill(exits, NOWHERE);
         reached[0] = true;
         back[0] = true;
+        if (entrance > 0)
+        {
+            reached[entrance] = true;
+            back[entrance] = true;
+        }
         do
         {
             changed = false;

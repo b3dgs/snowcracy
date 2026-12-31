@@ -23,6 +23,7 @@ import com.b3dgs.snowcracy.operation.Orders;
 import com.b3dgs.snowcracy.planning.Planning;
 import com.b3dgs.snowcracy.resort.Lift;
 import com.b3dgs.snowcracy.resort.Run;
+import com.b3dgs.snowcracy.road.CarPark;
 import com.b3dgs.snowcracy.season.Season;
 
 /**
@@ -101,7 +102,7 @@ final class ManualControl
     }
 
     /**
-     * Change the price of the lifts, the loan or the pay of the people hired.
+     * Change the price of the lifts, the loan, the pay of the people hired, the car parks or the shuttles.
      * 
      * @param command The command.
      * @param season The days, changed.
@@ -116,7 +117,27 @@ final class ManualControl
             case PAY_LESS -> season.getStaff().changePay(-1);
             case PAY_MORE -> season.getStaff().changePay(1);
             case BORROW -> budget.getTreasury().borrow();
-            default -> budget.getTreasury().repay();
+            case REPAY -> budget.getTreasury().repay();
+            default -> drive(command, season);
+        }
+    }
+
+    /**
+     * Change the car parks or the shuttles.
+     * 
+     * @param command What the player asks.
+     * @param season The days, changed.
+     */
+    private static void drive(Command command, Season season)
+    {
+        switch (command)
+        {
+            case SHUTTLES_LESS -> season.getRoad().changeShuttles(-1);
+            case SHUTTLES_MORE -> season.getRoad().changeShuttles(1);
+            case VALLEY_LESS -> season.getRoad().change(CarPark.VALLEY, -1);
+            case VALLEY_MORE -> season.getRoad().change(CarPark.VALLEY, 1);
+            case HEIGHTS_LESS -> season.getRoad().change(CarPark.HEIGHTS, -1);
+            default -> season.getRoad().change(CarPark.HEIGHTS, 1);
         }
     }
 

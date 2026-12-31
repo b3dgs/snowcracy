@@ -49,6 +49,8 @@ public final class Moment
     private int visitors;
     /** The beds. */
     private int beds;
+    /** The shuttles from the car parks. */
+    private int shuttles;
     /** Whether there is somewhere to ski. */
     private boolean skiing;
     /** The temperature, in degrees Celsius. */
@@ -89,6 +91,7 @@ public final class Moment
         {
             revision = season.getRevision();
             visitors = season.getVisitors().getSummary().getPeople();
+            shuttles = season.getRoad().getDay().shuttles();
             skiing = season.isWinter() && season.getOperation().countLifts() > 0;
             beds = season.getTownEditor().getAmenities().getCapacity(Service.BEDS);
             final Site site = season.getTown();
@@ -179,6 +182,16 @@ public final class Moment
     public int getVisitors()
     {
         return visitors;
+    }
+
+    /**
+     * Get the shuttles that bring people from the car parks.
+     * 
+     * @return The shuttles.
+     */
+    int getShuttles()
+    {
+        return shuttles;
     }
 
     /**

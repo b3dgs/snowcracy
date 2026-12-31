@@ -28,6 +28,8 @@ final class Garage
     // CHECKSTYLE OFF: MagicNumber (when each vehicle is seen, how often and for how long)
     /** The pictures of cars. */
     private static final int CARS = 6;
+    /** The most shuttles that are added when the car parks need them. */
+    private static final int SHUTTLES = 3;
     /** The snow for a sleigh, and against a cyclist, in centimeters. */
     private static final double SNOW = 5;
     /** The chance of a special vehicle instead of a car. */
@@ -165,12 +167,24 @@ final class Garage
         if (random.nextDouble() < SPECIAL)
         {
             final Shift shift = SHIFTS[random.nextInt(SHIFTS.length)];
-            if (driving[shift.role.ordinal()] < shift.most && shift.isOn(moment))
+            if (driving[shift.role.ordinal()] < getMost(shift, moment) && shift.isOn(moment))
             {
                 return shift.role;
             }
         }
         return Role.CAR;
+    }
+
+    /**
+     * Get the most vehicles of a kind at once: more shuttles when the car parks away from the town need them.
+     * 
+     * @param shift When the vehicle is seen.
+     * @param moment What the town lives now.
+     * @return The most.
+     */
+    private static int getMost(Shift shift, Moment moment)
+    {
+        return shift.role == Role.SHUTTLE ? shift.most + Math.min(SHUTTLES, moment.getShuttles()) : shift.most;
     }
 
     /**

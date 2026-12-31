@@ -187,7 +187,7 @@ public final class CrowdPainter
      * @param view The view of the area.
      * @return The unit, in pixels.
      */
-    private static double getUnit(MapCamera camera, MapView view)
+    public static double getUnit(MapCamera camera, MapView view)
     {
         final double closeness = camera.getCloseness();
         final double far = Maths.mix(FAR, 1, Maths.clamp((closeness - 1) / (CLICKED - 1), 0, 1));

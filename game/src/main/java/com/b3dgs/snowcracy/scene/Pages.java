@@ -19,6 +19,7 @@ package com.b3dgs.snowcracy.scene;
 import com.b3dgs.snowcracy.hud.Command;
 import com.b3dgs.snowcracy.hud.Hud;
 import com.b3dgs.snowcracy.hud.Page;
+import com.b3dgs.snowcracy.viewer.MapCamera;
 
 /**
  * The pages that the buttons open over the map, each one in the place of the others.
@@ -44,12 +45,56 @@ final class Pages
             final boolean hidden = crowd.hide();
             switch (command)
             {
-                case BUDGET -> hud.askCard(hidden || !hud.isAsked(Page.MONEY) ? command : null);
-                case STAFF -> hud.askCard(hidden || !hud.isAsked(Page.STAFF) ? command : null);
+                case BUDGET -> ask(command, Page.MONEY, hidden, hud);
+                case STAFF -> ask(command, Page.STAFF, hidden, hud);
+                case ACCESS -> ask(command, Page.ACCESS, hidden, hud);
                 case RULES -> hud.askRules(!hud.isAsked(Page.RULES));
                 default -> hud.askSound(!hud.isAsked(Page.SOUND));
             }
         }
+    }
+
+    /**
+     * Ask for the card of a page, or no longer.
+     * 
+     * @param command The command of its button.
+     * @param page The page.
+     * @param hidden Whether another card hid it.
+     * @param hud The interface.
+     */
+    private static void ask(Command command, Page page, boolean hidden, Hud hud)
+    {
+        hud.askCard(hidden || !hud.isAsked(page) ? command : null);
+    }
+
+    /**
+     * Tell whether the page of the road is open.
+     * 
+     * @param hud The interface.
+     * @return <code>true</code> if it is.
+     */
+    static boolean isRoad(Hud hud)
+    {
+        return hud.isAsked(Page.ACCESS);
+    }
+
+    /**
+     * Click on the map: the sign of a car park opens the page of the road, and a skier is followed.
+     * 
+     * @param hand The pointer.
+     * @param camera Where the map is.
+     * @param hud The interface.
+     * @param crowd The skiers and the cars.
+     * @return <code>true</code> if something was there.
+     */
+    static boolean click(MapHand hand, MapCamera camera, Hud hud, CrowdLayer crowd)
+    {
+        final boolean sign = crowd.isSign(hand.getX(), hand.getY(), camera);
+        if (sign && !hud.isAsked(Page.ACCESS))
+        {
+            toggle(Command.ACCESS, hud, crowd);
+        }
+        return sign || crowd.click(hand.getX(), hand.getY(), camera);
     }
 
     /**

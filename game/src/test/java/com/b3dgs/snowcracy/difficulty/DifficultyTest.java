@@ -140,12 +140,14 @@ final class DifficultyTest
                                         RULES.prices(),
                                         RULES.maintenance(),
                                         RULES.staff(),
+                                        RULES.road(),
                                         RULES.events()),
                                 List.of(rules.climate(),
                                         rules.visitors(),
                                         rules.prices(),
                                         rules.maintenance(),
                                         rules.staff(),
+                                        rules.road(),
                                         rules.events()),
                                 weight.name());
             }

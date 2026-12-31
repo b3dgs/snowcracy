@@ -51,6 +51,8 @@ public enum Weight
     DEMANDS(WeightGroup.VISITORS, Percent.NONE, Percent.DOUBLE, 70, 130),
     /** How much the price of the lifts keeps them away. */
     PRICE(WeightGroup.VISITORS, Percent.NONE, Percent.DOUBLE, 70, 120),
+    /** How much the snow and the traffic slow the road to the resort. */
+    ROAD(WeightGroup.VISITORS, Percent.NONE, Percent.TRIPLE, 60, 130),
     /** How often they hurt themselves. */
     ACCIDENTS(WeightGroup.VISITORS, Percent.NONE, Percent.TRIPLE, 50, 130),
     /** How fast the lifts wear. */

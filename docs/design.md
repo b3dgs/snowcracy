@@ -76,6 +76,9 @@ holidays and attendance, what is open or closed, available workers, the layout a
 - **REQ-30 Town view.** A special view develops the resort town: buildings, accommodation, food, parking, bus link and
   so on.
 
+- **REQ-32 Road access.** Heavy snow and the crowds of the holidays slow the arrivals. There are car parks at different places and
+  heights, shuttles, also for the far car parks, and the traffic is seen.
+
 ### Time and seasons
 
 - **REQ-40 Calendar.** The calendar is like the real one: 365 days a year, with snowfalls, periods without snow and so
@@ -314,6 +317,15 @@ holidays and attendance, what is open or closed, available workers, the layout a
 - **P-77 Guide of the first minutes** for REQ-80 and REQ-81: a pencil draws on the map the way of a first lift and of a first run, and circles what to
   press, with one short note at a time. It follows what the player does, never stops the game, closes with one press and comes back with a box of the
   automatic rules. It is kept per device, and who already played does not get it ([First minutes](game.md#first-minutes)).
+- **P-78 Queue on the road** for REQ-32: the road takes a number of cars a morning, fewer under the snow. Beyond, a queue costs time and a
+  part of the opinion, and some people turn back. The weight of the road is a slider of its own ([Road access](game.md#road-access)).
+- **P-79 Three heights to park** for REQ-32: the town keeps its car parks, and one more place is on the road in the valley and another one at the
+  end of the road above the town. The player only chooses how large they are. The one on the heights is a second
+  entrance of the ski area when a lift starts near it, which helps a low resort in a winter with little snow.
+- **P-80 Shuttles** for REQ-32 and REQ-60: they serve the valley, the far car parks of the town and the heights. The game sends those that are
+  needed, and the player can choose their number.
+- **P-81 Roads of the map** for REQ-32: every area has a road at both ends of its valley and one up to the heights, steeper where
+  the ground asks for it, and the vehicles of the day drive on them.
 
 ## Open questions
 

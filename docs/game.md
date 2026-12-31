@@ -209,7 +209,7 @@ chosen is lost.
 | Lifts | Wear, breakdowns, prices of the repairs and overhauls, how often few workers can be hired |
 | Events | How often something happens, how long the troubles last and what it costs to end them |
 | Money | Money at the start, building prices, running costs, spending of the visitors, interest of the loans |
-| Visitors | Number of visitors, how hard they are to please, how much a high lift price keeps them away, accidents |
+| Visitors | Number of visitors, how hard they are to please, how much a high lift price keeps them away, accidents, queues and snow on the road |
 
 - **Presets.** [Preset](../game/src/main/java/com/b3dgs/snowcracy/difficulty/Preset.java) gives a value to every slider
   of the difficulty and leaves the mountain and the resort alone. Relaxed has steadier winters, more money and kinder
@@ -283,6 +283,7 @@ What the player places is a plan (REQ-21, REQ-25). It is built when the winter s
 | Show or hide the figures of the visitors | Button `tool.visitors` | V |
 | Show or hide the budget | Button `tool.budget` | B |
 | Show or hide the staff | Button `tool.staff` | W |
+| Show or hide the road, the car parks and the shuttles | Button `tool.access`, or a click on the sign of a car park | P |
 | Follow a party of skiers, from close enough | A click on it without a tool | |
 | Choose the settings of a [new game](#new-game) | Button `tool.new` | N, Y of a gamepad |
 | Stop the time, or let it run | Button of the time with two bars | Space, Start of a gamepad |
@@ -421,6 +422,7 @@ values are data, in the folder `season/` of the resources, which the editor chec
 | `snowmaking.json` | Season and depths of the snow cannons, width and density of their snow, humidity of the air |
 | `maintenance.json` | Life of each type of lift between two overhauls, breakdowns and their repairs ([Wear and breakdowns](#wear-and-breakdowns)) |
 | `staff.json` | People each type of lift needs, winters with few workers, pay, how the workers live, their first names ([Staff](#staff)) |
+| `road.json` | Cars the road takes, what the snow does to it, car parks away from the town, shuttles ([Road access](#road-access)) |
 | `events.json` | What can happen by chance, how often, how long, at what price and with what effect ([Events](#events)) |
 | `visitors.json` | People who may come, beds, levels, budgets, what makes visitors happy, accidents |
 
@@ -497,6 +499,7 @@ ticked again, and followed again once it is not.
 | Groom the runs | All the open runs are groomed | A selected run, once built, is groomed or not |
 | Overhaul the lifts | Each lift that could not run the whole next winter is overhauled in summer ([Wear and breakdowns](#wear-and-breakdowns)) | A selected lift, once built, is overhauled before the next winter or not |
 | Hire for the winter | The pay goes up by itself when few people look for work, up to 115 % ([Staff](#staff)) | The player raises or lowers the pay, by 5 % from 80 to 150 % |
+| Send the shuttles needed | As many shuttles as the people who need one ([Road access](#road-access)) | The player adds or takes away a shuttle, up to 20 |
 | Go on when something happens | The time goes on when an event starts, and its postcard waits | The time stops at each new event |
 | Set the lift price | The price follows the open runs | The player raises or lowers the price, by 2 Flakes up to 200 |
 | Guide on the map | The [guide](#first-minutes) tells what to do next, until it is over | No guide. The box is the one of the device, not of the saved game |
@@ -509,7 +512,7 @@ ticked again, and followed again once it is not.
   and makes the others less satisfied, a cheaper one draws more people, up to half as many again, and so longer queues.
 - Snow cannons have their own modes ([Snow cannons](#snow-cannons)).
 
-The values are in `operation.json`, `visitors.json`, `staff.json` and `budget.json` (P-22, P-23, P-74).
+The values are in `operation.json`, `visitors.json`, `staff.json`, `road.json` and `budget.json` (P-22, P-23, P-74, P-80).
 
 ## Wear and breakdowns
 
@@ -594,7 +597,7 @@ and without the engine renderer, and `ResortPlace` tells what is possible in the
 
 | Event | When it can happen | Left alone | With an answer |
 |---|---|---|---|
-| Rocks on the road | Thaw in town | 3 to 5 days with one day visitor in ten, and a third of those who stay | Half of the visitors come, and the road is clear the next day |
+| Rocks on the road | Thaw in town | 3 to 5 days with half of the day visitors, 7 in 10 of those who stay, and half of the [road](#road-access) closed | 8 in 10 come, and the road is clear the next day |
 | Danger of avalanches | A lot of snow in a day, a run of 45 % or more could open | These runs are closed for 2 to 4 days | They open the next day |
 | Power cut | Storm | All the lifts and cables stop for 1 to 3 days | Generators run them |
 | Strike | School holidays, 4 lifts or more | 4 to 8 days with fewer and less satisfied visitors | Over the next day |
@@ -677,14 +680,14 @@ has a ski level, a size, a budget a day, its own skis or rented ones, a stay and
 (P-12, P-14).
 
 - **Who comes.** Some come for the day, mostly on Saturday, on Sunday and in the holidays, and fewer when the sky is
-  bad. The others stay, most of them for a week from Saturday to Saturday. The places to park and the beds of the
+  bad. The others stay, most of them for a week from Saturday to Saturday. The [road](#road-access), the places to park and the beds of the
   [town](#town) limit both. Nobody new comes on a day when no run is open. More kilometers of open runs draw more
   people. Each level counts the runs it likes, so a resort of black runs draws few beginners.
 - **Where they ski.** `Trails` is the network of what is open and `Traffic` sends each level on it. Skiers choose what
   fits them and avoid the long queues. A lift never carries more than its skiers an hour: beyond, the queue grows, up
   to 40 minutes.
-- **What they think.** `DayJudge` gives each party an opinion of its day, from seven things: the level of the runs,
-  their variety, the queues, the snow, the weather, the price of the lifts and the services of the town. One bad thing
+- **What they think.** `DayJudge` gives each party an opinion of its day, from eight things: the level of the runs,
+  their variety, the queues, the snow, the weather, the price of the lifts, the services of the town and the way to come. One bad thing
   is enough to spoil a day, and a day when all is closed is a very bad one. The satisfaction of a party is the mean of
   its days.
 - **A wrong level** (REQ-26). Skiers choose a run by the level the player gave, then ski the real one. A run harder than
@@ -724,7 +727,7 @@ rest (P-17 to P-19).
   the lifts follows the kilometers of open runs, unless the player chooses it ([Automatic rules](#automatic-rules)), and
   nobody pays with all closed.
 - **Costs.** Each day has the power of the open lifts, the machines that groom the open runs, in winter the pay of
-  the [staff](#staff), the water and the
+  the [staff](#staff) and the [shuttles](#road-access), the water and the
   electricity of the snow cannons, the upkeep of all that is built, and the offices, in summer too. The repairs and the
   overhauls of the lifts come when they are needed ([Wear and breakdowns](#wear-and-breakdowns)), and so do the answers to
   the [events](#events).
@@ -742,6 +745,47 @@ shown are those of the difficulty of the game. The button `tool.budget` opens a 
 with the price of the lifts, and the accounts of this season beside those of the season before: a season goes from the
 end of a winter to the end of the next one. The result is what the money changed by, loans included. While the card is
 open, the buttons to borrow, to pay back and to choose the price of the lifts are under the panel. The report of the winter has what came, what went and the result.
+
+## Road access
+
+Those who come for the day take the road, and so do those who start or end their week. `RoadAccess` has the rules, once a day and without the
+engine renderer: `Marshal` sends each car somewhere, and `RoadMap` finds the roads and the car parks on the ground. The values are in
+`season/road.json` (P-78 to P-81).
+
+- **The road.** It takes 550 cars in a morning without any queue, with 2.7 people in each. Coaches bring up to one day visitor in five,
+  if the town has a bus station, and use much less of the road. More cars make a queue: 7 minutes and a half for each 10 % more.
+- **Its state.** 6 mm of snow, as water, slow the cars: the road takes 65 % of them and costs 10 minutes. 18 mm, or a storm with
+  snow, leave 35 % and cost half an hour. [Rocks on the road](#events) leave one half.
+- **The queue.** From 20 minutes some people turn back, and nobody waits 100 minutes. The time lost changes the
+  opinion of the day: 45 minutes halve the part of the way in it, with the complaint `reason.road`.
+- **Car parks.** There are three places to park, at three heights:
+  - **The town.** Its car parks and garages ([Town](#town)). A car park at more than 17 cells of the lifts needs a shuttle.
+  - **The valley.** On the road before the town. When the road is full, cars stop there and a shuttle takes
+    the people up: a shuttle uses the road as 3 cars and carries 50 people.
+  - **The heights.** At the end of the road above the town. If a lift starts less than 500 m from it, people ski from there, also
+    when the bottom of the resort has no snow: a second entrance of the ski area. All the others then go up by shuttle.
+    Without such a lift, a shuttle brings its skiers down to the town.
+- **Making them larger.** By 100 visitors at a time, up to 1500 in the valley for 400 Flakes each, and up to 400 on the
+  heights for 1200 Flakes each. They follow the works of the lifts: the cost is set aside, and they are paid and built when
+  the winter starts. What is built can be removed in the works season only, and gives nothing back.
+- **Shuttles.** One carries 200 people in a morning and costs 700 Flakes a day. The game sends those that are needed, and the
+  player can choose instead ([Automatic rules](#automatic-rules)). With too few of them people wait, up to an hour.
+- **Balance.** Simulated over three winters on four ready-made resorts, the road costs 4 to 9 % of the money and 7 % of the
+  visitors. A car park for 800 people in the valley brings back about half of those who turned back, and pays for itself on
+  the larger resorts. The slider of the road goes from nothing to three times the usual.
+
+The panel under the title tells in winter when the road costs 15 minutes or more, how many people turned back or found no place, and when
+the shuttles are too few. The report of the winter has those who could not come.
+
+The button `tool.access` opens the card of the road: its state and the time lost, and a picture from the valley to the heights, under the
+snow or not, with each car park, its altitude, its places and how full it is. The buttons to change the car parks and
+the shuttles are under the panel, and the places where a car park can be have a sign on the map.
+
+Cars, coaches, shuttles and snow ploughs drive on the map between 7:00 and 19:30, few at night, and queue under the town on a bad
+morning. They come in the morning and leave in the evening when a day is lived hour by hour. A car park built is drawn with more or fewer cars, and
+its sign has a gauge, from green to red. The package `traffic` only shows: it changes nothing in the rules. The vehicles are
+hidden at the highest speed of the season, as the skiers. The pictures `images/road/*.png` are drawn by
+`python3 -I scripts/generate-road-pictures.py`: change the script, not the files.
 
 ## Town
 
@@ -762,7 +806,8 @@ P-42).
 - **Works.** They follow those of the mountain: what is planned is seen through, its cost is set aside, and it is paid
   and built when the winter starts. It can be removed or undone before. What is built can be removed in the works season
   only, and gives nothing back.
-- **What it changes.** Nobody stays without a bed and nobody comes for the day without a place to park or a bus. The
+- **What it changes.** Nobody stays without a bed and nobody comes for the day without a place to park or a bus. The car
+  parks away from the town have places too ([Road access](#road-access)). The
   other services are enough for a share of those who want them: this share changes the satisfaction, with the complaint
   `reason.services`, and a part of what the visitors leave in the shops. The beds pay a rent for each night, and all
   the buildings have an upkeep. Nothing has to be managed day after day (REQ-60).
@@ -817,7 +862,9 @@ of the plan or of the snow, only the last step below is done again.
    of the picture closer, where the ground follows smooth curves between the points of the height field.
 3. `resort`: the lifts, then the runs, planned by chance or drawn by hand, and found on the real slopes: they go down, follow the shape of the mountain, may
    leave or meet other runs, and have the grade of their steepest 150 meters. Every station and every run is reached
-   from the town and leads back to it. Then the town, its roads, the services and the names. A resort is planned with
+   from the town and leads back to it. Then the town, its roads, the services and the names. The roads
+   go to both ends of the valley and up to a hamlet on the heights, near the foot of a lift if there is one: a road is as gentle as
+   the ground allows, from 10 to 15 %. A resort is planned with
    a view of 1920 by 1200, so that it is the same at every size of picture. An empty start has the town alone,
    and `Growth` cuts the resort for the shares between.
 4. `painting`: the picture, without runs or text, once under the snow and once bare. `Painting` mixes the two for the
@@ -903,8 +950,8 @@ the class it tests. The shared logic of the `game` module:
 | Package | Role | May call |
 |---|---|---|
 | `com.b3dgs.snowcracy` | `Game`, what the launchers and the editor call: update rate, resources, launch options, first scene. It holds no rule of the game | All the packages below |
-| `com.b3dgs.snowcracy.scene` | The scenes: their state and the frame they draw. `MapScene`, `TownScreen`, `SetupScreen` | `audio`, `atmosphere`, `daylight`, `hud`, `guide`, `setup`, `difficulty`, `planning`, `town`, `townview`, `crowd`, `visitors`, `season`, `staff`, `viewer`, `map`, `overlay`, `painting`, `link`, `resort`, `save`, `strings`, `terrain`, `numeric`, the engine |
-| `com.b3dgs.snowcracy.hud` | The buttons, the panel, the cards of a lift, of snow cannons, of the visitors, of the budget, of the staff and of what happens, the day over the map, those of the town, and the panel of a new game: `Hud`, `TownHud`, `SeasonPanel`, `PriceTag`, `DataCard`, `VisitorCard`, `PageCards`, `BudgetCard`, `StaffCard`, `Postcard`, `TownCard`, `SoundPage`, `SetupPanel`, `GuideNote` | `audio`, `guide`, `setup`, `difficulty`, `planning`, `town`, `season`, `events`, `visitors`, `economy`, `snowmaking`, `operation`, `maintenance`, `staff`, `weather`, `calendar`, `map`, `terrain`, `overlay`, `painting`, `link`, `resort`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.scene` | The scenes: their state and the frame they draw. `MapScene`, `TownScreen`, `SetupScreen` | `audio`, `atmosphere`, `daylight`, `hud`, `guide`, `setup`, `difficulty`, `planning`, `town`, `townview`, `crowd`, `traffic`, `road`, `visitors`, `season`, `staff`, `viewer`, `map`, `overlay`, `painting`, `link`, `resort`, `save`, `strings`, `terrain`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.hud` | The buttons, the panel, the cards of a lift, of snow cannons, of the visitors, of the budget, of the staff, of the road and of what happens, the day over the map, those of the town, and the panel of a new game: `Hud`, `TownHud`, `SeasonPanel`, `PriceTag`, `DataCard`, `VisitorCard`, `PageCards`, `BudgetCard`, `StaffCard`, `RoadCard`, `Postcard`, `TownCard`, `SoundPage`, `SetupPanel`, `GuideNote` | `audio`, `guide`, `setup`, `difficulty`, `planning`, `town`, `season`, `road`, `traffic`, `events`, `visitors`, `economy`, `snowmaking`, `operation`, `maintenance`, `staff`, `weather`, `calendar`, `map`, `terrain`, `overlay`, `painting`, `link`, `resort`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.guide` | What a new player should do next, and its marks on the map: `Guide`, `Advice`, `LiftIdea`, `GuideMarks` | `planning`, `season`, `resort`, `viewer`, `map`, `overlay`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.audio` | What is heard: `Soundscape`, `Effect`, `Ambience`, `Tune`, `Volumes` | `townlife`, `season`, `events`, `calendar`, `weather`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.setup` | The settings the player chooses for a new game: `NewGame`, `Setting`, `Section` | `difficulty`, `map`, `terrain`, `numeric` |
@@ -912,7 +959,9 @@ the class it tests. The shared logic of the `game` module:
 | `com.b3dgs.snowcracy.townlife` | Who goes through the streets of the town, why and when: `TownLife`, `Moment`, `Errand` | `season`, `town`, `calendar`, `weather`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.townview` | The picture of the town and how close it is seen: `TownView`, `TownCamera`, `TownSheet`, `LifePainter` | `town`, `townlife`, `viewer`, `daylight`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.crowd` | The skiers who move on the map: `Crowd`, `CrowdPainter` | `visitors`, `viewer`, `map`, `overlay`, `resort`, `numeric`, the engine |
-| `com.b3dgs.snowcracy.season` | The days of a resort, and what they change: `Season`, `SeasonRules`. What the resorts of the player share, the time, the weather and the snow, is in `Country`, and what the days change in one of them in `ResortDays` | `events`, `difficulty`, `town`, `economy`, `visitors`, `calendar`, `weather`, `operation`, `maintenance`, `staff`, `snowmaking`, `link`, `resort`, `terrain`, `save`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.season` | The days of a resort, and what they change: `Season`, `SeasonRules`. What the resorts of the player share, the time, the weather and the snow, is in `Country`, and what the days change in one of them in `ResortDays` | `events`, `difficulty`, `town`, `economy`, `visitors`, `calendar`, `weather`, `operation`, `maintenance`, `staff`, `road`, `snowmaking`, `link`, `resort`, `terrain`, `save`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.road` | How the visitors reach the resort, its car parks away from the town and its shuttles: `RoadAccess`, `RoadMap`, `Marshal`, `RoadRules` | `difficulty`, `weather`, `resort`, `terrain`, `save`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.traffic` | The vehicles and the car parks on the map: `RoadTraffic`, `TrafficPainter`, `ParkSign` | `road`, `season`, `town`, `crowd`, `calendar`, `viewer`, `map`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.events` | What happens by chance, and the answers of the player: `Events`, `EventType`, `EventRules` | `difficulty`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.visitors` | Who comes, where they ski and what they think: `Visitors`, `Traffic`, `DayJudge`, `VisitorRules` | `difficulty`, `town`, `operation`, `weather`, `calendar`, `resort`, `terrain`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.town` | The town, its buildings, roads and services, and what the player does there: `TownEditor`, `TownPlanning`, `TownRules`, `Amenities` | `difficulty`, `save`, `numeric`, the engine |

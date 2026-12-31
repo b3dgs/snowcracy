@@ -146,7 +146,7 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
         card = new DataCard(resources, textures, fonts, strings);
         tag = new PriceTag(textures, fonts, strings);
         visitors = new VisitorCard(resources, textures, fonts, strings);
-        pages = new PageCards(textures, fonts, strings);
+        pages = new PageCards(resources, textures, fonts, strings);
         postcard = new Postcard(resources, textures, fonts, strings, icons);
         posts = new PanelSign[]
         {
@@ -537,7 +537,7 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
     }
 
     /**
-     * Ask for the card of the budget or of the staff, in the place of the other pages, or for none.
+     * Ask for the card of the budget, of the staff or of the road, in the place of the other pages, or for none.
      * 
      * @param command The command of its button, <code>null</code> for no card.
      */
@@ -551,6 +551,10 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
         else if (command == Command.STAFF)
         {
             pages.ask(Page.STAFF);
+        }
+        else if (command == Command.ACCESS)
+        {
+            pages.ask(Page.ACCESS);
         }
     }
 
@@ -627,7 +631,8 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
             pages.setPlace(width - (1 + ZOOM) * size - 2 * getSpace(),
                            toolsY + getSpace(),
                            toolsX - getSpace(),
-                           height);
+                           height,
+                           corner.x() + panel.getWidth());
         }
     }
 
@@ -835,8 +840,9 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
      */
     private void place(List<Button> buttons)
     {
-        toolsX = Button.stack(buttons, width, size, getSpace());
-        toolsY = Button.getBottom(buttons, size, getSpace());
+        final double gap = Button.getGap(buttons, size, getSpace(), height);
+        toolsX = Button.stack(buttons, width, size, gap);
+        toolsY = Button.getBottom(buttons, size, gap);
     }
 
     /**

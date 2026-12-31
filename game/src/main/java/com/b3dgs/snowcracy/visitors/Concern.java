@@ -34,5 +34,7 @@ public enum Concern
     /** The lifts are not too dear for what is open. */
     PRICE,
     /** The town has what is looked for: meals, food, skis, lessons and leisure. */
-    SERVICES
+    SERVICES,
+    /** The way to the resort is short: no queue on the road, a place to park, no wait for a shuttle. */
+    ROAD
 }

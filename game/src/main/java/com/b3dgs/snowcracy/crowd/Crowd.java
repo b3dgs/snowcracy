@@ -386,7 +386,9 @@ public final class Crowd
         {
             if (walker.isArriving())
             {
-                choose(walker, 0, random.nextDouble() * (rested ? MORNING : ARRIVAL));
+                choose(walker,
+                       traffic.getStart(random.nextDouble()),
+                       random.nextDouble() * (rested ? MORNING : ARRIVAL));
             }
             else if (walker.getLeg() == Walker.NONE)
             {

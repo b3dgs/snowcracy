@@ -25,6 +25,8 @@ import com.b3dgs.snowcracy.crowd.Crowd;
 import com.b3dgs.snowcracy.crowd.CrowdPainter;
 import com.b3dgs.snowcracy.map.MapView;
 import com.b3dgs.snowcracy.season.Season;
+import com.b3dgs.snowcracy.traffic.RoadTraffic;
+import com.b3dgs.snowcracy.traffic.TrafficPainter;
 import com.b3dgs.snowcracy.viewer.MapCamera;
 import com.b3dgs.snowcracy.viewer.MapViewer;
 import com.b3dgs.snowcracy.visitors.Party;
@@ -39,6 +41,8 @@ final class CrowdLayer
     {
         1, 2, 0
     };
+    /** The most the cars are hurried, so that the eye can follow them. */
+    private static final double HURRY = 3;
 
     /** The skiers. */
     private final Crowd crowd = new Crowd();
@@ -46,12 +50,18 @@ final class CrowdLayer
     private final CrowdPainter painter;
     /** The cable cars that take them from a resort to another. */
     private final LinkLayer links;
+    /** The cars on the road. */
+    private final RoadTraffic traffic = new RoadTraffic();
+    /** Draws them, with the car parks. */
+    private final TrafficPainter roads;
     /** The days, <code>null</code> before the first area. */
     private Season season;
     /** The view of the area. */
     private MapView view;
     /** Whether the figures of all the visitors are asked. */
     private boolean asked;
+    /** Whether the days are slow enough to see the cars. */
+    private boolean driven = true;
 
     /**
      * Create the layer.
@@ -65,6 +75,7 @@ final class CrowdLayer
         super();
         painter = new CrowdPainter(crowd, resources, textures);
         links = new LinkLayer(estate);
+        roads = new TrafficPainter(traffic, resources, textures);
     }
 
     /**
@@ -72,8 +83,9 @@ final class CrowdLayer
      * 
      * @param days The days.
      * @param shown The view of the area.
+     * @param signs Whether all the places for a car park have a sign.
      */
-    void show(Season days, MapView shown)
+    void show(Season days, MapView shown, boolean signs)
     {
         if (days != season)
         {
@@ -84,6 +96,7 @@ final class CrowdLayer
         // A game may go on in the middle of a night.
         crowd.setNight(days.isNight());
         crowd.show(shown, days.getVisitors());
+        roads.show(days, shown, signs);
     }
 
     /**
@@ -98,6 +111,11 @@ final class CrowdLayer
                                                               : HASTE[speed];
         crowd.setNight(season.isNight());
         crowd.update(stepSeconds, haste, season.isPaused());
+        driven = haste > 0 || season.isPaused();
+        if (!season.isPaused())
+        {
+            traffic.update(stepSeconds * Math.min(HURRY, haste));
+        }
         links.update(season.isPaused() ? 0 : stepSeconds);
     }
 
@@ -114,6 +132,19 @@ final class CrowdLayer
     }
 
     /**
+     * Tell whether the sign of a car park is under the pointer.
+     * 
+     * @param x The column, in pixels.
+     * @param y The line, in pixels.
+     * @param camera Where the map is.
+     * @return <code>true</code> if it is.
+     */
+    boolean isSign(double x, double y, MapCamera camera)
+    {
+        return roads.isSign(x, y, camera);
+    }
+
+    /**
      * Draw the skiers.
      * 
      * @param commands The frame.
@@ -122,6 +153,7 @@ final class CrowdLayer
      */
     void draw(CommandBuffer commands, Shapes shapes, MapCamera camera)
     {
+        roads.draw(commands, shapes, camera, driven);
         painter.draw(commands, shapes, camera, view);
     }
 
@@ -198,6 +230,7 @@ final class CrowdLayer
     void close()
     {
         painter.close();
+        roads.close();
     }
 
     /**

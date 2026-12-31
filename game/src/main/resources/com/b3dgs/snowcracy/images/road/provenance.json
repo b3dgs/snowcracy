@@ -1,0 +1,50 @@
+{
+  "format": "game.provenance",
+  "version": 1,
+  "files": {
+    "vehicles.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Six cars, the shuttle of the resort, a coach and a snow plough seen from the side, toward the left then toward the right, cells of 96 by 64 pixels, drawn by scripts/generate-road-pictures.py"
+    },
+    "car-parks.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "An open car park seen from the front and above, empty, a third full, two thirds full and full, without then with snow, cells of 192 by 112 pixels, drawn by scripts/generate-road-pictures.py"
+    },
+    "road-clear.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "The road from the valley to the village and to the heights under the winter sun, 960 by 400 pixels, drawn by scripts/generate-road-pictures.py"
+    },
+    "road-snow.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "The road from the valley to the village and to the heights under a heavy snowfall, with a queue of cars, 960 by 400 pixels, drawn by scripts/generate-road-pictures.py"
+    }
+  }
+}

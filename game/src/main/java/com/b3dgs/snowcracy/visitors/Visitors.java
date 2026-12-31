@@ -41,7 +41,7 @@ import com.b3dgs.snowcracy.weather.Weather;
  * The visitors of the resort, day after day: who comes according to the snow, the weather, the holidays and what is
  * told of the resort, and what they think when they go home. The same area always has the same visitors.
  */
-public final class Visitors // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|TrailingComment
+public final class Visitors // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|ClassFanOut|TrailingComment
 {
     /** The name of the reputation in a saved game. */
     private static final String REPUTATION_KEY = "reputation";
@@ -118,6 +118,8 @@ public final class Visitors // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
     private double dayFactor = 1;
     /** What those who come to stay are multiplied by. */
     private double stayFactor = 1;
+    /** Brings the visitors, <code>null</code> to let all those come who find a place in the town. */
+    private Way way;
     /** The number of the next party. */
     private int next;
 
@@ -145,6 +147,16 @@ public final class Visitors // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
     public void setAmenities(Amenities offered)
     {
         amenities = offered;
+    }
+
+    /**
+     * Set what brings the visitors. Without it, all those come who find a place in the town.
+     * 
+     * @param road Brings them.
+     */
+    public void setWay(Way road)
+    {
+        way = road;
     }
 
     /**
@@ -201,7 +213,9 @@ public final class Visitors // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
                 people[i] += coming[i] - away[i];
             }
         }
-        traffic = new Traffic(trails, Arrays.stream(people).mapToInt(count -> (int) Math.round(count)).toArray());
+        traffic = new Traffic(trails,
+                              Arrays.stream(people).mapToInt(count -> (int) Math.round(count)).toArray(),
+                              offer.arrival().heights());
         town = new TownDay(amenities, new Summary(parties), snow.getWeather().sky().isWet());
         judge = new DayJudge(rules.opinion(), traffic, terrain, snow, offer, town);
     }
@@ -398,7 +412,11 @@ public final class Visitors // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
             final double missing = (wanted - staying) * (change ? CHANGE : SMALL_CHANGE);
             add(missing, shares, () -> drawDays(change));
             final double days = market.getDayVisitors(date, holidays, weather.sky()) * draw * dayFactor;
-            add(Math.min(amenities.getCapacity(Service.PLACES), days), shares, () -> 1);
+            add(way == null
+                            ? Math.min(amenities.getCapacity(Service.PLACES), days)
+                            : way.open(days, Math.max(0, missing), staying),
+                shares,
+                () -> 1);
         }
     }
 
@@ -520,6 +538,16 @@ public final class Visitors // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
     public double getReputation()
     {
         return reputation;
+    }
+
+    /**
+     * Get the reputation of the resort as it is told.
+     * 
+     * @return The reputation, from 0 to 100.
+     */
+    public long getFame()
+    {
+        return Math.round(getReputation());
     }
 
     /**

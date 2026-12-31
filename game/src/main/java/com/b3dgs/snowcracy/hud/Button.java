@@ -21,6 +21,7 @@ import java.util.List;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.snowcracy.guide.Spot;
+import com.b3dgs.snowcracy.numeric.Maths;
 
 /**
  * A button: an icon and a text on a plate, with a frame around it when it is the one in use.
@@ -71,6 +72,21 @@ final class Button
             top += button.getLabel().getHeight() + space;
         }
         return left;
+    }
+
+    /**
+     * Get the space between buttons one under the other: less than wanted where the frame is too low for it.
+     * 
+     * @param buttons The buttons.
+     * @param size The size of the letters, which is the space over the buttons, in pixels.
+     * @param space The space wanted between two buttons, in pixels.
+     * @param height The height of the frame, in pixels.
+     * @return The space, in pixels.
+     */
+    static double getGap(List<Button> buttons, int size, double space, int height)
+    {
+        final double left = height - getBottom(buttons, size, 0);
+        return Maths.clamp(left / buttons.size(), 0, space);
     }
 
     /**

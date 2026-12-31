@@ -29,6 +29,8 @@ final class RoadRule implements StepRule
     private final int variety;
     /** The most cells it looks at. */
     private final int limit;
+    /** The steepest it may be. */
+    private final double steepest;
 
     /**
      * Create the rule.
@@ -37,13 +39,15 @@ final class RoadRule implements StepRule
      * @param variety Makes the road wander, not the same way as those of another number, under
      *            {@link Survey#VARIETIES}.
      * @param limit The most cells it looks at.
+     * @param steepest The steepest it may be, 0.1 for 10 %.
      */
-    RoadRule(Survey survey, int variety, int limit)
+    RoadRule(Survey survey, int variety, int limit, double steepest)
     {
         super();
         this.survey = survey;
         this.variety = variety;
         this.limit = limit;
+        this.steepest = steepest;
     }
 
     @Override
@@ -68,7 +72,7 @@ final class RoadRule implements StepRule
     public double getCost(int cell, Move move, int next)
     {
         final double slope = (survey.getAltitude(cell) - survey.getAltitude(next)) / move.length();
-        if (Math.abs(slope) > 0.1)
+        if (Math.abs(slope) > steepest)
         {
             return FORBIDDEN;
         }

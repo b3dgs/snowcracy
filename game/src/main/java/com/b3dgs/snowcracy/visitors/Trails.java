@@ -42,9 +42,13 @@ public final class Trails
 {
     /** The most runs that start or end on one another at the same place. */
     private static final int DEEPEST = 8;
+    /** The node of the town. */
+    private static final int TOWN = 0;
 
     /** The resort. */
     private final Resort resort;
+    /** The station near the car park on the heights, negative if there is none. */
+    private final int entrance;
     /** The legs. */
     private final List<Leg> legs = new ArrayList<>();
     /** The node of each place on a run where another one starts or ends. */
@@ -62,6 +66,7 @@ public final class Trails
     {
         super();
         this.resort = resort;
+        entrance = operation.getEntrance();
         for (int i = 0; i < resort.stations().size(); i++)
         {
             exits.add(new ArrayList<>());
@@ -132,7 +137,8 @@ public final class Trails
      */
     boolean isSame(Trails other)
     {
-        return legs.equals(other.legs) && resort.stations().equals(other.resort.stations())
+        return entrance == other.entrance && legs.equals(other.legs)
+               && resort.stations().equals(other.resort.stations())
                && resort.lifts().equals(other.resort.lifts());
     }
 
@@ -148,10 +154,49 @@ public final class Trails
         {
             if (resort.stations().get(i).getPoint().isSame(place))
             {
-                return isWay(0, i) && isWay(i, 0);
+                return isReturn(TOWN, i) || entrance > TOWN && isReturn(entrance, i);
             }
         }
         return false;
+    }
+
+    /**
+     * Share the skiers between the places where they start.
+     * 
+     * @param heights The share of those who start from the heights if they can.
+     * @return The share at each node.
+     */
+    double[] getStarts(double heights)
+    {
+        final double[] starts = new double[exits.size()];
+        final double share;
+        if (entrance <= TOWN || exits.get(entrance).isEmpty())
+        {
+            share = 0;
+        }
+        else
+        {
+            share = exits.get(TOWN).isEmpty() ? 1 : heights;
+        }
+        starts[TOWN] = 1 - share;
+        if (share > 0)
+        {
+            starts[entrance] = share;
+        }
+        return starts;
+    }
+
+    /**
+     * Tell whether there is a way between two nodes and back. The shuttles link the car parks: whoever comes back to
+     * another one than theirs is not lost.
+     * 
+     * @param start The first one.
+     * @param node The second one.
+     * @return <code>true</code> if there is.
+     */
+    private boolean isReturn(int start, int node)
+    {
+        return isWay(start, node) && (isWay(node, TOWN) || entrance > TOWN && isWay(node, entrance));
     }
 
     /**

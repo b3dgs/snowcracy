@@ -77,6 +77,8 @@ public final class Operation
     private Status[] lifts = NOTHING;
     /** The status of the runs. */
     private Status[] runs = NOTHING;
+    /** The station near the car park on the heights, negative if there is none. */
+    private int entrance = -1;
     /** Whether there is no electricity for the lifts. */
     private boolean dark;
     /** Whether avalanches threaten the steep runs. */
@@ -127,6 +129,38 @@ public final class Operation
         dark = powerCut;
         unstable = avalanches;
         steepest = slope;
+    }
+
+    /**
+     * Set where skiers can start other than from the town.
+     * 
+     * @param station The station near the car park on the heights, negative if there is none.
+     */
+    public void setEntrance(int station)
+    {
+        entrance = station;
+    }
+
+    /**
+     * Get where skiers can start other than from the town.
+     * 
+     * @return The station near the car park on the heights, negative if there is none.
+     */
+    public int getEntrance()
+    {
+        return entrance;
+    }
+
+    /**
+     * Tell whether an open lift leaves from a station.
+     * 
+     * @param station The station.
+     * @return <code>true</code> if one does.
+     */
+    public boolean isStart(int station)
+    {
+        return IntStream.range(0, lifts.length)
+                        .anyMatch(i -> lifts[i] == Status.OPEN && resort.lifts().get(i).from() == station);
     }
 
     /**
@@ -519,7 +553,7 @@ public final class Operation
      */
     private void link()
     {
-        final Access access = new Access(resort, i -> lifts[i] == Status.OPEN, i -> runs[i] == Status.OPEN);
+        final Access access = new Access(resort, i -> lifts[i] == Status.OPEN, i -> runs[i] == Status.OPEN, entrance);
         for (int i = 0; i < runs.length; i++)
         {
             if (runs[i] == Status.OPEN && !access.isSkied(i))
@@ -601,7 +635,8 @@ public final class Operation
     {
         final Access access = new Access(resort,
                                          i -> i != closed && lifts[i] == Status.OPEN,
-                                         i -> runs[i] == Status.OPEN);
+                                         i -> runs[i] == Status.OPEN,
+                                         entrance);
         double lost = 0;
         for (int i = 0; i < runs.length; i++)
         {

@@ -17,6 +17,7 @@
 package com.b3dgs.snowcracy.season;
 
 import com.b3dgs.snowcracy.economy.Ledger;
+import com.b3dgs.snowcracy.road.RoadDay;
 import com.b3dgs.snowcracy.save.StateReader;
 import com.b3dgs.snowcracy.save.StateWriter;
 import com.b3dgs.snowcracy.visitors.Attendance;
@@ -46,6 +47,10 @@ public final class WinterReport
     private static final String REPAIR_KEY = "repairDays";
     /** The name of the days without staff. */
     private static final String UNSTAFFED_KEY = "unstaffedDays";
+    /** The name of the people who turned back. */
+    private static final String TURNED_KEY = "turned";
+    /** The name of those without a place. */
+    private static final String REFUSED_KEY = "refused";
 
     /** The visitors. */
     private final Attendance attendance;
@@ -69,6 +74,10 @@ public final class WinterReport
     private int repairDays;
     /** The days the lifts were closed without staff, all lifts together. */
     private int unstaffedDays;
+    /** The people who turned back because of the queue on the road. */
+    private int turned;
+    /** Those who found no place to park. */
+    private int refused;
 
     /**
      * Create the report of a winter that starts.
@@ -128,6 +137,8 @@ public final class WinterReport
         file.put(BREAKDOWNS_KEY, breakdowns);
         file.put(REPAIR_KEY, repairDays);
         file.put(UNSTAFFED_KEY, unstaffedDays);
+        file.put(TURNED_KEY, turned);
+        file.put(REFUSED_KEY, refused);
         if (accounts != null)
         {
             file.putPart(ACCOUNTS_KEY, accounts::write);
@@ -151,6 +162,8 @@ public final class WinterReport
         breakdowns = file.getInt(BREAKDOWNS_KEY, 0);
         repairDays = file.getInt(REPAIR_KEY, 0);
         unstaffedDays = file.getInt(UNSTAFFED_KEY, 0);
+        turned = file.getInt(TURNED_KEY, 0);
+        refused = file.getInt(REFUSED_KEY, 0);
         accounts = file.has(ACCOUNTS_KEY) ? Ledger.read(file.getPart(ACCOUNTS_KEY)) : null;
     }
 
@@ -276,6 +289,37 @@ public final class WinterReport
     public int getRepairDays()
     {
         return repairDays;
+    }
+
+    /**
+     * Count those who wanted to come today and could not.
+     * 
+     * @param day What the road was.
+     */
+    void addAway(RoadDay day)
+    {
+        turned += day.turned();
+        refused += day.refused();
+    }
+
+    /**
+     * Get the people who turned back because of the queue on the road.
+     * 
+     * @return The people, those of each day added.
+     */
+    public int getTurned()
+    {
+        return turned;
+    }
+
+    /**
+     * Get the people who found no place to park.
+     * 
+     * @return The people, those of each day added.
+     */
+    public int getRefused()
+    {
+        return refused;
     }
 
     /**

@@ -31,6 +31,8 @@ public enum Entry
     GAINS("budget.gains", true),
     /** The people hired for the winter. */
     STAFF("budget.staff", false),
+    /** The shuttles from the car parks to the lifts. */
+    SHUTTLES("budget.shuttles", false),
     /** The power of the open lifts. */
     LIFTS("budget.lifts", false),
     /** The machines that groom the open runs. */
