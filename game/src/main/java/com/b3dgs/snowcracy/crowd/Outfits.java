@@ -30,6 +30,8 @@ final class Outfits
     static final int ADULTS = 6;
     /** The outfits of the children, after the ones of the adults. */
     static final int CHILDREN = 2;
+    /** The outfit of the instructors of the ski school, after the ones of the children. */
+    private static final int INSTRUCTORS = 1;
     /** The pose down to the left. */
     static final int LEFT = 0;
     /** The pose down to the right. */
@@ -58,7 +60,7 @@ final class Outfits
     Outfits(Resources resources, TextureStore textures)
     {
         super();
-        sheet = new PictureSheet(resources, textures, FILE, GEARS * POSES, ADULTS + CHILDREN);
+        sheet = new PictureSheet(resources, textures, FILE, GEARS * POSES, ADULTS + CHILDREN + INSTRUCTORS);
     }
 
     /**

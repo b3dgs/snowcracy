@@ -289,7 +289,7 @@ final class TownScreen
             case ROAD, RUN -> planning.chooseRoad();
             case REMOVE -> planning.remove(season.getRules().calendar().works().contains(season.getDate()));
             case UNDO -> planning.undo();
-            case BUDGET -> toggleBudget();
+            case BUDGET, SCHOOL -> toggleCard(command);
             case SOUND -> toggleSound();
             case EVENT_FOLD -> foldEvent();
             case CLOSER -> hand.zoom(1);
@@ -301,11 +301,13 @@ final class TownScreen
     }
 
     /**
-     * Show the card of the budget, or the one of the town again.
+     * Show the card of a tool, or the one of the town again.
+     * 
+     * @param command The tool: the budget or the ski school.
      */
-    private void toggleBudget()
+    private void toggleCard(Command command)
     {
-        hud.toggleBudget();
+        hud.toggle(command);
         shown = STALE;
     }
 

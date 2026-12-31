@@ -120,6 +120,18 @@ final class BudgetTest
     }
 
     /**
+     * Test the price of the lessons, by age, and never more than a part of what is left to pay.
+     */
+    @Test
+    void testLessons()
+    {
+        final LessonRules lesson = new LessonRules(38, 45, 0.5, 0.25);
+        assertEquals(0, lesson.getPaid(0, 0, 100));
+        assertEquals(121, lesson.getPaid(2, 1, 100));
+        assertEquals(60, lesson.getPaid(2, 1, 40));
+    }
+
+    /**
      * Test that what is planned is set aside, given back when it is removed or undone, and paid once built.
      */
     @Test
@@ -191,6 +203,8 @@ final class BudgetTest
         final Ledger year = budget.getLast();
         assertTrue(year.get(Entry.RENTALS) > 0);
         assertTrue(year.get(Entry.RENTALS) < year.get(Entry.SHOPS));
+        assertTrue(year.get(Entry.LESSONS) > 0);
+        assertTrue(year.get(Entry.LESSONS) < year.get(Entry.SHOPS));
         assertSame(year, season.getReport().getAccounts());
         assertEquals(start + year.getResult(), budget.getCash());
         assertEquals(0, budget.getCurrent().getCosts());

@@ -343,6 +343,9 @@ holidays and attendance, what is open or closed, available workers, the layout a
 - **P-86 Moving carpet** for REQ-28: 400 m at most, as the longest real ones, at 0.7 m/s and up to 25 %, always in a straight line. The
   game suggests it beside the town on gentle slopes. It is the dearest lift on the snow for its length, and in exchange it runs in the wind, needs
   no snow on its way and is easy on a snowboard ([Types of lifts](game.md#types-of-lifts)).
+- **P-87 Ski school** for REQ-30, REQ-50 and REQ-60: five courses on skis and on a snowboard, for children and for adults, each with its own badge, from the
+  mitten to the igloo and from the signpost to the summit. A school has 250 places, a day costs 38 or 45 Flakes and the resort gets 25 % of
+  it. A moving carpet makes beginners learn faster. The player only builds schools and opens the runs they need ([Ski school](game.md#ski-school)).
 
 ## Open questions
 
@@ -365,8 +368,8 @@ None of them blocks the first playable version (REQ-02).
 - **Q-16 Do the neighboring resorts compete for skiers?** *Recommended:* no, they only wait to be bought or merged (P-61).
 - **Q-19 Where does the water of the snow cannons come from?** Options: it never lacks; the river and the lake give a
   limited amount; the player builds reservoirs. *Recommended:* it never lacks until the budget is there, then reservoirs.
-- **Q-21 What else do visitors pay for?** They pay the ski pass (P-23), the equipment they rent (P-85), the shops and the beds. *Recommended:*
-  lessons next, with the ski school.
+- **Q-21 What else do visitors pay for?** They pay the ski pass (P-23), the equipment they rent (P-85), the lessons (P-87), the shops and
+  the beds. *Recommended:* nothing more for now.
 - **Q-22 Does fog close lifts or keep skiers away?** Real fog does both. Options: it is only seen (P-16); it makes the
   skiers less satisfied; it also slows or closes some lifts. *Recommended:* only seen until the visitors are there.
 

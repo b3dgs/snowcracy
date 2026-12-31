@@ -1224,6 +1224,16 @@ def icon_tool_stamps(canvas):
     canvas.box(28, 105, 100, 119, 7.0, GOLD)
 
 
+def icon_tool_school(canvas):
+    """Draws an enamel badge, a gold disc in a white ring, pinned in front of two crossed skis: the school."""
+    for side in (-1.0, 1.0):
+        canvas.line(((64 - side * 38, 122), (64 + side * 24, 30), (64 + side * 40, 8)), 13.0, WHITE,
+                    5.0 if side > 0.0 else 0.0)
+    canvas.disc(64, 80, 30.0, WHITE, 6.0)
+    canvas.disc(64, 80, 21.0, None)
+    canvas.disc(64, 80, 15.0, GOLD)
+
+
 # Each icon: name of its file, function which draws it, plate of its button, what it shows.
 ICONS = (
     ("tool-lift", icon_tool_lift, NAVY, "a chair hanging from its cable"),
@@ -1318,6 +1328,7 @@ ICONS = (
     ("sound-sounds-lower", icon_sound_sounds_lower, NAVY, "a cowbell and an arrow down"),
     ("sound-sounds-higher", icon_sound_sounds_higher, NAVY, "a cowbell and an arrow up"),
     ("tool-stamps", icon_tool_stamps, NAVY, "a rubber hand stamp over its gold mark, the booklet of stamps"),
+    ("tool-school", icon_tool_school, NAVY, "an enamel badge in front of two crossed skis, the ski and snowboard school"),
 )
 
 

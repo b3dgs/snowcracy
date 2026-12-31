@@ -22,6 +22,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import com.b3dgs.lionengine.RandomSource;
 import com.b3dgs.snowcracy.calendar.GameDate;
@@ -31,6 +32,11 @@ import com.b3dgs.snowcracy.resort.GroundPoint;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.save.StateReader;
 import com.b3dgs.snowcracy.save.StateWriter;
+import com.b3dgs.snowcracy.school.BadgeBook;
+import com.b3dgs.snowcracy.school.Course;
+import com.b3dgs.snowcracy.school.Ground;
+import com.b3dgs.snowcracy.school.Lessons;
+import com.b3dgs.snowcracy.school.SchoolDay;
 import com.b3dgs.snowcracy.terrain.Terrain;
 import com.b3dgs.snowcracy.town.Amenities;
 import com.b3dgs.snowcracy.town.Service;
@@ -51,6 +57,10 @@ public final class Visitors // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
     private static final String ATTENDANCE_KEY = "attendance";
     /** The name of the parties in a saved game. */
     private static final String PARTIES_KEY = "parties";
+    /** The name of the badges in a saved game. */
+    private static final String BADGES_KEY = "badges";
+    /** Makes the numbers of the lessons other than those of the snowboards. */
+    private static final long LEARNING = 7_368_787;
     /** The names a party can have, for families and for the others. */
     public static final int NAMES = 24;
     /** The best reputation. */
@@ -122,6 +132,12 @@ public final class Visitors // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
     private double stayFactor = 1;
     /** Brings the visitors, <code>null</code> to let all those come who find a place in the town. */
     private Way way;
+    /** The random numbers of the lessons. */
+    private final RandomSource choices;
+    /** The badges of the ski school. */
+    private final BadgeBook badges = new BadgeBook();
+    /** The ski school today. */
+    private SchoolDay school;
     /** The number of the next party. */
     private int next;
 
@@ -139,6 +155,8 @@ public final class Visitors // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
         seed = terrain.getSettings().seed() * SPREAD + SHIFT;
         random = new RandomSource(seed);
         boards = new RandomSource(seed);
+        choices = new RandomSource(seed);
+        school = new SchoolDay(rules.school(), new Ground(Set.of(), false));
         reputation = rules.opinion().start();
     }
 
@@ -220,6 +238,7 @@ public final class Visitors // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
                               Arrays.stream(people).mapToInt(count -> (int) Math.round(count)).toArray(),
                               offer.arrival().heights());
         equip();
+        teach();
         town = new TownDay(amenities, new Summary(parties), snow.getWeather().sky().isWet());
         judge = new DayJudge(rules.opinion(), traffic, terrain, snow, offer, town);
     }
@@ -326,6 +345,7 @@ public final class Visitors // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
      */
     public void start()
     {
+        badges.start();
         attendance = new Attendance();
     }
 
@@ -348,6 +368,7 @@ public final class Visitors // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
         final List<Party> staying = new ArrayList<>();
         for (final Party party : parties)
         {
+            party.learn(rules.school(), school.getGround(), rules.opinion().school().pride(), badges);
             if (party.end())
             {
                 attendance.add(party);
@@ -434,6 +455,7 @@ public final class Visitors // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
         file.put(REPUTATION_KEY, reputation);
         file.put(NEXT_KEY, next);
         file.putPart(ATTENDANCE_KEY, attendance::write);
+        file.putPart(BADGES_KEY, badges::write);
         file.putList(PARTIES_KEY, parties, Party::write);
     }
 
@@ -448,6 +470,7 @@ public final class Visitors // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
         reputation = file.getDouble(REPUTATION_KEY, reputation);
         next = file.getInt(NEXT_KEY, 0);
         attendance = Attendance.read(file.getPart(ATTENDANCE_KEY));
+        badges.read(file.getPart(BADGES_KEY));
         parties.clear();
         file.getList(PARTIES_KEY).forEach(part -> parties.add(Party.read(part)));
     }
@@ -480,6 +503,26 @@ public final class Visitors // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
     public TownDay getTown()
     {
         return town;
+    }
+
+    /**
+     * Get the ski school of the day.
+     * 
+     * @return Its pupils and its classes.
+     */
+    public SchoolDay getSchool()
+    {
+        return school;
+    }
+
+    /**
+     * Get the badges the ski school gave.
+     * 
+     * @return The badges.
+     */
+    public BadgeBook getBadges()
+    {
+        return badges;
     }
 
     /**
@@ -613,6 +656,29 @@ public final class Visitors // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
     }
 
     /**
+     * Give the places of the ski school to those who look for a lesson, those who are there for the longest first.
+     * Without any open run there is none.
+     */
+    private void teach()
+    {
+        school = new SchoolDay(rules.school(), trails.getGround());
+        final boolean open = !trails.getLegs().isEmpty();
+        double left = amenities.getCapacity(Service.SCHOOL);
+        for (final Party party : parties)
+        {
+            final Lessons lessons = party.getLessons();
+            final double need = amenities.getNeed(Service.SCHOOL, lessons.getPupils());
+            final boolean waiting = open && party.isLearning();
+            lessons.setTaught(waiting && need <= left);
+            if (waiting)
+            {
+                left -= lessons.isTaught() ? need : 0;
+                school.add(lessons);
+            }
+        }
+    }
+
+    /**
      * Add the parties that come.
      * 
      * @param people The people, nobody under 1.
@@ -650,7 +716,40 @@ public final class Visitors // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
         final int name = random.nextInt(0, NAMES - 1);
         next++;
         final Gear gear = new Gear(renting, drawBoarders(kind, level, size));
-        return new Party(next, kind, name, level, size, gear, (int) Math.round(budget / ROUND) * ROUND, days);
+        final int spent = (int) Math.round(budget / ROUND) * ROUND;
+        final Party party = new Party(next, kind, name, level, size, gear, spent, days);
+        party.setLessons(drawLessons(party));
+        return party;
+    }
+
+    /**
+     * Draw what a party learns: the children of a family, sometimes with their parents, or all the others.
+     * 
+     * @param party The party.
+     * @return Its lessons.
+     */
+    private Lessons drawLessons(Party party)
+    {
+        choices.reseed(RandomSource.mix64(seed * LEARNING - next));
+        final SkiLevel level = party.getLevel();
+        final boolean learning = choices.nextDouble() < rules.people().lessons().get(level).doubleValue();
+        if (!learning || party.getDays() == 1)
+        {
+            return Lessons.none();
+        }
+        // The first course of the level, or the one after it.
+        final boolean started = choices.nextBoolean();
+        final Course course = switch (level)
+        {
+            case BEGINNER -> started ? Course.FIRST_TURNS : Course.FIRST_SLIDES;
+            case INTERMEDIATE -> started ? Course.FAST_TURNS : Course.LONG_TURNS;
+            default -> Course.STEEP_RUNS;
+        };
+        final boolean parents = choices.nextDouble() < rules.people().parents();
+        final boolean family = party.getKind() == PartyKind.FAMILY;
+        final int children = family ? party.getSize() - Party.PARENTS : 0;
+        final int adults = family && !parents ? 0 : party.getSize() - children;
+        return new Lessons(children, adults, course);
     }
 
     /**

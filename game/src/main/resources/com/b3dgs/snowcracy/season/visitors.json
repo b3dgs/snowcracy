@@ -38,7 +38,14 @@
       "intermediate": 0.2,
       "advanced": 0.24,
       "expert": 0.22
-    }
+    },
+    "lessons": {
+      "beginner": 0.5,
+      "intermediate": 0.12,
+      "advanced": 0.06,
+      "expert": 0.0
+    },
+    "parents": 0.35
   },
   "opinion": {
     "patience": 10.0,
@@ -84,6 +91,23 @@
         "soft": 1.0,
         "wet": 0.95
       }
+    },
+    "school": {
+      "missing": 0.75,
+      "pleasure": 0.12,
+      "pride": 0.5
     }
+  },
+  "school": {
+    "days": {
+      "first_slides": 3.0,
+      "first_turns": 4.0,
+      "long_turns": 5.0,
+      "fast_turns": 5.0,
+      "steep_runs": 6.0
+    },
+    "carpet": 1.5,
+    "elsewhere": 0.5,
+    "pupils": 8
   }
 }

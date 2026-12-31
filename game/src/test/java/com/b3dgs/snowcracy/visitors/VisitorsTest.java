@@ -22,6 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -40,6 +41,13 @@ import com.b3dgs.snowcracy.resort.LiftDraft;
 import com.b3dgs.snowcracy.resort.LiftType;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.resort.ResortEditor;
+import com.b3dgs.snowcracy.school.Age;
+import com.b3dgs.snowcracy.school.BadgeBook;
+import com.b3dgs.snowcracy.school.Course;
+import com.b3dgs.snowcracy.school.Ground;
+import com.b3dgs.snowcracy.school.Lessons;
+import com.b3dgs.snowcracy.school.SchoolDay;
+import com.b3dgs.snowcracy.school.SchoolRules;
 import com.b3dgs.snowcracy.season.SeasonRules;
 import com.b3dgs.snowcracy.terrain.Terrain;
 import com.b3dgs.snowcracy.town.Amenities;
@@ -443,6 +451,97 @@ final class VisitorsTest
         visitors.setAmenities(Amenities.ENDLESS);
         visitors.ski(getSnow(FINE), Offer.USUAL);
         assertTrue(visitors.getParties().stream().allMatch(Party::isEquipped));
+    }
+
+    /**
+     * Test that the lessons start on the second day, for those who stay only, that the school has a place for a part of
+     * them, that the others complain, and that badges make the pupils proud.
+     */
+    @Test
+    void testSchool()
+    {
+        final Amenities village = new TownEditor(1, TownRules.load(Game.createResources()), 0).getAmenities();
+        final Resort resort = editor.getResort();
+        for (int i = 0; i < 3; i++)
+        {
+            visitors.come(resort, operation, getDay(GameDate.SATURDAY), true, FINE, 1);
+        }
+        visitors.setAmenities(village);
+        spend();
+        assertEquals(0, visitors.getSchool().getTaught());
+        assertTrue(visitors.getParties()
+                           .stream()
+                           .allMatch(party -> party.getDays() > 1 || party.getLessons().getPupils() == 0));
+
+        visitors.end(getDay(GameDate.SATURDAY));
+        spend();
+        final SchoolDay day = visitors.getSchool();
+        final int places = village.getCapacity(Service.SCHOOL);
+        assertTrue(day.getTaught() <= places && day.getTaught() > 0.9 * places, () -> "Pupils: " + day.getTaught());
+        assertTrue(day.getMissing() > 0);
+        assertTrue(visitors.getParties().stream().anyMatch(party -> party.getReason() == Reason.SCHOOL));
+        assertEquals(0, visitors.getBadges().count());
+
+        visitors.setAmenities(Amenities.ENDLESS);
+        spend();
+        assertEquals(0, visitors.getSchool().getMissing());
+        for (int i = 1; i < 6; i++)
+        {
+            visitors.end(getDay(GameDate.SATURDAY).plus(i));
+            spend();
+        }
+        final BadgeBook badges = visitors.getBadges();
+        assertTrue(badges.get(Course.FIRST_SLIDES, Age.CHILD, false) > 0);
+        assertTrue(badges.get(Course.FIRST_SLIDES, Age.CHILD, true) > 0);
+        assertTrue(badges.get(Course.FIRST_TURNS, Age.ADULT, false) > 0);
+        assertEquals(badges.count(), badges.getTotal());
+
+        open(false);
+        spend();
+        assertEquals(0, visitors.getSchool().getTaught());
+        assertEquals(0, visitors.getSchool().getMissing(), "Nobody waits for a place when nothing is open");
+    }
+
+    /**
+     * Let the visitors ski a day.
+     */
+    private void spend()
+    {
+        visitors.open(editor.getResort(), operation);
+        visitors.ski(getSnow(FINE), Offer.USUAL);
+        visitors.judge();
+    }
+
+    /**
+     * Test that those who all earn a badge are proud of it and ski better, and that the parents of pupils do not.
+     */
+    @Test
+    void testBadge()
+    {
+        final SchoolRules rules = RULES.visitors().school();
+        final Ground ground = new Ground(EnumSet.allOf(Grade.class), false);
+        final Party alone = new Party(1, PartyKind.ALONE, 0, SkiLevel.BEGINNER, 1, new Gear(false, 1), 100, 7);
+        final Party family = new Party(2, PartyKind.FAMILY, 0, SkiLevel.BEGINNER, 4, new Gear(false, 0), 100, 7);
+        alone.setLessons(new Lessons(0, 1, Course.FIRST_TURNS));
+        family.setLessons(new Lessons(2, 0, Course.FIRST_TURNS));
+        final BadgeBook book = new BadgeBook();
+        for (final Party party : List.of(alone, family))
+        {
+            party.getLessons().setTaught(true);
+            party.setToday(0.5, null);
+            for (int i = 0; i < rules.getDays(Course.FIRST_TURNS); i++)
+            {
+                assertEquals(0.5, party.getSatisfaction(), NEAR);
+                party.learn(rules, ground, 0.5, book);
+            }
+        }
+        assertEquals(0.75, alone.getSatisfaction(), NEAR);
+        assertEquals(0.625, family.getSatisfaction(), NEAR);
+        assertEquals(SkiLevel.INTERMEDIATE, alone.getLevel());
+        assertEquals(SkiLevel.BEGINNER, family.getLevel());
+        assertEquals(1, book.get(Course.FIRST_TURNS, Age.ADULT, true));
+        assertEquals(2, book.get(Course.FIRST_TURNS, Age.CHILD, false));
+        assertEquals(3, book.count());
     }
 
     /**

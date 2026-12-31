@@ -35,6 +35,8 @@ public final class Summary
     private int renting;
     /** The people on a snowboard. */
     private int boarders;
+    /** The people who look for a lesson. */
+    private int pupils;
     /** The budgets of the people, added, in Flakes. */
     private long budgets;
     /** The parties. */
@@ -61,6 +63,7 @@ public final class Summary
             dayVisitors += party.getDays() == 1 ? size : 0;
             renting += party.isRenting() ? size : 0;
             boarders += party.getBoarders();
+            pupils += party.isLearning() ? party.getLessons().getPupils() : 0;
             budgets += (long) party.getBudget() * size;
             opinions += party.getSatisfaction() * size;
             reasons.merge(party.getReason(), Integer.valueOf(size), Integer::sum);
@@ -116,6 +119,16 @@ public final class Summary
     public double getBoarding()
     {
         return boarders / getDivider();
+    }
+
+    /**
+     * Get the people who look for a lesson of the ski school today.
+     * 
+     * @return The people.
+     */
+    public int getPupils()
+    {
+        return pupils;
     }
 
     /**

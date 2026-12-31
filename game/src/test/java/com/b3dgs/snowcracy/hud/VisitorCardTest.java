@@ -113,7 +113,7 @@ final class VisitorCardTest
             pictures.add(text.getPicture());
             for (final Party party : season.getVisitors().getParties())
             {
-                text.read(party);
+                text.read(party, season.getRules().visitors().school());
                 check(text);
                 pictures.add(text.getPicture());
             }

@@ -70,7 +70,7 @@
         "Claude",
         "Pillow 13.0.0"
       ],
-      "comment": "Sprite sheet of the skiers and snowboarders who move on the piste map, cells of 64 by 64 pixels, drawn by scripts/generate-visitor-pictures.py"
+      "comment": "Sprite sheet of the skiers and snowboarders who move on the piste map, cells of 64 by 64 pixels, 8 columns of poses by 9 rows of outfits, the last row the instructor of the school in a turquoise jacket with a yellow band, drawn by scripts/generate-visitor-pictures.py"
     }
   }
 }

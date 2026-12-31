@@ -376,8 +376,8 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
     }
 
     /**
-     * Show the last buttons of the page of the resort, and those of the booklet of stamps: the link with the first
-     * resort if there is something to ask, and the booklet once there is a lift.
+     * Show the last buttons of the page of the resort, and those of the booklet of stamps and of the ski school: the
+     * link with the first resort if there is something to ask, and the others once there is a lift.
      * 
      * @param planning What the player is doing.
      * @param season The days.
@@ -391,9 +391,9 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
             choices.showLink(link.isPossible(), link.isPlanned());
         }
         final boolean started = page == Page.RESORT && !planning.getEditor().getResort().lifts().isEmpty();
-        if (started || page == Page.STAMPS)
+        if (started || page == Page.STAMPS || page == Page.SCHOOL)
         {
-            choices.showBooklet(season);
+            choices.showBooklet(season, page);
         }
     }
 
@@ -550,8 +550,8 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
     }
 
     /**
-     * Ask for the card of the budget, of the staff, of the road or of the stamps, in the place of the other pages, or
-     * for none.
+     * Ask for the card of the budget, of the staff, of the road, of the stamps or of the ski school, in the place of
+     * the other pages, or for none.
      * 
      * @param command The command of its button, <code>null</code> for no card.
      */

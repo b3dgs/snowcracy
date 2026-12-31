@@ -18,8 +18,8 @@ package com.b3dgs.snowcracy.crowd;
 
 import com.b3dgs.lionengine.Angles;
 import com.b3dgs.lionengine.RandomSource;
+import com.b3dgs.snowcracy.school.Age;
 import com.b3dgs.snowcracy.visitors.Party;
-import com.b3dgs.snowcracy.visitors.PartyKind;
 import com.b3dgs.snowcracy.visitors.SkiLevel;
 
 /**
@@ -33,6 +33,8 @@ final class Walker
     static final int MOST = 5;
     /** The time between two of them, in seconds of the player. */
     static final double GAP = 0.3;
+    /** The people drawn for a class: an instructor and the pupils behind. */
+    private static final int CLASS = 6;
     /** The places in a queue. */
     private static final int PLACES = 40;
     /** The angle between two places of a queue, in degrees: they never line up. */
@@ -226,7 +228,28 @@ final class Walker
      */
     int count()
     {
-        return Math.min(MOST, party.getSize());
+        return isClass() ? CLASS : Math.min(MOST, party.getSize());
+    }
+
+    /**
+     * Tell whether it is drawn as a class of the ski school, with pupils of other parties.
+     * 
+     * @return <code>true</code> if it follows an instructor today.
+     */
+    private boolean isClass()
+    {
+        return party.getLessons().isTaught();
+    }
+
+    /**
+     * Tell whether somebody is on a snowboard: a whole class is on the same equipment.
+     * 
+     * @param member The number in the party.
+     * @return <code>true</code> on a snowboard, <code>false</code> on skis.
+     */
+    boolean isBoarder(int member)
+    {
+        return isClass() ? party.isBoardClass() : party.isBoarder(member);
     }
 
     /**
@@ -235,11 +258,15 @@ final class Walker
      * @param member The number in the party.
      * @param outfits The outfits of the adults.
      * @param children The outfits of the children, after the ones of the adults.
-     * @return The outfit.
+     * @return The outfit, the one after those of the children for an instructor.
      */
     int getOutfit(int member, int outfits, int children)
     {
-        final boolean child = party.getKind() == PartyKind.FAMILY && member > 1;
+        if (isClass() && member == 0)
+        {
+            return outfits + children;
+        }
+        final boolean child = isClass() ? party.getLessons().getAge() == Age.CHILD : party.isChild(member);
         return child ? outfits + (party.getNumber() + member) % children
                      : (party.getNumber() + member * (1 + place % 2)) % outfits;
     }

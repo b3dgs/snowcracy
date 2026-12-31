@@ -16,8 +16,15 @@
  */
 package com.b3dgs.snowcracy.visitors;
 
+import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.save.StateReader;
 import com.b3dgs.snowcracy.save.StateWriter;
+import com.b3dgs.snowcracy.school.Age;
+import com.b3dgs.snowcracy.school.BadgeBook;
+import com.b3dgs.snowcracy.school.Course;
+import com.b3dgs.snowcracy.school.Ground;
+import com.b3dgs.snowcracy.school.Lessons;
+import com.b3dgs.snowcracy.school.SchoolRules;
 
 /**
  * People who come and ski together, with the same level.
@@ -46,6 +53,10 @@ public final class Party
     private static final String PAST_KEY = "past";
     /** The name in a saved game of: opinions. */
     private static final String OPINIONS_KEY = "opinions";
+    /** The name of the lessons in a saved game. */
+    private static final String LESSONS_KEY = "lessons";
+    /** The adults of a family. */
+    static final int PARENTS = 2;
     /** The part of the opinion that is left when somebody was hurt. */
     private static final double INJURY = 0.3;
 
@@ -56,7 +67,7 @@ public final class Party
     /** The number of their name. */
     private final int name;
     /** How well they ski. */
-    private final SkiLevel level;
+    private SkiLevel level;
     /** How many they are. */
     private final int size;
     /** What they go down the runs with. */
@@ -65,6 +76,8 @@ public final class Party
     private final int budget;
     /** The days they stay. */
     private final int days;
+    /** What they learn. */
+    private Lessons lessons = Lessons.none();
     /** The days that are over. */
     private int past;
     /** The opinions of these days, added. */
@@ -170,6 +183,7 @@ public final class Party
                                       file.getInt(DAYS_KEY, 1));
         party.past = file.getInt(PAST_KEY, 0);
         party.opinions = file.getDouble(OPINIONS_KEY, 0);
+        party.lessons = Lessons.read(file.getPart(LESSONS_KEY));
         return party;
     }
 
@@ -191,6 +205,112 @@ public final class Party
         file.put(DAYS_KEY, days);
         file.put(PAST_KEY, past);
         file.put(OPINIONS_KEY, opinions);
+        if (lessons.getChildren() + lessons.getAdults() > 0)
+        {
+            file.putPart(LESSONS_KEY, lessons::write);
+        }
+    }
+
+    /**
+     * Choose what they learn during their stay.
+     * 
+     * @param chosen The lessons.
+     */
+    void setLessons(Lessons chosen)
+    {
+        lessons = chosen;
+    }
+
+    /**
+     * Get what they learn.
+     * 
+     * @return The lessons, without any pupil for those who take none.
+     */
+    public Lessons getLessons()
+    {
+        return lessons;
+    }
+
+    /**
+     * Tell whether some of them look for a class today: the lessons start on the day after they come.
+     * 
+     * @return <code>true</code> if they do.
+     */
+    public boolean isLearning()
+    {
+        return lessons.getPupils() > 0 && past > 0;
+    }
+
+    /**
+     * Get the part of them who look for a class today.
+     * 
+     * @return From 0 to 1.
+     */
+    double getLearning()
+    {
+        return isLearning() ? (double) lessons.getPupils() / size : 0;
+    }
+
+    /**
+     * End a day at the school, before the day itself: who earns a badge is proud of it, and those who all learnt
+     * enough look for harder runs from the next day.
+     * 
+     * @param rules How long they learn.
+     * @param ground Where the classes went.
+     * @param pride The part of what was wrong that a badge makes forget.
+     * @param book Takes the badges.
+     */
+    void learn(SchoolRules rules, Ground ground, double pride, BadgeBook book)
+    {
+        final Course badge = lessons.learn(rules, ground);
+        if (badge != null)
+        {
+            final double share = (double) (lessons.getChildren() + lessons.getAdults()) / size;
+            today = Maths.mix(today, 1, pride * share);
+            for (int member = 0; member < size; member++)
+            {
+                if (isPupil(member))
+                {
+                    book.add(badge, isChild(member) ? Age.CHILD : Age.ADULT, isBoarder(member), 1);
+                }
+            }
+            if (lessons.getChildren() + lessons.getAdults() == size)
+            {
+                level = SkiLevel.getLevel(badge, level);
+            }
+        }
+    }
+
+    /**
+     * Tell whether those who learn are on a snowboard: the last one of them answers for all.
+     * 
+     * @return <code>true</code> on a snowboard, <code>false</code> on skis.
+     */
+    public boolean isBoardClass()
+    {
+        return isBoarder(size - 1);
+    }
+
+    /**
+     * Tell whether one of them is a child.
+     * 
+     * @param member The rank of the person, from 0.
+     * @return <code>true</code> for a child.
+     */
+    public boolean isChild(int member)
+    {
+        return kind == PartyKind.FAMILY && member >= PARENTS;
+    }
+
+    /**
+     * Tell whether one of them takes lessons.
+     * 
+     * @param member The rank of the person, from 0.
+     * @return <code>true</code> for a pupil.
+     */
+    boolean isPupil(int member)
+    {
+        return isChild(member) ? lessons.getChildren() > 0 : lessons.getAdults() > 0;
     }
 
     /**

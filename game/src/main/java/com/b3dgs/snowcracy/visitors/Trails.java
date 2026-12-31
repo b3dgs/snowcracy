@@ -19,20 +19,25 @@ package com.b3dgs.snowcracy.visitors;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.SortedSet;
 import java.util.TreeSet;
 
 import com.b3dgs.snowcracy.operation.Operation;
 import com.b3dgs.snowcracy.operation.Status;
+import com.b3dgs.snowcracy.resort.Grade;
 import com.b3dgs.snowcracy.resort.GroundPoint;
 import com.b3dgs.snowcracy.resort.Lift;
 import com.b3dgs.snowcracy.resort.LiftFamily;
+import com.b3dgs.snowcracy.resort.LiftType;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.resort.Run;
 import com.b3dgs.snowcracy.resort.RunEnd;
+import com.b3dgs.snowcracy.school.Ground;
 
 /**
  * What skiers can follow on a day: the open lifts, and the open runs cut where others start or end. The first nodes are
@@ -96,6 +101,29 @@ public final class Trails
     public List<Leg> getLegs()
     {
         return List.copyOf(legs);
+    }
+
+    /**
+     * Find where the classes of the ski school can go.
+     * 
+     * @return The grades the player gave to the open runs, and whether a moving carpet is open.
+     */
+    Ground getGround()
+    {
+        final Set<Grade> grades = EnumSet.noneOf(Grade.class);
+        boolean carpet = false;
+        for (final Leg leg : legs)
+        {
+            if (leg.isRun())
+            {
+                grades.add(leg.grade());
+            }
+            else
+            {
+                carpet |= resort.lifts().get(leg.index()).type() == LiftType.CARPET;
+            }
+        }
+        return new Ground(grades, carpet);
     }
 
     /**

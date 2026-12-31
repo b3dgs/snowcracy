@@ -24,6 +24,7 @@ import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.snowcracy.overlay.Fonts;
+import com.b3dgs.snowcracy.school.Lessons;
 import com.b3dgs.snowcracy.season.Season;
 import com.b3dgs.snowcracy.visitors.Party;
 
@@ -50,16 +51,24 @@ final class VisitorCard
     /** The satisfaction from which it is good. */
     private static final double FINE = 0.75;
     /** The width, in letters. */
-    private static final int LETTERS = 25;
+    private static final int LETTERS = 26;
     /** The width of the edge, in letters. */
     private static final double EDGE = 0.12;
     /** The height of the gauge, in letters. */
     private static final double GAUGE = 0.5;
+    /** The side of a badge, in letters. */
+    private static final double BADGE = 5.5;
+    /** The opacity of a badge that is not earned yet. */
+    private static final double PALE = 0.45;
 
     /** The texts. */
     private final VisitorText text;
     /** The picture. */
     private final CardPictures pictures;
+    /** The badges of the ski school. */
+    private final BadgePictures badges;
+    /** The party that is followed, <code>null</code> for all the visitors. */
+    private Party learner;
     /** The title. */
     private final Label title;
     /** The names of the figures. */
@@ -96,6 +105,7 @@ final class VisitorCard
         super();
         text = new VisitorText(strings);
         pictures = new CardPictures(resources, textures);
+        badges = new BadgePictures(resources, textures);
         title = new Label(textures, fonts);
         names = new Label(textures, fonts);
         values = new Label(textures, fonts);
@@ -125,10 +135,12 @@ final class VisitorCard
         }
         else
         {
-            text.read(party);
+            text.read(party, season.getRules().visitors().school());
         }
         shown = true;
         letter = size;
+        learner = party;
+        badges.setSize((int) Math.round(BADGE * size));
         title.show(List.of(text.getTitle()), size, Hud.PLATE, WHITE);
         names.show(text.getNames(), size, Hud.PLATE, NAMES_COLOR);
         values.show(text.getValues(), size, Hud.PLATE, WHITE);
@@ -223,6 +235,7 @@ final class VisitorCard
             {
                 pictures.draw(commands, (float) x, (float) y);
                 line += pictures.getHeight();
+                drawBadge(commands, line);
             }
             title.draw(commands, (float) x, (float) line);
             line += title.getHeight();
@@ -231,6 +244,28 @@ final class VisitorCard
             names.draw(commands, (float) x, (float) line);
             values.draw(commands, (float) (x + width - values.getWidth()), (float) line);
             notes.draw(commands, (float) x, (float) (line + names.getHeight()));
+        }
+    }
+
+    /**
+     * Draw the last badge the party earned, over the corner of the picture, or pale the one it learns for.
+     * 
+     * @param commands The frame.
+     * @param line The line under the picture, in pixels.
+     */
+    private void drawBadge(CommandBuffer commands, double line)
+    {
+        final Lessons lessons = learner == null ? null : learner.getLessons();
+        if (lessons != null && (lessons.getPupils() > 0 || lessons.getBadge() != null))
+        {
+            final boolean earned = lessons.getBadge() != null;
+            badges.draw(commands,
+                        earned ? lessons.getBadge() : lessons.getCourse(),
+                        lessons.getAge(),
+                        learner.isBoardClass(),
+                        Math.floor(x + width - (BADGE + 1) / 2 * letter),
+                        Math.floor(line - letter / 2),
+                        earned ? 1 : PALE);
         }
     }
 
@@ -266,6 +301,7 @@ final class VisitorCard
     void close()
     {
         pictures.close();
+        badges.close();
         title.close();
         names.close();
         values.close();
