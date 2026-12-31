@@ -29,9 +29,11 @@ public enum Entry
     RENTS("budget.rents", true),
     /** What the events bring. */
     GAINS("budget.gains", true),
-    /** The staff and the power of the open lifts. */
+    /** The people hired for the winter. */
+    STAFF("budget.staff", false),
+    /** The power of the open lifts. */
     LIFTS("budget.lifts", false),
-    /** The grooming of the open runs. */
+    /** The machines that groom the open runs. */
     RUNS("budget.runs", false),
     /** The water and the electricity of the snow cannons. */
     SNOW("budget.snow", false),

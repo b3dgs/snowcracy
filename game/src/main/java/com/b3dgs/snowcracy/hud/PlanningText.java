@@ -57,6 +57,8 @@ final class PlanningText
     private final MaintenanceText lifts;
     /** The lines of the link with the first resort. */
     private final LinkText links;
+    /** The texts of the people hired. */
+    private final StaffText staff;
 
     /**
      * Create the text.
@@ -70,6 +72,7 @@ final class PlanningText
         days = new SeasonText(strings);
         lifts = new MaintenanceText(strings);
         links = new LinkText(strings);
+        staff = new StaffText(strings);
     }
 
     /**
@@ -134,6 +137,7 @@ final class PlanningText
         final Resort resort = planning.getEditor().getResort();
         lines.addAll(days.getNotice(season, resort));
         lifts.addResort(lines, season, resort);
+        staff.addResort(lines, season);
         addResort(lines, planning);
         links.addLink(lines, season);
     }
@@ -161,6 +165,7 @@ final class PlanningText
         {
             lines.add(strings.get("hint.overhaul"));
         }
+        staff.addPay(lines, season);
         if (!orders.isAutomatic(Automation.EVENTS))
         {
             lines.add(strings.get("hint.events"));
@@ -210,6 +215,7 @@ final class PlanningText
         {
             lines.add(format("info.loan", CardText.group(loan.getOwed()), CardText.group(loan.getDay())));
         }
+        staff.addPay(lines, season);
         addFare(lines, season, resort);
     }
 

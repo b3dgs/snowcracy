@@ -330,7 +330,14 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
         final List<String> text = idle ? getLines(planning, season, warning)
                                        : lines.getLines(planning, season, page, warning);
         panel.show(text, size, PLATE, TEXT);
-        choices.setPlace(panelX, panelY + panel.getHeight() + getSpace(), limit, getSpace());
+        double right = limit;
+        if (idle && page == Page.MONEY)
+        {
+            // The buttons of the money stay beside its card, never under it.
+            showBudget(season, planning.getEditor().getResort());
+            right = budget.isShown() ? Math.min(limit, budget.getLeft() - getSpace()) : limit;
+        }
+        choices.setPlace(panelX, panelY + panel.getHeight() + getSpace(), right, getSpace());
         choices.show(planning, season, page, size);
         if (idle && page == Page.SALE)
         {
@@ -679,6 +686,18 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
                                 && y >= panelY && y < panelY + panel.getHeight();
         final boolean inCard = visitors.contains(x, y) || budget.contains(x, y);
         return inPanel || inCard || day.contains(x, y) || find(x, y) != null;
+    }
+
+    /**
+     * Tell whether a point is on the card of the budget.
+     * 
+     * @param x The column, in pixels.
+     * @param y The line, in pixels.
+     * @return <code>true</code> if it is.
+     */
+    boolean isOnBudget(double x, double y)
+    {
+        return budget.contains(x, y);
     }
 
     /**

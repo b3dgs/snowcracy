@@ -36,6 +36,7 @@ import com.b3dgs.snowcracy.resort.Station;
 import com.b3dgs.snowcracy.save.StateReader;
 import com.b3dgs.snowcracy.save.StateWriter;
 import com.b3dgs.snowcracy.snowmaking.Snowmaking;
+import com.b3dgs.snowcracy.staff.Staff;
 import com.b3dgs.snowcracy.terrain.Terrain;
 import com.b3dgs.snowcracy.town.TownEditor;
 import com.b3dgs.snowcracy.visitors.Beside;
@@ -60,6 +61,8 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
     private static final String BUDGET_KEY = "budget";
     /** The name of the state of the lifts. */
     private static final String MAINTENANCE_KEY = "maintenance";
+    /** The name of the people hired. */
+    private static final String STAFF_KEY = "staff";
     /** The name of the orders. */
     private static final String ORDERS_KEY = "orders";
     /** The name of the town in a saved game. */
@@ -87,6 +90,8 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
     private final Maintenance maintenance;
     /** What is open. */
     private final Operation operation;
+    /** The people hired. */
+    private final Staff staff;
     /** The wear, the repairs and the works of the lifts. */
     private final LiftCare lifts;
     /** The money. */
@@ -129,6 +134,9 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
                                       terrain.getSettings().seed(),
                                       calendar.winter().getLength());
         operation = new Operation(terrain, rules.operation(), works, snowmaking, maintenance);
+        staff = new Staff(rules.staff(),
+                          country::getWorkers,
+                          () -> operation.getOrders().isAutomatic(Automation.HIRING));
         visitors = rules.visitors().create(terrain);
         budget = first == null ? rules.prices().create(works, development) : first.create(works);
         budget.setPlan(editor::getResort);
@@ -246,6 +254,16 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
     }
 
     /**
+     * Get the people hired.
+     * 
+     * @return The people hired.
+     */
+    Staff getStaff()
+    {
+        return staff;
+    }
+
+    /**
      * Get the snow made by the cannons.
      * 
      * @return The snow made by the cannons.
@@ -330,6 +348,7 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
         file.putPart(REPORT_KEY, report::write);
         file.putPart(WORKS_KEY, part -> works.write(resort, part));
         file.putPart(MAINTENANCE_KEY, part -> maintenance.write(resort, part));
+        file.putPart(STAFF_KEY, staff::write);
         file.putPart(ORDERS_KEY, part -> operation.getOrders().write(resort, part));
         file.putPart(SNOWMAKING_KEY, part -> snowmaking.write(resort, part));
         file.putPart(BUDGET_KEY, budget::write);
@@ -357,6 +376,7 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
         }
         works.read(resort, file.getPart(WORKS_KEY));
         maintenance.read(resort, file.getPart(MAINTENANCE_KEY));
+        staff.read(file.getPart(STAFF_KEY));
         operation.getOrders().read(resort, file.getPart(ORDERS_KEY));
         snowmaking.read(resort, file.getPart(SNOWMAKING_KEY));
         budget.read(file.getPart(BUDGET_KEY));
@@ -398,6 +418,10 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
         if (automation == Automation.PRICE && !operation.getOrders().isAutomatic(automation))
         {
             budget.startFare(operation, editor.getResort());
+        }
+        if (automation == Automation.HIRING && !operation.getOrders().isAutomatic(automation))
+        {
+            staff.startPay();
         }
         refresh();
     }
@@ -507,6 +531,11 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
                     leaving,
                     snowmaking.getWater() - water,
                     snowmaking.getEnergy() - energy);
+        if (isWinter())
+        {
+            budget.hire(staff.getWages());
+            staff.pass();
+        }
     }
 
     /**
@@ -522,6 +551,7 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
         }
         visitors.setAmenities(town.getAmenities());
         visitors.start();
+        staff.start();
         report = new WinterReport(visitors.getAttendance());
     }
 
@@ -533,6 +563,7 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
         report.setSnowmaking(snowmaking.getWater(), snowmaking.getEnergy());
         snowmaking.report();
         visitors.leave();
+        staff.end();
     }
 
     /**
@@ -556,6 +587,7 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
         if (isWinter())
         {
             lifts.count(report);
+            report.addUnstaffed(operation.countUnstaffed());
         }
     }
 
@@ -635,6 +667,12 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
         operation.setTroubles(events.isActive(EventType.POWER_CUT),
                               events.isActive(EventType.AVALANCHE),
                               events.getRules().steep());
+        final Resort resort = editor.getResort();
+        // Before the winter, what is planned is counted too: it is built when the people come.
+        staff.count(resort,
+                    lift -> !isWinter() || works.isBuilt(resort, lift),
+                    run -> !isWinter() || works.isBuilt(run));
+        operation.setTeam(staff.getTeam());
         operation.update(editor.getResort(), isWinter(), country.getWeather(0), country.getSnowpack());
         snowmaking.plan(editor.getResort().cannons(), works::isBuilt, getDay());
         visitors.setAmenities(town.getAmenities());
@@ -649,7 +687,7 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
         visitors.ski(snowDay,
                      Offer.of(operation,
                               budget.getDearness(operation, editor.getResort()),
-                              country.getEvents().getEffect().mood()));
+                              country.getEvents().getEffect().mood() * staff.getMood()));
     }
 
     /**

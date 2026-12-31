@@ -1,0 +1,36 @@
+{
+  "format": "game.staff",
+  "version": 1,
+  "chance": 0.4,
+  "worst": 0.6,
+  "best": 0.95,
+  "plenty": 1.25,
+  "response": 1.5,
+  "step": 5,
+  "lowest": 80,
+  "highest": 150,
+  "automatic": 115,
+  "reach": 5.0,
+  "strain": 0.8,
+  "crew": {
+    "wage": 90.0,
+    "locals": 12
+  },
+  "drivers": {
+    "wage": 110.0,
+    "locals": 2
+  },
+  "lifts": {
+    "rope_tow": 2,
+    "platter": 3,
+    "t_bar": 3,
+    "chair_2": 5,
+    "chair_3": 5,
+    "chair_4": 6,
+    "express_4": 7,
+    "express_6": 7,
+    "egg": 8,
+    "gondola": 9,
+    "cable_car": 8
+  }
+}

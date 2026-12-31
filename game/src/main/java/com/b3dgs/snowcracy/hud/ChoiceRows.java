@@ -358,6 +358,11 @@ final class ChoiceRows
                         button.setPresent(!asked.isAutomatic(Automation.PRICE));
                         show(button, Hud.PLATE, true);
                     }
+                    case PAY_LESS, PAY_MORE ->
+                    {
+                        button.setPresent(!asked.isAutomatic(Automation.HIRING));
+                        show(button, Hud.PLATE, isPayable(command, season));
+                    }
                     case BORROW -> show(button, Hud.PLATE, budget.getTreasury().canBorrow());
                     case REPAY -> show(button, Hud.PLATE, budget.getTreasury().canRepay());
                     default -> showBox(button, asked.isAutomatic(command.getAutomation()));
@@ -366,6 +371,18 @@ final class ChoiceRows
             }
             placeRow(row);
         }
+    }
+
+    /**
+     * Tell whether the pay of the people hired can go lower or higher.
+     * 
+     * @param command The way it goes.
+     * @param season The days.
+     * @return <code>true</code> if it can.
+     */
+    private static boolean isPayable(Command command, Season season)
+    {
+        return command == Command.PAY_LESS ? season.getStaff().canLower() : season.getStaff().canRaise();
     }
 
     /**

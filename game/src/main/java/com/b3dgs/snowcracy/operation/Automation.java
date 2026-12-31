@@ -29,6 +29,8 @@ public enum Automation
     PRICE("rule.price"),
     /** The lifts that need it are overhauled in summer. */
     OVERHAUL("rule.overhaul"),
+    /** The pay of the people hired for the winter follows how many look for work. */
+    HIRING("rule.hiring"),
     /** The time goes on when something happens. */
     EVENTS("rule.events");
 

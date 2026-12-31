@@ -94,7 +94,7 @@ final class SeasonTest
     void testPause()
     {
         final GameDate first = season.getDate();
-        assertEquals(season.getCalendar().start(), first);
+        assertEquals(season.getRules().calendar().start(), first);
         assertEquals(Notice.START, season.getNotice());
         assertEquals(season.getDate().number(), season.getTime(), "Nothing of the day is passed");
         season.update(1000, false);
@@ -102,7 +102,7 @@ final class SeasonTest
 
         season.togglePause();
         assertNull(season.getNotice());
-        final double day = season.getCalendar().pace().daySeconds();
+        final double day = season.getRules().calendar().pace().daySeconds();
         season.update(day * 1.01, true);
         assertEquals(first.plus(1), season.getDate());
         season.setSpeed(1);
@@ -127,7 +127,7 @@ final class SeasonTest
         assertFalse(season.isQuiet());
         season.update(1, false);
         assertTrue(season.isQuiet());
-        assertEquals(5, season.getDate().number() - season.getCalendar().start().number());
+        assertEquals(5, season.getDate().number() - season.getRules().calendar().start().number());
     }
 
     /**
@@ -138,7 +138,7 @@ final class SeasonTest
     {
         run(season);
         assertEquals(Notice.WINTER_STARTS, season.getNotice());
-        assertTrue(season.getCalendar().winter().isStart(season.getDate()));
+        assertTrue(season.getRules().calendar().winter().isStart(season.getDate()));
         assertTrue(season.isWinter());
 
         final double winter = run(season);

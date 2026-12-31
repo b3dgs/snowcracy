@@ -25,9 +25,9 @@ import com.b3dgs.snowcracy.difficulty.Weight;
 /**
  * What it costs to run the resort, in Flakes.
  * 
- * @param lift The staff of an open lift, a day.
+ * @param lift The staff of an open cable to another resort, a day.
  * @param power The part of its price that an open lift uses a day, for its motor.
- * @param run The grooming of a kilometer of open run, a day.
+ * @param run The machines that groom a kilometer of open run, a day, without their drivers.
  * @param water The price of a cubic meter of water.
  * @param energy The price of a kilowatt hour.
  * @param upkeep The part of its price that anything built needs a year.
@@ -43,9 +43,9 @@ public record Running(double lift,
 {
     /** The members of the file. */
     static final Schema SCHEMA = new Schema();
-    /** Staff of an open lift, a day. */
+    /** Staff of an open cable to another resort, a day. */
     private static final Parameter<Double> LIFT_KEY = SCHEMA.real("lift")
-                                                            .description("Staff of an open lift, a day.")
+                                                            .description("Staff of a cable to another resort, a day.")
                                                             .min(0.0)
                                                             .required();
     /** Part of its price an open lift uses a day. */

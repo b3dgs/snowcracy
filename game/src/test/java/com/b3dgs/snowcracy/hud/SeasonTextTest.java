@@ -165,7 +165,8 @@ final class SeasonTextTest
 
         run(text);
         assertEquals(Notice.WINTER_STARTS, season.getNotice());
-        assertEquals(List.of(strings.get("notice.winter_starts")), text.getNotice(season, resort));
+        assertEquals(strings.get("notice.winter_starts"), text.getNotice(season, resort).get(0));
+        assertEquals(2, text.getNotice(season, resort).size(), "The staff is told too");
         assertFalse(SeasonText.isRemovable(season, new Selection(false, 0)));
         assertFalse(SeasonText.isRemovable(season, null));
         assertTrue(text.getStatus(season, new Selection(true, 0)).contains(strings.get("status.kept")));

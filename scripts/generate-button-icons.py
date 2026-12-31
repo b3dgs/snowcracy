@@ -760,6 +760,30 @@ def gold_arrow(canvas, up):
     canvas.line(shaft, 15.0, GOLD)
 
 
+def worker(canvas):
+    """Draws a seasonal worker from the shoulders up: a bobble hat of snow blue with its rolled brim, a zipped jacket."""
+    canvas.oval(4, 84, 80, 180, WHITE)
+    canvas.line(((42, 104), (42, 124)), 6.0, None)
+    canvas.disc(42, 58, 20.0, WHITE, 6.0)
+    canvas.poly(arc_points(42, 46, 17.0, 180.0, 360.0), SNOW)
+    canvas.line(arc_points(42, 46, 17.0, 180.0, 360.0), 9.0, SNOW)
+    canvas.line(((19, 47), (65, 47)), 12.0, SNOW)
+    canvas.disc(42, 17, 8.0, SNOW)
+    canvas.clip(0, 0, SIZE, 122)
+
+
+def icon_staff_lower(canvas):
+    """Draws a seasonal worker with a gold arrow which goes down: a lower pay offered."""
+    worker(canvas)
+    gold_arrow(canvas, False)
+
+
+def icon_staff_higher(canvas):
+    """Draws a seasonal worker with a gold arrow which goes up: a higher pay offered."""
+    worker(canvas)
+    gold_arrow(canvas, True)
+
+
 def icon_tool_sound(canvas):
     """Draws a loudspeaker and two waves of its sound, the far one in gold."""
     canvas.box(8, 44, 40, 84, 6.0, WHITE)
@@ -1126,6 +1150,8 @@ ICONS = (
     ("event-let", icon_event_let, NAVY, "an open hand waving off, a random event let be"),
     ("price-lower", icon_price_lower, NAVY, "a price tag and an arrow down"),
     ("price-higher", icon_price_higher, NAVY, "a price tag and an arrow up"),
+    ("staff-lower", icon_staff_lower, NAVY, "a worker in a bobble hat and an arrow down, the pay offered"),
+    ("staff-higher", icon_staff_higher, NAVY, "a worker in a bobble hat and an arrow up, the pay offered"),
     ("loan-borrow", icon_loan_borrow, NAVY, "a bank and an arrow leaving it, money borrowed"),
     ("loan-repay", icon_loan_repay, NAVY, "an arrow entering a bank, money paid back"),
     ("sale-buy", icon_sale_buy, NAVY, "a mountain and a key, a neighboring resort bought"),

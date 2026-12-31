@@ -321,8 +321,8 @@ final class SeasonText
         {
             switch (season.getNotice())
             {
-                case START -> lines.add(format("notice.start", getDay(season.getCalendar().works().last())));
-                case WINTER_STARTS -> addStart(lines, resort);
+                case START -> lines.add(format("notice.start", getDay(season.getRules().calendar().works().last())));
+                case WINTER_STARTS -> addStart(lines, season, resort);
                 case EVENT -> lines.add(strings.get("notice.event"));
                 default -> addReport(lines, season.getReport());
             }
@@ -412,7 +412,7 @@ final class SeasonText
         }
         else if (status == Status.SEASON)
         {
-            lines.add(format(status.getKey(), getDay(season.getCalendar().winter().first())));
+            lines.add(format(status.getKey(), getDay(season.getRules().calendar().winter().first())));
         }
         else if (status == Status.BROKEN)
         {
@@ -486,15 +486,17 @@ final class SeasonText
      * Tell that a winter starts.
      * 
      * @param lines The lines.
+     * @param season The days.
      * @param resort The resort.
      */
-    private void addStart(List<String> lines, Resort resort)
+    private void addStart(List<String> lines, Season season, Resort resort)
     {
         lines.add(strings.get("notice.winter_starts"));
         if (resort.lifts().isEmpty())
         {
             lines.add(strings.get("notice.nothing"));
         }
+        new StaffText(strings).addStart(lines, season);
     }
 
     /**
@@ -535,6 +537,10 @@ final class SeasonText
             lines.add(format("notice.repairs",
                              Integer.toString(report.getBreakdowns()),
                              Integer.toString(report.getRepairDays())));
+        }
+        if (report.getUnstaffedDays() > 0)
+        {
+            lines.add(format("notice.unstaffed", Integer.toString(report.getUnstaffedDays())));
         }
         addVisitors(lines, report.getAttendance());
         lines.add(format("notice.money",
@@ -585,6 +591,10 @@ final class SeasonText
                              CardText.group(Math.round(traffic.getFlow(index))),
                              strings.get("exposure." + side)));
             lines.add(getSnow(season, index));
+            if (season.getOperation().isForgotten(index))
+            {
+                lines.add(strings.get("status.forgotten"));
+            }
         }
     }
 
@@ -633,7 +643,7 @@ final class SeasonText
      */
     private String getPeriod(Season season)
     {
-        final Calendar calendar = season.getCalendar();
+        final Calendar calendar = season.getRules().calendar();
         final String period = season.isWinter() ? format(WINTER, getDay(calendar.winter().last()))
                                                 : format(WORKS, getDay(calendar.works().last()));
         final Holiday holiday = calendar.getHoliday(season.getDate());

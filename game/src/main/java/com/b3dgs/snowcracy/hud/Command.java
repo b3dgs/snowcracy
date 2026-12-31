@@ -134,6 +134,8 @@ public enum Command
     PRICE(Automation.PRICE),
     /** Overhaul the lifts that need it, or let the player ask for it. */
     OVERHAUL(Automation.OVERHAUL),
+    /** Hires for the winter, or lets the player choose the pay. */
+    HIRING(Automation.HIRING),
     /** Lets the time go on when something happens, or stops it. */
     EVENTS(Automation.EVENTS),
     /** Acts on what happens, or accepts what is proposed. */
@@ -156,6 +158,10 @@ public enum Command
     CHEAPER("price.lower"),
     /** Raises the price of the lifts. */
     DEARER("price.higher"),
+    /** Lowers the pay of the people hired. */
+    PAY_LESS("staff.lower"),
+    /** Raises the pay of the people hired. */
+    PAY_MORE("staff.higher"),
     /** Borrows money. */
     BORROW("loan.borrow"),
     /** Pays money back. */
@@ -302,9 +308,19 @@ public enum Command
                                                      EVENTS,
                                                      PRICE,
                                                      CHEAPER,
-                                                     DEARER);
+                                                     DEARER,
+                                                     HIRING,
+                                                     PAY_LESS,
+                                                     PAY_MORE);
     /** The buttons of the money, from left to right. */
-    static final List<Command> MONEY = List.of(BORROW, REPAY, PRICE, CHEAPER, DEARER);
+    static final List<Command> MONEY = List.of(BORROW,
+                                               REPAY,
+                                               PRICE,
+                                               CHEAPER,
+                                               DEARER,
+                                               HIRING,
+                                               PAY_LESS,
+                                               PAY_MORE);
     /** The buttons of the volumes, from left to right. */
     static final List<Command> VOLUMES = List.of(MUSIC,
                                                  MUSIC_LOWER,

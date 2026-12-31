@@ -59,6 +59,8 @@ public enum Weight
     BREAKDOWNS(WeightGroup.LIFTS, Percent.NONE, Percent.TRIPLE, 50, 150),
     /** What the repairs and the overhauls cost. */
     REPAIRS(WeightGroup.LIFTS, Percent.HALF, Percent.TRIPLE, 70, 130),
+    /** How often few people look for work in winter. */
+    HIRING(WeightGroup.LIFTS, Percent.NONE, Percent.TRIPLE, 50, 140),
     /** How often something happens. */
     EVENTS(WeightGroup.EVENTS, Percent.NONE, Percent.TRIPLE, 80, 120),
     /** How long the troubles last, and what it costs to end them. */

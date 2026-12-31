@@ -350,6 +350,7 @@ final class SavedGameTest
             season.toggle(automation);
         }
         season.getBudget().changeFare(3);
+        season.getStaff().changePay(2);
         season.getBudget().getTreasury().borrow();
         season.refresh();
         check(map, Start.DEVELOPED, season, 60);

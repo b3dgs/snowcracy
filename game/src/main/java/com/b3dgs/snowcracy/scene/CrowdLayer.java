@@ -94,7 +94,7 @@ final class CrowdLayer
     void update(double stepSeconds)
     {
         final int speed = season.getSpeed();
-        final double haste = season.getRhythm() == Rhythm.DAY ? season.getCalendar().pace().getHaste(speed)
+        final double haste = season.getRhythm() == Rhythm.DAY ? season.getRules().calendar().pace().getHaste(speed)
                                                               : HASTE[speed];
         crowd.setNight(season.isNight());
         crowd.update(stepSeconds, haste, season.isPaused());

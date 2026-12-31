@@ -158,8 +158,8 @@ holidays and attendance, what is open or closed, available workers, the layout a
   |---|---|---|
   | Weather | Snowfall, warm and cold spells, dry spells, storms, how much winters differ | |
   | Money | Money at the start, building prices, running costs, spending of the visitors, loan interest | |
-  | Lifts | Wear, breakdowns, prices of the repairs and overhauls | |
-  | People | Number of visitors, how hard they are to please, how much the lift price matters, accidents | How easy it is to hire |
+  | Lifts | Wear, breakdowns, prices of the repairs and overhauls, how often few workers can be hired | |
+  | People | Number of visitors, how hard they are to please, how much the lift price matters, accidents | |
   | Random events | How often they happen, how long the troubles last and cost | |
 
 - **P-03 Presets.** Three presets, Relaxed, Balanced and Realistic, set all the sliders at once. Each slider can still
@@ -206,7 +206,7 @@ holidays and attendance, what is open or closed, available workers, the layout a
   Something removed gives nothing back. In debt the resort goes on, but nothing more can be planned.
 - **P-18 Price of the lifts** for REQ-60: the game sets it, from 15 to 65 Flakes a day, higher with more open runs, as
   long as the player does not choose it (P-23).
-- **P-19 First running costs**: the staff and the power of the open lifts, grooming, the water and the electricity of the
+- **P-19 First running costs**: the staff of the winter (P-74), the power of the open lifts, grooming, the water and the electricity of the
   snow cannons, 3 % of the price of all that is built each year, and offices. A first resort of 15 million earns up to a
   third of its price in a good winter, and loses money in one without snow.
 
@@ -223,7 +223,7 @@ holidays and attendance, what is open or closed, available workers, the layout a
 - **P-31 Share already built** for REQ-11: the share of the lifts of the generated resort, with their runs. The town
   grows with it, from the village to the whole town (P-42).
 
-- **P-22 Manual control** for REQ-61: three boxes, all ticked at the start: opening, grooming and the price of the lifts.
+- **P-22 Manual control** for REQ-61: boxes, all ticked at the start, among them opening, grooming and the price of the lifts.
   A run can be opened by hand from 5 cm of snow. A run opened early or not groomed keeps 60 % of the opinion of its snow
   and has 1.5 times more accidents.
 - **P-23 Price chosen by the player** for REQ-61: against the price the game would set, a price 10 % higher brings about
@@ -302,6 +302,12 @@ holidays and attendance, what is open or closed, available workers, the layout a
 - **P-73 Choice of the mountain** for REQ-12: six folded maps on the first page of a new game, the random mountain first. A
   mountain made by hand never changes, and its number gives other winters and neighbors. Another value on a slider of the
   mountain makes a random one of it.
+- **P-74 Staff of the winter** for REQ-14 and REQ-60: lift crews and groomer drivers sign for the whole winter and are
+  paid whatever is open, so a winter without snow costs more. Four winters in ten have too few workers, never the first one. The game raises
+  the pay by up to 15 % by itself, which is not enough in the worst winters. The player can take the pay over, from 80 to 150 %.
+- **P-75 Too few people** for P-74: the lifts that matter least close and the hardest runs are not groomed, chosen by the game each day.
+  Visitors also find the welcome worse. A small resort never lacks anybody: some people live there
+  ([Staff](game.md#staff)).
 
 ## Open questions
 
@@ -315,7 +321,7 @@ None of them blocks the first playable version (REQ-02).
   the town and the equipment. *Recommended:* lifts, slopes and town together, with matching running costs and debt.
   The game counts the lifts with their runs, and the town (P-31, P-42).
 - **Q-10 Which automations exist besides opening, grooming, the price of the lifts (P-22), snow making (P-10),
-  the overhauls of the lifts (P-50) and the time that goes on during the events (P-69)?** Candidate: hiring.
+  the overhauls of the lifts (P-50), the time that goes on during the events (P-69) and hiring (P-74)?** No candidate now.
 - **Q-12 Does the player choose the calendar?** School holidays and the season depend on the country and the hemisphere.
   *Recommended:* one invented northern calendar first (P-04).
 - **Q-13 Which platform comes first?** The repository builds for desktop, Android, iOS and web. Drawing slopes with a
