@@ -28,7 +28,7 @@ import com.b3dgs.snowcracy.weather.SnowDay;
 import com.b3dgs.snowcracy.weather.SnowQuality;
 
 /**
- * What the skiers of each level think of a day: the product of six concerns, so that one that is very bad is not
+ * What the skiers of each level think of a day: the product of its concerns, so that one that is very bad is not
  * hidden by the others.
  */
 final class DayJudge
@@ -74,6 +74,8 @@ final class DayJudge
     private final boolean closed;
     /** What the opinions are multiplied by. */
     private final double mood;
+    /** How the visitors reached the lifts. */
+    private final Arrival arrival;
 
     /**
      * Judge a day.
@@ -96,6 +98,7 @@ final class DayJudge
         this.rules = rules;
         this.town = town;
         mood = offer.mood();
+        arrival = offer.arrival();
         closed = traffic.getTrails().getLegs().isEmpty();
         final double height = terrain.getBase() + terrain.getRise() / 2;
         final double cold = Math.max(0, COLD - snow.getWeather().getTemperature(height)) * COLD_LOSS;
@@ -263,14 +266,16 @@ final class DayJudge
      */
     private double getMark(Party party, Concern concern)
     {
-        if (concern == Concern.SERVICES)
+        final double[] marks = joined[party.getLevel().ordinal()];
+        final double mark = switch (concern)
         {
-            return Math.max(WORST, town.getMark(party));
-        }
-        final double mark = joined[party.getLevel().ordinal()][concern.ordinal()];
-        // Those who stay long want more runs.
-        final double good = concern == Concern.VARIETY ? 1 - Maths.exp(-mark / (RUNS + party.getDay())) : mark;
-        return Maths.clamp(good, WORST, 1);
+            case SERVICES -> town.getMark(party);
+            case ROAD -> party.getDay() == 1 ? arrival.way() : arrival.stay();
+            // Those who stay long want more runs.
+            case VARIETY -> 1 - Maths.exp(-marks[concern.ordinal()] / (RUNS + party.getDay()));
+            default -> marks[concern.ordinal()];
+        };
+        return Maths.clamp(mark, WORST, 1);
     }
 
     /**
@@ -337,6 +342,7 @@ final class DayJudge
             case WEATHER -> Reason.WEATHER;
             case PRICE -> Reason.PRICE;
             case SERVICES -> Reason.SERVICES;
+            case ROAD -> Reason.ROAD;
         };
     }
 }

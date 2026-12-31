@@ -14,12 +14,12 @@
       "acted": 1,
       "price": 40000.0,
       "usual": {
-        "day": 0.1,
-        "stay": 0.3
-      },
-      "other": {
         "day": 0.5,
         "stay": 0.7
+      },
+      "other": {
+        "day": 0.8,
+        "stay": 0.9
       }
     },
     "avalanche": {

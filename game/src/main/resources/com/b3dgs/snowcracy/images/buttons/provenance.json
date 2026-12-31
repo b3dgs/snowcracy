@@ -618,6 +618,83 @@
       ],
       "comment": "Icon of a button, a chevron to the right, the next people of a list, drawn by scripts/generate-button-icons.py"
     },
+    "tool-access.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a car on a gold road at the foot of the mountain, the road and the car parks, drawn by scripts/generate-button-icons.py"
+    },
+    "access-shuttles-less.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a shuttle and an arrow down, one less, drawn by scripts/generate-button-icons.py"
+    },
+    "access-shuttles-more.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a shuttle and an arrow up, one more, drawn by scripts/generate-button-icons.py"
+    },
+    "access-valley-less.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a parking sign at the foot of a mountain and an arrow down, drawn by scripts/generate-button-icons.py"
+    },
+    "access-valley-more.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a parking sign at the foot of a mountain and an arrow up, drawn by scripts/generate-button-icons.py"
+    },
+    "access-heights-less.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a parking sign on a mountain and an arrow down, drawn by scripts/generate-button-icons.py"
+    },
+    "access-heights-more.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a parking sign on a mountain and an arrow up, drawn by scripts/generate-button-icons.py"
+    },
     "loan-borrow.png": {
       "author": "Byron 3D Games Studio",
       "source": "generated",

@@ -175,7 +175,7 @@ final class Estate
             sale = new Sale(resort,
                             partner.season().getBudget().getPrice(),
                             own.getFree(),
-                            own.getFame(),
+                            own.getVisitors().getFame(),
                             own.getRules().prices().budget().merger());
         }
         return sale;

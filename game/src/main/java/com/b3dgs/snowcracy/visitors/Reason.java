@@ -39,6 +39,8 @@ public enum Reason
     PRICE("reason.price"),
     /** Something is missing in the town. */
     SERVICES("reason.services"),
+    /** The way to the resort is long. */
+    ROAD("reason.road"),
     /** What happens in the resort spoils the day. */
     EVENT("reason.event"),
     /** Nothing is open. */

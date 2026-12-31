@@ -108,7 +108,7 @@ final class Growth
     private boolean isLinked(BitSet lifts)
     {
         final BitSet runs = findRuns(lifts);
-        final Access access = new Access(whole, lifts::get, runs::get, false);
+        final Access access = new Access(whole, lifts::get, runs::get, false, -1);
         return lifts.stream().allMatch(lift -> access.getLift(lift) == Link.LINKED);
     }
 
@@ -126,7 +126,7 @@ final class Growth
         do
         {
             before = runs.cardinality();
-            final Access access = new Access(whole, lifts::get, runs::get, false);
+            final Access access = new Access(whole, lifts::get, runs::get, false, -1);
             for (int i = runs.nextSetBit(0); i >= 0; i = runs.nextSetBit(i + 1))
             {
                 if (access.getRun(i) != Link.LINKED)

@@ -190,7 +190,7 @@ final class TownCardText
             final int used = switch (service)
             {
                 case BEDS -> summary.getPeople() - summary.getDayVisitors();
-                case PLACES -> summary.getDayVisitors();
+                case PLACES -> season.getRoad().getDay().town() + season.getRoad().getDay().coaches();
                 default -> day.getNeed(service);
             };
             final int most = amenities.getCapacity(service);

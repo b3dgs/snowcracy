@@ -273,6 +273,16 @@ public final class Budget
     }
 
     /**
+     * Pay the shuttles from the car parks to the lifts.
+     * 
+     * @param cost Their cost of the day, in Flakes.
+     */
+    public void drive(long cost)
+    {
+        spend(Entry.SHUTTLES, cost);
+    }
+
+    /**
      * Pay the repair of a lift.
      * 
      * @param cost The cost, in Flakes.

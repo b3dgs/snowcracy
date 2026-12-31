@@ -64,6 +64,8 @@ final class ChoiceRows
     private final ButtonRow money;
     /** The buttons of the staff. */
     private final ButtonRow people;
+    /** The buttons of the road. */
+    private final ButtonRow roads;
     /** What buys or merges the resort shown. */
     private final ButtonRow sales;
     /** What links the resort shown to the first one. */
@@ -99,9 +101,10 @@ final class ChoiceRows
         automations = new ButtonRow(textures, fonts, Command.AUTOMATIONS);
         money = new ButtonRow(textures, fonts, Command.MONEY);
         people = new ButtonRow(textures, fonts, Command.PEOPLE);
+        roads = new ButtonRow(textures, fonts, Command.ROADS);
         sales = new ButtonRow(textures, fonts, Command.SALES);
         links = new ButtonRow(textures, fonts, Command.LINKS);
-        rows = List.of(levels, types, cannons, orders, automations, money, people, sales, links);
+        rows = List.of(levels, types, cannons, orders, automations, money, people, roads, sales, links);
     }
 
     /**
@@ -137,6 +140,7 @@ final class ChoiceRows
         showPage(automations, free && page == Page.RULES, season);
         showPage(money, free && page == Page.MONEY, season);
         showPage(people, free && page == Page.STAFF, season);
+        showRoads(free && page == Page.ACCESS, season);
         sales.setShown(false);
         links.setShown(false);
     }
@@ -399,14 +403,64 @@ final class ChoiceRows
                     }
                     case STAFF_BEFORE, STAFF_NEXT -> show(button, Hud.PLATE, false);
                     case GUIDE -> showBox(button, guided);
-                    case BORROW -> show(button, Hud.PLATE, budget.getTreasury().canBorrow());
-                    case REPAY -> show(button, Hud.PLATE, budget.getTreasury().canRepay());
+                    case SHUTTLES_LESS, SHUTTLES_MORE -> showRoad(button, season);
+                    case BORROW, REPAY -> show(button, Hud.PLATE, isLendable(command, budget));
                     default -> showBox(button, asked.isAutomatic(command.getAutomation()));
                 }
                 button.setLook(Hud.PLATE, false);
             }
             placeRow(row);
         }
+    }
+
+    /**
+     * Show the buttons of the road.
+     * 
+     * @param there Whether they are shown.
+     * @param season The days.
+     */
+    private void showRoads(boolean there, Season season)
+    {
+        roads.setShown(there);
+        if (there)
+        {
+            roads.getButtons().forEach(button -> showRoad(button, season));
+            placeRow(roads);
+        }
+    }
+
+    /**
+     * Show a button of the road.
+     * 
+     * @param button The button.
+     * @param season The days.
+     */
+    private void showRoad(Button button, Season season)
+    {
+        final Command command = button.getCommand();
+        final boolean automatic = season.getOperation().getOrders().isAutomatic(Automation.SHUTTLES);
+        if (command == Command.SHUTTLES)
+        {
+            showBox(button, automatic);
+        }
+        else
+        {
+            button.setPresent(!automatic || command != Command.SHUTTLES_LESS && command != Command.SHUTTLES_MORE);
+            show(button, Hud.PLATE, RoadText.canChange(command, season));
+            button.setLook(Hud.PLATE, false);
+        }
+    }
+
+    /**
+     * Tell whether money can be borrowed or paid back.
+     * 
+     * @param command The command of the button.
+     * @param budget The money.
+     * @return <code>true</code> if it can.
+     */
+    private static boolean isLendable(Command command, Budget budget)
+    {
+        return command == Command.BORROW ? budget.getTreasury().canBorrow() : budget.getTreasury().canRepay();
     }
 
     /**

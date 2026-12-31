@@ -550,10 +550,12 @@ final class HudTest
                                 Command.EVENTS,
                                 Command.PRICE,
                                 Command.HIRING,
+                                Command.SHUTTLES,
                                 Command.GUIDE),
                      findRow());
         season.toggle(Automation.PRICE);
         season.toggle(Automation.HIRING);
+        season.toggle(Automation.SHUTTLES);
         assertEquals(EnumSet.copyOf(Command.AUTOMATIONS), findRow());
         hud.askCard(Command.BUDGET);
         assertFalse(hud.isAsked(Page.RULES));

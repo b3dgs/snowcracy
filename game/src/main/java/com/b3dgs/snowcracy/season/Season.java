@@ -23,6 +23,7 @@ import com.b3dgs.snowcracy.events.Events;
 import com.b3dgs.snowcracy.operation.Automation;
 import com.b3dgs.snowcracy.operation.Operation;
 import com.b3dgs.snowcracy.resort.ResortEditor;
+import com.b3dgs.snowcracy.road.RoadAccess;
 import com.b3dgs.snowcracy.save.StateReader;
 import com.b3dgs.snowcracy.save.StateWriter;
 import com.b3dgs.snowcracy.snowmaking.Snowmaking;
@@ -135,16 +136,6 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
     }
 
     /**
-     * Get the reputation of the resort as it is told.
-     * 
-     * @return The reputation, from 0 to 100.
-     */
-    public long getFame()
-    {
-        return Math.round(getVisitors().getReputation());
-    }
-
-    /**
      * Merge with a resort: it joins without being paid, and its owners keep a share of what it earns.
      * 
      * @param other The resort, prepared by this one.
@@ -152,7 +143,8 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
      */
     public boolean merge(Season other)
     {
-        final boolean merged = !isOwned(other) && getFame() >= rules.prices().budget().merger().reputation();
+        final double least = rules.prices().budget().merger().reputation();
+        final boolean merged = !isOwned(other) && getVisitors().getFame() >= least;
         if (merged)
         {
             other.getBudget().merge();
@@ -464,6 +456,16 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
     public boolean isWorksSeason()
     {
         return rules.calendar().works().contains(getDate());
+    }
+
+    /**
+     * Get how the visitors reach the resort.
+     * 
+     * @return The road, the car parks away from the town and the shuttles.
+     */
+    public RoadAccess getRoad()
+    {
+        return days.getRoad();
     }
 
     /**

@@ -16,12 +16,6 @@
  */
 package com.b3dgs.snowcracy.crowd;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.UncheckedIOException;
-
-import com.b3dgs.lionengine.graphics.PixelBuffer;
-import com.b3dgs.lionengine.graphics.PngDecoder;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -48,44 +42,21 @@ final class Outfits
     private static final int POSES = 4;
     /** The file. */
     private static final ResourceKey FILE = new ResourceKey("images/visitors/skiers.png");
-    /** The bits of a channel of a color. */
-    private static final int CHANNEL = 0xFF;
-    /** The place of the opacity in a color. */
-    private static final int OPACITY = 24;
-    /** The place of each other channel in a color. */
-    private static final int[] SHIFTS =
-    {
-        16, 8, 0
-    };
 
-    /** The pictures as they are in the file. */
-    private final PixelBuffer sheet;
-    /** The textures of the renderer. */
-    private final TextureStore textures;
-    /** The texture in the size shown, <code>null</code> before the first one. */
-    private Integer texture;
-    /** The side of a picture, in pixels. */
-    private int side;
+    /** The pictures. */
+    private final PictureSheet sheet;
 
     /**
      * Load the pictures.
      * 
      * @param resources The game resources.
      * @param textures The textures of the renderer.
-     * @throws UncheckedIOException If they cannot be read.
+     * @throws java.io.UncheckedIOException If they cannot be read.
      */
     Outfits(Resources resources, TextureStore textures)
     {
         super();
-        this.textures = textures;
-        try (InputStream input = resources.open(FILE))
-        {
-            sheet = new PngDecoder().decode(input);
-        }
-        catch (final IOException exception)
-        {
-            throw new UncheckedIOException(exception);
-        }
+        sheet = new PictureSheet(resources, textures, FILE, POSES, ADULTS + CHILDREN);
     }
 
     /**
@@ -95,14 +66,7 @@ final class Outfits
      */
     void setSize(int size)
     {
-        if (size != side)
-        {
-            close();
-            side = size;
-            texture = Integer.valueOf(textures.create(POSES * size,
-                                                      (ADULTS + CHILDREN) * size,
-                                                      resize(POSES * size, (ADULTS + CHILDREN) * size)));
-        }
+        sheet.setWidth(size);
     }
 
     /**
@@ -117,15 +81,7 @@ final class Outfits
      */
     void draw(CommandBuffer commands, int outfit, int pose, double x, double y, double alpha)
     {
-        final double half = side / 2.0;
-        final boolean inside = x > -half && x < commands.getLogicalWidth() + half
-                               && y > 0 && y < commands.getLogicalHeight() + side;
-        if (texture != null && inside)
-        {
-            commands.add(texture.intValue(), pose * side, outfit * side, side, side)
-                    .position((float) (x - half), (float) (y - side))
-                    .alpha((float) alpha);
-        }
+        sheet.draw(commands, pose, outfit, x, y, alpha);
     }
 
     /**
@@ -133,67 +89,6 @@ final class Outfits
      */
     void close()
     {
-        if (texture != null)
-        {
-            textures.release(texture.intValue());
-            texture = null;
-            side = 0;
-        }
-    }
-
-    /**
-     * Get the pictures in another size: each pixel is the mean of those it covers.
-     * 
-     * @param width The width of all of them, in pixels.
-     * @param height The height of all of them, in pixels.
-     * @return The pixels, row by row.
-     */
-    private int[] resize(int width, int height)
-    {
-        final int[] pixels = new int[width * height];
-        for (int i = 0; i < pixels.length; i++)
-        {
-            final int x = i % width;
-            final int y = i / width;
-            final int left = x * sheet.getWidth() / width;
-            final int top = y * sheet.getHeight() / height;
-            pixels[i] = getMean(left,
-                                top,
-                                Math.max(left + 1, (x + 1) * sheet.getWidth() / width),
-                                Math.max(top + 1, (y + 1) * sheet.getHeight() / height));
-        }
-        return pixels;
-    }
-
-    /**
-     * Get the mean color of a part of the file: a transparent pixel gives no color.
-     * 
-     * @param left The first column.
-     * @param top The first line.
-     * @param right The column after the last one.
-     * @param bottom The line after the last one.
-     * @return The color.
-     */
-    private int getMean(int left, int top, int right, int bottom)
-    {
-        final int[] sums = new int[SHIFTS.length];
-        final int count = (right - left) * (bottom - top);
-        int opacity = 0;
-        for (int pixel = 0; pixel < count; pixel++)
-        {
-            final int color = sheet.getPixel(left + pixel % (right - left), top + pixel / (right - left));
-            final int weight = color >>> OPACITY;
-            opacity += weight;
-            for (int i = 0; i < sums.length; i++)
-            {
-                sums[i] += (color >> SHIFTS[i] & CHANNEL) * weight;
-            }
-        }
-        int mean = opacity / count << OPACITY;
-        for (int i = 0; i < sums.length && opacity > 0; i++)
-        {
-            mean |= sums[i] / opacity << SHIFTS[i];
-        }
-        return mean;
+        sheet.close();
     }
 }

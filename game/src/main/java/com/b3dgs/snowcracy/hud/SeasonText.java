@@ -553,6 +553,12 @@ final class SeasonText
         {
             lines.add(format("notice.unstaffed", Integer.toString(report.getUnstaffedDays())));
         }
+        if (report.getTurned() + report.getRefused() > 0)
+        {
+            lines.add(format("notice.road",
+                             CardText.group(report.getTurned()),
+                             CardText.group(report.getRefused())));
+        }
         addVisitors(lines, report.getAttendance());
         lines.add(format("notice.money",
                          CardText.group(report.getAccounts().getIncome()),

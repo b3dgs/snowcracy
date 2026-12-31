@@ -159,7 +159,7 @@ final class VisitorsTest
         return new Traffic(new Trails(editor.getResort(), operation), new int[]
         {
             people, people, people, people
-        });
+        }, 0);
     }
 
     /**
@@ -409,7 +409,7 @@ final class VisitorsTest
             crowd.come(resort, operation, getDay(GameDate.SUNDAY), false, FINE, prices[i]);
             people[i] = crowd.getSummary().getPeople();
             crowd.open(resort, operation);
-            crowd.ski(getSnow(FINE), new Offer(prices[i], run -> false, 1));
+            crowd.ski(getSnow(FINE), new Offer(prices[i], run -> false, 1, Arrival.USUAL));
             crowd.judge();
             people[i] = crowd.getSummary().getPeople();
             opinions[i] = crowd.getSummary().getSatisfaction();
@@ -449,7 +449,7 @@ final class VisitorsTest
     void testRough()
     {
         final Opinion opinion = RULES.visitors().opinion();
-        final Offer rough = new Offer(1, run -> true, 1);
+        final Offer rough = new Offer(1, run -> true, 1, Arrival.USUAL);
         final Party party = new Party(1, PartyKind.ALONE, 0, SkiLevel.INTERMEDIATE, 1, false, 100, 1);
         final DayJudge good = new DayJudge(opinion, send(100), terrain, getSnow(FINE), Offer.USUAL, FULL);
         good.judge(party);

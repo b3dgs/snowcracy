@@ -48,7 +48,8 @@
       "snow": 0.12,
       "weather": 0.16,
       "price": 0.25,
-      "services": 0.15
+      "services": 0.15,
+      "road": 0.15
     },
     "snows": {
       "none": 0.2,

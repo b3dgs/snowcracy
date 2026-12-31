@@ -1,0 +1,37 @@
+{
+  "format": "game.road",
+  "version": 1,
+  "traffic": {
+    "cars": 550.0,
+    "people": 2.7,
+    "coach": 45.0,
+    "coaches": 0.2,
+    "jam": 75.0,
+    "longest": 240.0,
+    "bearable": 20.0,
+    "unbearable": 100.0,
+    "patience": 45.0
+  },
+  "snow": 6.0,
+  "heavy": 18.0,
+  "states": {
+    "clear": { "flow": 1.0, "delay": 0.0 },
+    "snowy": { "flow": 0.65, "delay": 10.0 },
+    "buried": { "flow": 0.35, "delay": 30.0 },
+    "rocks": { "flow": 0.5, "delay": 20.0 }
+  },
+  "parks": {
+    "valley": { "price": 400.0, "most": 1500 },
+    "heights": { "price": 1200.0, "most": 400 }
+  },
+  "shuttle": {
+    "seats": 50,
+    "trips": 4,
+    "price": 700.0,
+    "most": 20,
+    "ride": 15.0
+  },
+  "step": 100,
+  "walk": 17.0,
+  "reach": 500.0
+}

@@ -60,6 +60,8 @@ final class PlanningText
     private final LinkText links;
     /** The texts of the people hired. */
     private final StaffText staff;
+    /** The texts of the road. */
+    private final RoadText road;
     /** Whether the guide already tells how to start. */
     private boolean guided;
 
@@ -76,6 +78,7 @@ final class PlanningText
         lifts = new MaintenanceText(strings);
         links = new LinkText(strings);
         staff = new StaffText(strings);
+        road = new RoadText(strings);
     }
 
     /**
@@ -147,6 +150,7 @@ final class PlanningText
         {
             case RULES -> addRules(lines, season, planning.getEditor().getResort());
             case STAFF -> staff.addPeople(lines, season);
+            case ACCESS -> road.addAccess(lines, season);
             case MONEY -> addMoney(lines, season, planning.getEditor().getResort());
             default -> addDay(lines, season, planning);
         }
@@ -165,6 +169,7 @@ final class PlanningText
         lines.addAll(days.getNotice(season, resort));
         lifts.addResort(lines, season, resort);
         staff.addResort(lines, season);
+        road.addResort(lines, season);
         addResort(lines, planning);
         links.addLink(lines, season);
     }

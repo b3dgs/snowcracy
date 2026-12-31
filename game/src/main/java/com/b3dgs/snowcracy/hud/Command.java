@@ -50,6 +50,8 @@ public enum Command
     BUDGET("tool.budget"),
     /** Shows the people who work there. */
     STAFF("tool.staff"),
+    /** Shows the road, the car parks and the shuttles. */
+    ACCESS("tool.access"),
     /** Shows what the game does by itself. */
     RULES("tool.rules"),
     /** Shows the volumes. */
@@ -138,6 +140,8 @@ public enum Command
     OVERHAUL(Automation.OVERHAUL),
     /** Hires for the winter, or lets the player choose the pay. */
     HIRING(Automation.HIRING),
+    /** Sends the shuttles that are needed, or lets the player choose. */
+    SHUTTLES(Automation.SHUTTLES),
     /** Lets the time go on when something happens, or stops it. */
     EVENTS(Automation.EVENTS),
     /** Acts on what happens, or accepts what is proposed. */
@@ -172,6 +176,18 @@ public enum Command
     STAFF_BEFORE("staff.before"),
     /** Shows the people after those of the list. */
     STAFF_NEXT("staff.next"),
+    /** Sends one shuttle less. */
+    SHUTTLES_LESS("access.shuttles_less"),
+    /** Sends one shuttle more. */
+    SHUTTLES_MORE("access.shuttles_more"),
+    /** Makes the car park of the valley smaller. */
+    VALLEY_LESS("access.valley_less"),
+    /** Makes the car park of the valley larger. */
+    VALLEY_MORE("access.valley_more"),
+    /** Makes the car park on the heights smaller. */
+    HEIGHTS_LESS("access.heights_less"),
+    /** Makes the car park on the heights larger. */
+    HEIGHTS_MORE("access.heights_more"),
     /** Borrows money. */
     BORROW("loan.borrow"),
     /** Pays money back. */
@@ -257,6 +273,7 @@ public enum Command
                                                VISITORS,
                                                BUDGET,
                                                STAFF,
+                                               ACCESS,
                                                RULES,
                                                SOUND,
                                                NEW,
@@ -323,6 +340,9 @@ public enum Command
                                                      HIRING,
                                                      PAY_LESS,
                                                      PAY_MORE,
+                                                     SHUTTLES,
+                                                     SHUTTLES_LESS,
+                                                     SHUTTLES_MORE,
                                                      GUIDE);
     /** The buttons of the money, from left to right. */
     static final List<Command> MONEY = List.of(BORROW,
@@ -332,6 +352,16 @@ public enum Command
                                                DEARER);
     /** The buttons of the staff, from left to right. */
     static final List<Command> PEOPLE = List.of(HIRING, PAY_LESS, PAY_MORE, STAFF_BEFORE, STAFF_NEXT);
+    /** The buttons of the pay, from left to right. */
+    private static final List<Command> PAYS = List.of(PAY_LESS, PAY_MORE);
+    /** The buttons of the road, from left to right. */
+    static final List<Command> ROADS = List.of(SHUTTLES,
+                                               SHUTTLES_LESS,
+                                               SHUTTLES_MORE,
+                                               VALLEY_LESS,
+                                               VALLEY_MORE,
+                                               HEIGHTS_LESS,
+                                               HEIGHTS_MORE);
     /** The buttons of the volumes, from left to right. */
     static final List<Command> VOLUMES = List.of(MUSIC,
                                                  MUSIC_LOWER,
@@ -552,13 +582,14 @@ public enum Command
     }
 
     /**
-     * Tell whether it changes the price of the lifts, the pay of the staff or the loan.
+     * Tell whether it changes the price of the lifts, the pay of the staff, the loan, the car parks or the shuttles.
      * 
      * @return <code>true</code> if it does.
      */
     public boolean isMoney()
     {
-        return getAutomation() == null && (MONEY.contains(this) || this == PAY_LESS || this == PAY_MORE);
+        return getAutomation() == null
+               && Stream.of(MONEY, ROADS, PAYS).anyMatch(row -> row.contains(this));
     }
 
     /**
@@ -599,7 +630,13 @@ public enum Command
     public boolean isButtonOnly()
     {
         return getLiftType() != null || getStructure() != null || UNTAUGHT.contains(this)
-               || Stream.of(SNOW, ORDERS, AUTOMATIONS, MONEY, PEOPLE, ANSWERS, SALES, LINKS, SETUP, PRESETS, VOLUMES)
+               || Stream.of(SNOW,
+                            ORDERS,
+                            AUTOMATIONS,
+                            MONEY,
+                            PEOPLE,
+                            ROADS,
+                            ANSWERS, SALES, LINKS, SETUP, PRESETS, VOLUMES)
                         .anyMatch(row -> row.contains(this));
     }
 
@@ -611,7 +648,7 @@ public enum Command
     public boolean isChoice()
     {
         return getLiftType() != null
-               || Stream.of(LEVELS, SNOW, ORDERS, AUTOMATIONS, MONEY, PEOPLE, PRESETS, VOLUMES, RHYTHMS, SPEEDS)
+               || Stream.of(LEVELS, SNOW, ORDERS, AUTOMATIONS, MONEY, PEOPLE, ROADS, PRESETS, VOLUMES, RHYTHMS, SPEEDS)
                         .anyMatch(row -> row.contains(this));
     }
 

@@ -17,6 +17,7 @@
 package com.b3dgs.snowcracy.season;
 
 import com.b3dgs.snowcracy.economy.TownAccount;
+import com.b3dgs.snowcracy.road.RoadAccess;
 import com.b3dgs.snowcracy.town.TownEditor;
 import com.b3dgs.snowcracy.visitors.TownDay;
 import com.b3dgs.snowcracy.visitors.Visitors;
@@ -25,20 +26,21 @@ import com.b3dgs.snowcracy.visitors.Visitors;
  * What the budget needs to know about the town.
  * 
  * @param town The town.
+ * @param road The car parks away from it.
  * @param visitors The visitors.
  */
-record TownBooks(TownEditor town, Visitors visitors) implements TownAccount
+record TownBooks(TownEditor town, RoadAccess road, Visitors visitors) implements TownAccount
 {
     @Override
     public long getPlanned()
     {
-        return town.getPlanned();
+        return town.getPlanned() + road.getPlanned();
     }
 
     @Override
     public long getValue()
     {
-        return town.getValue();
+        return town.getValue() + road.getValue();
     }
 
     @Override

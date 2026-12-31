@@ -63,6 +63,8 @@ public final class Traffic
     private final double[][] chances;
     /** The share of the steps of the skiers on each leg, by level. */
     private final double[][] steps;
+    /** The share of the skiers who start at each node. */
+    private final double[] starts;
     /** The skiers of each level. */
     private final double[] skiers = new double[LEVELS.length];
     /** The queue of each lift that limits it, in seconds. */
@@ -77,11 +79,13 @@ public final class Traffic
      * 
      * @param trails The trails.
      * @param people The visitors of each level.
+     * @param heights The share of those who start from the car park on the heights.
      */
-    Traffic(Trails trails, int[] people)
+    Traffic(Trails trails, int[] people, double heights)
     {
         super();
         this.trails = trails;
+        starts = trails.getStarts(heights);
         legs = trails.getLegs().toArray(new Leg[0]);
         values = new double[LEVELS.length][trails.countNodes()];
         chances = new double[LEVELS.length][legs.length];
@@ -98,6 +102,26 @@ public final class Traffic
             }
             settle();
         }
+    }
+
+    /**
+     * Get where a skier starts the day.
+     * 
+     * @param drawn A number drawn from 0 to 1.
+     * @return The node: the town, or the station near the car park on the heights.
+     */
+    public int getStart(double drawn)
+    {
+        double left = drawn;
+        for (int i = 0; i < starts.length; i++)
+        {
+            left -= starts[i];
+            if (left < 0)
+            {
+                return i;
+            }
+        }
+        return 0;
     }
 
     /**
@@ -257,7 +281,7 @@ public final class Traffic
         final double[][] places = new double[LEVELS.length][trails.countNodes()];
         for (final double[] place : places)
         {
-            place[0] = 1;
+            System.arraycopy(starts, 0, place, 0, place.length);
         }
         for (int round = 0; round < ROUNDS; round++)
         {
@@ -341,14 +365,19 @@ public final class Traffic
         final double[] next = new double[places.length];
         for (int step = 0; step < WALK; step++)
         {
+            double lost = 0;
             for (int node = 0; node < places.length; node++)
             {
                 // Half of them stay, else all would go up then down together.
                 next[node] += places[node] / 2;
                 if (trails.getExits(node).isEmpty())
                 {
-                    next[0] += places[node] / 2;
+                    lost += places[node] / 2;
                 }
+            }
+            for (int node = 0; node < places.length; node++)
+            {
+                next[node] += lost * starts[node];
             }
             for (int i = 0; i < legs.length; i++)
             {

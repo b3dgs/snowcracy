@@ -1126,6 +1126,81 @@ def icon_town_pool(canvas):
         canvas.line(points, 10.0, WHITE if y == 82 else SNOW)
 
 
+def icon_tool_access(canvas):
+    """Draws a car which arrives at the foot of the mountain, on a gold road: the road, the car parks and the shuttles."""
+    canvas.poly(((8, 74), (46, 14), (66, 44), (82, 26), (120, 74)), SNOW, 0.0, 4.0)
+    small_car(canvas, 14, 108, 100.0, WHITE, 6.0)
+    canvas.line(((8, 117), (120, 117)), 9.0, GOLD)
+
+
+def shuttle(canvas):
+    """Draws a small bus seen from the side, with its gold band."""
+    canvas.box(4, 24, 92, 84, 9.0, WHITE)
+    for index in range(3):
+        canvas.box(12 + index * 25, 34, 32 + index * 25, 52, 3.0, None)
+    canvas.box(4, 60, 92, 69, 0.0, GOLD)
+    for x in (24, 70):
+        canvas.disc(x, 86, 15.0, None)
+        canvas.disc(x, 86, 10.0, WHITE)
+
+
+def icon_access_shuttles_less(canvas):
+    """Draws a shuttle with a gold arrow which goes down: one less."""
+    shuttle(canvas)
+    gold_arrow(canvas, False)
+
+
+def icon_access_shuttles_more(canvas):
+    """Draws a shuttle with a gold arrow which goes up: one more."""
+    shuttle(canvas)
+    gold_arrow(canvas, True)
+
+
+def park_sign(canvas, x, y):
+    """Draws the sign of a car park, the letter cut in a white square of which the middle is given."""
+    canvas.box(x - 27, y - 27, x + 27, y + 27, 8.0, WHITE, 6.0)
+    canvas.line(((x - 9, y - 15), (x - 9, y + 17)), 9.0, None)
+    canvas.arc(x, y - 6, 9.0, -90.0, 90.0, 9.0, None)
+    canvas.line(((x - 9, y - 15), (x, y - 15)), 9.0, None)
+    canvas.line(((x - 9, y + 3), (x, y + 3)), 9.0, None)
+
+
+def valley_park(canvas):
+    """Draws the sign of a car park at the foot of a mountain."""
+    canvas.poly(((14, 70), (58, 14), (102, 70)), SNOW, 0.0, 5.0)
+    park_sign(canvas, 36, 90)
+
+
+def heights_park(canvas):
+    """Draws the sign of a car park at the top of a mountain."""
+    canvas.poly(((8, 116), (46, 50), (84, 116)), SNOW, 0.0, 5.0)
+    park_sign(canvas, 46, 34)
+
+
+def icon_access_valley_less(canvas):
+    """Draws the car park of the valley with a gold arrow which goes down: fewer places."""
+    valley_park(canvas)
+    gold_arrow(canvas, False)
+
+
+def icon_access_valley_more(canvas):
+    """Draws the car park of the valley with a gold arrow which goes up: more places."""
+    valley_park(canvas)
+    gold_arrow(canvas, True)
+
+
+def icon_access_heights_less(canvas):
+    """Draws the car park on the heights with a gold arrow which goes down: fewer places."""
+    heights_park(canvas)
+    gold_arrow(canvas, False)
+
+
+def icon_access_heights_more(canvas):
+    """Draws the car park on the heights with a gold arrow which goes up: more places."""
+    heights_park(canvas)
+    gold_arrow(canvas, True)
+
+
 # Each icon: name of its file, function which draws it, plate of its button, what it shows.
 ICONS = (
     ("tool-lift", icon_tool_lift, NAVY, "a chair hanging from its cable"),
@@ -1184,6 +1259,13 @@ ICONS = (
     ("tool-staff", icon_tool_staff, NAVY, "a worker of the resort in a helmet and a jacket with a gold band, the staff"),
     ("staff-before", icon_staff_before, NAVY, "a chevron to the left, the people before in a list"),
     ("staff-next", icon_staff_next, NAVY, "a chevron to the right, the next people of a list"),
+    ("tool-access", icon_tool_access, NAVY, "a car on a gold road at the foot of the mountain, the road and the car parks"),
+    ("access-shuttles-less", icon_access_shuttles_less, NAVY, "a shuttle and an arrow down, one less"),
+    ("access-shuttles-more", icon_access_shuttles_more, NAVY, "a shuttle and an arrow up, one more"),
+    ("access-valley-less", icon_access_valley_less, NAVY, "a parking sign at the foot of a mountain and an arrow down"),
+    ("access-valley-more", icon_access_valley_more, NAVY, "a parking sign at the foot of a mountain and an arrow up"),
+    ("access-heights-less", icon_access_heights_less, NAVY, "a parking sign on a mountain and an arrow down"),
+    ("access-heights-more", icon_access_heights_more, NAVY, "a parking sign on a mountain and an arrow up"),
     ("loan-borrow", icon_loan_borrow, NAVY, "a bank and an arrow leaving it, money borrowed"),
     ("loan-repay", icon_loan_repay, NAVY, "an arrow entering a bank, money paid back"),
     ("sale-buy", icon_sale_buy, NAVY, "a mountain and a key, a neighboring resort bought"),

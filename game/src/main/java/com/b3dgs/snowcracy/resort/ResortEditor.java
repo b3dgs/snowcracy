@@ -22,6 +22,7 @@ import java.util.Deque;
 import java.util.List;
 import java.util.function.BiPredicate;
 import java.util.function.Consumer;
+import java.util.function.ToIntFunction;
 
 import com.b3dgs.snowcracy.save.StateReader;
 import com.b3dgs.snowcracy.save.StateWriter;
@@ -45,6 +46,8 @@ public final class ResortEditor
     private final Deque<Resort> past = new ArrayDeque<>();
     /** Tells what can be paid. */
     private BiPredicate<Resort, Resort> purse = (plan, next) -> true;
+    /** Finds the station near the car park on the heights, negative if there is none. */
+    private ToIntFunction<Resort> entrance = plan -> -1;
     /** The resort. */
     private Resort resort;
     /** Whether the player changed something since the start. */
@@ -76,6 +79,17 @@ public final class ResortEditor
     public void setPurse(BiPredicate<Resort, Resort> payer)
     {
         purse = payer;
+    }
+
+    /**
+     * Set where skiers can start other than from the town.
+     * 
+     * @param finder Finds the station near the car park on the heights, negative if there is none.
+     */
+    public void setEntrance(ToIntFunction<Resort> finder)
+    {
+        entrance = finder;
+        show(resort);
     }
 
     /**
@@ -473,6 +487,6 @@ public final class ResortEditor
     private void show(Resort next)
     {
         resort = next;
-        access = new Access(next);
+        access = new Access(next, lift -> true, run -> true, false, entrance.applyAsInt(next));
     }
 }

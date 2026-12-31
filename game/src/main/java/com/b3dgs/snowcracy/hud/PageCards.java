@@ -20,12 +20,13 @@ import com.b3dgs.lionengine.StringTable;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.render.TextureStore;
+import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.snowcracy.overlay.Fonts;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.season.Season;
 
 /**
- * The cards beside the buttons of a page, one at a time: the one of the budget and the one of the staff.
+ * The cards beside the buttons of a page, one at a time: the budget, the staff and the road.
  */
 final class PageCards
 {
@@ -33,19 +34,23 @@ final class PageCards
     private final BudgetCard budget;
     /** The card of the staff. */
     private final StaffCard staff;
+    /** The card of the road. */
+    private final RoadCard road;
 
     /**
      * Create the cards.
      * 
+     * @param resources The game resources.
      * @param textures The textures.
      * @param fonts The fonts.
      * @param strings The texts.
      */
-    PageCards(TextureStore textures, Fonts fonts, StringTable strings)
+    PageCards(Resources resources, TextureStore textures, Fonts fonts, StringTable strings)
     {
         super();
         budget = new BudgetCard(textures, fonts, strings);
         staff = new StaffCard(textures, fonts, strings);
+        road = new RoadCard(resources, textures, fonts, strings);
     }
 
     /**
@@ -57,6 +62,7 @@ final class PageCards
     {
         budget.ask(page == Page.MONEY);
         staff.ask(page == Page.STAFF);
+        road.ask(page == Page.ACCESS);
     }
 
     /**
@@ -66,7 +72,8 @@ final class PageCards
      */
     Page getAsked()
     {
-        final Page other = staff.isAsked() ? Page.STAFF : null;
+        final Page last = road.isAsked() ? Page.ACCESS : null;
+        final Page other = staff.isAsked() ? Page.STAFF : last;
         return budget.isAsked() ? Page.MONEY : other;
     }
 
@@ -77,7 +84,7 @@ final class PageCards
      */
     boolean isShown()
     {
-        return budget.isShown() || staff.isShown();
+        return budget.isShown() || staff.isShown() || road.isShown();
     }
 
     /**
@@ -87,6 +94,7 @@ final class PageCards
     {
         budget.hide();
         staff.hide();
+        road.hide();
     }
 
     /**
@@ -107,6 +115,10 @@ final class PageCards
         {
             staff.show(season, size);
         }
+        else if (road.isAsked())
+        {
+            road.show(season, size);
+        }
     }
 
     /**
@@ -116,11 +128,13 @@ final class PageCards
      * @param top The top under the tools, in pixels.
      * @param tools The right beside the tools, in pixels.
      * @param bottom The bottom of the frame, in pixels.
+     * @param panel The right of the panel, in pixels.
      */
-    void setPlace(double right, double top, double tools, double bottom)
+    void setPlace(double right, double top, double tools, double bottom, double panel)
     {
         budget.setPlace(right, top, tools, bottom);
         staff.setPlace(right, top, tools, bottom);
+        road.setPlace(panel, tools, bottom);
     }
 
     /**
@@ -130,7 +144,8 @@ final class PageCards
      */
     double getLeft()
     {
-        return staff.isShown() ? staff.getLeft() : budget.getLeft();
+        final double other = road.isShown() ? road.getLeft() : budget.getLeft();
+        return staff.isShown() ? staff.getLeft() : other;
     }
 
     /**
@@ -163,7 +178,7 @@ final class PageCards
      */
     boolean contains(double x, double y)
     {
-        return budget.contains(x, y) || staff.contains(x, y);
+        return budget.contains(x, y) || staff.contains(x, y) || road.contains(x, y);
     }
 
     /**
@@ -176,6 +191,7 @@ final class PageCards
     {
         budget.draw(commands, shapes);
         staff.draw(commands, shapes);
+        road.draw(commands, shapes);
     }
 
     /**
@@ -185,5 +201,6 @@ final class PageCards
     {
         budget.close();
         staff.close();
+        road.close();
     }
 }

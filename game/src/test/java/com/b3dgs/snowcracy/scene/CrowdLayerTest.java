@@ -16,7 +16,6 @@
  */
 package com.b3dgs.snowcracy.scene;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
@@ -45,6 +44,8 @@ final class CrowdLayerTest
     private static final int HEIGHT = 720;
     /** The duration of a step, in seconds. */
     private static final double STEP = 0.2;
+    /** The most cars of a night. */
+    private static final int CARS = 6;
 
     /** The renderer. */
     private final RecordingBackend renderer = new RecordingBackend();
@@ -70,7 +71,7 @@ final class CrowdLayerTest
         final Shapes shapes = new Shapes(renderer.getTextureStore());
         final MapCamera camera = new MapCamera();
         camera.setFrame(PictureFrame.of(WIDTH, HEIGHT), WIDTH, HEIGHT);
-        layer.show(season, view);
+        layer.show(season, view, false);
         for (int i = 0; i < 10; i++)
         {
             layer.update(STEP);
@@ -103,12 +104,13 @@ final class CrowdLayerTest
         {
             season.update(STEP, false);
         }
-        assertTrue(count(season, view) > 0);
+        final int day = count(season, view);
         while (!season.isNight())
         {
             season.update(STEP, false);
         }
         season.togglePause();
-        assertEquals(0, count(season, view));
+        assertTrue(count(season, view) <= CARS, "Only a car now and then");
+        assertTrue(day > CARS);
     }
 }

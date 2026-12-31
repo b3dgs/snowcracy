@@ -303,15 +303,15 @@ final class SeasonTest
         final PisteMap beside = map.createNeighbor(neighbor);
         final Season other = season.prepare(beside.getTerrain(), beside.getEditor(), neighbor.share());
         final MergerRules rules = season.getRules().prices().budget().merger();
-        assertTrue(season.getFame() < rules.reputation());
+        assertTrue(season.getVisitors().getFame() < rules.reputation());
         assertFalse(season.merge(other), "Nobody knows the resort yet");
         assertFalse(season.isOwned(other));
-        for (int i = 0; i < 20 && season.getFame() < rules.reputation(); i++)
+        for (int i = 0; i < 20 && season.getVisitors().getFame() < rules.reputation(); i++)
         {
             run(season);
         }
         final long cash = season.getBudget().getCash();
-        assertTrue(season.merge(other), "Reputation " + season.getFame());
+        assertTrue(season.merge(other), "Reputation " + season.getVisitors().getFame());
         assertTrue(season.isOwned(other));
         assertFalse(season.merge(other), "It is already merged");
         assertEquals(cash, season.getBudget().getCash());

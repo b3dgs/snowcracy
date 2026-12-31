@@ -26,11 +26,12 @@ import com.b3dgs.snowcracy.operation.Operation;
  * @param price The price of the lifts against the one that suits what is open, 1 for the same.
  * @param rough Tells which runs, by their index, are not groomed or have little snow.
  * @param mood What the opinion of the day is multiplied by, 1 when nothing happens.
+ * @param arrival How they reached the lifts.
  */
-public record Offer(double price, IntPredicate rough, double mood)
+public record Offer(double price, IntPredicate rough, double mood, Arrival arrival)
 {
     /** What the game offers by itself: the right price, and only good runs. */
-    public static final Offer USUAL = new Offer(1, index -> false, 1);
+    public static final Offer USUAL = new Offer(1, index -> false, 1, Arrival.USUAL);
 
     /**
      * Take what the player decided.
@@ -38,10 +39,11 @@ public record Offer(double price, IntPredicate rough, double mood)
      * @param operation What is open.
      * @param price The price of the lifts against the one that suits what is open, 1 for the same.
      * @param mood What the opinion of the day is multiplied by, 1 when nothing happens.
+     * @param arrival How they reached the lifts.
      * @return What the resort offers.
      */
-    public static Offer of(Operation operation, double price, double mood)
+    public static Offer of(Operation operation, double price, double mood, Arrival arrival)
     {
-        return new Offer(price, operation::isRough, mood);
+        return new Offer(price, operation::isRough, mood, arrival);
     }
 }

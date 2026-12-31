@@ -145,7 +145,7 @@ final class SeasonTextTest
         for (final String language : Strings.LANGUAGES)
         {
             final SeasonText other = new SeasonText(Strings.load(Game.createResources(), language));
-            assertEquals(10, other.getNotice(season, resort).size());
+            assertEquals(11, other.getNotice(season, resort).size());
             check(other.getNotice(season, resort));
             check(other.getStatus(season, cannons));
         }
@@ -173,7 +173,7 @@ final class SeasonTextTest
 
         run(text);
         final List<String> report = text.getNotice(season, resort);
-        assertEquals(9, report.size());
+        assertEquals(10, report.size());
         assertTrue(report.get(1).contains("146"), report.get(1));
         assertTrue(SeasonText.isRemovable(season, new Selection(false, 0)));
         assertTrue(text.getStatus(season, new Selection(true, 0)).get(0).contains("1 December"));
