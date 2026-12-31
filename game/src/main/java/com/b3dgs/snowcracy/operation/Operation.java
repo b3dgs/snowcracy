@@ -16,6 +16,7 @@
  */
 package com.b3dgs.snowcracy.operation;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.IdentityHashMap;
@@ -318,6 +319,19 @@ public final class Operation
     }
 
     /**
+     * Get the length of the open runs that are groomed.
+     * 
+     * @return The length, in kilometers.
+     */
+    public double getGroomed()
+    {
+        return IntStream.range(0, runs.length)
+                        .filter(i -> runs[i] == Status.OPEN && isGroomed(i))
+                        .mapToDouble(i -> resort.runs().get(i).profile().length() / KILOMETER)
+                        .sum();
+    }
+
+    /**
      * Tell whether a run is not groomed because there are too few drivers.
      * 
      * @param index The index of the run.
@@ -525,7 +539,7 @@ public final class Operation
      * 
      * @return The count.
      */
-    private int countCrew()
+    public int countCrew()
     {
         int crew = 0;
         for (int i = 0; i < lifts.length; i++)
@@ -585,13 +599,16 @@ public final class Operation
     private void groom()
     {
         forgotten = new boolean[runs.length];
-        final List<Integer> open = IntStream.range(0, runs.length)
-                                            .filter(i -> runs[i] == Status.OPEN)
-                                            .filter(i -> orders.isGroomed(resort.runs().get(i)))
-                                            .boxed()
-                                            .sorted(Comparator.comparing(i -> resort.runs().get(i).grade()))
-                                            .toList();
-        double left = team.getReach();
+        final List<Integer> open = new ArrayList<>();
+        for (int i = 0; i < runs.length; i++)
+        {
+            if (runs[i] == Status.OPEN && orders.isGroomed(resort.runs().get(i)))
+            {
+                open.add(Integer.valueOf(i));
+            }
+        }
+        open.sort(Comparator.comparing(i -> resort.runs().get(i.intValue()).grade()));
+        double left = team.reach();
         for (final Integer index : open)
         {
             final double length = resort.runs().get(index.intValue()).profile().length() / KILOMETER;

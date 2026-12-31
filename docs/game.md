@@ -246,6 +246,7 @@ What the player places is a plan (REQ-21, REQ-25). It is built when the winter s
 | One step back: the last point, the tool, the selection, the party followed | Right button | Escape |
 | Show or hide the figures of the visitors | Button `tool.visitors` | V |
 | Show or hide the budget | Button `tool.budget` | B |
+| Show or hide the staff | Button `tool.staff` | W |
 | Follow a party of skiers, from close enough | A click on it without a tool | |
 | Choose the settings of a [new game](#new-game) | Button `tool.new` | N, Y of a gamepad |
 | Stop the time, or let it run | Button of the time with two bars | Space, Start of a gamepad |
@@ -383,7 +384,7 @@ values are data, in the folder `season/` of the resources, which the editor chec
 | `operation.json` | Snow a run and a drag lift need, wind each type of lift runs in |
 | `snowmaking.json` | Season and depths of the snow cannons, width and density of their snow, humidity of the air |
 | `maintenance.json` | Life of each type of lift between two overhauls, breakdowns and their repairs ([Wear and breakdowns](#wear-and-breakdowns)) |
-| `staff.json` | People each type of lift needs, winters with few workers, pay ([Staff](#staff)) |
+| `staff.json` | People each type of lift needs, winters with few workers, pay, how the workers live, their first names ([Staff](#staff)) |
 | `events.json` | What can happen by chance, how often, how long, at what price and with what effect ([Events](#events)) |
 | `visitors.json` | People who may come, beds, levels, budgets, what makes visitors happy, accidents |
 
@@ -502,8 +503,8 @@ The report of the winter tells the breakdowns and the days lost.
 ## Staff
 
 The resort hires people for the winter: those who run the lifts, and those who drive the groomers. `Staff` has the rules,
-`Labor` tells how many people look for work, and `Operation` shares those who are there, once a day and without the
-engine renderer. The values are in `season/staff.json` (P-74, P-75).
+`Roster` lives their days one by one, `Labor` tells how many people look for work, and `Operation` shares those who are there, once a day and without the
+engine renderer. The values are in `season/staff.json` (P-74 to P-76).
 
 - **People wanted.** Each lift needs a crew, from 2 people for a rope tow to 9 for a gondola, and each driver grooms 5 km of
   runs in a night. A whole resort needs about 70 to 110 people.
@@ -519,18 +520,34 @@ engine renderer. The values are in `season/staff.json` (P-74, P-75).
 - **Too few people.** Each day the lifts that close the fewest runs with them stay closed, until the others have their crew.
   A lift stopped by the wind, a breakdown or an order of the player leaves its people to the others: closing one is the
   way to choose. The drivers groom the easiest runs first, and the last ones stay rough.
-- **Tired people.** Those who do the work of others are less welcoming: the opinion of the day loses 0.8 % for each 1 %
-  of the people missing.
+- **Each worker.** Everybody has a name, a skill, a form, a mood and a salary, which change day after day (P-76):
+  - **Form.** A day of work takes some and a night gives a part back: about 85 % as planned, and down to 65 % when they do
+    the work of others. A day without open lifts rests everybody.
+  - **Skill.** A newcomer has 35 to 85 % of it, those who live there 10 % more, and each day of work teaches a little.
+  - **Mood.** It follows the pay and the form, and differs from one to another. The visitors feel it: the opinion of a day
+    goes up or down by up to about 5 %.
+  - **Salary.** The pay of the trade, and 3 % more for each winter already done, up to 15 %.
+  - **Days off.** 3 to 5 % of the people are off on a day: sick, for the family, for another reason, or hurt, which lasts longer. Tired
+    people are off more often. Never more than 12 % of a trade, or one person, are off together.
+- **Work of a day.** Good people in form do more. Each one can do up to 15 % of the work of others, which tires much more,
+  so some missing people close no lift at first. A few days in a winter, a lift stays closed even with everybody hired.
+- **Coming back.** Those who live there come back each winter, and about 4 in 10 of the others, more with a good mood. They keep their
+  skill, and make a winter with few workers easier.
+- **Missing people.** The visitors wait longer: the opinion of the day loses 0.8 % for each 1 % of the people missing.
 - **Links.** The cable between two resorts keeps its own small crew, paid when it runs. Each resort of the player hires its own people, and
   the same winters are hard for all of them.
-- **Balance.** Simulated over six winters on six ready-made resorts, the two that lack people with the automatic pay
-  earn about 4 % less than with enough workers, and the four others 0 to 2 % less. Always paying the least loses 2 to 16 % on four of them, and brings
-  1 and 17 % more on the two others.
+- **Balance.** Simulated over six winters on six ready-made resorts with the automatic pay, few workers cost 0 to 2.5 % of what they
+  earn. Always paying the least loses 3 to 17 % on five of them and brings 4 % more on the last one, with
+  fewer and less happy visitors everywhere.
 
 The panel under the title tells the coming winter when few people look for work, and in winter who is missing and how many lifts are closed
 for it. A closed lift and a run that is not groomed say why once selected. While the player chooses the pay, the
-pages of the rules and of the budget tell what it costs and how many people it brings. The report of the winter counts the days of
+pages of the rules and of the staff tell what it costs and how many people it brings. The report of the winter counts the days of
 the lifts closed without staff.
+
+The button `tool.staff` opens the card of the staff: a line for each worker, with a gauge for the form, the skill and the
+mood, the pay of a day and what they do today, under a line for the average. Those who are off are first. It only shows:
+nobody has to be managed one by one.
 
 ## Events
 
@@ -850,7 +867,7 @@ the class it tests. The shared logic of the `game` module:
 |---|---|---|
 | `com.b3dgs.snowcracy` | `Game`, what the launchers and the editor call: update rate, resources, launch options, first scene. It holds no rule of the game | All the packages below |
 | `com.b3dgs.snowcracy.scene` | The scenes: their state and the frame they draw. `MapScene`, `TownScreen`, `SetupScreen` | `audio`, `atmosphere`, `daylight`, `hud`, `setup`, `difficulty`, `planning`, `town`, `townview`, `crowd`, `visitors`, `season`, `staff`, `viewer`, `map`, `overlay`, `painting`, `link`, `resort`, `save`, `strings`, `terrain`, `numeric`, the engine |
-| `com.b3dgs.snowcracy.hud` | The buttons, the panel, the cards of a lift, of snow cannons, of the visitors, of the budget and of what happens, the day over the map, those of the town, and the panel of a new game: `Hud`, `TownHud`, `SeasonPanel`, `PriceTag`, `DataCard`, `VisitorCard`, `BudgetCard`, `Postcard`, `TownCard`, `SoundPage`, `SetupPanel` | `audio`, `setup`, `difficulty`, `planning`, `town`, `season`, `events`, `visitors`, `economy`, `snowmaking`, `operation`, `maintenance`, `staff`, `weather`, `calendar`, `map`, `terrain`, `overlay`, `painting`, `link`, `resort`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.hud` | The buttons, the panel, the cards of a lift, of snow cannons, of the visitors, of the budget, of the staff and of what happens, the day over the map, those of the town, and the panel of a new game: `Hud`, `TownHud`, `SeasonPanel`, `PriceTag`, `DataCard`, `VisitorCard`, `PageCards`, `BudgetCard`, `StaffCard`, `Postcard`, `TownCard`, `SoundPage`, `SetupPanel` | `audio`, `setup`, `difficulty`, `planning`, `town`, `season`, `events`, `visitors`, `economy`, `snowmaking`, `operation`, `maintenance`, `staff`, `weather`, `calendar`, `map`, `terrain`, `overlay`, `painting`, `link`, `resort`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.audio` | What is heard: `Soundscape`, `Effect`, `Ambience`, `Tune`, `Volumes` | `townlife`, `season`, `events`, `calendar`, `weather`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.setup` | The settings the player chooses for a new game: `NewGame`, `Setting`, `Section` | `difficulty`, `map`, `terrain`, `numeric` |
 | `com.b3dgs.snowcracy.planning` | What the player does on the map, and its marks: `Planning`, `PlanningMarks` | `viewer`, `map`, `overlay`, `operation`, `maintenance`, `resort`, `numeric`, the engine |
@@ -863,7 +880,7 @@ the class it tests. The shared logic of the `game` module:
 | `com.b3dgs.snowcracy.town` | The town, its buildings, roads and services, and what the player does there: `TownEditor`, `TownPlanning`, `TownRules`, `Amenities` | `difficulty`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.operation` | What is built, what is open and what the player asks: `Works`, `Operation`, `Orders`, `OperationRules` | `maintenance`, `staff`, `snowmaking`, `weather`, `resort`, `terrain`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.maintenance` | How the lifts wear, break down and are repaired: `Maintenance`, `MaintenanceRules` | `difficulty`, `resort`, `save`, the engine |
-| `com.b3dgs.snowcracy.staff` | Who works in the resort in winter, how many can be hired and their pay: `Staff`, `Labor`, `StaffRules` | `difficulty`, `calendar`, `resort`, `save`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.staff` | Who works in the resort in winter, how many can be hired and their pay, and how each one lives the winter: `Staff`, `Worker`, `Labor`, `StaffRules` | `difficulty`, `calendar`, `resort`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.snowmaking` | The snow cannons at work and their snow: `Snowmaking`, `SnowmakingRules` | `weather`, `calendar`, `resort`, `terrain`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.economy` | What things cost, and the money of the resorts: `Prices`, `Budget`, `Treasury`, `Loan`, `BudgetRules` | `difficulty`, `visitors`, `operation`, `maintenance`, `calendar`, `resort`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.weather` | The weather and the snow: `WeatherSource`, `Snowpack`, `Climate` | `difficulty`, `calendar`, `terrain`, `save`, `numeric`, the engine |

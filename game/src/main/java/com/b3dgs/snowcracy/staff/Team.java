@@ -23,12 +23,12 @@ import com.b3dgs.snowcracy.resort.LiftType;
  * 
  * @param rules What each lift and each run needs.
  * @param crew The people for the lifts.
- * @param drivers The drivers of the groomers.
+ * @param reach The runs the drivers can groom in a night, in kilometers.
  */
-public record Team(StaffRules rules, int crew, int drivers)
+public record Team(StaffRules rules, int crew, double reach)
 {
     /** Nobody is ever missing. */
-    public static final Team WHOLE = new Team(null, Integer.MAX_VALUE, Integer.MAX_VALUE);
+    public static final Team WHOLE = new Team(null, Integer.MAX_VALUE, Double.MAX_VALUE);
 
     /**
      * Get the people a lift needs to run.
@@ -39,15 +39,5 @@ public record Team(StaffRules rules, int crew, int drivers)
     public int getCrew(LiftType type)
     {
         return rules == null ? 0 : rules.getCrew(type);
-    }
-
-    /**
-     * Get the length of run the drivers can groom in a night.
-     * 
-     * @return The length, in kilometers.
-     */
-    public double getReach()
-    {
-        return rules == null ? Double.MAX_VALUE : rules.reach() * drivers;
     }
 }

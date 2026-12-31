@@ -89,10 +89,12 @@ final class SeasonStaffTest
         run();
         assertEquals(0, season.getBudget().getCurrent().get(Entry.STAFF));
         final long wages = staff.getWages();
+        assertTrue(wages > 0);
         run();
         final int days = season.getRules().calendar().winter().getLength();
         assertEquals(days * wages, season.getBudget().getLast().get(Entry.STAFF));
-        assertEquals(0, season.getReport().getUnstaffedDays());
+        // Everybody is hired, but some are sick now and then.
+        assertTrue(season.getReport().getUnstaffedDays() < days / 10);
         assertFalse(season.isWinter());
         assertTrue(staff.isScarce(), "The next winter is known");
     }

@@ -85,8 +85,8 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
     private final PriceTag tag;
     /** The card of the visitors. */
     private final VisitorCard visitors;
-    /** The card of the budget. */
-    private final BudgetCard budget;
+    /** The card of the budget and the one of the staff. */
+    private final PageCards pages;
     /** What happens to the resort. */
     private final Postcard postcard;
     /** The buttons of the zoom. */
@@ -115,10 +115,8 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
     private double toolsX;
     /** The line under the buttons of the tools, in pixels. */
     private double toolsY;
-    /** The first column of the panel, in pixels. */
-    private double panelX;
-    /** The first line of the panel, in pixels. */
-    private double panelY;
+    /** The top left of the panel. */
+    private Corner corner = new Corner(0, 0);
 
     /**
      * Create the buttons and the panel.
@@ -146,7 +144,7 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
         card = new DataCard(resources, textures, fonts, strings);
         tag = new PriceTag(textures, fonts, strings);
         visitors = new VisitorCard(resources, textures, fonts, strings);
-        budget = new BudgetCard(textures, fonts, strings);
+        pages = new PageCards(textures, fonts, strings);
         postcard = new Postcard(resources, textures, fonts, strings, icons);
         posts = new PanelSign[]
         {
@@ -202,8 +200,7 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
         width = frameWidth;
         height = frameHeight;
         size = getLetter(frameHeight);
-        panelX = x;
-        panelY = y;
+        corner = new Corner(x, y);
         day.setDisplay(frameHeight);
         tag.setFrame(frameWidth, frameHeight);
     }
@@ -286,7 +283,7 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
         final boolean idle = isIdle(planning);
         showPanel(planning, season, confirmed, warning, limit);
         postcard.show(season.getEvents(), size);
-        postcard.setPlace(new Postcard.Room(panelX,
+        postcard.setPlace(new Postcard.Room(corner.x(),
                                             sound.getBottom(),
                                             toolsX - getSpace(),
                                             day.getTop() - getSpace(),
@@ -295,7 +292,7 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
         card.show(planning, season.getBudget().getPrices(), size);
         tag.show(planning, season, size);
         // The buttons of the zoom stay at its right.
-        card.setPlace(panelX,
+        card.setPlace(corner.x(),
                       Math.max(sound.getBottom(), postcard.getBottom()),
                       width - (1 + ZOOM) * size - 2 * getSpace(),
                       toolsY + getSpace());
@@ -330,15 +327,15 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
         final List<String> text = idle ? getLines(planning, season, warning)
                                        : lines.getLines(planning, season, page, warning);
         panel.show(text, size, PLATE, TEXT);
-        double right = limit;
-        if (idle && page == Page.MONEY)
+        if (idle)
         {
-            // The buttons of the money stay beside its card, never under it.
-            showBudget(season, planning.getEditor().getResort());
-            right = budget.isShown() ? Math.min(limit, budget.getLeft() - getSpace()) : limit;
+            showPageCard(season, planning.getEditor().getResort());
         }
-        choices.setPlace(panelX, panelY + panel.getHeight() + getSpace(), right, getSpace());
+        // The buttons of a page stay beside its card, never under it.
+        final double right = idle && pages.isShown() ? Math.min(limit, pages.getLeft() - getSpace()) : limit;
+        choices.setPlace(corner.x(), corner.y() + panel.getHeight() + getSpace(), right, getSpace());
         choices.show(planning, season, page, size);
+        choices.setStaffPages(pages.canTurn(-1), pages.canTurn(1));
         if (idle && page == Page.SALE)
         {
             choices.showSale(sale.getWays(), sale.getOpen(), confirmed);
@@ -348,7 +345,7 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
             showLink(season.getLink());
         }
         sound.show(idle && page == Page.SOUND, size);
-        sound.place(panelX, choices.getBottom(), limit, getSpace());
+        sound.place(corner.x(), choices.getBottom(), limit, getSpace());
     }
 
     /**
@@ -407,7 +404,7 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
         final PanelSign rightSign = posts[RIGHT];
         final PanelSign ridgeSign = posts[RIDGE];
         final double line = (day.isRight() ? SIGNS * height : day.getTop()) - space;
-        leftSign.setPlace(panelX, line - leftSign.getHeight());
+        leftSign.setPlace(corner.x(), line - leftSign.getHeight());
         // The ridge is at the top of the map.
         ridgeSign.setPlace(toolsX - ridgeSign.getWidth() - space, size);
         final double limit = day.isRight() ? day.getTop() : height;
@@ -440,11 +437,11 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
         else if (sign == posts[RIDGE])
         {
             // The rows of buttons start under this sign, but a wide panel can reach it.
-            free = panelX + panel.getWidth() <= sign.getLeft() || panelY >= sign.getTop() + sign.getHeight();
+            free = corner.x() + panel.getWidth() <= sign.getLeft() || corner.y() >= sign.getTop() + sign.getHeight();
         }
         else
         {
-            free = !card.isShown() && !visitors.isShown() && !budget.isShown();
+            free = !card.isShown() && !visitors.isShown() && !pages.isShown();
         }
         return free && sign.isShown();
     }
@@ -506,7 +503,7 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
      */
     public void askBudget(boolean asked)
     {
-        budget.ask(asked);
+        pages.ask(asked ? Page.MONEY : null);
         rules = false;
         sound.ask(false);
     }
@@ -518,7 +515,7 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
      */
     public void askRules(boolean asked)
     {
-        budget.ask(false);
+        pages.ask(null);
         rules = asked;
         sound.ask(false);
     }
@@ -570,7 +567,7 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
     private Page getPage()
     {
         final Page usual = sale == null ? Page.RESORT : Page.SALE;
-        final Page other = budget.isAsked() ? Page.MONEY : usual;
+        final Page other = pages.getAsked() == null ? usual : pages.getAsked();
         final Page asked = sound.isAsked() ? Page.SOUND : other;
         return rules ? Page.RULES : asked;
     }
@@ -582,29 +579,60 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
      */
     public boolean isBudgetAsked()
     {
-        return budget.isAsked();
+        return pages.getAsked() == Page.MONEY;
     }
 
     /**
-     * Show the card of the budget if it is asked, unless there is another card, which comes first.
+     * Show the card of the budget or of the staff if it is asked, unless there is another card, which comes first.
      * 
      * @param season The days.
      * @param plan What is planned.
      */
-    public void showBudget(Season season, Resort plan)
+    public void showPageCard(Season season, Resort plan)
     {
-        if (budget.isAsked() && !card.isShown() && !visitors.isShown())
+        if (card.isShown() || visitors.isShown())
         {
-            budget.show(season, plan, size);
-            budget.setPlace(width - (1 + ZOOM) * size - 2 * getSpace(),
-                            toolsY + getSpace(),
-                            toolsX - getSpace(),
-                            height);
+            pages.hide();
         }
         else
         {
-            budget.hide();
+            pages.show(season, plan, size);
+            pages.setPlace(width - (1 + ZOOM) * size - 2 * getSpace(),
+                           toolsY + getSpace(),
+                           toolsX - getSpace(),
+                           height);
         }
+    }
+
+    /**
+     * Ask for the card of the staff, or not.
+     * 
+     * @param asked Whether it is asked.
+     */
+    public void askStaff(boolean asked)
+    {
+        askRules(false);
+        pages.ask(asked ? Page.STAFF : null);
+    }
+
+    /**
+     * Tell whether the card of the staff is asked.
+     * 
+     * @return <code>true</code> if it is.
+     */
+    public boolean isStaffAsked()
+    {
+        return pages.getAsked() == Page.STAFF;
+    }
+
+    /**
+     * Show other people on the card of the staff.
+     * 
+     * @param count The pages to turn, negative for the ones before.
+     */
+    public void turnStaff(int count)
+    {
+        pages.turn(count);
     }
 
     /**
@@ -682,14 +710,14 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
      */
     public boolean contains(double x, double y)
     {
-        final boolean inPanel = x >= panelX && x < panelX + panel.getWidth()
-                                && y >= panelY && y < panelY + panel.getHeight();
-        final boolean inCard = visitors.contains(x, y) || budget.contains(x, y);
+        final boolean inPanel = x >= corner.x() && x < corner.x() + panel.getWidth()
+                                && y >= corner.y() && y < corner.y() + panel.getHeight();
+        final boolean inCard = visitors.contains(x, y) || pages.contains(x, y);
         return inPanel || inCard || day.contains(x, y) || find(x, y) != null;
     }
 
     /**
-     * Tell whether a point is on the card of the budget.
+     * Tell whether a point is on the card of the budget or of the staff.
      * 
      * @param x The column, in pixels.
      * @param y The line, in pixels.
@@ -697,7 +725,7 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
      */
     boolean isOnBudget(double x, double y)
     {
-        return budget.contains(x, y);
+        return pages.contains(x, y);
     }
 
     /**
@@ -730,12 +758,12 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
                 posts[i].draw(commands, shapes, hover);
             }
         }
-        panel.draw(commands, (float) panelX, (float) panelY);
+        panel.draw(commands, (float) corner.x(), (float) corner.y());
         choices.draw(commands, shapes, hover);
         sound.draw(commands, shapes, hover);
         card.draw(commands, shapes);
         visitors.draw(commands, shapes);
-        budget.draw(commands, shapes);
+        pages.draw(commands, shapes);
         postcard.draw(commands, shapes, hover);
         tag.draw(commands, shapes);
     }
@@ -753,7 +781,7 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
         card.close();
         tag.close();
         visitors.close();
-        budget.close();
+        pages.close();
         postcard.close();
         for (final PanelSign sign : posts)
         {
@@ -857,5 +885,16 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
         {
             buttons.get(i).draw(commands, shapes, hover);
         }
+    }
+
+    /**
+     * A place in the frame.
+     * 
+     * @param x The column, in pixels.
+     * @param y The line, in pixels.
+     */
+    private record Corner(double x, double y)
+    {
+        // Values only.
     }
 }

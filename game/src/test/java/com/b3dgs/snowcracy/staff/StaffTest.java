@@ -56,7 +56,7 @@ final class StaffTest
     /** Whether the game chooses the pay. */
     private boolean automatic = true;
     /** The staff. */
-    private final Staff staff = new Staff(rules, () -> workers, () -> automatic);
+    private final Staff staff = new Staff(rules, 5, () -> workers, () -> automatic);
 
     /**
      * Create the test.
@@ -154,21 +154,51 @@ final class StaffTest
         assertEquals(rules.lowest(), staff.getPay());
         assertTrue(staff.getExpected(Trade.CREW) > hired);
         assertTrue(staff.getNextWages() > staff.getWages());
-        staff.pass();
+        staff.pass(0, 0, 1);
         assertEquals(rules.lowest() + 2 * rules.step(), staff.getPay());
         assertTrue(staff.getHired(Trade.CREW) > hired);
         staff.changePay(-WINTERS);
         assertEquals(rules.lowest() + 2 * rules.step(), staff.getNext());
         staff.changePay(WINTERS);
         assertFalse(staff.canRaise());
-        staff.pass();
+        staff.pass(0, 0, 1);
         assertEquals(0, staff.getMissing(Trade.CREW), "The highest pay brings nearly everybody");
 
         automatic = true;
-        staff.pass();
+        staff.pass(0, 0, 1);
         assertEquals(rules.highest(), staff.getPay(), "Nobody accepts less in winter");
-        staff.end();
+        staff.end(2);
         assertEquals(rules.automatic(), staff.getPay());
+    }
+
+    /**
+     * Test that the people of the winter do the work, a little more than theirs, and that some come back for less work
+     * to find.
+     */
+    @Test
+    void testTeam()
+    {
+        assertTrue(staff.getPeople().isEmpty());
+        staff.start();
+        assertTrue(staff.isSigned());
+        final int needed = staff.getNeeded(Trade.CREW);
+        assertEquals(needed + staff.getNeeded(Trade.DRIVERS), staff.getPeople().size());
+        assertTrue(staff.getTeam().crew() >= needed);
+        assertEquals(1, staff.getMood(), 0.02);
+        final int newcomers = Math.round(needed * (float) rules.worst());
+        for (int i = 0; i < 100; i++)
+        {
+            staff.pass(needed, 0, i);
+        }
+        assertEquals(needed + staff.getNeeded(Trade.DRIVERS), staff.getPeople().size());
+        staff.end(100);
+        assertFalse(staff.isSigned());
+        workers = rules.worst();
+        automatic = false;
+        assertTrue(staff.getPeople().size() > rules.crew().locals());
+        assertTrue(staff.getHired(Trade.CREW) > newcomers, "Those who come back make the next winter easier");
+        final Worker known = staff.getPeople().get(0);
+        assertEquals(Math.round(rules.crew().wage() * (1 + rules.life().seniority())), staff.getSalary(known));
     }
 
     /**
@@ -184,7 +214,7 @@ final class StaffTest
         final StateWriter file = new StateWriter();
         staff.write(file);
 
-        final Staff read = new Staff(rules, () -> workers, () -> automatic);
+        final Staff read = new Staff(rules, 5, () -> workers, () -> automatic);
         read.read(open(file));
         assertEquals(staff.getPay(), read.getPay());
         assertEquals(staff.getNext(), read.getNext());

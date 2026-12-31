@@ -115,14 +115,28 @@ final class PlanningText
             {
                 lines.add(strings.get(warning));
             }
-            switch (page)
-            {
-                case RULES -> addRules(lines, season, planning.getEditor().getResort());
-                case MONEY -> addMoney(lines, season, planning.getEditor().getResort());
-                default -> addDay(lines, season, planning);
-            }
+            addPage(lines, planning, season, page);
         }
         return lines;
+    }
+
+    /**
+     * Tell about a page.
+     * 
+     * @param lines The lines to add to.
+     * @param planning What the player does.
+     * @param season The days.
+     * @param page What it is about.
+     */
+    private void addPage(List<String> lines, Planning planning, Season season, Page page)
+    {
+        switch (page)
+        {
+            case RULES -> addRules(lines, season, planning.getEditor().getResort());
+            case STAFF -> staff.addPeople(lines, season);
+            case MONEY -> addMoney(lines, season, planning.getEditor().getResort());
+            default -> addDay(lines, season, planning);
+        }
     }
 
     /**
@@ -215,7 +229,6 @@ final class PlanningText
         {
             lines.add(format("info.loan", CardText.group(loan.getOwed()), CardText.group(loan.getDay())));
         }
-        staff.addPay(lines, season);
         addFare(lines, season, resort);
     }
 

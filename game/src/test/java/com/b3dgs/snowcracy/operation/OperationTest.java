@@ -265,7 +265,7 @@ final class OperationTest
         int last = lifts;
         for (int crew = all - 1; crew >= 0; crew -= 10)
         {
-            operation.setTeam(new Team(RULES.staff(), crew, 100));
+            operation.setTeam(new Team(RULES.staff(), crew, 500));
             operation.update(resort, true, FINE, snowpack);
             int used = 0;
             for (int i = 0; i < lifts; i++)
@@ -294,7 +294,7 @@ final class OperationTest
      */
     private int countAfter(int crew)
     {
-        operation.setTeam(new Team(RULES.staff(), crew, 100));
+        operation.setTeam(new Team(RULES.staff(), crew, 500));
         operation.update(resort, true, FINE, snowpack);
         return operation.countLifts();
     }
@@ -307,7 +307,7 @@ final class OperationTest
     {
         works.build(resort);
         snow(0);
-        operation.setTeam(new Team(RULES.staff(), 1000, 2));
+        operation.setTeam(new Team(RULES.staff(), 1000, 2 * RULES.staff().reach()));
         operation.update(resort, true, FINE, snowpack);
         assertEquals(resort.runs().size(), operation.countRuns());
         double groomed = 0;

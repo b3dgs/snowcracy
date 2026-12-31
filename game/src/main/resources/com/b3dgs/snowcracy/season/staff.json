@@ -20,6 +20,20 @@
     "wage": 110.0,
     "locals": 2
   },
+  "life": {
+    "effort": 0.015,
+    "rest": 0.1,
+    "learning": 0.004,
+    "cover": 0.15,
+    "leave": 0.01,
+    "weary": 0.06,
+    "away": 0.12,
+    "loyal": 0.6,
+    "seniority": 0.03,
+    "welcome": 0.2,
+    "longest": 4,
+    "names": ["Adam", "Aino", "Akira", "Alba", "Aleks", "Alice", "Amir", "Anna", "Antoine", "Ava", "Bastien", "Beatriz", "Björn", "Carla", "Chloé", "Clara", "Daan", "Dalia", "David", "Diego", "Elena", "Elif", "Emil", "Emma", "Enzo", "Erik", "Fatou", "Felix", "Finn", "Flora", "Gabriel", "Giulia", "Hana", "Hugo", "Ida", "Inès", "Ivan", "Jakob", "Jana", "Jonas", "Julia", "Kai", "Karim", "Katya", "Lars", "Léa", "Leila", "Lena", "Leo", "Liam", "Lina", "Louis", "Lucia", "Luka", "Maël", "Maja", "Marco", "Maria", "Marta", "Mateo", "Mei", "Mia", "Milan", "Mina", "Nadia", "Nils", "Nina", "Noah", "Nora", "Olga", "Omar", "Oscar", "Paola", "Paul", "Pedro", "Petra", "Rafael", "Rosa", "Ruben", "Samir", "Sara", "Simon", "Sofia", "Sven", "Tara", "Théo", "Tomas", "Vera", "Yara", "Yuki", "Zoé"]
+  },
   "lifts": {
     "rope_tow": 2,
     "platter": 3,

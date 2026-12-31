@@ -44,6 +44,7 @@ final class Pages
             switch (command)
             {
                 case BUDGET -> hud.askBudget(hidden || !hud.isBudgetAsked());
+                case STAFF -> hud.askStaff(hidden || !hud.isStaffAsked());
                 case RULES -> hud.askRules(!hud.isRulesAsked());
                 default -> hud.askSound(!hud.isSoundAsked());
             }

@@ -17,6 +17,7 @@
 package com.b3dgs.snowcracy.staff;
 
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.BooleanSupplier;
 import java.util.function.DoubleSupplier;
@@ -39,6 +40,10 @@ public final class Staff
     private static final String ASKED_KEY = "asked";
     /** The name of the pay they signed for. */
     private static final String SIGNED_KEY = "signed";
+    /** The name of those who came back this winter. */
+    private static final String KNOWN_KEY = "known";
+    /** The name of the people. */
+    private static final String ROSTER_KEY = "roster";
     /** The meters in a kilometer. */
     private static final double KILOMETER = 1000;
 
@@ -48,6 +53,10 @@ public final class Staff
     private final DoubleSupplier workers;
     /** Whether the game chooses the pay. */
     private final BooleanSupplier automatic;
+    /** The people one by one. */
+    private final Roster roster;
+    /** Those who came back this winter. */
+    private final Map<Trade, Integer> known = new EnumMap<>(Trade.class);
     /** The people wanted. */
     private final Map<Trade, Integer> needed = new EnumMap<>(Trade.class);
     /** The pay the player offers, in percent. */
@@ -59,18 +68,21 @@ public final class Staff
      * Create the staff, with nobody.
      * 
      * @param rules The rules.
+     * @param seed What makes the people of this resort different from others.
      * @param workers Gives the part of the people wanted who come at the usual pay.
      * @param automatic Tells whether the game chooses the pay.
      */
-    public Staff(StaffRules rules, DoubleSupplier workers, BooleanSupplier automatic)
+    public Staff(StaffRules rules, long seed, DoubleSupplier workers, BooleanSupplier automatic)
     {
         super();
         this.rules = rules;
         this.workers = workers;
         this.automatic = automatic;
+        roster = new Roster(rules.life(), seed);
         for (final Trade trade : Trade.values())
         {
             needed.put(trade, Integer.valueOf(0));
+            known.put(trade, Integer.valueOf(0));
         }
     }
 
@@ -87,6 +99,7 @@ public final class Staff
         final double length = resort.runs().stream().filter(runs).mapToDouble(run -> run.profile().length()).sum();
         needed.put(Trade.CREW, Integer.valueOf(crew));
         needed.put(Trade.DRIVERS, Integer.valueOf((int) Math.ceil(length / KILOMETER / rules.reach())));
+        hire();
     }
 
     /**
@@ -94,23 +107,65 @@ public final class Staff
      */
     public void start()
     {
+        for (final Trade trade : Trade.values())
+        {
+            known.put(trade, Integer.valueOf(roster.count(trade)));
+        }
         signed = getOffer();
+        hire();
     }
 
     /**
      * End a day of winter: a higher pay is for the next one.
+     * 
+     * @param crew The people the lifts of the day needed.
+     * @param groomed The runs groomed, in kilometers.
+     * @param day The number of the day.
      */
-    public void pass()
+    public void pass(int crew, double groomed, int day)
     {
+        roster.pass(trade ->
+        {
+            final double wanted = trade == Trade.CREW ? crew : groomed / rules.reach();
+            return wanted / Math.max(1, roster.getWork(trade));
+        }, getPay(), day);
         signed = getNext();
+        hire();
     }
 
     /**
-     * End the winter: everybody leaves.
+     * End the winter: everybody leaves, and some will come back.
+     * 
+     * @param day The number of the day.
      */
-    public void end()
+    public void end(int day)
     {
         signed = 0;
+        roster.leave(day);
+    }
+
+    /**
+     * Tell whether the people signed: it is winter.
+     * 
+     * @return <code>true</code> if so.
+     */
+    public boolean isSigned()
+    {
+        return signed > 0;
+    }
+
+    /**
+     * Have the people who signed.
+     */
+    private void hire()
+    {
+        if (isSigned())
+        {
+            for (final Trade trade : Trade.values())
+            {
+                roster.hire(trade, getHired(trade), rules.get(trade).locals());
+            }
+        }
     }
 
     /**
@@ -226,25 +281,70 @@ public final class Staff
     }
 
     /**
-     * Get the people at work.
+     * Get the people one by one: those hired in winter, and those who come back out of it.
+     * 
+     * @return The people, which cannot be changed.
+     */
+    public List<Worker> getPeople()
+    {
+        return roster.getPeople();
+    }
+
+    /**
+     * Get the first names people can have.
+     * 
+     * @return The names.
+     */
+    public List<String> getNames()
+    {
+        return rules.life().names();
+    }
+
+    /**
+     * Get the people who are off today.
+     * 
+     * @param trade What they do.
+     * @return The count.
+     */
+    public int getAway(Trade trade)
+    {
+        return roster.countAway(trade);
+    }
+
+    /**
+     * Get what the people at work can do: good ones in form do more, and each one can do a part of the work of others.
      * 
      * @return The team.
      */
     public Team getTeam()
     {
-        return new Team(rules, getHired(Trade.CREW), getHired(Trade.DRIVERS));
+        if (!isSigned())
+        {
+            return new Team(rules, getHired(Trade.CREW), getHired(Trade.DRIVERS) * rules.reach());
+        }
+        final double most = 1 + rules.life().cover();
+        return new Team(rules,
+                        (int) Math.ceil(roster.getWork(Trade.CREW) * most),
+                        roster.getWork(Trade.DRIVERS) * most * rules.reach());
     }
 
     /**
-     * Get what the opinion of the visitors is multiplied by: those who do the work of others are tired and hurried.
+     * Get what the opinion of the visitors is multiplied by: they feel the mood of those who welcome them, and wait
+     * longer when some are missing.
      * 
-     * @return The factor, 1 when nobody is missing.
+     * @return The factor, 1 when nobody is missing and the mood is the usual one.
      */
     public double getMood()
     {
         final int all = getNeeded(Trade.CREW) + getNeeded(Trade.DRIVERS);
         final int missing = getMissing(Trade.CREW) + getMissing(Trade.DRIVERS);
-        return 1 - rules.strain() * missing / Math.max(1, all);
+        final double welcome = roster.getPeople()
+                                     .stream()
+                                     .mapToDouble(Worker::getMood)
+                                     .average()
+                                     .orElse(Worker.USUAL_MOOD);
+        return 1 - rules.strain() * missing / Math.max(1, all)
+               + (isSigned() ? rules.life().welcome() * (welcome - Worker.USUAL_MOOD) : 0);
     }
 
     /**
@@ -255,6 +355,17 @@ public final class Staff
     public long getWages()
     {
         return getWages(getPay());
+    }
+
+    /**
+     * Get what somebody is paid.
+     * 
+     * @param worker The person.
+     * @return The pay of a day of winter, in Flakes.
+     */
+    public long getSalary(Worker worker)
+    {
+        return Math.round(rules.get(worker.getTrade()).wage() * worker.getSeniority() * getPay() / StaffRules.USUAL);
     }
 
     /**
@@ -276,6 +387,8 @@ public final class Staff
     {
         file.put(ASKED_KEY, asked);
         file.put(SIGNED_KEY, signed);
+        file.put(KNOWN_KEY, known.values().stream().mapToInt(Integer::intValue).toArray());
+        file.putPart(ROSTER_KEY, roster::write);
     }
 
     /**
@@ -287,6 +400,13 @@ public final class Staff
     {
         asked = Maths.clamp(file.getInt(ASKED_KEY, StaffRules.USUAL), rules.lowest(), rules.highest());
         signed = Maths.clamp(file.getInt(SIGNED_KEY, 0), 0, rules.highest());
+        final int[] back = new int[Trade.values().length];
+        file.fill(KNOWN_KEY, back);
+        for (final Trade trade : Trade.values())
+        {
+            known.put(trade, Integer.valueOf(back[trade.ordinal()]));
+        }
+        roster.read(file.getPart(ROSTER_KEY));
     }
 
     /**
@@ -308,7 +428,8 @@ public final class Staff
      */
     private int getHired(Trade trade, int pay)
     {
-        return rules.getHired(trade, getNeeded(trade), workers.getAsDouble(), pay);
+        final int back = isSigned() ? known.get(trade).intValue() : roster.count(trade);
+        return rules.getHired(trade, getNeeded(trade), back, workers.getAsDouble(), pay);
     }
 
     /**
@@ -322,7 +443,7 @@ public final class Staff
         double wages = 0;
         for (final Trade trade : Trade.values())
         {
-            wages += getHired(trade, pay) * rules.get(trade).wage();
+            wages += roster.getPays(trade, getHired(trade, pay)) * rules.get(trade).wage();
         }
         return Math.round(wages * pay / StaffRules.USUAL);
     }

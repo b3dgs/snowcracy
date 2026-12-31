@@ -1,0 +1,189 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.snowcracy.hud;
+
+import com.b3dgs.lionengine.StringTable;
+import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.Shapes;
+import com.b3dgs.lionengine.render.TextureStore;
+import com.b3dgs.snowcracy.overlay.Fonts;
+import com.b3dgs.snowcracy.resort.Resort;
+import com.b3dgs.snowcracy.season.Season;
+
+/**
+ * The cards beside the buttons of a page, one at a time: the one of the budget and the one of the staff.
+ */
+final class PageCards
+{
+    /** The card of the budget. */
+    private final BudgetCard budget;
+    /** The card of the staff. */
+    private final StaffCard staff;
+
+    /**
+     * Create the cards.
+     * 
+     * @param textures The textures.
+     * @param fonts The fonts.
+     * @param strings The texts.
+     */
+    PageCards(TextureStore textures, Fonts fonts, StringTable strings)
+    {
+        super();
+        budget = new BudgetCard(textures, fonts, strings);
+        staff = new StaffCard(textures, fonts, strings);
+    }
+
+    /**
+     * Ask for the card of a page.
+     * 
+     * @param page The page, <code>null</code> for no card.
+     */
+    void ask(Page page)
+    {
+        budget.ask(page == Page.MONEY);
+        staff.ask(page == Page.STAFF);
+    }
+
+    /**
+     * Get the page whose card is asked.
+     * 
+     * @return The page, <code>null</code> for none.
+     */
+    Page getAsked()
+    {
+        final Page other = staff.isAsked() ? Page.STAFF : null;
+        return budget.isAsked() ? Page.MONEY : other;
+    }
+
+    /**
+     * Tell whether a card is shown.
+     * 
+     * @return <code>true</code> if there is one.
+     */
+    boolean isShown()
+    {
+        return budget.isShown() || staff.isShown();
+    }
+
+    /**
+     * Hide the cards.
+     */
+    void hide()
+    {
+        budget.hide();
+        staff.hide();
+    }
+
+    /**
+     * Show the card asked, if any.
+     * 
+     * @param season The days.
+     * @param plan What is planned.
+     * @param size The size of the letters, in pixels.
+     */
+    void show(Season season, Resort plan, int size)
+    {
+        hide();
+        if (budget.isAsked())
+        {
+            budget.show(season, plan, size);
+        }
+        else if (staff.isAsked())
+        {
+            staff.show(season, size);
+        }
+    }
+
+    /**
+     * Set the place, once shown: under the tools if there is room, else beside them.
+     * 
+     * @param right The right under the tools, in pixels.
+     * @param top The top under the tools, in pixels.
+     * @param tools The right beside the tools, in pixels.
+     * @param bottom The bottom of the frame, in pixels.
+     */
+    void setPlace(double right, double top, double tools, double bottom)
+    {
+        budget.setPlace(right, top, tools, bottom);
+        staff.setPlace(right, top, tools, bottom);
+    }
+
+    /**
+     * Get the left of the card shown.
+     * 
+     * @return The column, in pixels.
+     */
+    double getLeft()
+    {
+        return staff.isShown() ? staff.getLeft() : budget.getLeft();
+    }
+
+    /**
+     * Show other people on the card of the staff.
+     * 
+     * @param count The pages to turn, negative for the ones before.
+     */
+    void turn(int count)
+    {
+        staff.turn(count);
+    }
+
+    /**
+     * Tell whether there are other people to show.
+     * 
+     * @param count The pages to turn, negative for the ones before.
+     * @return <code>true</code> if there are.
+     */
+    boolean canTurn(int count)
+    {
+        return staff.canTurn(count);
+    }
+
+    /**
+     * Tell whether a point is on the card shown.
+     * 
+     * @param x The column, in pixels.
+     * @param y The line, in pixels.
+     * @return <code>true</code> if it is.
+     */
+    boolean contains(double x, double y)
+    {
+        return budget.contains(x, y) || staff.contains(x, y);
+    }
+
+    /**
+     * Draw the card shown.
+     * 
+     * @param commands Where to draw.
+     * @param shapes The shapes.
+     */
+    void draw(CommandBuffer commands, Shapes shapes)
+    {
+        budget.draw(commands, shapes);
+        staff.draw(commands, shapes);
+    }
+
+    /**
+     * Release the textures.
+     */
+    void close()
+    {
+        budget.close();
+        staff.close();
+    }
+}

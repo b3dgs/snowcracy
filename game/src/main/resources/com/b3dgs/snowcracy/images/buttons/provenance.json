@@ -585,6 +585,39 @@
       ],
       "comment": "Icon of a button, a worker in a bobble hat and an arrow up, the pay offered, drawn by scripts/generate-button-icons.py"
     },
+    "tool-staff.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a worker of the resort in a helmet and a jacket with a gold band, the staff, drawn by scripts/generate-button-icons.py"
+    },
+    "staff-before.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a chevron to the left, the people before in a list, drawn by scripts/generate-button-icons.py"
+    },
+    "staff-next.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a chevron to the right, the next people of a list, drawn by scripts/generate-button-icons.py"
+    },
     "loan-borrow.png": {
       "author": "Byron 3D Games Studio",
       "source": "generated",

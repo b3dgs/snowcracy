@@ -62,6 +62,8 @@ final class ChoiceRows
     private final ButtonRow automations;
     /** The buttons of the money. */
     private final ButtonRow money;
+    /** The buttons of the staff. */
+    private final ButtonRow people;
     /** What buys or merges the resort shown. */
     private final ButtonRow sales;
     /** What links the resort shown to the first one. */
@@ -94,9 +96,10 @@ final class ChoiceRows
         orders = new ButtonRow(textures, fonts, Command.ORDERS);
         automations = new ButtonRow(textures, fonts, Command.AUTOMATIONS);
         money = new ButtonRow(textures, fonts, Command.MONEY);
+        people = new ButtonRow(textures, fonts, Command.PEOPLE);
         sales = new ButtonRow(textures, fonts, Command.SALES);
         links = new ButtonRow(textures, fonts, Command.LINKS);
-        rows = List.of(levels, types, cannons, orders, automations, money, sales, links);
+        rows = List.of(levels, types, cannons, orders, automations, money, people, sales, links);
     }
 
     /**
@@ -131,6 +134,7 @@ final class ChoiceRows
         final boolean free = planning.getTool() == Tool.SELECT && planning.getSelection() == null;
         showPage(automations, free && page == Page.RULES, season);
         showPage(money, free && page == Page.MONEY, season);
+        showPage(people, free && page == Page.STAFF, season);
         sales.setShown(false);
         links.setShown(false);
     }
@@ -189,6 +193,24 @@ final class ChoiceRows
                     ground,
                     on ? Hud.TEXT : Hud.OFF);
         button.setLook(ground, false);
+    }
+
+    /**
+     * Tell which people the list can show next, once the row of the staff is shown.
+     * 
+     * @param before Whether there are people before those of the list.
+     * @param after Whether there are people after them.
+     */
+    void setStaffPages(boolean before, boolean after)
+    {
+        for (final Button button : people.getButtons())
+        {
+            final Command command = button.getCommand();
+            if (command == Command.STAFF_BEFORE || command == Command.STAFF_NEXT)
+            {
+                show(button, Hud.PLATE, command == Command.STAFF_BEFORE ? before : after);
+            }
+        }
     }
 
     /**
@@ -363,6 +385,7 @@ final class ChoiceRows
                         button.setPresent(!asked.isAutomatic(Automation.HIRING));
                         show(button, Hud.PLATE, isPayable(command, season));
                     }
+                    case STAFF_BEFORE, STAFF_NEXT -> show(button, Hud.PLATE, false);
                     case BORROW -> show(button, Hud.PLATE, budget.getTreasury().canBorrow());
                     case REPAY -> show(button, Hud.PLATE, budget.getTreasury().canRepay());
                     default -> showBox(button, asked.isAutomatic(command.getAutomation()));

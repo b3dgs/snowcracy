@@ -64,11 +64,11 @@ final class StaffText
         else if (crew + drivers > 0)
         {
             lines.add(format("info.staff_missing", Integer.toString(crew), Integer.toString(drivers)));
-            final int closed = season.getOperation().countUnstaffed();
-            if (closed > 0)
-            {
-                lines.add(format("info.staff_closed", Integer.toString(closed)));
-            }
+        }
+        final int closed = season.getOperation().countUnstaffed();
+        if (closed > 0)
+        {
+            lines.add(format("info.staff_closed", Integer.toString(closed)));
         }
     }
 
@@ -85,6 +85,19 @@ final class StaffText
         {
             lines.add(format("notice.staff", staff));
         }
+    }
+
+    /**
+     * Tell about the people of the resort: who is missing, what their form and their mood change, and their pay.
+     * 
+     * @param lines The lines to add to.
+     * @param season The days.
+     */
+    void addPeople(List<String> lines, Season season)
+    {
+        addResort(lines, season);
+        lines.add(strings.get("hint.people"));
+        addPay(lines, season);
     }
 
     /**

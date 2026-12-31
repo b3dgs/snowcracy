@@ -892,7 +892,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         hud.show(planning, getSeason(), confirmation.getCommand(), save.getWarning());
         crowd.show(getSeason(), planning.getView());
         hud.showVisitors(getSeason(), crowd.isAsked(), crowd.getFollowed());
-        hud.showBudget(getSeason(), planning.getEditor().getResort());
+        hud.showPageCard(getSeason(), planning.getEditor().getResort());
     }
 
     /**
@@ -941,7 +941,8 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         switch (command)
         {
             case TOWN -> toggleTown();
-            case VISITORS, BUDGET, RULES, SOUND -> showPage(command);
+            case VISITORS, BUDGET, STAFF, RULES, SOUND -> showPage(command);
+            case STAFF_BEFORE, STAFF_NEXT -> hud.turnStaff(command == Command.STAFF_NEXT ? 1 : -1);
             case EXIT -> end();
             case BUY, MERGE, OPEN_AREA -> take(command);
             case LINK -> getSeason().getLink().toggle();

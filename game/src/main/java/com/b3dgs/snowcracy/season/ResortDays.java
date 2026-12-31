@@ -135,6 +135,7 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
                                       calendar.winter().getLength());
         operation = new Operation(terrain, rules.operation(), works, snowmaking, maintenance);
         staff = new Staff(rules.staff(),
+                          terrain.getSettings().seed(),
                           country::getWorkers,
                           () -> operation.getOrders().isAutomatic(Automation.HIRING));
         visitors = rules.visitors().create(terrain);
@@ -534,7 +535,7 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
         if (isWinter())
         {
             budget.hire(staff.getWages());
-            staff.pass();
+            staff.pass(operation.countCrew(), operation.getGroomed(), country.getDate().number());
         }
     }
 
@@ -563,7 +564,7 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
         report.setSnowmaking(snowmaking.getWater(), snowmaking.getEnergy());
         snowmaking.report();
         visitors.leave();
-        staff.end();
+        staff.end(country.getDate().number());
     }
 
     /**

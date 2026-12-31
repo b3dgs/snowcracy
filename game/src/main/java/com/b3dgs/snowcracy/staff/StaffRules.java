@@ -27,6 +27,7 @@ import com.b3dgs.lionengine.Parameter;
 import com.b3dgs.lionengine.Schema;
 import com.b3dgs.snowcracy.difficulty.Difficulty;
 import com.b3dgs.snowcracy.difficulty.Weight;
+import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.resort.LiftType;
 
 /**
@@ -46,6 +47,7 @@ import com.b3dgs.snowcracy.resort.LiftType;
  * @param strain The part of the opinion of the visitors lost if everybody were missing: those who are there are tired.
  * @param crew What the people of the lifts ask.
  * @param drivers What the drivers of the groomers ask.
+ * @param life How the people live their winter.
  * @param lifts The people each type of lift needs.
  */
 public record StaffRules(double chance,
@@ -61,6 +63,7 @@ public record StaffRules(double chance,
                          double strain,
                          TradeRule crew,
                          TradeRule drivers,
+                         LifeRules life,
                          Map<LiftType, Integer> lifts)
 {
     /** The format of the file. */
@@ -143,6 +146,10 @@ public record StaffRules(double chance,
     private static final Parameter<Configuration> DRIVERS_KEY = SCHEMA.object("drivers", TradeRule.SCHEMA)
                                                                       .description("What the groomer drivers ask.")
                                                                       .required();
+    /** How the people live. */
+    private static final Parameter<Configuration> LIFE_KEY = SCHEMA.object("life", LifeRules.SCHEMA)
+                                                                   .description("How the people live their winter.")
+                                                                   .required();
     /** The people each type of lift needs. */
     private static final Parameter<Configuration> LIFTS_KEY = SCHEMA.object("lifts", LIFTS_SCHEMA)
                                                                     .description("People each type of lift needs.")
@@ -183,6 +190,7 @@ public record StaffRules(double chance,
                                                 STRAIN_KEY.readDouble(file),
                                                 TradeRule.read(CREW_KEY.read(file)),
                                                 TradeRule.read(DRIVERS_KEY.read(file)),
+                                                LifeRules.read(LIFE_KEY.read(file)),
                                                 lifts);
         if (rules.best < rules.worst)
         {
@@ -237,6 +245,7 @@ public record StaffRules(double chance,
                               strain,
                               crew.weigh(wages),
                               drivers.weigh(wages),
+                              life,
                               lifts);
     }
 
@@ -267,13 +276,14 @@ public record StaffRules(double chance,
      * 
      * @param trade What they do.
      * @param needed The people wanted.
+     * @param known Those who already worked there and come back.
      * @param workers The part of them who come at the usual pay.
      * @param pay The pay, in percent.
      * @return The count, never more than wanted.
      */
-    int getHired(Trade trade, int needed, double workers, int pay)
+    int getHired(Trade trade, int needed, int known, double workers, int pay)
     {
-        final int near = Math.min(needed, get(trade).locals());
+        final int near = Maths.clamp(Math.max(known, get(trade).locals()), 0, needed);
         return near + (int) Math.round((needed - near) * Math.min(1, getFound(workers, pay)));
     }
 

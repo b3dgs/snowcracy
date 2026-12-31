@@ -308,6 +308,9 @@ holidays and attendance, what is open or closed, available workers, the layout a
 - **P-75 Too few people** for P-74: the lifts that matter least close and the hardest runs are not groomed, chosen by the game each day.
   Visitors also find the welcome worse. A small resort never lacks anybody: some people live there
   ([Staff](game.md#staff)).
+- **P-76 Life of the workers** for REQ-14: each one has a form, a skill, a salary, a mood and exceptional days off, asked by the
+  owner. They live by themselves: the player only chooses the pay for all, and looks at them on a card. Tired people do less and are off more
+  often, the mood changes the opinion of the visitors, and some workers come back the next winter with their skill.
 
 ## Open questions
 

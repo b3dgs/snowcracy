@@ -784,6 +784,35 @@ def icon_staff_higher(canvas):
     gold_arrow(canvas, True)
 
 
+def icon_tool_staff(canvas):
+    """Draws a worker of the resort seen from the front: a gold helmet with its brim, a jacket with two gold bands."""
+    canvas.oval(10, 76, 118, 190, WHITE)
+    canvas.line(((64, 70), (64, 124)), 6.0, None)
+    canvas.line(((17, 105), (111, 105)), 10.0, GOLD, 4.0)
+    canvas.disc(64, 46, 20.0, WHITE, 6.0)
+    canvas.poly(arc_points(64, 37, 23.0, 180.0, 360.0), GOLD, 5.0, 3.0)
+    canvas.line(((32, 39), (96, 39)), 11.0, GOLD, 5.0)
+    canvas.poly(arc_points(64, 37, 23.0, 180.0, 360.0), GOLD, 0.0, 3.0)
+    canvas.line(((64, 11), (64, 25)), 6.0, None)
+    canvas.clip(0, 0, SIZE, 122)
+
+
+def chevron(canvas, left):
+    """Draws the chevron of a list which shows the people before, to the left, or the next ones, to the right."""
+    tip, back = (30, 98) if left else (98, 30)
+    canvas.line(((back, 14), (tip, 64), (back, 114)), 20.0, WHITE)
+
+
+def icon_staff_before(canvas):
+    """Draws a chevron to the left: the people before in the list."""
+    chevron(canvas, True)
+
+
+def icon_staff_next(canvas):
+    """Draws a chevron to the right: the next people of the list."""
+    chevron(canvas, False)
+
+
 def icon_tool_sound(canvas):
     """Draws a loudspeaker and two waves of its sound, the far one in gold."""
     canvas.box(8, 44, 40, 84, 6.0, WHITE)
@@ -1152,6 +1181,9 @@ ICONS = (
     ("price-higher", icon_price_higher, NAVY, "a price tag and an arrow up"),
     ("staff-lower", icon_staff_lower, NAVY, "a worker in a bobble hat and an arrow down, the pay offered"),
     ("staff-higher", icon_staff_higher, NAVY, "a worker in a bobble hat and an arrow up, the pay offered"),
+    ("tool-staff", icon_tool_staff, NAVY, "a worker of the resort in a helmet and a jacket with a gold band, the staff"),
+    ("staff-before", icon_staff_before, NAVY, "a chevron to the left, the people before in a list"),
+    ("staff-next", icon_staff_next, NAVY, "a chevron to the right, the next people of a list"),
     ("loan-borrow", icon_loan_borrow, NAVY, "a bank and an arrow leaving it, money borrowed"),
     ("loan-repay", icon_loan_repay, NAVY, "an arrow entering a bank, money paid back"),
     ("sale-buy", icon_sale_buy, NAVY, "a mountain and a key, a neighboring resort bought"),
