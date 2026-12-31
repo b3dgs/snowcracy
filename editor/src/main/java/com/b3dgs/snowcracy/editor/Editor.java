@@ -25,6 +25,7 @@ import com.b3dgs.snowcracy.economy.BudgetRules;
 import com.b3dgs.snowcracy.economy.CannonCosts;
 import com.b3dgs.snowcracy.economy.LiftCosts;
 import com.b3dgs.snowcracy.events.EventRules;
+import com.b3dgs.snowcracy.goals.GoalRules;
 import com.b3dgs.snowcracy.maintenance.MaintenanceRules;
 import com.b3dgs.snowcracy.operation.OperationRules;
 import com.b3dgs.snowcracy.road.RoadRules;
@@ -78,6 +79,7 @@ public final class Editor implements EditorExtension
         registry.addFormat(StaffRules.FORMAT, StaffRules.SCHEMA, file -> StaffRules.read(file.root()));
         registry.addFormat(VisitorRules.FORMAT, VisitorRules.SCHEMA, file -> VisitorRules.read(file.root()));
         registry.addFormat(BudgetRules.FORMAT, BudgetRules.SCHEMA, file -> BudgetRules.read(file.root()));
+        registry.addFormat(GoalRules.FORMAT, GoalRules.SCHEMA, file -> GoalRules.read(file.root()));
         registry.addFormat(CannonCosts.FORMAT, CannonCosts.SCHEMA, file -> CannonCosts.read(file.root()));
         registry.addFormat(LiftCosts.FORMAT, LiftCosts.SCHEMA, file -> LiftCosts.read(file.root()));
         registry.addFormat(TownRules.FORMAT, TownRules.SCHEMA, file -> TownRules.read(file.root()));

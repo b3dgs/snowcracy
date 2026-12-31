@@ -48,6 +48,7 @@ final class Pages
                 case BUDGET -> ask(command, Page.MONEY, hidden, hud);
                 case STAFF -> ask(command, Page.STAFF, hidden, hud);
                 case ACCESS -> ask(command, Page.ACCESS, hidden, hud);
+                case STAMPS -> ask(command, Page.STAMPS, hidden, hud);
                 case RULES -> hud.askRules(!hud.isAsked(Page.RULES));
                 default -> hud.askSound(!hud.isAsked(Page.SOUND));
             }

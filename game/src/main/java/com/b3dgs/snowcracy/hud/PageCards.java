@@ -26,7 +26,7 @@ import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.season.Season;
 
 /**
- * The cards beside the buttons of a page, one at a time: the budget, the staff and the road.
+ * The cards beside the buttons of a page, one at a time: the budget, the staff, the road and the stamps.
  */
 final class PageCards
 {
@@ -36,6 +36,10 @@ final class PageCards
     private final StaffCard staff;
     /** The card of the road. */
     private final RoadCard road;
+    /** The booklet of stamps. */
+    private final StampCard stamps;
+    /** The days whose end was shown, <code>null</code> before a game is lost. */
+    private Season ended;
 
     /**
      * Create the cards.
@@ -51,6 +55,7 @@ final class PageCards
         budget = new BudgetCard(textures, fonts, strings);
         staff = new StaffCard(textures, fonts, strings);
         road = new RoadCard(resources, textures, fonts, strings);
+        stamps = new StampCard(resources, textures, fonts, strings);
     }
 
     /**
@@ -63,6 +68,23 @@ final class PageCards
         budget.ask(page == Page.MONEY);
         staff.ask(page == Page.STAFF);
         road.ask(page == Page.ACCESS);
+        stamps.ask(page == Page.STAMPS);
+    }
+
+    /**
+     * Tell whether the game was just lost: the booklet then opens by itself, once.
+     * 
+     * @param season The days.
+     * @return <code>true</code> the first time for these days.
+     */
+    boolean isEnding(Season season)
+    {
+        final boolean ending = season.getBudget().isLost() && season != ended;
+        if (ending)
+        {
+            ended = season;
+        }
+        return ending;
     }
 
     /**
@@ -72,9 +94,19 @@ final class PageCards
      */
     Page getAsked()
     {
-        final Page last = road.isAsked() ? Page.ACCESS : null;
+        final Page last = road.isAsked() ? Page.ACCESS : getStamps();
         final Page other = staff.isAsked() ? Page.STAFF : last;
         return budget.isAsked() ? Page.MONEY : other;
+    }
+
+    /**
+     * Get the page of the stamps if it is asked.
+     * 
+     * @return The page, <code>null</code> if it is not.
+     */
+    private Page getStamps()
+    {
+        return stamps.isAsked() ? Page.STAMPS : null;
     }
 
     /**
@@ -84,7 +116,7 @@ final class PageCards
      */
     boolean isShown()
     {
-        return budget.isShown() || staff.isShown() || road.isShown();
+        return budget.isShown() || staff.isShown() || road.isShown() || stamps.isShown();
     }
 
     /**
@@ -95,6 +127,7 @@ final class PageCards
         budget.hide();
         staff.hide();
         road.hide();
+        stamps.hide();
     }
 
     /**
@@ -119,6 +152,10 @@ final class PageCards
         {
             road.show(season, size);
         }
+        else if (stamps.isAsked())
+        {
+            stamps.show(season, size);
+        }
     }
 
     /**
@@ -135,6 +172,7 @@ final class PageCards
         budget.setPlace(right, top, tools, bottom);
         staff.setPlace(right, top, tools, bottom);
         road.setPlace(panel, tools, bottom);
+        stamps.setPlace(right, top, tools, bottom);
     }
 
     /**
@@ -144,7 +182,8 @@ final class PageCards
      */
     double getLeft()
     {
-        final double other = road.isShown() ? road.getLeft() : budget.getLeft();
+        final double last = stamps.isShown() ? stamps.getLeft() : budget.getLeft();
+        final double other = road.isShown() ? road.getLeft() : last;
         return staff.isShown() ? staff.getLeft() : other;
     }
 
@@ -178,7 +217,7 @@ final class PageCards
      */
     boolean contains(double x, double y)
     {
-        return budget.contains(x, y) || staff.contains(x, y) || road.contains(x, y);
+        return budget.contains(x, y) || staff.contains(x, y) || road.contains(x, y) || stamps.contains(x, y);
     }
 
     /**
@@ -192,6 +231,7 @@ final class PageCards
         budget.draw(commands, shapes);
         staff.draw(commands, shapes);
         road.draw(commands, shapes);
+        stamps.draw(commands, shapes);
     }
 
     /**
@@ -202,5 +242,6 @@ final class PageCards
         budget.close();
         staff.close();
         road.close();
+        stamps.close();
     }
 }

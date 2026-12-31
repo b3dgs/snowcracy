@@ -281,6 +281,11 @@ final class SeasonTest
         assertFalse(season.buy(other), "It is already bought");
 
         run(season);
+        if (season.getNotice() == Notice.DEBT)
+        {
+            // There was just enough money.
+            run(season);
+        }
         assertEquals(season.getDate(), other.getDate());
         assertEquals(Notice.WINTER_STARTS, other.getNotice());
         run(season);

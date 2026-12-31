@@ -571,15 +571,86 @@ final class HudTest
         season.toggle(Automation.PRICE);
         season.toggle(Automation.HIRING);
         assertEquals(EnumSet.of(Command.BORROW, Command.REPAY, Command.PRICE), findRow());
+        hud.askCard(Command.STAMPS);
+        assertTrue(hud.isAsked(Page.STAMPS));
+        assertEquals(EnumSet.of(Command.STAMPS), findRow());
+        assertEquals(0, countHidden(), "buttons under the card");
         hud.askSound(true);
         assertTrue(hud.isAsked(Page.SOUND));
-        assertFalse(hud.isAsked(Page.MONEY));
+        assertFalse(hud.isAsked(Page.STAMPS));
         assertEquals(EnumSet.copyOf(Command.VOLUMES), findRow());
         hud.askRules(false);
         assertFalse(hud.isAsked(Page.SOUND));
         assertEquals(EnumSet.noneOf(Command.class), findRow());
         planning.choose(Tool.LIFT);
         assertEquals(EnumSet.copyOf(Command.TYPES), findRow());
+        hud.close();
+    }
+
+    /**
+     * Test that the booklet of stamps opens by itself once when a game is lost, inside the frame, beside the button that
+     * starts a new one.
+     * 
+     * @param frameWidth The width of the frame.
+     * @param frameHeight The height of the frame.
+     */
+    @ParameterizedTest
+    @CsvSource(
+    {
+        "1280, 800", "800, 480", "640, 360"
+    })
+    void testLost(int frameWidth, int frameHeight)
+    {
+        hud.setPlace(frameWidth, frameHeight, 0, 0);
+        hud.show(planning, season, null, null);
+        assertFalse(hud.isAsked(Page.STAMPS));
+        TestArea.lose(season);
+        hud.show(planning, season, null, null);
+        assertTrue(hud.isAsked(Page.STAMPS));
+        final Set<Command> found = EnumSet.noneOf(Command.class);
+        boolean covered = false;
+        int card = 0;
+        for (int y = 0; y < frameHeight; y += 2)
+        {
+            for (int x = 0; x < frameWidth; x += 2)
+            {
+                final boolean on = hud.isOnBudget(x, y);
+                card += on ? 1 : 0;
+                assertFalse(on && y >= frameHeight - 2, "The card goes out of the frame");
+                // The button of the tools column is not the one beside the booklet.
+                final Command command = x < frameWidth / 2 ? hud.find(x, y) : null;
+                if (command == Command.STAMPS || command == Command.NEW)
+                {
+                    found.add(command);
+                    covered |= on;
+                }
+            }
+        }
+        assertEquals(EnumSet.copyOf(Command.BOOKLET), found);
+        assertFalse(covered, "The card hides a button");
+        assertTrue(card > 0);
+        hud.askCard(null);
+        hud.show(planning, season, null, null);
+        assertFalse(hud.isAsked(Page.STAMPS), "It opens once");
+        hud.close();
+    }
+
+    /**
+     * Test that the button of the booklet comes with the first lift, and not the one of a new game.
+     */
+    @Test
+    void testBooklet()
+    {
+        final PisteMap built = TestArea.create(Start.DEVELOPED);
+        hud.show(new Planning(built.getEditor(), view), TestArea.createSeason(built, true), null, null);
+        boolean stamps = false;
+        for (int i = 0; i < WIDTH / 2 * HEIGHT; i += 7)
+        {
+            final Command command = hud.find(i % (WIDTH / 2), i / (WIDTH / 2.0));
+            stamps |= command == Command.STAMPS;
+            assertNotEquals(Command.NEW, command);
+        }
+        assertTrue(stamps);
         hud.close();
     }
 

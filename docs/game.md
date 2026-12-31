@@ -208,7 +208,7 @@ chosen is lost.
 | Weather | Snowfall, warm and cold spells, dry spells, storms, how much winters differ |
 | Lifts | Wear, breakdowns, prices of the repairs and overhauls, how often few workers can be hired |
 | Events | How often something happens, how long the troubles last and what it costs to end them |
-| Money | Money at the start, building prices, running costs, spending of the visitors, interest of the loans |
+| Money | Money at the start, building prices, running costs, spending of the visitors, interest of the loans, patience of the bank |
 | Visitors | Number of visitors, how hard they are to please, how much a high lift price keeps them away, accidents, queues and snow on the road |
 
 - **Presets.** [Preset](../game/src/main/java/com/b3dgs/snowcracy/difficulty/Preset.java) gives a value to every slider
@@ -283,6 +283,7 @@ What the player places is a plan (REQ-21, REQ-25). It is built when the winter s
 | Show or hide the figures of the visitors | Button `tool.visitors` | V |
 | Show or hide the budget | Button `tool.budget` | B |
 | Show or hide the staff | Button `tool.staff` | W |
+| Show or hide the [stamp booklet](#stamp-booklet) | Button `tool.stamps` under the panel, from the first lift on | K |
 | Show or hide the road, the car parks and the shuttles | Button `tool.access`, or a click on the sign of a car park | P |
 | Follow a party of skiers, from close enough | A click on it without a tool | |
 | Choose the settings of a [new game](#new-game) | Button `tool.new` | N, Y of a gamepad |
@@ -732,7 +733,8 @@ rest (P-17 to P-19).
   overhauls of the lifts come when they are needed ([Wear and breakdowns](#wear-and-breakdowns)), and so do the answers to
   the [events](#events).
 - **Partners.** The former owners of a resort that merged take their share of the lifts, the shops and the rents each day.
-- **Debt.** The money can go under 0. The resort goes on, but nothing more can be planned until it is over 0 again.
+- **Debt.** The money can go under 0. The resort goes on, but nothing more can be planned until it is over 0 again, and
+  the bank does not wait for ever ([Bankruptcy](#bankruptcy)).
 
 - **Loans.** The bank lends 1 million at a time, up to 5 million and 30 % of the price of what is built. Each day the
   resort pays 5 % a year of interest on what is left, and a part of the loan, so that it ends after 10 years. The player
@@ -745,6 +747,58 @@ shown are those of the difficulty of the game. The button `tool.budget` opens a 
 with the price of the lifts, and the accounts of this season beside those of the season before: a season goes from the
 end of a winter to the end of the next one. The result is what the money changed by, loans included. While the card is
 open, the buttons to borrow, to pay back and to choose the price of the lifts are under the panel. The report of the winter has what came, what went and the result.
+
+## Bankruptcy
+
+A resort that stays in debt too long is closed by the bank, and the game is lost (REQ-15). Without a debt the game never
+ends. [Solvency](../game/src/main/java/com/b3dgs/snowcracy/economy/Solvency.java) follows the money of all the resorts of
+the player together, each day (P-82).
+
+- **The bank waits for a winter.** The day the money goes under 0, the time stops and the panel tells the last day: the
+  end of the first winter that ends at least 120 days later (`patience` of `budget.json`), so that there is always a
+  part of a winter left to earn money. This day stays under the money, in red, and the time stops again 30 days before.
+- **The way out** is the one of the player: borrow, build less, choose the prices and the pay, or wait for a good winter.
+  The game never borrows by itself. The bank forgets the debt after 30 days in a row without any, or on the last day.
+  A resort that falls again before keeps the same last day.
+- **The end.** On the day after the last one, a resort still in debt is bankrupt. The time never runs again, and nothing
+  can be borrowed nor merged. The game goes back from the town to the map, the stamp booklet opens with a last stamp over it, and
+  a button starts a new game, without asking twice. The saved game stays lost.
+- **The slider** Patience of the bank goes from 0 to 300 %. At 0 the winter that goes on is the last chance.
+
+On Relaxed and on Balanced, a whole resort left to itself has no debt in the first six winters. On Realistic some have
+one from the second winter on, and the weakest are bankrupt in the sixth.
+
+## Stamp booklet
+
+The player has goals, as the stamps hikers collect in the huts of the mountain, and no end to reach (REQ-15, P-83).
+[Goals](../game/src/main/java/com/b3dgs/snowcracy/goals/Goals.java) keeps the best value of each one, so nothing is ever
+lost, and `ResortRecord` measures them each day in all the resorts of the player together.
+
+| Goal | Measure | Levels | Then |
+|---|---|---|---|
+| Ski runs | Length of the runs built | 5, 20, 60 km | Twice more each time |
+| Height difference | From the town to the highest lift, in the best resort | 300, 700, 1200 m | |
+| Levels of runs | Different levels built | 2, 3, 4 | |
+| Types of lifts | Different types built | 3, 6, 9 | |
+| Visitors in a winter | All the visitors of a winter | 10 000, 50 000, 200 000 | Twice more each time |
+| Visitors in a day | The visitors of a day of winter | 1000, 4000, 10 000 | Twice more each time |
+| Happy visitors | Opinion at the end of a winter with 2000 visitors at least | 65, 75, 85 % | |
+| Open days in a winter | Days with open runs, in the best resort | 100, 125, 140 | |
+| Profit in a year | Result of the season without the works, the resorts bought and the loans | 1, 6, 20 million | Twice more each time |
+| Beds in town | Beds of all the towns | 2500, 5000, 10 000 | Twice more each time |
+| Resorts | Resorts of the player | 2, 3 | |
+| Winters passed | Winters since the start | 1, 5, 10 | Twice more each time |
+
+- The levels are data, `season/goals.json`: `targets`, then `growth`, by which the last level is multiplied again and
+  again. With 0 the goal ends with its last level.
+- The button `tool.stamps` is under the panel of the resort once it has a lift, since the column of the tools is full on
+  a small screen. Its card takes the place of the budget. A stamp is pale until its first level, then blue, red
+  and gold, and the dots beside it count the levels, so that the color is never the only sign.
+- A new stamp is told in the panel for 14 days, with a yellow edge around the button. The time does not stop for it.
+- What a resort has when the game starts is stamped without being told. So is what a game saved before the stamps has.
+
+`images/stamps/*.png` are drawn by `python3 -I scripts/generate-stamp-pictures.py`: change the script, not the files. They
+have only the ink, which the game colors.
 
 ## Road access
 
@@ -951,7 +1005,7 @@ the class it tests. The shared logic of the `game` module:
 |---|---|---|
 | `com.b3dgs.snowcracy` | `Game`, what the launchers and the editor call: update rate, resources, launch options, first scene. It holds no rule of the game | All the packages below |
 | `com.b3dgs.snowcracy.scene` | The scenes: their state and the frame they draw. `MapScene`, `TownScreen`, `SetupScreen` | `audio`, `atmosphere`, `daylight`, `hud`, `guide`, `setup`, `difficulty`, `planning`, `town`, `townview`, `crowd`, `traffic`, `road`, `visitors`, `season`, `staff`, `viewer`, `map`, `overlay`, `painting`, `link`, `resort`, `save`, `strings`, `terrain`, `numeric`, the engine |
-| `com.b3dgs.snowcracy.hud` | The buttons, the panel, the cards of a lift, of snow cannons, of the visitors, of the budget, of the staff, of the road and of what happens, the day over the map, those of the town, and the panel of a new game: `Hud`, `TownHud`, `SeasonPanel`, `PriceTag`, `DataCard`, `VisitorCard`, `PageCards`, `BudgetCard`, `StaffCard`, `RoadCard`, `Postcard`, `TownCard`, `SoundPage`, `SetupPanel`, `GuideNote` | `audio`, `guide`, `setup`, `difficulty`, `planning`, `town`, `season`, `road`, `traffic`, `events`, `visitors`, `economy`, `snowmaking`, `operation`, `maintenance`, `staff`, `weather`, `calendar`, `map`, `terrain`, `overlay`, `painting`, `link`, `resort`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.hud` | The buttons, the panel, the cards of a lift, of snow cannons, of the visitors, of the budget, of the staff, of the road, of the stamps and of what happens, the day over the map, those of the town, and the panel of a new game: `Hud`, `TownHud`, `SeasonPanel`, `PriceTag`, `DataCard`, `VisitorCard`, `PageCards`, `BudgetCard`, `StaffCard`, `RoadCard`, `StampCard`, `Postcard`, `TownCard`, `SoundPage`, `SetupPanel`, `GuideNote` | `audio`, `guide`, `setup`, `difficulty`, `planning`, `town`, `season`, `goals`, `road`, `traffic`, `events`, `visitors`, `economy`, `snowmaking`, `operation`, `maintenance`, `staff`, `weather`, `calendar`, `map`, `terrain`, `overlay`, `painting`, `link`, `resort`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.guide` | What a new player should do next, and its marks on the map: `Guide`, `Advice`, `LiftIdea`, `GuideMarks` | `planning`, `season`, `resort`, `viewer`, `map`, `overlay`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.audio` | What is heard: `Soundscape`, `Effect`, `Ambience`, `Tune`, `Volumes` | `townlife`, `season`, `events`, `calendar`, `weather`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.setup` | The settings the player chooses for a new game: `NewGame`, `Setting`, `Section` | `difficulty`, `map`, `terrain`, `numeric` |
@@ -959,7 +1013,7 @@ the class it tests. The shared logic of the `game` module:
 | `com.b3dgs.snowcracy.townlife` | Who goes through the streets of the town, why and when: `TownLife`, `Moment`, `Errand` | `season`, `town`, `calendar`, `weather`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.townview` | The picture of the town and how close it is seen: `TownView`, `TownCamera`, `TownSheet`, `LifePainter` | `town`, `townlife`, `viewer`, `daylight`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.crowd` | The skiers who move on the map: `Crowd`, `CrowdPainter` | `visitors`, `viewer`, `map`, `overlay`, `resort`, `numeric`, the engine |
-| `com.b3dgs.snowcracy.season` | The days of a resort, and what they change: `Season`, `SeasonRules`. What the resorts of the player share, the time, the weather and the snow, is in `Country`, and what the days change in one of them in `ResortDays` | `events`, `difficulty`, `town`, `economy`, `visitors`, `calendar`, `weather`, `operation`, `maintenance`, `staff`, `road`, `snowmaking`, `link`, `resort`, `terrain`, `save`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.season` | The days of a resort, and what they change: `Season`, `SeasonRules`. What the resorts of the player share, the time, the weather and the snow, is in `Country`, and what the days change in one of them in `ResortDays` | `goals`, `events`, `difficulty`, `town`, `economy`, `visitors`, `calendar`, `weather`, `operation`, `maintenance`, `staff`, `road`, `snowmaking`, `link`, `resort`, `terrain`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.road` | How the visitors reach the resort, its car parks away from the town and its shuttles: `RoadAccess`, `RoadMap`, `Marshal`, `RoadRules` | `difficulty`, `weather`, `resort`, `terrain`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.traffic` | The vehicles and the car parks on the map: `RoadTraffic`, `TrafficPainter`, `ParkSign` | `road`, `season`, `town`, `crowd`, `calendar`, `viewer`, `map`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.events` | What happens by chance, and the answers of the player: `Events`, `EventType`, `EventRules` | `difficulty`, `save`, `numeric`, the engine |
@@ -969,9 +1023,10 @@ the class it tests. The shared logic of the `game` module:
 | `com.b3dgs.snowcracy.maintenance` | How the lifts wear, break down and are repaired: `Maintenance`, `MaintenanceRules` | `difficulty`, `resort`, `save`, the engine |
 | `com.b3dgs.snowcracy.staff` | Who works in the resort in winter, how many can be hired and their pay, and how each one lives the winter: `Staff`, `Worker`, `Labor`, `StaffRules` | `difficulty`, `calendar`, `resort`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.snowmaking` | The snow cannons at work and their snow: `Snowmaking`, `SnowmakingRules` | `weather`, `calendar`, `resort`, `terrain`, `save`, `numeric`, the engine |
-| `com.b3dgs.snowcracy.economy` | What things cost, and the money of the resorts: `Prices`, `Budget`, `Treasury`, `Loan`, `BudgetRules` | `difficulty`, `visitors`, `operation`, `maintenance`, `calendar`, `resort`, `save`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.economy` | What things cost, and the money of the resorts: `Prices`, `Budget`, `Treasury`, `Loan`, `Solvency`, `BudgetRules` | `difficulty`, `visitors`, `operation`, `maintenance`, `calendar`, `resort`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.weather` | The weather and the snow: `WeatherSource`, `Snowpack`, `Climate` | `difficulty`, `calendar`, `terrain`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.difficulty` | How heavily each thing weighs on the game: `Difficulty`, `Weight`, `Preset` | `save` |
+| `com.b3dgs.snowcracy.goals` | What the player aims for, and the levels reached: `Goal`, `Goals`, `GoalRules` | `save`, the engine |
 | `com.b3dgs.snowcracy.calendar` | The dates, the seasons, the holidays, the hours and the speeds: `GameDate`, `Calendar`, `DayHours`, `Pace` | `numeric`, the engine |
 | `com.b3dgs.snowcracy.atmosphere` | The weather over the map: `WeatherEffects`, `Air` | `daylight`, `viewer`, `map`, `weather`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.daylight` | The sun, the moon and the light of the hour over the map: `DayEffects`, `Heavens`, `Light` | `calendar`, `viewer`, `map`, `terrain`, `numeric`, the engine |

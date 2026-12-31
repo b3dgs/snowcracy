@@ -21,7 +21,6 @@ import java.util.List;
 
 import com.b3dgs.lionengine.StringTable;
 import com.b3dgs.snowcracy.economy.Budget;
-import com.b3dgs.snowcracy.economy.Loan;
 import com.b3dgs.snowcracy.economy.Prices;
 import com.b3dgs.snowcracy.operation.Automation;
 import com.b3dgs.snowcracy.operation.Operation;
@@ -47,9 +46,6 @@ import com.b3dgs.snowcracy.season.Season;
  */
 final class PlanningText
 {
-    /** The percents of a whole. */
-    private static final double PERCENT = 100;
-
     /** The texts. */
     private final StringTable strings;
     /** The texts of the days. */
@@ -62,6 +58,8 @@ final class PlanningText
     private final StaffText staff;
     /** The texts of the road. */
     private final RoadText road;
+    /** The texts of the bank and of the stamps. */
+    private final BankText bank;
     /** Whether the guide already tells how to start. */
     private boolean guided;
 
@@ -79,6 +77,7 @@ final class PlanningText
         links = new LinkText(strings);
         staff = new StaffText(strings);
         road = new RoadText(strings);
+        bank = new BankText(strings, days);
     }
 
     /**
@@ -151,6 +150,7 @@ final class PlanningText
             case RULES -> addRules(lines, season, planning.getEditor().getResort());
             case STAFF -> staff.addPeople(lines, season);
             case ACCESS -> road.addAccess(lines, season);
+            case STAMPS -> bank.addStamps(lines, season);
             case MONEY -> addMoney(lines, season, planning.getEditor().getResort());
             default -> addDay(lines, season, planning);
         }
@@ -165,8 +165,15 @@ final class PlanningText
      */
     private void addDay(List<String> lines, Season season, Planning planning)
     {
+        if (season.getBudget().isLost())
+        {
+            bank.addEnd(lines, season);
+            return;
+        }
+        bank.addStamp(lines, season);
         final Resort resort = planning.getEditor().getResort();
         lines.addAll(days.getNotice(season, resort));
+        bank.addDebt(lines, season);
         lifts.addResort(lines, season, resort);
         staff.addResort(lines, season);
         road.addResort(lines, season);
@@ -236,17 +243,7 @@ final class PlanningText
      */
     private void addMoney(List<String> lines, Season season, Resort resort)
     {
-        final Budget budget = season.getBudget();
-        final Loan loan = budget.getLoan();
-        lines.add(format("info.credit",
-                         CardText.group(budget.getTreasury().getCredit()),
-                         CardText.group(loan.getStep()),
-                         round(loan.getRules().interest() * PERCENT),
-                         round(loan.getRules().years())));
-        if (loan.getOwed() > 0)
-        {
-            lines.add(format("info.loan", CardText.group(loan.getOwed()), CardText.group(loan.getDay())));
-        }
+        bank.addLoan(lines, season);
         addFare(lines, season, resort);
     }
 

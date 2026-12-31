@@ -38,6 +38,8 @@ holidays and attendance, what is open or closed, available workers, the layout a
   probability of flat ground, trees, difficulty of access for the lifts, exposure (north, south, east, west).
 - **REQ-14 Difficulty sliders.** Many sliders set how heavily each thing weighs on the game: weather, money, loans and
   repairs, random events and so on.
+- **REQ-15 Bankrupt, or without an end.** The player loses when the resort is bankrupt. Without that, the game can go on
+  for ever.
 
 ### The piste map
 
@@ -160,7 +162,7 @@ holidays and attendance, what is open or closed, available workers, the layout a
   | Group | In the game | Waiting for a rule |
   |---|---|---|
   | Weather | Snowfall, warm and cold spells, dry spells, storms, how much winters differ | |
-  | Money | Money at the start, building prices, running costs, spending of the visitors, loan interest | |
+  | Money | Money at the start, building prices, running costs, spending of the visitors, loan interest, patience of the bank | |
   | Lifts | Wear, breakdowns, prices of the repairs and overhauls, how often few workers can be hired | |
   | People | Number of visitors, how hard they are to please, how much the lift price matters, accidents | |
   | Random events | How often they happen, how long the troubles last and cost | |
@@ -206,7 +208,8 @@ holidays and attendance, what is open or closed, available workers, the layout a
 - **P-17 Budget** for REQ-02: 15 million Flakes at the start on an empty mountain, 5 million with a whole resort,
   and between the two for a resort partly built.
   What is planned is set aside, then paid when it is built, and the plan never costs more than the money there is.
-  Something removed gives nothing back. In debt the resort goes on, but nothing more can be planned.
+  Something removed gives nothing back. In debt the resort goes on, but nothing more can be planned, and the bank
+  waits for a winter only (P-82).
 - **P-18 Price of the lifts** for REQ-60: the game sets it, from 15 to 65 Flakes a day, higher with more open runs, as
   long as the player does not choose it (P-23).
 - **P-19 First running costs**: the staff of the winter (P-74), the power of the open lifts, grooming, the water and the electricity of the
@@ -326,13 +329,16 @@ holidays and attendance, what is open or closed, available workers, the layout a
   needed, and the player can choose their number.
 - **P-81 Roads of the map** for REQ-32: every area has a road at both ends of its valley and one up to the heights, steeper where
   the ground asks for it, and the vehicles of the day drive on them.
+- **P-82 Patience of the bank** for REQ-15: a resort in debt has until the end of the first winter that ends at least 120
+  days later, then it is bankrupt. The time stops at the first day of the debt and 30 days before the last one. The game does not
+  borrow by itself, and a lost game is lost for good. A slider sets the patience ([Bankruptcy](game.md#bankruptcy)).
+- **P-83 Stamp booklet** for REQ-15 and REQ-81: twelve goals, shown as the stamps of the mountain huts, with levels in blue,
+  red and gold. Half of them always have a next level, twice higher. They give nothing but the stamp ([Stamp booklet](game.md#stamp-booklet)).
 
 ## Open questions
 
 None of them blocks the first playable version (REQ-02).
 
-- **Q-06 Can the player lose?** Options: bankruptcy ends the game; debt limits what can be done; a setting decides.
-  *Recommended:* a setting.
 - **Q-07 Can the sliders change during a game?** *Recommended:* the player can change them, except those that only set
   the start, such as starting cash. None changes during a game now (P-30).
 - **Q-08 What does "developed to a chosen percentage" measure?** Options: share of the possible lifts and slopes; also

@@ -1201,6 +1201,14 @@ def icon_access_heights_more(canvas):
     gold_arrow(canvas, True)
 
 
+def icon_tool_stamps(canvas):
+    """Draws a rubber hand stamp, knob, neck and base, lifted over the gold mark it left."""
+    canvas.disc(64, 25, 20.0, WHITE)
+    canvas.poly(((55, 40), (73, 40), (76, 58), (88, 70), (40, 70), (52, 58)), WHITE, 0.0, 3.0)
+    canvas.box(16, 66, 112, 92, 7.0, WHITE)
+    canvas.box(28, 105, 100, 119, 7.0, GOLD)
+
+
 # Each icon: name of its file, function which draws it, plate of its button, what it shows.
 ICONS = (
     ("tool-lift", icon_tool_lift, NAVY, "a chair hanging from its cable"),
@@ -1293,6 +1301,7 @@ ICONS = (
     ("sound-music-higher", icon_sound_music_higher, NAVY, "a music note and an arrow up"),
     ("sound-sounds-lower", icon_sound_sounds_lower, NAVY, "a cowbell and an arrow down"),
     ("sound-sounds-higher", icon_sound_sounds_higher, NAVY, "a cowbell and an arrow up"),
+    ("tool-stamps", icon_tool_stamps, NAVY, "a rubber hand stamp over its gold mark, the booklet of stamps"),
 )
 
 

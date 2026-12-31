@@ -28,5 +28,9 @@ public enum Notice
     /** The winter is over: there is a report. */
     WINTER_ENDS,
     /** Something happens, and the player wants the time to wait. */
-    EVENT
+    EVENT,
+    /** The money is under 0: the bank waits until a day. */
+    DEBT,
+    /** The resort is bankrupt: the time does not run any more. */
+    BANKRUPT
 }

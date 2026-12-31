@@ -103,6 +103,7 @@ final class Controls
                                     .bind(getAction(Command.BUDGET), Key.B)
                                     .bind(getAction(Command.STAFF), Key.W)
                                     .bind(getAction(Command.ACCESS), Key.P)
+                                    .bind(getAction(Command.STAMPS), Key.K)
                                     .bind(getAction(Command.RULES), Key.A)
                                     .bind(getAction(Command.SOUND), Key.M)
                                     .bind(getAction(Command.NEW), Key.N, GamepadButton.Y)

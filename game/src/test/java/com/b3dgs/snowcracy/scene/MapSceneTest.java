@@ -51,6 +51,7 @@ import com.b3dgs.snowcracy.calendar.GameDate;
 import com.b3dgs.snowcracy.calendar.Rhythm;
 import com.b3dgs.snowcracy.economy.Budget;
 import com.b3dgs.snowcracy.guide.Advice;
+import com.b3dgs.snowcracy.economy.Solvency;
 import com.b3dgs.snowcracy.hud.Command;
 import com.b3dgs.snowcracy.map.MapView;
 import com.b3dgs.snowcracy.map.Neighbor;
@@ -684,6 +685,44 @@ final class MapSceneTest
     }
 
     /**
+     * Test that a bankrupt resort leaves the town for the map, stays so in the saved game, and that a new game then
+     * starts without asking twice.
+     */
+    @Test
+    void testBankrupt()
+    {
+        launch.openStorage((name, log, limit) -> store);
+        final MapScene scene = start();
+        iterate(5);
+        final Season season = scene.getSeason();
+        final Solvency bank = season.getBudget().getTreasury().getSolvency();
+        while (bank.getLastDay() == null || season.getDate().number() < bank.getLastDay().number())
+        {
+            if (season.isPaused())
+            {
+                TestArea.setCash(season, -50_000_000);
+                season.setSpeed(0);
+            }
+            season.update(STEP, true);
+        }
+        press(scene, Key.T);
+        assertTrue(scene.getTown().isOpen());
+        season.setSpeed(2);
+        iterate(300);
+        assertTrue(season.getBudget().isLost());
+        assertFalse(scene.getTown().isOpen());
+        launch.close();
+
+        final MapScene again = start(open(store));
+        iterate(5);
+        assertTrue(again.getSeason().getBudget().isLost());
+        press(again, Key.SPACE);
+        assertTrue(again.getSeason().isPaused());
+        startNext(again);
+        assertEquals(3, seeds.size(), "Nothing is left to lose");
+    }
+
+    /**
      * Test that the area shown last is saved, with its start. The ground is the same for all the areas of this test.
      */
     @Test
@@ -1029,7 +1068,7 @@ final class MapSceneTest
     {
         final int[] keys =
         {
-            Key.L, Key.R, Key.C, Key.T, Key.V, Key.B, Key.W, Key.P, Key.A, Key.M, Key.DELETE, Key.U, Key.N, Key.Q,
+            Key.L, Key.R, Key.C, Key.T, Key.V, Key.B, Key.W, Key.P, Key.K, Key.A, Key.M, Key.DELETE, Key.U, Key.N, Key.Q,
             Key.DIGIT_0, Key.DIGIT_1, Key.DIGIT_2, Key.DIGIT_3, Key.DIGIT_4, Key.SPACE, Key.DIGIT_5, Key.DIGIT_6, Key.DIGIT_7,
             Key.DIGIT_8, Key.D, Key.S, Key.EQUAL, Key.MINUS, Key.PAGE_UP, Key.PAGE_DOWN,
             Key.X

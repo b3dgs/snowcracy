@@ -48,7 +48,8 @@ final class ButtonPicturesTest
         final Resources resources = Game.createResources();
         final CountedPause pause = new CountedPause();
         final ButtonPictures read = ButtonPictures.read(resources, pause.get());
-        assertEquals(Command.getTools(true).size(), read.pictures().size());
+        // The booklet is not a tool: its button is under the panel.
+        assertEquals(Command.getTools(true).size() + 1, read.pictures().size());
         assertTrue(pause.getCount() >= read.pictures().size());
 
         final Icons icons = new Icons(resources);

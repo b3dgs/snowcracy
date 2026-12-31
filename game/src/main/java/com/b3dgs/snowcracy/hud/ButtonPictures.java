@@ -16,7 +16,9 @@
  */
 package com.b3dgs.snowcracy.hud;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import com.b3dgs.lionengine.graphics.PixelBuffer;
@@ -40,7 +42,10 @@ public record ButtonPictures(Map<String, PixelBuffer> pictures)
     public static ButtonPictures read(Resources resources, Pause pause)
     {
         final Map<String, PixelBuffer> pictures = new HashMap<>();
-        for (final Command command : Command.getTools(true))
+        final List<Command> commands = new ArrayList<>(Command.getTools(true));
+        // On the screen since the first lift.
+        commands.add(Command.STAMPS);
+        for (final Command command : commands)
         {
             pictures.put(command.getKey(), CardPictures.read(resources, Icons.getFile(command.getKey()), pause));
         }

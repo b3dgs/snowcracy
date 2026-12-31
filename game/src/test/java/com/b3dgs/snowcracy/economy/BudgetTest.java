@@ -235,7 +235,7 @@ final class BudgetTest
     @Test
     void testLoanEnd()
     {
-        final LoanRules rules = new LoanRules(1000, 5000, 0.5, 0.05, 2);
+        final LoanRules rules = new LoanRules(1000, 5000, 0.5, 0.05, 2, 100);
         final Loan loan = new Loan(rules);
         assertEquals(6000, loan.getMost(2000));
         loan.add(1000);

@@ -23,6 +23,7 @@ import com.b3dgs.snowcracy.calendar.Calendar;
 import com.b3dgs.snowcracy.difficulty.Difficulty;
 import com.b3dgs.snowcracy.economy.Prices;
 import com.b3dgs.snowcracy.events.EventRules;
+import com.b3dgs.snowcracy.goals.GoalRules;
 import com.b3dgs.snowcracy.maintenance.MaintenanceRules;
 import com.b3dgs.snowcracy.operation.OperationRules;
 import com.b3dgs.snowcracy.road.RoadRules;
@@ -46,6 +47,7 @@ import com.b3dgs.snowcracy.weather.Climate;
  * @param prices What things cost, and what the money follows.
  * @param town What the buildings of the town cost and offer.
  * @param events What happens by chance.
+ * @param goals What the player can aim for.
  * @param difficulty How heavily each thing weighs in these rules.
  */
 public record SeasonRules(Calendar calendar,
@@ -59,6 +61,7 @@ public record SeasonRules(Calendar calendar,
                           Prices prices,
                           TownRules town,
                           EventRules events,
+                          GoalRules goals,
                           Difficulty difficulty)
 {
     /**
@@ -86,6 +89,7 @@ public record SeasonRules(Calendar calendar,
                                Prices.load(resources),
                                TownRules.load(resources),
                                EventRules.read(resources.readJson(new ResourceKey("season/events.json"), reader)),
+                               GoalRules.read(resources.readJson(new ResourceKey("season/goals.json"), reader)),
                                Difficulty.USUAL);
     }
 
@@ -108,6 +112,7 @@ public record SeasonRules(Calendar calendar,
                                prices.weigh(weights),
                                town.weigh(weights),
                                events.weigh(weights),
+                               goals,
                                weights);
     }
 }

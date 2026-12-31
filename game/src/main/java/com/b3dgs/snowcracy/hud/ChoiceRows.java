@@ -70,6 +70,8 @@ final class ChoiceRows
     private final ButtonRow sales;
     /** What links the resort shown to the first one. */
     private final ButtonRow links;
+    /** The booklet of stamps, and a new game once this one is lost. */
+    private final ButtonRow booklet;
     /** All of them. */
     private final List<ButtonRow> rows;
     /** Their place. */
@@ -104,7 +106,8 @@ final class ChoiceRows
         roads = new ButtonRow(textures, fonts, Command.ROADS);
         sales = new ButtonRow(textures, fonts, Command.SALES);
         links = new ButtonRow(textures, fonts, Command.LINKS);
-        rows = List.of(levels, types, cannons, orders, automations, money, people, roads, sales, links);
+        booklet = new ButtonRow(textures, fonts, Command.BOOKLET);
+        rows = List.of(levels, types, cannons, orders, automations, money, people, roads, sales, links, booklet);
     }
 
     /**
@@ -143,6 +146,7 @@ final class ChoiceRows
         showRoads(free && page == Page.ACCESS, season);
         sales.setShown(false);
         links.setShown(false);
+        booklet.setShown(false);
     }
 
     /**
@@ -179,6 +183,27 @@ final class ChoiceRows
         links.setShown(true);
         links.getButtons().forEach(button -> show(button, on, planned ? "link.cancel" : "link.build", Hud.PLATE));
         placeRow(links);
+    }
+
+    /**
+     * Show the button of the booklet, with a frame while a stamp is new, and the one of a new game once this one is
+     * lost, under the other rows.
+     * 
+     * @param season The days.
+     */
+    void showBooklet(Season season)
+    {
+        booklet.setShown(true);
+        final boolean lost = season.getBudget().isLost();
+        final boolean fresh = !lost && season.getGoals().getNew(season.getDate().number()) != null;
+        for (final Button button : booklet.getButtons())
+        {
+            final boolean stamps = button.getCommand() == Command.STAMPS;
+            button.setPresent(stamps || lost);
+            show(button, Hud.PLATE, true);
+            button.setLook(Hud.PLATE, !stamps || fresh);
+        }
+        placeRow(booklet);
     }
 
     /**

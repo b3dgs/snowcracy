@@ -286,6 +286,10 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
         final double limit = placeZoom();
         final boolean idle = isIdle(planning);
         note.setDrawing(planning.getTool() != Tool.SELECT);
+        if (pages.isEnding(season))
+        {
+            askCard(Command.STAMPS);
+        }
         showPanel(planning, season, confirmed, warning, limit);
         postcard.show(season.getEvents(), size);
         postcard.setPlace(new Postcard.Room(corner.x(),
@@ -345,9 +349,9 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
         {
             choices.showSale(sale.getWays(), sale.getOpen(), confirmed);
         }
-        else if (idle && page == Page.RESORT)
+        else if (idle)
         {
-            showLink(season.getLink());
+            showEnd(planning, season, page);
         }
         sound.show(idle && page == Page.SOUND, size);
         sound.place(corner.x(), choices.getBottom(), limit, getSpace());
@@ -372,15 +376,24 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
     }
 
     /**
-     * Show the button of the link with the first resort, if there is something to ask.
+     * Show the last buttons of the page of the resort, and those of the booklet of stamps: the link with the first
+     * resort if there is something to ask, and the booklet once there is a lift.
      * 
-     * @param link The link, <code>null</code> in the first resort.
+     * @param planning What the player is doing.
+     * @param season The days.
+     * @param page The page.
      */
-    private void showLink(ResortLink link)
+    private void showEnd(Planning planning, Season season, Page page)
     {
+        final ResortLink link = page == Page.RESORT ? season.getLink() : null;
         if (link != null && link.isOffered())
         {
             choices.showLink(link.isPossible(), link.isPlanned());
+        }
+        final boolean started = page == Page.RESORT && !planning.getEditor().getResort().lifts().isEmpty();
+        if (started || page == Page.STAMPS)
+        {
+            choices.showBooklet(season);
         }
     }
 
@@ -537,25 +550,15 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
     }
 
     /**
-     * Ask for the card of the budget, of the staff or of the road, in the place of the other pages, or for none.
+     * Ask for the card of the budget, of the staff, of the road or of the stamps, in the place of the other pages, or
+     * for none.
      * 
      * @param command The command of its button, <code>null</code> for no card.
      */
     public void askCard(Command command)
     {
         askRules(false);
-        if (command == Command.BUDGET)
-        {
-            pages.ask(Page.MONEY);
-        }
-        else if (command == Command.STAFF)
-        {
-            pages.ask(Page.STAFF);
-        }
-        else if (command == Command.ACCESS)
-        {
-            pages.ask(Page.ACCESS);
-        }
+        pages.ask(Page.of(command));
     }
 
     /**
