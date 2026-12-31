@@ -67,6 +67,8 @@ public final class CrowdPainter
     private final Outfits outfits;
     /** Where the one that is drawn is. */
     private final Spot spot = new Spot();
+    /** Draws the glass over those on the moving carpets. */
+    private final TunnelPainter tunnels = new TunnelPainter();
     /** The column drawn, in pixels. */
     private double x;
     /** The line drawn, in pixels. */
@@ -115,6 +117,10 @@ public final class CrowdPainter
                     locate(camera, walker, member, unit);
                     draw(commands, shapes, walker, member, side, alpha);
                 }
+            }
+            for (int i = 0; i < crowd.getTunnels().size(); i++)
+            {
+                tunnels.draw(commands, shapes, camera, crowd.getTunnels().get(i), unit);
             }
         }
     }
@@ -266,7 +272,7 @@ public final class CrowdPainter
     private int getPose()
     {
         final int pose;
-        if (spot.waiting || spot.family == LiftFamily.SURFACE)
+        if (spot.waiting || spot.family == LiftFamily.SURFACE || spot.family == LiftFamily.CARPET)
         {
             pose = Outfits.STANDING;
         }

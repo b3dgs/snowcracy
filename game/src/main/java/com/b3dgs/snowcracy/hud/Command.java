@@ -94,6 +94,8 @@ public enum Command
     RED(Grade.RED),
     /** Takes the last level. */
     BLACK(Grade.BLACK),
+    /** Makes a moving carpet of the lift. */
+    CARPET(LiftType.CARPET),
     /** Makes a rope tow of the lift. */
     ROPE_TOW(LiftType.ROPE_TOW),
     /** Makes a platter lift of the lift. */
@@ -309,6 +311,7 @@ public enum Command
     static final List<Command> LEVELS = List.of(SUGGESTED, GREEN, BLUE, RED, BLACK);
     /** The buttons of the types of lifts, from left to right. */
     static final List<Command> TYPES = List.of(SUGGESTED,
+                                               CARPET,
                                                ROPE_TOW,
                                                PLATTER,
                                                T_BAR,

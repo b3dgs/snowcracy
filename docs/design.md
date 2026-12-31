@@ -57,7 +57,8 @@ holidays and attendance, what is open or closed, available workers, the layout a
   level that does not fit costs satisfaction and safety.
 - **REQ-27 Snow on the map.** The map shows the amount of snow, which changes with the weather. The snow cover is part
   of the rendering, never a fixed picture.
-- **REQ-28 Types of lifts.** The player can place every type of lift since the beginning: rope tow, detachable platter
+- **REQ-28 Types of lifts.** The player can place every type of lift since the beginning: moving carpet
+  in a clear plastic tunnel, mainly for the beginners, rope tow, detachable platter
   lift, T-bar for two, chairlifts with 2 seats in wood, 3 and 4 seats, detachable chairlifts with 4 and 6 seats, egg
   gondola with about 6 places, modern gondola with 12, and cable car with two cabins that go opposite ways. While a lift
   is drawn, the game shows a nice picture of it with all its data: length, height difference, cost. This box has one
@@ -184,7 +185,7 @@ holidays and attendance, what is open or closed, available workers, the layout a
   of real lifts. A lift has one mid station at most, cabins can have one as chairs, and the game
   suggests a type as it suggests the level of a slope. All the types are available from the start.
 - **P-09 First costs of the lifts** for REQ-28: one Flake is about one euro, and the prices
-  are orders of magnitude of real lifts, from about 30 000 for a rope tow to about 24 million for a long cable car.
+  are orders of magnitude of real lifts, from about 30 000 for a rope tow and 300 000 for a moving carpet of 200 m to about 24 million for a long cable car.
 - **P-10 Snow cannons** for REQ-64: five models, from an old air-water gun to a snow factory that works in any weather,
   placed in lines beside a run. By default they work by themselves from 1 November to 20 March, until the run has 50 cm
   of snow. The player can also run them at full power, up to 120 cm, or stop them.
@@ -339,6 +340,9 @@ holidays and attendance, what is open or closed, available workers, the layout a
 - **P-85 Gear rental** for REQ-30, REQ-50 and REQ-60: a rental shop has skis and snowboards for 400 people, and the game shares them between
   both. A day costs 22 or 26 Flakes and the resort gets 35 % of it. Who finds nothing left loses 4 tenths of the opinion of
   the day, and the player only chooses how many shops to build ([Visitors](game.md#visitors)).
+- **P-86 Moving carpet** for REQ-28: 400 m at most, as the longest real ones, at 0.7 m/s and up to 25 %, always in a straight line. The
+  game suggests it beside the town on gentle slopes. It is the dearest lift on the snow for its length, and in exchange it runs in the wind, needs
+  no snow on its way and is easy on a snowboard ([Types of lifts](game.md#types-of-lifts)).
 
 ## Open questions
 

@@ -20,7 +20,9 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
+import com.b3dgs.snowcracy.resort.GroundPoint;
 import com.b3dgs.snowcracy.resort.Lift;
+import com.b3dgs.snowcracy.resort.LiftFamily;
 import com.b3dgs.snowcracy.resort.LiftType;
 
 /**
@@ -77,10 +79,19 @@ final class LiftLayer
         }
         for (final Lift lift : lifts)
         {
-            sheet.pen().draw(sheet.getRoute(lift).getLine(),
-                             Placement.NONE,
-                             getWidth(lift.type()) * unit,
-                             Sheet.BLACK);
+            if (lift.type().getFamily() == LiftFamily.CARPET)
+            {
+                final List<GroundPoint> line = sheet.resort().getLine(lift);
+                final double length = line.get(0).getDistance(line.get(line.size() - 1));
+                Tunnel.draw(sheet.pen(), sheet.getRoute(lift), length, unit);
+            }
+            else
+            {
+                sheet.pen().draw(sheet.getRoute(lift).getLine(),
+                                 Placement.NONE,
+                                 getWidth(lift.type()) * unit,
+                                 Sheet.BLACK);
+            }
         }
     }
 
@@ -129,19 +140,22 @@ final class LiftLayer
     void drawNames()
     {
         final LineLabel label = new LineLabel(sheet, sheet.fonts().bold(), Sheet.BLACK, 4.5);
+        // Over the tunnel, not across it.
+        final LineLabel over = new LineLabel(sheet, sheet.fonts().bold(), Sheet.BLACK, Tunnel.WIDTH / 2 + Tunnel.RAISE);
         final List<Lift> longest = new ArrayList<>(lifts);
         longest.sort(Comparator.comparingDouble(Lift::length).reversed());
         for (final Lift lift : longest)
         {
+            final LineLabel written = lift.type().getFamily() == LiftFamily.CARPET ? over : label;
             final Route route = sheet.getRoute(lift);
             final String name = sheet.words().getUpper(lift.name());
             final int repeats = sheet.getRepeats(route.getLength(), 900);
             for (int i = 0; i < repeats; i++)
             {
                 final double[] places = RunLayer.getPlaces(NAME_PLACES, i, repeats);
-                if (!label.write(route, name, 10.5, places))
+                if (!written.write(route, name, 10.5, places))
                 {
-                    label.write(route, name, 9.5, places);
+                    written.write(route, name, 9.5, places);
                 }
             }
         }
@@ -157,7 +171,7 @@ final class LiftLayer
     {
         return switch (type.getFamily())
         {
-            case SURFACE -> 1.3;
+            case CARPET, SURFACE -> 1.3;
             case CHAIR -> 1.9;
             case CABIN -> 2.4;
         };

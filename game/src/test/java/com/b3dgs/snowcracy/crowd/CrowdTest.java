@@ -38,6 +38,9 @@ import com.b3dgs.snowcracy.map.MapView;
 import com.b3dgs.snowcracy.map.PisteMap;
 import com.b3dgs.snowcracy.map.Start;
 import com.b3dgs.snowcracy.map.TestArea;
+import com.b3dgs.snowcracy.overlay.Tunnel;
+import com.b3dgs.snowcracy.resort.LiftDraft;
+import com.b3dgs.snowcracy.resort.LiftFamily;
 import com.b3dgs.snowcracy.season.Season;
 import com.b3dgs.snowcracy.viewer.MapCamera;
 import com.b3dgs.snowcracy.viewer.PictureFrame;
@@ -129,6 +132,45 @@ final class CrowdTest
             places.add(Double.valueOf(spot.y + spot.sideY));
         }
         return places;
+    }
+
+    /**
+     * Test that the glass of a tunnel is drawn over the skiers of a moving carpet that is open, and gone with it.
+     */
+    @Test
+    void testTunnel()
+    {
+        assertTrue(crowd.getTunnels().isEmpty());
+        final PisteMap small = TestArea.create(Start.EMPTY);
+        final LiftDraft carpet = TestArea.findCarpet(small.getEditor());
+        small.getEditor().add(carpet);
+        small.getEditor()
+             .add(small.getEditor().draftRun(List.of(carpet.to().getPoint(), carpet.from().getPoint()), null));
+        final Season days = TestArea.createSeason(small, true);
+        days.setSpeed(2);
+        while (days.getOperation().countLifts() == 0)
+        {
+            if (days.isPaused())
+            {
+                days.togglePause();
+            }
+            days.update(DAY, false);
+        }
+        crowd.clear();
+        crowd.show(view, days.getVisitors());
+        assertEquals(1, crowd.getTunnels().size());
+        assertEquals(LiftFamily.CARPET, crowd.getTunnels().get(0).getFamily());
+
+        final Shapes shapes = new Shapes(renderer.getTextureStore());
+        final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 64);
+        painter.draw(commands, shapes, camera, view);
+        final int with = commands.size();
+        crowd.getTunnels().clear();
+        commands.clear();
+        painter.draw(commands, shapes, camera, view);
+        assertTrue(with > commands.size() + Tunnel.getParts(carpet.length()));
+        crowd.clear();
+        assertTrue(crowd.getTunnels().isEmpty());
     }
 
     /**

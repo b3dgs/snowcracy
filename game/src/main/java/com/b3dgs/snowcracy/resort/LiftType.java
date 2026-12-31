@@ -24,6 +24,8 @@ public enum LiftType
 {
     // CHECKSTYLE OFF: MagicNumber (the figures of each kind, named by the record they fill)
 
+    /** A belt in a clear tunnel, where beginners only stand: slow, and as long as the longest real ones. */
+    CARPET("lift.carpet", LiftFamily.CARPET, new Figures(1, 0.7, 1200, 400, 0.25)),
     /** A rope that skiers hold, for beginners: the shortest, as it is uncomfortable. */
     ROPE_TOW("lift.rope_tow", LiftFamily.SURFACE, new Figures(1, 1.5, 600, 300, 0.3)),
     /** Poles with a disc, each let go by the cable at the stations. */
@@ -59,6 +61,8 @@ public enum LiftType
     private static final double FAR = 3000;
     /** The length of a chairlift, in meters. */
     private static final double SHORT = 750;
+    /** The mean slope of the lifts for beginners. */
+    private static final double GENTLE = 0.15;
 
     /** The key of its name. */
     private final String key;
@@ -102,7 +106,8 @@ public enum LiftType
         }
         else
         {
-            type = length > SHORT || rise > VERY_HIGH ? ofChair(length, rise) : ofShort(length, rise);
+            type = length > SHORT || rise > VERY_HIGH ? ofChair(length, rise)
+                                                        : ofShort(length, rise, fromTown);
         }
         return type;
     }
@@ -145,13 +150,18 @@ public enum LiftType
      * 
      * @param length The length of the cable, in meters.
      * @param rise The rise, in meters.
+     * @param fromTown Whether it starts in the town, where the beginners are.
      * @return The type.
      */
-    private static LiftType ofShort(double length, double rise)
+    private static LiftType ofShort(double length, double rise, boolean fromTown)
     {
         final double slope = rise / Math.max(1, Math.sqrt(length * length - rise * rise));
         final LiftType type;
-        if (length <= ROPE_TOW.figures.maxLength() && slope <= ROPE_TOW.figures.maxSlope() / 2)
+        if (fromTown && length <= CARPET.figures.maxLength() && slope <= GENTLE)
+        {
+            type = CARPET;
+        }
+        else if (length <= ROPE_TOW.figures.maxLength() && slope <= GENTLE)
         {
             type = ROPE_TOW;
         }

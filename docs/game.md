@@ -272,7 +272,7 @@ What the player places is a plan (REQ-21, REQ-25). It is built when the winter s
 |---|---|---|
 | Place a lift, from any end: a click for each point, and a second click on the last one to plan it | Button `tool.lift`, clicks | L |
 | Place a run: its top, bends if wanted, then its end | Button `tool.run`, clicks | R |
-| Choose the type of a lift, before or after it is placed: suggested, or one of the eleven | Buttons of the types | |
+| Choose the type of a lift, before or after it is placed: suggested, or one of the twelve | Buttons of the types | |
 | Choose the level: suggested, or one of the four | Buttons of the levels | 0, 1 to 4 |
 | Place snow cannons: one end on a run, then the other along the same run; one click for a snow factory | Button `tool.cannons`, clicks | C |
 | Choose the model of snow cannons, before or after they are placed, and how much snow they make | Buttons of the models and of the modes | |
@@ -326,6 +326,7 @@ P-08).
 
 | Type | Places | Speed | Skiers an hour | Longest section | Steepest | Middle | Stops at gusts of |
 |---|---|---|---|---|---|---|---|
+| Covered moving carpet | 1 | 0.7 m/s | 1200 | 400 m | 25 % | straight | 100 km/h |
 | Rope tow | 1 | 1.5 m/s | 600 | 300 m | 30 % | turn | 90 km/h |
 | Platter lift, detachable | 1 | 3.5 m/s | 900 | 2000 m | 55 % | turn | 90 km/h |
 | T-bar | 2 | 3 m/s | 1200 | 2000 m | 50 % | turn | 90 km/h |
@@ -338,7 +339,8 @@ P-08).
 | 12-seat gondola | 12 | 6 m/s | 3000 | 5000 m | 100 % | mid station | 80 km/h |
 | Cable car | 80 | 10 m/s | 900 | 5700 m | 150 % | mid station | 75 km/h |
 
-A ski lift is 80 m long at least, the others 200 m, with an average slope of 5 % at least.
+A ski lift and a moving carpet are 80 m long at least, the others 200 m, with an average slope of 5 % at least, or 3 % for a moving
+carpet, since the first slopes are nearly flat.
 
 A section goes from one station to the next: a mid station starts a new one, so a lift can be twice as long. The turn of a
 ski lift is no station, and its whole length counts. The time to the top is the length divided by the speed.
@@ -347,6 +349,8 @@ What a lift can do in its middle comes from its family, `LiftFamily` (REQ-29):
 
 - A ski lift, which pulls skiers on the snow, turns by 30° to 90° around a pulley. Nobody gets on or off there. Its
   track goes up all the way, but for small dips, and passes on no water and no cliff.
+- A moving carpet carries skiers and snowboarders, standing, on a belt laid on the ground. It has nothing in its middle:
+  after its second point, a click elsewhere does nothing. Its way goes up as that of a ski lift.
 - A chairlift, a gondola and a cable car can have a mid station, where skiers get on and off: runs start and end there.
   The line turns there by 30° at most. Cabins bring skiers down from each station to those under it.
 
@@ -372,6 +376,12 @@ picture on a small display.
 The cost is that of the two stations, of each meter of line, and of a turn or a mid station, rounded to 1000 Flakes. The
 prices are in `economy/lift-costs.json` (P-09). [The budget](#budget) pays them. The pictures
 `images/lifts/*.png` are drawn by `python3 -I scripts/generate-lift-pictures.py`: change the script, not the files.
+
+The moving carpet is for the first slopes of the beginners (P-86). The game suggests it for a lift of 400 m at most that
+starts in the town, with a mean slope of 15 % at most and no part above 25 %. It is the slowest lift, so good skiers who have
+another one leave it, and each meter costs far more than for a rope tow. Its clear tunnel keeps the wind and the snow
+away: it runs in stronger gusts than the others and needs no snow on its way, and it does not tire those on a snowboard. On
+the map the tunnel is drawn as wide as a skier (`Tunnel`), and its glass goes over those who are in it (`TunnelPainter`).
 
 Each type has its own symbol on its cable and in the legend, which lists the types of the area only. The cable car, with
 its two cabins that go opposite ways, is a symbol too: the lifts themselves do not move, only the [skiers](#visitors) on them.
@@ -521,7 +531,7 @@ Lifts wear, break down, are repaired by themselves, and need an overhaul after s
 and without the engine renderer. Their values are in `season/maintenance.json`, and the prices in the part `repair` of
 `economy/budget.json` (P-50, P-51).
 
-- **Life.** A lift lasts a number of open days between two overhauls: 600 for a drag lift, 500 for a fixed chairlift, 450
+- **Life.** A lift lasts a number of open days between two overhauls: 600 for a drag lift or a moving carpet, 500 for a fixed chairlift, 450
   for the egg gondola, 400 for the others. A day counts for 0.7 with an empty lift, up to 1.5 with a full one, and for
   nothing when the lift is closed. A new lift has its whole life. The lifts there at the start of a game have
   already used up to 60 % of it, each its own part.
@@ -547,7 +557,7 @@ The resort hires people for the winter: those who run the lifts, and those who d
 `Roster` lives their days one by one, `Labor` tells how many people look for work, and `Operation` shares those who are there, once a day and without the
 engine renderer. The values are in `season/staff.json` (P-74 to P-76).
 
-- **People wanted.** Each lift needs a crew, from 2 people for a rope tow to 9 for a gondola, and each driver grooms 5 km of
+- **People wanted.** Each lift needs a crew, from 2 people for a moving carpet or a rope tow to 9 for a gondola, and each driver grooms 5 km of
   runs in a night. A whole resort needs about 70 to 110 people.
 - **Hiring.** They sign when the winter starts, for all that is built, and leave at its end. They are paid each day of the
   winter, whatever is open: 90 Flakes for the lifts and 110 for the groomers, at the usual pay.
