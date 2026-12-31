@@ -185,8 +185,8 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         final Soundscape sounds = answers.getSounds();
         hud = new Hud(context.getOptions().shaders(), getTextures(), fonts, strings, sounds.getVolumes(), exit);
         final NewGame game = new NewGame();
-        setup = new SetupScreen(game,
-                                new SetupPanel(context.getOptions().shaders(), getTextures(), fonts, strings, game));
+        final SetupPanel panel = new SetupPanel(context.getOptions().shaders(), getTextures(), fonts, strings, game);
+        setup = new SetupScreen(game, panel, new AreaPictures(workers, game, panel)::update);
         crowd = new CrowdLayer(loader.getEstate(), context.getOptions().shaders(), getTextures());
         town = new TownScreen(context, workers, input, fonts, strings, sounds, exit);
         fit();

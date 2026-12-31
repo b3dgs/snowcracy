@@ -29,6 +29,7 @@ import com.b3dgs.snowcracy.difficulty.Difficulty;
 import com.b3dgs.snowcracy.difficulty.Preset;
 import com.b3dgs.snowcracy.difficulty.Weight;
 import com.b3dgs.snowcracy.map.Start;
+import com.b3dgs.snowcracy.terrain.Area;
 import com.b3dgs.snowcracy.terrain.Exposure;
 import com.b3dgs.snowcracy.terrain.MapSettings;
 import org.junit.jupiter.api.Test;
@@ -124,6 +125,47 @@ final class NewGameTest
         assertEquals(Difficulty.USUAL, game.getDifficulty());
         game.drawMountain(new RandomSource(4));
         assertNotEquals(first, game.getMountain());
+    }
+
+    /**
+     * Test that a mountain made by hand has its own settings, whatever its number, until one of them is changed, and
+     * that the random mountain is found again after it.
+     */
+    @Test
+    void testArea()
+    {
+        game.drawMountain(new RandomSource(3));
+        final MapSettings random = game.getMountain();
+        for (final Area area : Area.values())
+        {
+            game.choose(area);
+            assertEquals(area, game.getArea());
+            assertEquals(area == Area.RANDOM ? random : area.createSettings(random.seed()), game.getMountain());
+            assertEquals(random, game.getRandomMountain());
+        }
+        final Setting number = game.getSettings().get(0);
+        number.move(1);
+        assertEquals(Area.BALCONY.createSettings(random.seed() + 1), game.getMountain());
+        final Setting height = game.getSettings().get(1);
+        assertFalse(height.isChanged());
+        height.move(1);
+        assertTrue(height.isChanged());
+        assertEquals(Area.RANDOM, game.getArea());
+        assertEquals(game.getMountain(), game.getRandomMountain());
+        height.move(-1);
+        assertEquals(Area.BALCONY, game.getArea());
+
+        game.moveArea(1);
+        assertEquals(Area.BALCONY, game.getArea());
+        game.moveArea(-1);
+        assertEquals(Area.NEEDLES, game.getArea());
+        game.copy(game.getMountain(), Start.EMPTY, Difficulty.USUAL);
+        assertEquals(Area.NEEDLES.createSettings(random.seed() + 2), game.getMountain());
+        game.moveArea(-Area.values().length);
+        assertEquals(MapSettings.of(random.seed() + 2), game.getMountain());
+        game.choose(Area.CONE);
+        game.drawMountain(new RandomSource(4));
+        assertEquals(Area.RANDOM, game.getMountain().area());
     }
 
     /**

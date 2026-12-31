@@ -56,7 +56,8 @@ record AreaRequest(MapSettings settings, Start start, Difficulty difficulty, Sta
                                                  settings.flatness(),
                                                  settings.trees(),
                                                  settings.liftAccess(),
-                                                 settings.exposure());
+                                                 settings.exposure(),
+                                                 settings.area());
         return new AreaRequest(next, start, difficulty, null);
     }
 

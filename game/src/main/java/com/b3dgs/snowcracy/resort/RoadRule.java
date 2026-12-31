@@ -27,6 +27,8 @@ final class RoadRule implements StepRule
     private final Survey survey;
     /** Makes a road wander, not the same way as the others. */
     private final int variety;
+    /** The most cells it looks at. */
+    private final int limit;
 
     /**
      * Create the rule.
@@ -34,18 +36,20 @@ final class RoadRule implements StepRule
      * @param survey The ground.
      * @param variety Makes the road wander, not the same way as those of another number, under
      *            {@link Survey#VARIETIES}.
+     * @param limit The most cells it looks at.
      */
-    RoadRule(Survey survey, int variety)
+    RoadRule(Survey survey, int variety, int limit)
     {
         super();
         this.survey = survey;
         this.variety = variety;
+        this.limit = limit;
     }
 
     @Override
     public int getLimit()
     {
-        return 13_000;
+        return limit;
     }
 
     @Override

@@ -17,6 +17,7 @@
 package com.b3dgs.snowcracy.terrain;
 
 import java.util.Arrays;
+import java.util.List;
 
 import com.b3dgs.lionengine.RandomSource;
 import com.b3dgs.snowcracy.numeric.Maths;
@@ -71,8 +72,12 @@ final class Massif
     private final Spur[] spurs;
     /** The side valleys. */
     private final SideValley[] sideValleys;
-    /** The place of the village from left to right. */
-    private final double villageU;
+    /** The place of the village. */
+    private final Relief.Spot village;
+    /** The mountains before the crest. */
+    private final List<Cone> cones;
+    /** The high plains. */
+    private final List<Shelf> shelves;
 
     /**
      * Create the massif.
@@ -93,18 +98,35 @@ final class Massif
         roughness = Maths.smooth(35, 130, settings.maxSlope());
         valleyPhase = random.nextDouble() * PHASE;
         valleyDetail = random.nextDouble() * PHASE;
-        flowLeft = random.nextDouble() < 0.5;
+        final Relief relief = settings.area().getRelief();
+        final boolean left = random.nextDouble() < 0.5;
+        flowLeft = relief == null ? left : relief.flowLeft();
         valleyFloor = 0.025 + 0.045 * settings.flatness();
-        foreground = 170 + 230 * random.nextDouble();
+        final double hills = 170 + 230 * random.nextDouble();
+        foreground = relief == null ? hills : relief.foreground();
         bench = 0.15 + 0.62 * settings.flatness();
-        benchCount = 2 + random.nextInt(2);
+        final int benches = 2 + random.nextInt(2);
+        benchCount = relief == null ? benches : relief.benches();
         benchPhase = random.nextDouble();
         access = 0.34 * settings.liftAccess();
         even = Maths.mix(0.8, 0.52, roughness);
-        summits = ridge == null ? createSummits(random, rise) : ridge.getSummits();
-        spurs = createSpurs(random, rise, summits);
-        sideValleys = addGap(createSideValleys(random, summits), fold);
-        villageU = findVillage(random);
+        cones = relief == null ? List.of() : relief.cones();
+        shelves = relief == null ? List.of() : relief.shelves();
+        if (relief == null)
+        {
+            summits = ridge == null ? createSummits(random, rise) : ridge.getSummits();
+            spurs = createSpurs(random, rise, summits);
+            sideValleys = addGap(createSideValleys(random, summits), fold);
+            final double place = findVillage(random);
+            village = new Relief.Spot(place, getValley(place) + valleyFloor * 0.5 + 0.018);
+        }
+        else
+        {
+            summits = relief.createSummits();
+            spurs = relief.createSpurs();
+            sideValleys = relief.valleys().stream().toArray(SideValley[]::new);
+            village = relief.village();
+        }
     }
 
     /**
@@ -165,7 +187,7 @@ final class Massif
             spurs[i] = new Spur(u,
                                 (random.nextDouble() - 0.5) * 0.24,
                                 0.26 + 0.22 * random.nextDouble(),
-                                new SpurRidge(rise * (0.08 + 0.09 * random.nextDouble()),
+                                new Spur.Shape(rise * (0.08 + 0.09 * random.nextDouble()),
                                               0.042 + 0.032 * random.nextDouble(),
                                               random.nextDouble() * PHASE,
                                               5 + 5 * random.nextDouble(),
@@ -279,7 +301,7 @@ final class Massif
      */
     double getVillageU()
     {
-        return villageU;
+        return village.u();
     }
 
     /**
@@ -289,7 +311,7 @@ final class Massif
      */
     double getVillageV()
     {
-        return getValley(villageU) + valleyFloor * 0.5 + 0.018;
+        return village.v();
     }
 
     /**
@@ -320,6 +342,10 @@ final class Massif
         {
             height += getSpurs(u, v, cut);
         }
+        for (int i = 0; i < cones.size(); i++)
+        {
+            height = rise * cones.get(i).raise(u, v, height / rise);
+        }
         // The summits are drawn up, more so when steep slopes are allowed.
         height *= 1 + 0.3 * roughness * Maths.smooth(0.5, 1.0, height / rise);
         final double share = height / (rise * (1 + 0.3 * roughness));
@@ -330,6 +356,10 @@ final class Massif
         height += rise * 0.17 * roughness
                   * (noise.getRidged(u0 * 6.5, v0 * 6.5, 4) - 0.42)
                   * Maths.smooth(0.5, 0.9, share);
+        for (int i = 0; i < shelves.size(); i++)
+        {
+            height = shelves.get(i).level(u, v, height, rise);
+        }
         return floor + Math.max(0, height);
     }
 
@@ -536,65 +566,5 @@ final class Massif
     private record Crest(double v, double height)
     {
         // Values only.
-    }
-
-    /**
-     * A valley that cuts the massif through a pass.
-     * 
-     * @param u Its place from left to right at its mouth.
-     * @param lean How far it leans to the right on its way.
-     * @param depth The share of the height it removes.
-     * @param width Its width.
-     */
-    private record SideValley(double u, double lean, double depth, double width)
-    {
-        // Values only.
-    }
-
-    /**
-     * The shape of the ridge of a spur.
-     * 
-     * @param height Its height, in meters.
-     * @param width Its width.
-     * @param bend The phase of its bends.
-     * @param knolls The number of its knolls, as an angle.
-     * @param phase The phase of its knolls.
-     */
-    private record SpurRidge(double height, double width, double bend, double knolls, double phase)
-    {
-        // Values only.
-    }
-
-    /**
-     * A ridge that comes down from the crest to the viewer.
-     * 
-     * @param u Its place from left to right on the crest.
-     * @param lean How far it leans to the right on its way.
-     * @param length Its length.
-     * @param ridge The shape of its ridge.
-     */
-    private record Spur(double u, double lean, double length, SpurRidge ridge)
-    {
-        /**
-         * Get the height of the spur at a place.
-         * 
-         * @param place The place from left to right.
-         * @param along The place on the way down, from 0 on the crest to 1 at the end.
-         * @return The height, in meters.
-         */
-        double getHeight(double place, double along)
-        {
-            final double center = u + lean * along + 0.025 * Maths.sin(along * 5 + ridge.bend());
-            final double side = Math.abs(place - center) / (ridge.width() * (0.7 + 0.9 * along));
-            if (side > 3)
-            {
-                return 0;
-            }
-            return ridge.height()
-                   * Maths.smooth(-0.15, 0.08, along)
-                   * Maths.pow(Math.max(0, 1 - along), 0.8)
-                   * (1 + 0.38 * Maths.sin(along * ridge.knolls() + ridge.phase()))
-                   * Maths.exp(-Maths.pow(side, 1.2));
-        }
     }
 }

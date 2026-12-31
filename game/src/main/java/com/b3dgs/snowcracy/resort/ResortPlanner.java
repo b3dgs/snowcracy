@@ -49,6 +49,10 @@ public final class ResortPlanner // CHECKSTYLE IGNORE LINE: ClassDataAbstraction
     private final Resort first;
     /** The name of the resort. */
     private final Text name;
+    /** The lifts and runs made by hand, <code>null</code> to plan them. */
+    private final Design design;
+    /** The runs made by hand without a fair way. */
+    private final List<Design.RunLink> missing = new ArrayList<>();
 
     /**
      * Get the name of a resort before it is planned.
@@ -104,12 +108,20 @@ public final class ResortPlanner // CHECKSTYLE IGNORE LINE: ClassDataAbstraction
         super();
         this.first = first;
         survey = new Survey(terrain, panorama);
-        seed = terrain.getSettings().seed();
+        seed = terrain.getSettings().getGroundSeed();
         network = new Network(findTown());
+        design = Designs.get(terrain.getSettings().area());
         names = createNames(seed);
         // Drawn even when it is given: the other names stay the same.
         final Text drawn = names.drawTown();
-        this.name = name == null ? drawn : name;
+        if (name == null)
+        {
+            this.name = design == null ? drawn : new Text(design.key());
+        }
+        else
+        {
+            this.name = name;
+        }
         if (first != null)
         {
             names.take(first);
@@ -127,9 +139,17 @@ public final class ResortPlanner // CHECKSTYLE IGNORE LINE: ClassDataAbstraction
         final RouteFinder finder = new RouteFinder(survey.getTerrain().getPause());
         final RunPlanner runs = new RunPlanner(survey, network, finder);
         final LiftPlanner lifts = new LiftPlanner(survey, network, runs, random);
-        lifts.plan();
-        lifts.planBeginners();
-        new SectorLinks(survey, network, runs, random).plan();
+        if (design == null)
+        {
+            lifts.plan();
+            lifts.planBeginners();
+            new SectorLinks(survey, network, runs, random).plan();
+        }
+        else
+        {
+            missing.addAll(new DesignPlanner(survey, network, runs).plan(design));
+            lifts.planBeginners();
+        }
         return settle(finder, random);
     }
 
@@ -176,6 +196,16 @@ public final class ResortPlanner // CHECKSTYLE IGNORE LINE: ClassDataAbstraction
     }
 
     /**
+     * Get the runs made by hand that the ground does not allow.
+     * 
+     * @return The runs, none for a good drawing, or before {@link #plan()}.
+     */
+    List<Design.RunLink> getMissing()
+    {
+        return missing;
+    }
+
+    /**
      * Create the random numbers of the plan.
      * 
      * @return The random numbers.
@@ -197,7 +227,7 @@ public final class ResortPlanner // CHECKSTYLE IGNORE LINE: ClassDataAbstraction
         final Settlement settlement = new Settlement(survey, network, random);
         new RoadPlanner(survey, network, finder, random).plan(settlement, first);
         new TownPlanner(settlement, random).plan();
-        final Resort resort = new Publisher(survey, network, names).publish(name, settlement.getResult());
+        final Resort resort = new Publisher(survey, network, names, design).publish(name, settlement.getResult());
         return first != null && survey.getTerrain().isOpposite() ? nameSummits(resort) : resort;
     }
 

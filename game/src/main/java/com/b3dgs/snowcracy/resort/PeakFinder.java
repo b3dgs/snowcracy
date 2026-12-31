@@ -34,6 +34,10 @@ final class PeakFinder
     private static final int MAX = 9;
     /** The cells around a top of the area that are lower. */
     private static final int RADIUS = 7;
+    /** How far a summit drawn by hand is from its place at most, in meters. */
+    private static final double MOVED = 700;
+    /** How much a summit drawn by hand counts over the other ones, in meters. */
+    private static final double DRAWN_BONUS = 10_000;
     /** How much a top of the area counts over one of the far ranges, in meters. */
     private static final double NEAR_BONUS = 600;
 
@@ -58,11 +62,16 @@ final class PeakFinder
      * Find the summits.
      * 
      * @param names Gives their names.
+     * @param design The mountain made by hand whose summits have their own names, <code>null</code> for none.
      * @return The summits, the most important first.
      */
-    List<Peak> find(Names names)
+    List<Peak> find(Names names, Design design)
     {
         final List<Top> tops = new ArrayList<>();
+        if (design != null)
+        {
+            addDrawn(tops, design);
+        }
         addNear(tops);
         addFar(tops);
         tops.sort(Comparator.comparingDouble(Top::score).reversed());
@@ -77,7 +86,7 @@ final class PeakFinder
         final List<Peak> peaks = new ArrayList<>();
         for (final Top top : kept)
         {
-            peaks.add(new Peak(names.drawPeak(),
+            peaks.add(new Peak(top.name == null ? names.drawPeak() : top.name,
                                top.place.u() * Terrain.SIZE,
                                top.place.v() * Terrain.SIZE,
                                (int) Math.round(top.altitude)));
@@ -96,10 +105,56 @@ final class PeakFinder
     {
         final double width = panorama.getWidth();
         final double height = panorama.getHeight();
+        // The summits drawn by hand may be closer: their names are short.
+        final double beside = width * (top.name == null ? 0.1 : 0.07);
         return Math.abs(top.x / width - 0.5) <= 0.455 && top.y >= height * 0.05
                && kept.stream()
-                      .noneMatch(other -> Math.abs(other.x - top.x) <= width * 0.1
+                      .noneMatch(other -> Math.abs(other.x - top.x) <= beside
                                           && Math.abs(other.y - top.y) <= height * 0.09);
+    }
+
+    /**
+     * Add the summits drawn by hand: the highest ground seen around the place of each one.
+     * 
+     * @param tops The tops to complete.
+     * @param design The mountain.
+     */
+    private void addDrawn(List<Top> tops, Design design)
+    {
+        for (int i = 0; i < design.summits().size(); i++)
+        {
+            final Place place = design.summits().get(i);
+            int highest = Survey.getCell(place.u(), place.v());
+            for (int cell = 0; cell < Survey.COUNT; cell++)
+            {
+                if (Survey.getPlace(cell).getDistance(place) < MOVED
+                    && survey.isVisible(cell)
+                    && survey.getAltitude(cell) > survey.getAltitude(highest))
+                {
+                    highest = cell;
+                }
+            }
+            tops.add(createTop(highest, DRAWN_BONUS, new Text(design.key() + ".peak." + i)));
+        }
+    }
+
+    /**
+     * Create a top of the area.
+     * 
+     * @param cell Its cell.
+     * @param bonus How much it counts over one of the far ranges, in meters.
+     * @param name Its name, <code>null</code> to draw it.
+     * @return The top.
+     */
+    private Top createTop(int cell, double bonus, Text name)
+    {
+        final double altitude = survey.getAltitude(cell);
+        return new Top(Survey.getPlace(cell),
+                       survey.getMapX(cell),
+                       survey.getMapY(cell),
+                       altitude,
+                       altitude + bonus,
+                       name);
     }
 
     /**
@@ -119,11 +174,7 @@ final class PeakFinder
                 && Survey.isInside(cell, RADIUS)
                 && survey.isHighest(cell, RADIUS))
             {
-                tops.add(new Top(Survey.getPlace(cell),
-                                 survey.getMapX(cell),
-                                 survey.getMapY(cell),
-                                 altitude,
-                                 altitude + NEAR_BONUS));
+                tops.add(createTop(cell, NEAR_BONUS, null));
             }
         }
     }
@@ -152,7 +203,7 @@ final class PeakFinder
             {
                 final double u = panorama.getU(x + 0.5, v);
                 final double altitude = survey.getTerrain().getAltitude(u, v);
-                tops.add(new Top(new Place(u, v), x, skyline[x], altitude, altitude));
+                tops.add(new Top(new Place(u, v), x, skyline[x], altitude, altitude, null));
             }
         }
     }
@@ -185,8 +236,9 @@ final class PeakFinder
      * @param y Its line on the map, in pixels.
      * @param altitude Its altitude, in meters.
      * @param score How much it is worth a name.
+     * @param name The name it was given, <code>null</code> to draw one.
      */
-    private record Top(Place place, double x, double y, double altitude, double score)
+    private record Top(Place place, double x, double y, double altitude, double score, Text name)
     {
         // Values only.
     }

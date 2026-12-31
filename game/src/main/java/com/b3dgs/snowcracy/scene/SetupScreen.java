@@ -26,6 +26,7 @@ import com.b3dgs.snowcracy.difficulty.Preset;
 import com.b3dgs.snowcracy.hud.Command;
 import com.b3dgs.snowcracy.hud.SetupPanel;
 import com.b3dgs.snowcracy.setup.NewGame;
+import com.b3dgs.snowcracy.terrain.Area;
 
 /**
  * Lets the player prepare a new game, over the map and with the time stopped: with the pointer, or with the keys and a
@@ -42,6 +43,8 @@ final class SetupScreen
     private final NewGame game;
     /** Shows them. */
     private final SetupPanel panel;
+    /** Paints the pictures of the mountains that miss. */
+    private final Runnable pictures;
     /** Waits for the next repeat. */
     private final Timer repeat = new Timer();
     /** Draws the mountains, <code>null</code> before the first opening. */
@@ -76,12 +79,14 @@ final class SetupScreen
      * 
      * @param game The settings.
      * @param panel Shows them.
+     * @param pictures Paints the pictures of the mountains that miss, asked in each step.
      */
-    SetupScreen(NewGame game, SetupPanel panel)
+    SetupScreen(NewGame game, SetupPanel panel, Runnable pictures)
     {
         super();
         this.game = game;
         this.panel = panel;
+        this.pictures = pictures;
     }
 
     /**
@@ -112,7 +117,7 @@ final class SetupScreen
         open = true;
         focus = SetupPanel.PRESETS;
         panel.showFirst();
-        panel.setHint(null);
+        panel.setHint(null, null);
         dragged = SetupPanel.NONE;
         held = null;
         confirmed = null;
@@ -175,6 +180,7 @@ final class SetupScreen
      */
     boolean update(InputState input, double seconds)
     {
+        pictures.run();
         if (input.wasPressed(Controls.CANCEL))
         {
             close();
@@ -227,6 +233,11 @@ final class SetupScreen
         final double y = input.getPointerY(0);
         if (input.wasPressed(Controls.CLICK))
         {
+            final Area area = panel.findArea(x, y);
+            if (area != null)
+            {
+                choose(area);
+            }
             return press(panel.findRow(x, y), panel.find(x, y), x);
         }
         if (dragged != SetupPanel.NONE)
@@ -239,7 +250,7 @@ final class SetupScreen
         }
         else if (held == null && hasMoved(x, y))
         {
-            hint(panel.find(x, y));
+            hint(panel.find(x, y), panel.findArea(x, y));
             focus(panel.findRow(x, y));
         }
         return false;
@@ -326,15 +337,32 @@ final class SetupScreen
     }
 
     /**
-     * Explain the preset under the pointer.
+     * Take a mountain.
+     * 
+     * @param area The mountain.
+     */
+    private void choose(Area area)
+    {
+        focus = SetupPanel.AREAS;
+        game.choose(area);
+        show();
+    }
+
+    /**
+     * Explain the preset or the mountain under the pointer.
      * 
      * @param command The command under the pointer, <code>null</code> for none.
+     * @param area The mountain under the pointer, <code>null</code> for none.
      */
-    private void hint(Command command)
+    private void hint(Command command, Area area)
     {
         final Preset preset = command == null ? null : command.getPreset();
-        panel.setHint(preset);
-        if (preset != null)
+        panel.setHint(preset, area);
+        if (area != null)
+        {
+            focus = SetupPanel.AREAS;
+        }
+        else if (preset != null)
         {
             focus = SetupPanel.PRESETS;
         }
@@ -408,19 +436,18 @@ final class SetupScreen
      */
     private void step()
     {
-        panel.setHint(null);
-        if (focus == SetupPanel.PRESETS)
+        panel.setHint(null, null);
+        switch (focus)
         {
-            game.movePreset(steps);
+            case SetupPanel.PRESETS -> game.movePreset(steps);
+            case SetupPanel.AREAS -> game.moveArea(steps);
+            default -> panel.getSetting(focus).move(steps);
         }
-        else
-        {
-            panel.getSetting(focus).move(steps);
-        }
-        // The presets come before the first slider.
-        final int line = focus == SetupPanel.PRESETS ? 0 : focus + 1;
-        final int next = Math.floorMod(line + lines, panel.getCount() + 1);
-        focus = next == 0 ? SetupPanel.PRESETS : next - 1;
+        // The presets, then the mountains, come before the first slider.
+        final int heads = panel.getHeads();
+        final int line = focus < 0 ? SetupPanel.PRESETS - focus : focus + heads;
+        final int next = Math.floorMod(line + lines, panel.getCount() + heads);
+        focus = next < heads ? SetupPanel.PRESETS - next : next - heads;
         show();
     }
 

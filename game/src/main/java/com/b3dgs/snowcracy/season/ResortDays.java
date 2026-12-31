@@ -133,7 +133,7 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
         budget = first == null ? rules.prices().create(works, development) : first.create(works);
         budget.setPlan(editor::getResort);
         editor.setPurse(budget::isAffordable);
-        town = new TownEditor(terrain.getSettings().seed(), rules.town(), development);
+        town = new TownEditor(terrain.getSettings().getGroundSeed(), rules.town(), development);
         town.setPurse(cost -> budget.isPayable(editor.getResort(), cost));
         lifts = new LiftCare(editor, works, operation, budget, rules.prices());
         budget.setOverhauls(lifts::getOverhaulCost);

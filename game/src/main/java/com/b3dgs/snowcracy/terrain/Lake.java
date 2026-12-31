@@ -61,6 +61,22 @@ final class Lake
     }
 
     /**
+     * Create a lake.
+     * 
+     * @param place Its place.
+     * @param random The generator of the area.
+     */
+    Lake(Oval place, RandomSource random)
+    {
+        super();
+        u = place.u();
+        v = place.v();
+        width = place.width();
+        depth = place.depth();
+        phase = random.nextDouble() * 6.3;
+    }
+
+    /**
      * Dig a lake away from the village, when there is a place for it.
      * 
      * @param massif The shape of the massif.
@@ -87,7 +103,7 @@ final class Lake
      * @param ground The heights, changed.
      * @param water The cells of the lake, set to 1.
      */
-    private void dig(Field ground, float[] water)
+    void dig(Field ground, float[] water)
     {
         final double level = getLevel(ground);
         final float[] heights = ground.grid().getValues();

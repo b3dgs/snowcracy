@@ -40,8 +40,10 @@ import com.b3dgs.snowcracy.hud.Command;
 import com.b3dgs.snowcracy.hud.SetupPanel;
 import com.b3dgs.snowcracy.map.Start;
 import com.b3dgs.snowcracy.overlay.Fonts;
+import com.b3dgs.snowcracy.painting.Miniature;
 import com.b3dgs.snowcracy.setup.NewGame;
 import com.b3dgs.snowcracy.strings.Strings;
+import com.b3dgs.snowcracy.terrain.Area;
 import com.b3dgs.snowcracy.terrain.MapSettings;
 import org.junit.jupiter.api.Test;
 
@@ -61,12 +63,14 @@ final class SetupScreenTest
 
     /** The renderer. */
     private final RecordingBackend renderer = new RecordingBackend();
+    /** How many times the pictures were asked. */
+    private int painted;
     /** The settings. */
     private final NewGame game = new NewGame();
     /** The panel. */
     private final SetupPanel panel = create(Strings.REFERENCE);
     /** The screen. */
-    private final SetupScreen screen = new SetupScreen(game, panel);
+    private final SetupScreen screen = new SetupScreen(game, panel, () -> painted++);
     /** What the player asks. */
     private final InputState input = new InputState(Controls.createBindings());
 
@@ -261,7 +265,7 @@ final class SetupScreenTest
     }
 
     /**
-     * Test that the panel keeps its size when the pointer goes over the presets, whatever the length of the sentences.
+     * Test that the panel keeps its size when the pointer goes over the presets and the mountains, whatever the length of the sentences.
      */
     @Test
     void testSize()
@@ -273,10 +277,18 @@ final class SetupScreenTest
             final double[] place = find(other, Command.SETUP_START);
             for (final Preset preset : Preset.values())
             {
-                other.setHint(preset);
+                other.setHint(preset, null);
                 other.show(SetupPanel.PRESETS, null, LETTER, WIDTH, HEIGHT);
                 assertArrayEquals(place, find(other, Command.SETUP_START), language);
             }
+            for (final Area area : Area.values())
+            {
+                other.setHint(null, area);
+                game.choose(area);
+                other.show(SetupPanel.AREAS, null, LETTER, WIDTH, HEIGHT);
+                assertArrayEquals(place, find(other, Command.SETUP_START), language);
+            }
+            game.choose(Area.RANDOM);
             other.show(0, null, LETTER, WIDTH, HEIGHT);
             assertArrayEquals(place, find(other, Command.SETUP_START), language);
             other.close();
@@ -290,6 +302,10 @@ final class SetupScreenTest
     void testKeys()
     {
         click(Command.SETUP_MORE);
+        // Away from the rows that came under the pointer.
+        count(0, 0);
+        press(Key.N);
+        press(Key.N);
         press(Key.UP);
         press(Key.LEFT);
         assertTrue(panel.getSetting(panel.getCount() - 1).isChanged());
@@ -309,6 +325,60 @@ final class SetupScreenTest
         input.press(Key.ESCAPE);
         assertFalse(step());
         assertFalse(screen.isOpen());
+    }
+
+    /**
+     * Test that a mountain is chosen with a click on its map or with the keys, on the first page only.
+     */
+    @Test
+    void testAreas()
+    {
+        for (final Area area : Area.values())
+        {
+            panel.setPicture(area, new int[Miniature.WIDTH * Miniature.HEIGHT]);
+        }
+        final int dark = count(0, 0);
+        final Set<Area> found = EnumSet.noneOf(Area.class);
+        for (int y = 0; y < HEIGHT; y += 4)
+        {
+            for (int x = 0; x < WIDTH; x += 4)
+            {
+                final Area area = panel.findArea(x, y);
+                if (area != null && found.add(area))
+                {
+                    assertTrue(count(x, y) > dark);
+                    input.press(PointerButton.LEFT);
+                    step();
+                    input.release(PointerButton.LEFT);
+                    step();
+                    assertEquals(area, screen.getRequest().settings().area());
+                }
+            }
+        }
+        assertEquals(EnumSet.allOf(Area.class), found);
+        assertTrue(painted > 0);
+
+        press(Key.LEFT);
+        assertEquals(Area.NEEDLES, game.getArea());
+        press(Key.UP);
+        press(Key.LEFT);
+        assertEquals(Preset.RELAXED, game.getPreset());
+        press(Key.DOWN);
+        press(Key.DOWN);
+        press(Key.RIGHT);
+        assertEquals(AreaRequest.FIRST.settings().seed() + 2, game.getMountain().seed());
+        assertEquals(Area.NEEDLES, game.getArea());
+
+        click(Command.SETUP_MORE);
+        assertNull(panel.findArea(WIDTH / 2.0, HEIGHT / 2.0));
+        count(0, 0);
+        press(Key.N);
+        press(Key.N);
+        press(Key.DOWN);
+        press(Key.DOWN);
+        press(Key.RIGHT);
+        assertEquals(Area.RANDOM, game.getArea(), "Another height is another mountain");
+        screen.release();
     }
 
     /**

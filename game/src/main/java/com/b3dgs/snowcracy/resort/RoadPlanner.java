@@ -33,6 +33,16 @@ final class RoadPlanner
     /** The part of a road of the first panel of the map that is laid again beside the fold, in sides of the area. */
     private static final double BESIDE = 0.01;
 
+    /** The height over the valley from which a town has a road of its own up to it, in meters. */
+    private static final double HIGH = 150;
+    /** Where this road leaves the valley, at the right of the town, in sides of the area. */
+    private static final double ASIDE = 0.2;
+
+    /** The cells a road looks at. */
+    private static final int NEAR = 13_000;
+    /** The cells a road that climbs from the valley looks at. */
+    private static final int FAR = 30_000;
+
     /** The ground. */
     private final Survey survey;
     /** The lifts and runs. */
@@ -72,13 +82,33 @@ final class RoadPlanner
         final int right = getValleyEnd(0.9);
         final int join = fold == null || first == null ? RouteFinder.NONE : join(settlement, fold, first);
         final boolean joined = join != RouteFinder.NONE;
-        build(settlement, joined && fold.getSide() > 0 ? join : left, 3, 1);
-        build(settlement, joined && fold.getSide() < 0 ? join : right, 1, 1);
+        final int start = descend(settlement);
+        build(settlement, start, joined && fold.getSide() > 0 ? join : left, 3, 1, NEAR);
+        build(settlement, start, joined && fold.getSide() < 0 ? join : right, 1, 1, NEAR);
         final int hamlet = findHamlet();
-        if (hamlet != RouteFinder.NONE && build(settlement, hamlet, 0, 0.8))
+        if (hamlet != RouteFinder.NONE && build(settlement, network.getTown(), hamlet, 0, 0.8, NEAR))
         {
             settlement.addHamlet(Survey.getPlace(hamlet), 10 + random.nextInt(8), 0.012);
         }
+    }
+
+    /**
+     * Build the road in hairpins that comes up to a town above the valley.
+     * 
+     * @param settlement The settlement to complete.
+     * @return The cell where it leaves the road of the valley, the town when it is in the valley.
+     */
+    private int descend(Settlement settlement)
+    {
+        final int town = network.getTown();
+        final double u = Survey.getU(town) + ASIDE;
+        final int foot = Survey.getCell(u, survey.getTerrain().getValley(u) + 0.02);
+        if (survey.getAltitude(town) - survey.getAltitude(foot) < HIGH)
+        {
+            return town;
+        }
+        build(settlement, town, foot, 2, 0.8, FAR);
+        return foot;
     }
 
     /**
@@ -127,17 +157,19 @@ final class RoadPlanner
     }
 
     /**
-     * Build a road from the town.
+     * Build a road.
      * 
      * @param settlement The settlement to complete.
+     * @param from The cell it leaves.
      * @param to The cell it leads to.
      * @param variety Makes it wander, not the same way as those of another number.
      * @param tolerance The most distance from its cells, in cells.
+     * @param limit The most cells it looks at.
      * @return <code>true</code> if it is built, <code>false</code> without a gentle way.
      */
-    private boolean build(Settlement settlement, int to, int variety, double tolerance)
+    private boolean build(Settlement settlement, int from, int to, int variety, double tolerance, int limit)
     {
-        final int[] cells = finder.find(network.getTown(), to, new RoadRule(survey, variety));
+        final int[] cells = finder.find(from, to, new RoadRule(survey, variety, limit));
         final boolean found = cells.length > 0;
         if (found)
         {

@@ -87,7 +87,7 @@ record TownSketch(List<TownItem> items, long seed, int sun, double zoom)
             }
         }
         items.sort(Comparator.comparingDouble(TownItem::y));
-        return new TownSketch(items, terrain.getSettings().seed(), terrain.getSun().getSide(), view.getZoom());
+        return new TownSketch(items, terrain.getSettings().getGroundSeed(), terrain.getSun().getSide(), view.getZoom());
     }
 
     /**

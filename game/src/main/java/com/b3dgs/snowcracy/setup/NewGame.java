@@ -29,11 +29,12 @@ import com.b3dgs.snowcracy.difficulty.Weight;
 import com.b3dgs.snowcracy.difficulty.WeightGroup;
 import com.b3dgs.snowcracy.map.Start;
 import com.b3dgs.snowcracy.numeric.Maths;
+import com.b3dgs.snowcracy.terrain.Area;
 import com.b3dgs.snowcracy.terrain.Exposure;
 import com.b3dgs.snowcracy.terrain.MapSettings;
 
 /**
- * The game the player prepares: a random mountain, what is already built on it, and how heavily each thing weighs. A
+ * The game the player prepares: a mountain, what is already built on it, and how heavily each thing weighs. A
  * {@link Weight} added to the game has its setting here without any other change.
  */
 public final class NewGame
@@ -78,6 +79,10 @@ public final class NewGame
     private final List<List<Section>> columns;
     /** The preset the weights are compared with. */
     private Preset preferred = Preset.BALANCED;
+    /** The mountain chosen, which holds as long as its settings do. */
+    private Area area = Area.RANDOM;
+    /** The settings of the random mountain, to find them again after a mountain made by hand. */
+    private MapSettings drawn = USUAL;
 
     /**
      * Create the usual game.
@@ -111,12 +116,10 @@ public final class NewGame
     public void copy(MapSettings mountain, Start start, Difficulty difficulty)
     {
         number.set((int) Math.floorMod(mountain.seed(), (long) LAST) + 1);
-        height.set((int) Math.round(mountain.maxHeight()));
-        slope.set((int) Math.round(mountain.maxSlope()));
-        flatness.set(toPercent(mountain.flatness()));
-        trees.set(toPercent(mountain.trees()));
-        access.set(toPercent(mountain.liftAccess()));
-        exposure.set(mountain.exposure().ordinal());
+        area = mountain.area();
+        setUsual(area.createSettings(number.getValue()));
+        set(mountain);
+        drawn = USUAL;
         development.set(start.development());
         weights.forEach((weight, setting) -> setting.set(difficulty.getPercent(weight)));
         final Preset same = getPreset();
@@ -124,7 +127,7 @@ public final class NewGame
     }
 
     /**
-     * Go back to the usual game, on the same mountain number.
+     * Go back to the usual game, on the same mountain when it is made by hand, and with the same number.
      */
     public void reset()
     {
@@ -145,7 +148,96 @@ public final class NewGame
      */
     public void drawMountain(RandomSource random)
     {
+        area = Area.RANDOM;
+        setUsual(USUAL);
         getMountainSettings().forEach(setting -> setting.setShare(random.nextDouble()));
+    }
+
+    /**
+     * Choose a mountain. The random one has its last settings again.
+     * 
+     * @param mountain The mountain.
+     */
+    public void choose(Area mountain)
+    {
+        if (mountain != getArea())
+        {
+            drawn = getRandomMountain();
+            area = mountain;
+            setUsual(mountain.createSettings(number.getValue()));
+            set(mountain == Area.RANDOM ? drawn : mountain.createSettings(number.getValue()));
+        }
+    }
+
+    /**
+     * Go from a mountain to another one.
+     * 
+     * @param steps How many mountains further, 0 to stay.
+     */
+    public void moveArea(int steps)
+    {
+        final Area[] areas = Area.values();
+        choose(areas[Maths.clamp(getArea().ordinal() + steps, 0, areas.length - 1)]);
+    }
+
+    /**
+     * Get the mountain chosen. One made by hand with another setting is a random one.
+     * 
+     * @return The mountain.
+     */
+    public Area getArea()
+    {
+        return createMountain(area).equals(area.createSettings(number.getValue())) ? area : Area.RANDOM;
+    }
+
+    /**
+     * Get the random mountain, chosen or not.
+     * 
+     * @return What it is made from.
+     */
+    public MapSettings getRandomMountain()
+    {
+        if (getArea() == Area.RANDOM)
+        {
+            return createMountain(Area.RANDOM);
+        }
+        return new MapSettings(number.getValue(),
+                               drawn.maxHeight(),
+                               drawn.maxSlope(),
+                               drawn.flatness(),
+                               drawn.trees(),
+                               drawn.liftAccess(),
+                               drawn.exposure());
+    }
+
+    /**
+     * Compare the settings of the mountain with others.
+     * 
+     * @param mountain The settings.
+     */
+    private void setUsual(MapSettings mountain)
+    {
+        height.setUsual((int) Math.round(mountain.maxHeight()));
+        slope.setUsual((int) Math.round(mountain.maxSlope()));
+        flatness.setUsual(toPercent(mountain.flatness()));
+        trees.setUsual(toPercent(mountain.trees()));
+        access.setUsual(toPercent(mountain.liftAccess()));
+        exposure.setUsual(mountain.exposure().ordinal());
+    }
+
+    /**
+     * Give the mountain other settings, but the number.
+     * 
+     * @param mountain The settings.
+     */
+    private void set(MapSettings mountain)
+    {
+        height.set((int) Math.round(mountain.maxHeight()));
+        slope.set((int) Math.round(mountain.maxSlope()));
+        flatness.set(toPercent(mountain.flatness()));
+        trees.set(toPercent(mountain.trees()));
+        access.set(toPercent(mountain.liftAccess()));
+        exposure.set(mountain.exposure().ordinal());
     }
 
     /**
@@ -243,13 +335,25 @@ public final class NewGame
      */
     public MapSettings getMountain()
     {
+        return createMountain(getArea());
+    }
+
+    /**
+     * Create the settings of the mountain.
+     * 
+     * @param from The mountain.
+     * @return What it is made from.
+     */
+    private MapSettings createMountain(Area from)
+    {
         return new MapSettings(number.getValue(),
                                height.getValue(),
                                slope.getValue(),
                                flatness.getHundredth(),
                                trees.getHundredth(),
                                access.getHundredth(),
-                               EXPOSURES[exposure.getValue()]);
+                               EXPOSURES[exposure.getValue()],
+                               from);
     }
 
     /**

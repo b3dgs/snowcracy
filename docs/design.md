@@ -293,6 +293,16 @@ holidays and attendance, what is open or closed, available workers, the layout a
 - **P-71 Music with rests** for REQ-85: five quiet pieces for zither, guitar, accordion and music box, chosen by the season, the hour and
   the place. 45 seconds of only the mountain separate two pieces, so that long games do not tire.
 
+- **P-72 Five mountains made by hand** for REQ-12 and REQ-23: invented ones, each with its own way to play. Honeydale is
+  gentle and low, for families; Cloudmere is high, with its village on a plain by a lake; Emberhill is a volcano alone;
+  Needlegate is steep, for good skiers; Sunledge is sunny, over a wall to climb first. Simulated over two winters
+  with a whole resort, the runs are open 25 to 77 days a winter in Honeydale, which needs snow cannons, 74 to 112 in
+  Emberhill and 117 to 144 in the others, and each resort earns money. They are drawn by the game from numbers in the code
+  ([Mountains made by hand](game.md#mountains-made-by-hand)).
+- **P-73 Choice of the mountain** for REQ-12: six folded maps on the first page of a new game, the random mountain first. A
+  mountain made by hand never changes, and its number gives other winters and neighbors. Another value on a slider of the
+  mountain makes a random one of it.
+
 ## Open questions
 
 None of them blocks the first playable version (REQ-02).
@@ -304,8 +314,6 @@ None of them blocks the first playable version (REQ-02).
 - **Q-08 What does "developed to a chosen percentage" measure?** Options: share of the possible lifts and slopes; also
   the town and the equipment. *Recommended:* lifts, slopes and town together, with matching running costs and debt.
   The game counts the lifts with their runs, and the town (P-31, P-42).
-- **Q-09 How many ready-made ski areas, and are they invented?** *Recommended:* invented areas, since the name or plan
-  of a real resort may need permission.
 - **Q-10 Which automations exist besides opening, grooming, the price of the lifts (P-22), snow making (P-10),
   the overhauls of the lifts (P-50) and the time that goes on during the events (P-69)?** Candidate: hiring.
 - **Q-12 Does the player choose the calendar?** School holidays and the season depend on the country and the hemisphere.

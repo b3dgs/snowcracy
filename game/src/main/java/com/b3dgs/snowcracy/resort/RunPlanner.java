@@ -74,6 +74,14 @@ final class RunPlanner
     }
 
     /**
+     * Try again the ways that failed.
+     */
+    void forget()
+    {
+        failed.clear();
+    }
+
+    /**
      * Open a way down between two stations.
      * 
      * @param from The cell of the top.

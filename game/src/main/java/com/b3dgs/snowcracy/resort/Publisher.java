@@ -36,6 +36,8 @@ final class Publisher // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|Tr
     private final LiftAdvisor advisor;
     /** Gives the names. */
     private final Names names;
+    /** The mountain made by hand, <code>null</code> for none. */
+    private final Design design;
 
     /**
      * Create the publisher.
@@ -43,14 +45,16 @@ final class Publisher // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|Tr
      * @param survey The ground.
      * @param network The plan.
      * @param names Gives the names.
+     * @param design The mountain made by hand, <code>null</code> for none.
      */
-    Publisher(Survey survey, Network network, Names names)
+    Publisher(Survey survey, Network network, Names names, Design design)
     {
         super();
         this.survey = survey;
         this.network = network;
         advisor = new LiftAdvisor(new LiftGround(survey));
         this.names = names;
+        this.design = design;
     }
 
     /**
@@ -63,7 +67,7 @@ final class Publisher // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|Tr
     Resort publish(Text name, Town town)
     {
         // The names of the summits come first: they are the same whatever the lifts and the runs.
-        final List<Peak> peaks = new PeakFinder(survey).find(names);
+        final List<Peak> peaks = new PeakFinder(survey).find(names, design);
         final List<Station> stations = new ArrayList<>();
         network.getStations().forEach(cell -> stations.add(createStation(cell)));
         final List<Lift> lifts = new ArrayList<>();
@@ -102,7 +106,8 @@ final class Publisher // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|Tr
     {
         final double rise = survey.getAltitude(plan.top()) - survey.getAltitude(plan.bottom());
         final double length = Maths.length(Survey.getDistance(plan.bottom(), plan.top()), rise);
-        final LiftType type = advisor.suggest(List.of(createStation(plan.bottom()).getPoint(),
+        final LiftType chosen = network.getType(plan);
+        final LiftType type = chosen != null ? chosen : advisor.suggest(List.of(createStation(plan.bottom()).getPoint(),
                                                       createStation(plan.top()).getPoint()),
                                               length,
                                               rise,

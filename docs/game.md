@@ -147,7 +147,8 @@ there, with the time stopped. The changes made before cannot be undone any more.
   date, so there is no state of a generator to keep. `SavedGameTest` compares both, day after day.
 - **To add something to the save**, write it under a new name and give the value to take when the name is missing: the
   older files stay readable. Constants are written by name, so renaming one needs the old name to be read too.
-  `SavedGame.VERSION` goes up only when an older game would misread the file: it then refuses it.
+  `SavedGame.VERSION` goes up only when an older game would misread the file: it then refuses it. A game takes the oldest
+  version that reads it, so that only one on a [mountain made by hand](#mountains-made-by-hand) needs the newest.
 - A change of the generated ground, or of the place of the town, makes the saved games of the area unusable: the
   altitude of each station is checked when the file is read.
 - A file that cannot be used is copied to `resort-refused.json`, the game starts on an empty area, and the panel says
@@ -158,8 +159,9 @@ there, with the time stopped. The changes made before cannot be undone any more.
 The player chooses the mountain, how much of a resort stands on it, and how hard the game is (REQ-11, REQ-13, REQ-14).
 The screen opens with the settings of the game being played, on the mountain with the next number.
 
-It has two pages. The first one is enough to start: three presets, the number of the mountain with a line that describes
-it, and how much of a resort is already built. The second one shows all the settings below, with the same presets above
+It has two pages. The first one is enough to start: three presets, six folded maps to choose the
+[mountain](#mountains-made-by-hand) from, its number with a line that describes it, and how much of a resort is already
+built. The second one shows all the settings below, with the same presets above
 them. The buttons All settings and Fewer settings, the key N and the button Y go from one to the other, and nothing
 chosen is lost.
 
@@ -179,11 +181,16 @@ chosen is lost.
   and lifts that wear out: a whole resort left to itself then makes much less money. The one in use
   has a yellow edge, and a sentence explains the one under the pointer. After a slider is changed none is in use, and
   left or right goes back to the last one.
+- **Mountains.** Each folded map has a small picture of its mountain, painted by the game from the shape of the ground
+  before the rivers cut it ([Miniature](../game/src/main/java/com/b3dgs/snowcracy/painting/Miniature.java)). The one of
+  the random mountain follows its settings. The one in use has a yellow edge, and a sentence tells the character of the
+  one under the pointer. A mountain made by hand sets the sliders of the mountain; another value makes a random one of
+  it, and its own value brings it back. Its number changes the winters, the events and the neighbors, not the mountain.
 - **Sliders.** A click or a drag on the line sets a value, the buttons - and + change it by one step and go on while
   they are held. A mark shows the value of the preset, a changed one is in yellow, and a line under the sliders explains
-  the one under the pointer. The arrows, or the pad of a gamepad, choose the presets or a slider and change it.
+  the one under the pointer. The arrows, or the pad of a gamepad, choose the presets, a mountain or a slider and change it.
 - **Buttons.** Start (Enter, button A), a random mountain, the usual settings, and back (Escape, button B). A random
-  mountain changes the settings of the mountain only. When the player changed something, or when time passed on a resort
+  mountain changes the settings of the mountain only. The usual settings of a mountain made by hand are its own. When the player changed something, or when time passed on a resort
   with lifts, Start asks to be pressed again within 4 seconds, since the resort is lost.
 - **Already built.** [Growth](../game/src/main/java/com/b3dgs/snowcracy/resort/Growth.java) keeps a share of the lifts of
   the generated resort, those built first, with the runs that go with them: each lift is reached from the town and has a
@@ -196,6 +203,29 @@ chosen is lost.
 - **To add a slider**, add a constant to `Weight` with its group, its bounds and its values in Relaxed and in Realistic,
   use it in the `weigh` of the rule, and write the texts `weight.<name>` and `weight.<name>.help`. The screen and the
   saved game follow by themselves. Only a rule that exists has a slider.
+
+### Mountains made by hand
+
+Five mountains are drawn by hand, each with its own way to play (REQ-12). They are invented. The game draws them as the
+random ones, from numbers in the code: no picture and no file.
+
+| Mountain | Summit | Main face | Character |
+|---|---|---|---|
+| Honeydale | 2100 m | East | Round hills in a forest, gentle runs, little snow |
+| Cloudmere | 3600 m | North | A village and a lake on a high plain, in a ring of summits. The road climbs to it, and three lifts go down from it |
+| Emberhill | 2900 m | West | An old volcano alone in its plain, with gullies and runs on its sides |
+| Needlegate | 3400 m | North | Rock needles on both sides of a deep valley, steep runs |
+| Sunledge | 2800 m | South | Two sunny high plains over a wall of rock, which the first lifts have to climb |
+
+- [Area](../game/src/main/java/com/b3dgs/snowcracy/terrain/Area.java) has the settings of each one, `Reliefs` its
+  summits, ridges, high plains, lakes and village, and `Designs` its lifts, its runs and the places of its named
+  summits. Rivers cut the ground as on a random mountain, and the runs find their way on the real slopes from one station
+  to the next.
+- The start is chosen as on a random mountain, from an empty one to a whole resort: `Growth` keeps the lifts drawn first.
+- **To add a mountain**, add a constant to `Area` with its settings, its shape in `Reliefs`, its lifts and runs in
+  `Designs`, and the texts `area.<name>`, `area.<name>.help` and `area.<name>.peak.<number>`. `DesignPlannerTest` fails
+  when a run has no fair way, a station has no way back to the town, a lift is too long for its type, or a summit is not
+  seen. A change of a shape makes the saved games of the mountain unusable.
 
 ## Lifts and runs of the player
 
@@ -691,10 +721,11 @@ Its `MapView` keeps the painted mountain of one size of picture, and paints any 
 of the plan or of the snow, only the last step below is done again.
 
 1. `terrain`: a height field of 10 by 10 km from the `MapSettings` (seed, highest summit, steepest slope, flat ground,
-   forest, difficulty of the lift access, exposure), cut by rivers, with a lake and the far ranges behind.
+   forest, difficulty of the lift access, exposure), cut by rivers, with a lake and the far ranges behind. The summits,
+   ridges and lakes come from chance, or from the drawing of a [mountain made by hand](#mountains-made-by-hand).
 2. `panorama`: the place of each point of the ground on the picture, and what hides what. `Panorama.cut` gives a part
    of the picture closer, where the ground follows smooth curves between the points of the height field.
-3. `resort`: the lifts, then the runs, found on the real slopes: they go down, follow the shape of the mountain, may
+3. `resort`: the lifts, then the runs, planned by chance or drawn by hand, and found on the real slopes: they go down, follow the shape of the mountain, may
    leave or meet other runs, and have the grade of their steepest 150 meters. Every station and every run is reached
    from the town and leads back to it. Then the town, its roads, the services and the names. A resort is planned with
    a view of 1920 by 1200, so that it is the same at every size of picture. An empty start has the town alone,
@@ -782,8 +813,8 @@ the class it tests. The shared logic of the `game` module:
 | Package | Role | May call |
 |---|---|---|
 | `com.b3dgs.snowcracy` | `Game`, what the launchers and the editor call: update rate, resources, launch options, first scene. It holds no rule of the game | All the packages below |
-| `com.b3dgs.snowcracy.scene` | The scenes: their state and the frame they draw. `MapScene`, `TownScreen`, `SetupScreen` | `audio`, `atmosphere`, `daylight`, `hud`, `setup`, `difficulty`, `planning`, `town`, `townview`, `crowd`, `visitors`, `season`, `viewer`, `map`, `overlay`, `link`, `resort`, `save`, `strings`, `terrain`, the engine |
-| `com.b3dgs.snowcracy.hud` | The buttons, the panel, the cards of a lift, of snow cannons, of the visitors, of the budget and of what happens, the day over the map, those of the town, and the panel of a new game: `Hud`, `TownHud`, `SeasonPanel`, `PriceTag`, `DataCard`, `VisitorCard`, `BudgetCard`, `Postcard`, `TownCard`, `SoundPage`, `SetupPanel` | `audio`, `setup`, `difficulty`, `planning`, `town`, `season`, `events`, `visitors`, `economy`, `snowmaking`, `operation`, `maintenance`, `weather`, `calendar`, `map`, `terrain`, `overlay`, `link`, `resort`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.scene` | The scenes: their state and the frame they draw. `MapScene`, `TownScreen`, `SetupScreen` | `audio`, `atmosphere`, `daylight`, `hud`, `setup`, `difficulty`, `planning`, `town`, `townview`, `crowd`, `visitors`, `season`, `viewer`, `map`, `overlay`, `painting`, `link`, `resort`, `save`, `strings`, `terrain`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.hud` | The buttons, the panel, the cards of a lift, of snow cannons, of the visitors, of the budget and of what happens, the day over the map, those of the town, and the panel of a new game: `Hud`, `TownHud`, `SeasonPanel`, `PriceTag`, `DataCard`, `VisitorCard`, `BudgetCard`, `Postcard`, `TownCard`, `SoundPage`, `SetupPanel` | `audio`, `setup`, `difficulty`, `planning`, `town`, `season`, `events`, `visitors`, `economy`, `snowmaking`, `operation`, `maintenance`, `weather`, `calendar`, `map`, `terrain`, `overlay`, `painting`, `link`, `resort`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.audio` | What is heard: `Soundscape`, `Effect`, `Ambience`, `Tune`, `Volumes` | `townlife`, `season`, `events`, `calendar`, `weather`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.setup` | The settings the player chooses for a new game: `NewGame`, `Setting`, `Section` | `difficulty`, `map`, `terrain`, `numeric` |
 | `com.b3dgs.snowcracy.planning` | What the player does on the map, and its marks: `Planning`, `PlanningMarks` | `viewer`, `map`, `overlay`, `operation`, `maintenance`, `resort`, `numeric`, the engine |
@@ -806,11 +837,11 @@ the class it tests. The shared logic of the `game` module:
 | `com.b3dgs.snowcracy.viewer` | The map on the display: how close it is seen, and its tiles: `MapViewer`, `MapCamera` | `map`, `overlay`, `painting`, `resort`, `terrain`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.map` | An area, from its settings to its picture, and its neighbors: `PisteMap`, `MapView`, `Neighbor` | The packages below but `strings` |
 | `com.b3dgs.snowcracy.overlay` | Runs, lifts, snow cannons, names, symbols and legend over the picture: `MapOverlay`, and the outline fonts | `resort`, `panorama`, `terrain`, `numeric` |
-| `com.b3dgs.snowcracy.painting` | The picture of the mountain, the forest and the town: `MapPainter` | `resort`, `panorama`, `terrain`, `numeric` |
+| `com.b3dgs.snowcracy.painting` | The picture of the mountain, the forest and the town: `MapPainter`, and the small one of a mountain to choose: `Miniature` | `resort`, `panorama`, `terrain`, `numeric` |
 | `com.b3dgs.snowcracy.resort` | The lifts, runs, snow cannons, town, services and names of an area, generated or placed by the player: `ResortPlanner`, `ResortEditor`, `Resort`, `Access` | `panorama`, `terrain`, `save`, `numeric` |
 | `com.b3dgs.snowcracy.link` | Where a cable can link two resorts: `LinkFinder`, `LinkPlan`, `Border` | `resort`, `terrain`, `save`, `numeric` |
 | `com.b3dgs.snowcracy.panorama` | The view of the area from the front: `Panorama` | `terrain`, `numeric` |
-| `com.b3dgs.snowcracy.terrain` | The ground of an area: `MapSettings`, `Terrain` | `save`, `numeric` |
+| `com.b3dgs.snowcracy.terrain` | The ground of an area, random or made by hand: `MapSettings`, `Area`, `Terrain` | `save`, `numeric` |
 | `com.b3dgs.snowcracy.numeric` | Grids, noise and functions with the same result on every system, and `Pause`, which cuts a long computation into slices | The engine |
 | `com.b3dgs.snowcracy.save` | The named values of a saved game: `StateWriter`, `StateReader`. Each package that keeps a state calls it | The engine |
 | `com.b3dgs.snowcracy.strings` | The texts the player sees: `Strings` | The engine |
