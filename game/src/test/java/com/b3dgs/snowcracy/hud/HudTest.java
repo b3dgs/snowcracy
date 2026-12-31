@@ -35,6 +35,7 @@ import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 import com.b3dgs.snowcracy.Game;
+import com.b3dgs.snowcracy.audio.Volumes;
 import com.b3dgs.snowcracy.calendar.Rhythm;
 import com.b3dgs.snowcracy.map.MapView;
 import com.b3dgs.snowcracy.map.PisteMap;
@@ -69,6 +70,7 @@ final class HudTest
                                     renderer.getTextureStore(),
                                     Fonts.load(Game.createResources()),
                                     strings,
+                                    new Volumes(),
                                     true);
     /** The area. */
     private final PisteMap map = TestArea.create(Start.EMPTY);
@@ -217,6 +219,7 @@ final class HudTest
                                   renderer.getTextureStore(),
                                   Fonts.load(Game.createResources()),
                                   strings,
+                                  new Volumes(),
                                   false);
         other.setPlace(WIDTH, HEIGHT, PANEL, PANEL);
         other.setDayPlace(0, false, HEIGHT, HEIGHT);
@@ -445,6 +448,13 @@ final class HudTest
         assertEquals(EnumSet.copyOf(Command.MONEY), findRow());
         season.toggle(Automation.PRICE);
         assertEquals(EnumSet.of(Command.BORROW, Command.REPAY, Command.PRICE), findRow());
+        hud.askSound(true);
+        assertTrue(hud.isSoundAsked());
+        assertFalse(hud.isBudgetAsked());
+        assertEquals(EnumSet.copyOf(Command.VOLUMES), findRow());
+        hud.askRules(false);
+        assertFalse(hud.isSoundAsked());
+        assertEquals(EnumSet.noneOf(Command.class), findRow());
         planning.choose(Tool.LIFT);
         assertEquals(EnumSet.copyOf(Command.TYPES), findRow());
         hud.close();

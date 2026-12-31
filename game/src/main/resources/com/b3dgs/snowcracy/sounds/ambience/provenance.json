@@ -1,0 +1,116 @@
+{
+  "format": "game.provenance",
+  "version": 1,
+  "files": {
+    "wind.mp3": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "NumPy 2.5.3",
+        "FFmpeg 6.1.1"
+      ],
+      "comment": "Soft mountain wind, a seamless loop, synthesised by scripts/generate-sounds.py"
+    },
+    "gale.mp3": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "NumPy 2.5.3",
+        "FFmpeg 6.1.1"
+      ],
+      "comment": "Strong wind in howling gusts, a seamless loop, synthesised by scripts/generate-sounds.py"
+    },
+    "rain.mp3": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "NumPy 2.5.3",
+        "FFmpeg 6.1.1"
+      ],
+      "comment": "Rain, a seamless loop, synthesised by scripts/generate-sounds.py"
+    },
+    "birds.mp3": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "NumPy 2.5.3",
+        "FFmpeg 6.1.1"
+      ],
+      "comment": "A few alpine birds of a mild morning, a seamless loop, synthesised by scripts/generate-sounds.py"
+    },
+    "crickets.mp3": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "NumPy 2.5.3",
+        "FFmpeg 6.1.1"
+      ],
+      "comment": "Crickets of a summer night, a seamless loop, synthesised by scripts/generate-sounds.py"
+    },
+    "brook.mp3": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "NumPy 2.5.3",
+        "FFmpeg 6.1.1"
+      ],
+      "comment": "Small mountain stream, a seamless loop, synthesised by scripts/generate-sounds.py"
+    },
+    "lifts.mp3": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "NumPy 2.5.3",
+        "FFmpeg 6.1.1"
+      ],
+      "comment": "Hum of a ropeway and clack of its grips over the pulleys, a seamless loop, synthesised by scripts/generate-sounds.py"
+    },
+    "skiers.mp3": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "NumPy 2.5.3",
+        "FFmpeg 6.1.1"
+      ],
+      "comment": "Ski edges near and far with faint cheerful voices, a seamless loop, synthesised by scripts/generate-sounds.py"
+    },
+    "crowd.mp3": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "NumPy 2.5.3",
+        "FFmpeg 6.1.1"
+      ],
+      "comment": "Murmur and footsteps of a village street, without words, a seamless loop, synthesised by scripts/generate-sounds.py"
+    },
+    "cannons.mp3": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "NumPy 2.5.3",
+        "FFmpeg 6.1.1"
+      ],
+      "comment": "Hiss and fans of snow cannons at night, far away, a seamless loop, synthesised by scripts/generate-sounds.py"
+    }
+  }
+}

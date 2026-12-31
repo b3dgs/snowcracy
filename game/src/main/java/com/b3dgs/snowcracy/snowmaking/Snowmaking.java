@@ -141,6 +141,21 @@ public final class Snowmaking
     }
 
     /**
+     * Count the lines of cannons that make snow today.
+     * 
+     * @return The number of lines.
+     */
+    public int countWorking()
+    {
+        int count = 0;
+        for (int i = 0; i < works.size(); i++)
+        {
+            count += works.get(i).hours() > 0 ? 1 : 0;
+        }
+        return count;
+    }
+
+    /**
      * Get the depth of the snow made on a point of a run.
      * 
      * @param path The line of the run.

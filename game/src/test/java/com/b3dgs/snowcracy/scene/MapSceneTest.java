@@ -33,6 +33,8 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.lionengine.audio.FakeAudioBackend;
+import com.b3dgs.lionengine.audio.PcmBuffer;
 import com.b3dgs.lionengine.composition.GameLaunch;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
@@ -77,6 +79,8 @@ import com.b3dgs.snowcracy.viewer.Workers;
  */
 final class MapSceneTest
 {
+    /** More than the duration of an effect, in frames of the sound output. */
+    private static final int LONGEST_EFFECT = 480_000;
     /** Width of the display. */
     private static final int WIDTH = 1280;
     /** Height of the display. */
@@ -491,6 +495,46 @@ final class MapSceneTest
         press(scene, Key.ENTER);
         assertEquals(2, seeds.size());
         launch.close();
+    }
+
+    /**
+     * Test that the player hears what is done on the map and in the town, from the first sounds that are read, and that
+     * the volumes are shown and kept.
+     */
+    @Test
+    void testSound()
+    {
+        final GameLaunch game = open(store);
+        final FakeAudioBackend speaker = new FakeAudioBackend(game.getInbox());
+        game.setAudioBackend(speaker);
+        final MapScene scene = start(game);
+        iterate(100);
+        assertFalse(speaker.getPlayingVoices().isEmpty(), "The wind");
+        int played = speaker.getPlayed().size();
+        placeLift(scene);
+        assertTrue(speaker.getPlayed().size() >= played + 4, "The tool, two points and the lift");
+        final PcmBuffer lift = speaker.getPlayed().get(speaker.getPlayed().size() - 1);
+        press(scene, Key.L);
+        press(scene, Key.U);
+        assertTrue(getResort(scene).lifts().isEmpty());
+        final PcmBuffer erased = speaker.getPlayed().get(speaker.getPlayed().size() - 1);
+        assertNotSame(lift, erased);
+        press(scene, Key.U);
+        assertNotSame(erased, speaker.getPlayed().get(speaker.getPlayed().size() - 1), "Nothing to undo");
+
+        press(scene, Key.M);
+        press(scene, Key.T);
+        press(scene, Key.M);
+        played = speaker.getPlayed().size();
+        press(scene, Key.PAGE_UP);
+        assertEquals(played, speaker.getPlayed().size(), "Nothing beside the town");
+        press(scene, Key.M);
+        assertEquals(played + 1, speaker.getPlayed().size());
+        press(scene, Key.T);
+        scene.exit();
+        speaker.advance(LONGEST_EFFECT);
+        assertEquals(0, speaker.getPlayingCount(), "Nothing is left once the scene ends");
+        game.close();
     }
 
     /**
@@ -927,7 +971,7 @@ final class MapSceneTest
     {
         final int[] keys =
         {
-            Key.L, Key.R, Key.C, Key.T, Key.V, Key.B, Key.A, Key.DELETE, Key.U, Key.N, Key.Q, Key.DIGIT_0,
+            Key.L, Key.R, Key.C, Key.T, Key.V, Key.B, Key.A, Key.M, Key.DELETE, Key.U, Key.N, Key.Q, Key.DIGIT_0,
             Key.DIGIT_1, Key.DIGIT_2, Key.DIGIT_3, Key.DIGIT_4, Key.SPACE, Key.DIGIT_5, Key.DIGIT_6, Key.DIGIT_7,
             Key.DIGIT_8, Key.D, Key.S, Key.EQUAL, Key.MINUS, Key.PAGE_UP, Key.PAGE_DOWN,
             Key.X

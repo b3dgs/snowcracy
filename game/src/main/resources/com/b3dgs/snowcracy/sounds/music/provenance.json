@@ -1,0 +1,61 @@
+{
+  "format": "game.provenance",
+  "version": 1,
+  "files": {
+    "first-tracks.mp3": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "NumPy 2.5.3",
+        "FFmpeg 6.1.1"
+      ],
+      "comment": "Winter morning, in D major at 90 beats a minute: zither over a guitar, clear and unhurried, synthesised by scripts/generate-sounds.py"
+    },
+    "busy-slopes.mp3": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "NumPy 2.5.3",
+        "FFmpeg 6.1.1"
+      ],
+      "comment": "Busy winter day, in G major at 132 beats a minute: a light waltz for zither, accordion and bells, synthesised by scripts/generate-sounds.py"
+    },
+    "lamplight.mp3": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "NumPy 2.5.3",
+        "FFmpeg 6.1.1"
+      ],
+      "comment": "Winter evening and night, in F major at 66 beats a minute: a music box over a harmonium, synthesised by scripts/generate-sounds.py"
+    },
+    "green-season.mp3": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "NumPy 2.5.3",
+        "FFmpeg 6.1.1"
+      ],
+      "comment": "Season without snow, in A major at 86 beats a minute: a lazy swung guitar with a hint of accordion, synthesised by scripts/generate-sounds.py"
+    },
+    "village-square.mp3": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "NumPy 2.5.3",
+        "FFmpeg 6.1.1"
+      ],
+      "comment": "The town, in C major at 104 beats a minute: accordion at walking tempo over a pizzicato bass, synthesised by scripts/generate-sounds.py"
+    }
+  }
+}

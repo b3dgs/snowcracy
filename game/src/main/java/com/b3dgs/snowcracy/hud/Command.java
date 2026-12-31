@@ -50,6 +50,8 @@ public enum Command
     BUDGET("tool.budget"),
     /** Shows what the game does by itself. */
     RULES("tool.rules"),
+    /** Shows the volumes. */
+    SOUND("tool.sound"),
     /** Removes what is selected. */
     REMOVE("tool.remove"),
     /** Undoes the last change. */
@@ -158,6 +160,18 @@ public enum Command
     BORROW("loan.borrow"),
     /** Pays money back. */
     REPAY("loan.repay"),
+    /** Plays the music, or no longer. */
+    MUSIC("sound.music"),
+    /** Plays the music quieter. */
+    MUSIC_LOWER("sound.music_lower"),
+    /** Plays the music louder. */
+    MUSIC_HIGHER("sound.music_higher"),
+    /** Plays the sounds, or no longer. */
+    SOUNDS("sound.sounds"),
+    /** Plays the sounds quieter. */
+    SOUNDS_LOWER("sound.sounds_lower"),
+    /** Plays the sounds louder. */
+    SOUNDS_HIGHER("sound.sounds_higher"),
     /** Buy the resort shown. */
     BUY("sale.buy"),
     /** Pay the right to build on the free mountain shown. */
@@ -227,10 +241,11 @@ public enum Command
                                                VISITORS,
                                                BUDGET,
                                                RULES,
+                                               SOUND,
                                                NEW,
                                                EXIT);
     /** The buttons of the tools of the town, from top to bottom. */
-    static final List<Command> TOWN_TOOLS = List.of(TOWN, ROAD, REMOVE, UNDO, BUDGET, EXIT);
+    static final List<Command> TOWN_TOOLS = List.of(TOWN, ROAD, REMOVE, UNDO, BUDGET, SOUND, EXIT);
     /** The buttons of the buildings, from left to right. */
     static final List<Command> BUILDINGS = List.of(CHALETS,
                                                    RESIDENCE,
@@ -290,6 +305,13 @@ public enum Command
                                                      DEARER);
     /** The buttons of the money, from left to right. */
     static final List<Command> MONEY = List.of(BORROW, REPAY, PRICE, CHEAPER, DEARER);
+    /** The buttons of the volumes, from left to right. */
+    static final List<Command> VOLUMES = List.of(MUSIC,
+                                                 MUSIC_LOWER,
+                                                 MUSIC_HIGHER,
+                                                 SOUNDS,
+                                                 SOUNDS_LOWER,
+                                                 SOUNDS_HIGHER);
     /** The buttons without a key that are in no row. */
     private static final List<Command> UNTAUGHT = List.of(ROAD, EVENT_FOLD);
     /** The answers to what happens, from left to right. */
@@ -529,7 +551,7 @@ public enum Command
      */
     boolean isBox()
     {
-        return getAutomation() != null || this == GROOMED || this == OVERHAULED;
+        return getAutomation() != null || Stream.of(GROOMED, OVERHAULED, MUSIC, SOUNDS).anyMatch(this::equals);
     }
 
     /**
@@ -550,8 +572,31 @@ public enum Command
     public boolean isButtonOnly()
     {
         return getLiftType() != null || getStructure() != null || UNTAUGHT.contains(this)
-               || Stream.of(SNOW, ORDERS, AUTOMATIONS, MONEY, ANSWERS, SALES, LINKS, SETUP, PRESETS)
+               || Stream.of(SNOW, ORDERS, AUTOMATIONS, MONEY, ANSWERS, SALES, LINKS, SETUP, PRESETS, VOLUMES)
                         .anyMatch(row -> row.contains(this));
+    }
+
+    /**
+     * Tell whether it chooses among values, rather than opens or does something.
+     * 
+     * @return <code>true</code> if it does.
+     */
+    public boolean isChoice()
+    {
+        return getLiftType() != null
+               || Stream.of(LEVELS, SNOW, ORDERS, AUTOMATIONS, MONEY, PRESETS, VOLUMES, RHYTHMS, SPEEDS)
+                        .anyMatch(row -> row.contains(this));
+    }
+
+    /**
+     * Tell whether it does something in the town, rather than on the mountain only.
+     * 
+     * @return <code>true</code> if it does.
+     */
+    public boolean isOfTown()
+    {
+        final boolean shared = this == RUN || this == EVENT_FOLD || VOLUMES.contains(this);
+        return shared || getStructure() != null || TOWN_TOOLS.contains(this);
     }
 
     /**

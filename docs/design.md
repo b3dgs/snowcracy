@@ -136,6 +136,7 @@ holidays and attendance, what is open or closed, available workers, the layout a
 - **REQ-83 Read without color.** Each level of a run has a sign as well as a color, on the map, in the legend and on its
   button.
 - **REQ-84 Price at the pointer.** While the player draws, the price and the money left are beside the pointer.
+- **REQ-85 Sound and music.** The game has sounds and music.
 
 ### Texts and technology
 
@@ -285,6 +286,12 @@ holidays and attendance, what is open or closed, available workers, the layout a
 - **P-69 A postcard, never an order** for REQ-60: an event comes as a postcard on the map, with a picture and two
   answers. The time goes on and no answer is needed: a trouble ends by itself, and a proposal goes elsewhere. A box of the
   automatic rules makes the time stop at each event, for those who want to decide.
+- **P-70 Sounds of paper and of the mountain** for REQ-85: the interface sounds like a paper map, and the resort like real objects of a
+  mountain, with no electronic beep. What is around the player follows the weather, the hour and what is at work, so that the state of
+  the resort is also heard. Two volumes, music and sounds, are kept for the device
+  ([Sound and music](game.md#sound-and-music)).
+- **P-71 Music with rests** for REQ-85: five quiet pieces for zither, guitar, accordion and music box, chosen by the season, the hour and
+  the place. 45 seconds of only the mountain separate two pieces, so that long games do not tire.
 
 ## Open questions
 
@@ -309,7 +316,6 @@ None of them blocks the first playable version (REQ-02).
   a few places to choose from at the start. *Recommended:* one for now; the screen of a new game (P-30)
   could show the places.
 - **Q-16 Do the neighboring resorts compete for skiers?** *Recommended:* no, they only wait to be bought or merged (P-61).
-- **Q-17 Sound and music.** Nothing is defined.
 - **Q-19 Where does the water of the snow cannons come from?** Options: it never lacks; the river and the lake give a
   limited amount; the player builds reservoirs. *Recommended:* it never lacks until the budget is there, then reservoirs.
 - **Q-21 What do visitors pay for?** Options: the ski pass alone; also rentals, lessons, food and beds. *Recommended:*

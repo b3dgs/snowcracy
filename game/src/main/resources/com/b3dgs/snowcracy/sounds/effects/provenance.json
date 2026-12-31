@@ -1,0 +1,182 @@
+{
+  "format": "game.provenance",
+  "version": 1,
+  "files": {
+    "press.mp3": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "NumPy 2.5.3",
+        "FFmpeg 6.1.1"
+      ],
+      "comment": "Finger tap on folded paper, for a button, synthesised by scripts/generate-sounds.py"
+    },
+    "tick.mp3": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "NumPy 2.5.3",
+        "FFmpeg 6.1.1"
+      ],
+      "comment": "Pencil tick, for a box or a choice, synthesised by scripts/generate-sounds.py"
+    },
+    "point.mp3": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "NumPy 2.5.3",
+        "FFmpeg 6.1.1"
+      ],
+      "comment": "Short pencil stroke, for a point placed on the map, synthesised by scripts/generate-sounds.py"
+    },
+    "lift.mp3": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "NumPy 2.5.3",
+        "FFmpeg 6.1.1"
+      ],
+      "comment": "Taut steel cable twang with a wooden peg, for a planned lift, synthesised by scripts/generate-sounds.py"
+    },
+    "run.mp3": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "NumPy 2.5.3",
+        "FFmpeg 6.1.1"
+      ],
+      "comment": "Ski edge carving in snow, for a planned run, synthesised by scripts/generate-sounds.py"
+    },
+    "build.mp3": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "NumPy 2.5.3",
+        "FFmpeg 6.1.1"
+      ],
+      "comment": "Two hammer knocks on wood, for a planned building or snow cannons, synthesised by scripts/generate-sounds.py"
+    },
+    "erase.mp3": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "NumPy 2.5.3",
+        "FFmpeg 6.1.1"
+      ],
+      "comment": "Rubber on paper, to remove or undo, synthesised by scripts/generate-sounds.py"
+    },
+    "refuse.mp3": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "NumPy 2.5.3",
+        "FFmpeg 6.1.1"
+      ],
+      "comment": "Dull muffled double knock, for what is not possible, synthesised by scripts/generate-sounds.py"
+    },
+    "coins.mp3": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "NumPy 2.5.3",
+        "FFmpeg 6.1.1"
+      ],
+      "comment": "A few coins, when money moves, synthesised by scripts/generate-sounds.py"
+    },
+    "unfold.mp3": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "NumPy 2.5.3",
+        "FFmpeg 6.1.1"
+      ],
+      "comment": "Large paper map unfolded, for the town or a new map, synthesised by scripts/generate-sounds.py"
+    },
+    "postcard.mp3": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "NumPy 2.5.3",
+        "FFmpeg 6.1.1"
+      ],
+      "comment": "Card slipped on a table and a small bright bell, for an event, synthesised by scripts/generate-sounds.py"
+    },
+    "trouble.mp3": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "NumPy 2.5.3",
+        "FFmpeg 6.1.1"
+      ],
+      "comment": "Card slipped on a table and a low cowbell, for a trouble, synthesised by scripts/generate-sounds.py"
+    },
+    "breakdown.mp3": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "NumPy 2.5.3",
+        "FFmpeg 6.1.1"
+      ],
+      "comment": "Metal clank and a cable which slows to a stop, for a breakdown, synthesised by scripts/generate-sounds.py"
+    },
+    "bell.mp3": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "NumPy 2.5.3",
+        "FFmpeg 6.1.1"
+      ],
+      "comment": "One stroke of a far village church bell with its five tuned partials, synthesised by scripts/generate-sounds.py"
+    },
+    "season-opens.mp3": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "NumPy 2.5.3",
+        "FFmpeg 6.1.1"
+      ],
+      "comment": "Alphorn call on natural harmonics with a few cowbells, when the winter starts, synthesised by scripts/generate-sounds.py"
+    },
+    "season-ends.mp3": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "NumPy 2.5.3",
+        "FFmpeg 6.1.1"
+      ],
+      "comment": "Calm falling alphorn answer, when the winter ends, synthesised by scripts/generate-sounds.py"
+    }
+  }
+}

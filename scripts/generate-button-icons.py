@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Generates the icon of each text button of the screen: tools, settings of a new game, levels of a run, types of lift,
-cannons and their modes, the town, the answers to a random event.
+cannons and their modes, the town, the answers to a random event, the sound.
 
 Usage (from the repository root, Python 3 with Pillow 13.0.0 and NumPy 2.5.3):
     python3 -I scripts/generate-button-icons.py [--only name[,name]] [--sheet contact-sheet.png]
@@ -752,6 +752,61 @@ def icon_price_higher(canvas):
     canvas.line(((92, 78), (92, 117)), 15.0, GOLD)
 
 
+def gold_arrow(canvas, up):
+    """Draws the gold arrow of a setting which goes lower or higher, as beside the tag of a price."""
+    shaft = ((92, 78), (92, 117)) if up else ((92, 54), (92, 96))
+    canvas.line(shaft, 15.0, GOLD, 6.0)
+    arrow_head(canvas, 92, 80 if up else 94, -90.0 if up else 90.0, 26.0, 24.0, GOLD, 6.0)
+    canvas.line(shaft, 15.0, GOLD)
+
+
+def icon_tool_sound(canvas):
+    """Draws a loudspeaker and two waves of its sound, the far one in gold."""
+    canvas.box(8, 44, 40, 84, 6.0, WHITE)
+    canvas.poly(((30, 46), (62, 18), (62, 110), (30, 82)), WHITE, 0.0, 6.0)
+    canvas.arc(62, 64, 28.0, -42.0, 42.0, 11.0, WHITE)
+    canvas.arc(62, 64, 50.0, -46.0, 46.0, 11.0, GOLD)
+
+
+def music_note(canvas):
+    """Draws a quaver: its head, its stem and its flag."""
+    canvas.oval(8, 78, 56, 114, WHITE)
+    canvas.line(((49, 94), (49, 16)), 12.0, WHITE)
+    canvas.poly(((49, 14), (80, 32), (80, 50), (49, 36)), WHITE, 0.0, 5.0)
+
+
+def icon_sound_music_lower(canvas):
+    """Draws a music note with a gold arrow which goes down."""
+    music_note(canvas)
+    gold_arrow(canvas, False)
+
+
+def icon_sound_music_higher(canvas):
+    """Draws a music note with a gold arrow which goes up."""
+    music_note(canvas)
+    gold_arrow(canvas, True)
+
+
+def cow_bell(canvas):
+    """Draws a cowbell: its strap loop, its flared body with a band, its clapper under it."""
+    canvas.arc(44, 28, 13.0, 180.0, 360.0, 9.0, WHITE)
+    canvas.disc(44, 108, 11.0, WHITE)
+    canvas.poly(((28, 36), (60, 36), (76, 96), (12, 96)), WHITE, 5.0, 7.0)
+    canvas.line(((24, 58), (64, 58)), 6.0, None)
+
+
+def icon_sound_sounds_lower(canvas):
+    """Draws a cowbell with a gold arrow which goes down."""
+    cow_bell(canvas)
+    gold_arrow(canvas, False)
+
+
+def icon_sound_sounds_higher(canvas):
+    """Draws a cowbell with a gold arrow which goes up."""
+    cow_bell(canvas)
+    gold_arrow(canvas, True)
+
+
 def bank(canvas, left):
     """Draws a bank from its left side: a pediment on two columns, its door between them."""
     canvas.poly(((left + 3, 40), (left + 37, 11), (left + 71, 40)), WHITE, 0.0, 3.0)
@@ -1093,6 +1148,11 @@ ICONS = (
     ("town-bus-station", icon_town_bus_station, NAVY, "a coach"),
     ("town-ice-rink", icon_town_ice_rink, NAVY, "an ice skate"),
     ("town-pool", icon_town_pool, NAVY, "a swimmer over waves"),
+    ("tool-sound", icon_tool_sound, NAVY, "a loudspeaker and its waves, the sound settings"),
+    ("sound-music-lower", icon_sound_music_lower, NAVY, "a music note and an arrow down"),
+    ("sound-music-higher", icon_sound_music_higher, NAVY, "a music note and an arrow up"),
+    ("sound-sounds-lower", icon_sound_sounds_lower, NAVY, "a cowbell and an arrow down"),
+    ("sound-sounds-higher", icon_sound_sounds_higher, NAVY, "a cowbell and an arrow up"),
 )
 
 

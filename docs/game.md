@@ -25,7 +25,7 @@ settings, so that the first map is the same everywhere. It has no lift and no ru
 - Another size of the display (a window, a fold, a split screen), once steady for 0.3 s, paints the same area again,
   with what the player planned.
 
-There is no audio yet.
+The [sound and the music](#sound-and-music) start with the first picture, and the game is the same without them.
 Desktop covers the primary display at its current mode. Android fills the
 activity window, in landscape, hides system bars and resumes after backgrounding. iOS fills its
 window, in landscape, and resumes the same way. A web page is filled by the frame.
@@ -710,6 +710,44 @@ of the plan or of the snow, only the last step below is done again.
 The player chooses all the settings of a [new game](#new-game). Known limits: 4 of 64 areas with all their
 settings at an extreme have fewer than 5 lifts, 3 of them none, and a name may be left out on a crowded map.
 
+## Sound and music
+
+`Soundscape` plays all that is heard (P-70, P-71). It changes nothing in the game, and a sound that cannot be read leaves a warning in
+the log. The interface sounds like the paper map it is, with paper, pencil, rubber and wood, and the resort like what is on a mountain: a
+steel cable, ski edges, cowbells, the bell of the village, an alphorn. There is no electronic beep, and no sound for what the
+pointer passes over or for the zoom.
+
+- **Effects.** `Effect` has them. `ActionSounds` answers each command and each click with one: what is done, chosen, erased or
+  refused. `DayWatch` tells what the days bring: a clank for a breakdown, a card for an event and a lower one for
+  a trouble, the alphorn when the winter opens and ends. In day mode, the bell of the village rings when the lifts open, at noon and when
+  they close.
+- **What is around.** `Ambience` has ten sounds that go on as long as they are true. `Around` says how loud each one is.
+
+| Sound | When it is heard |
+|---|---|
+| Wind, gusts | Always a little, more with the gusts of the day, less close to the ground and in the streets. It howls from 45 km/h |
+| Rain | When it rains in town |
+| Birds, crickets | By day above 5 °C and by night above 11 °C, without snow on the ground or bad weather |
+| Stream | Above 2 °C, louder when the map is seen closer |
+| Lifts, skiers, snow cannons | As many as there are at work, louder when the map is seen closer, far away from the town |
+| Streets | As many as there are visitors, in the town |
+
+- They come and go in 1.5 seconds. While the player places something, only 35 % of them is left. While the time is stopped the lifts,
+  the skiers, the streets and the snow cannons are silent, and the weather goes on.
+- **Music.** `Jukebox` plays five pieces (`Tune`), chosen by `Mood`: winter, winter night, the seasons without skiers, and the town in both. The first one
+  starts after 3 seconds. A piece always goes to its end, then only the mountain is heard for 45 seconds. The same piece never comes twice in
+  a row.
+- **Volumes.** The button Sound of the map and of the town (key M) opens two lines, one for the music and one for the sounds: a box to hear
+  it or not, and two buttons that change it by 10 %, from 70 % and 80 % at the start. They are saved for the device in
+  `sound.json`, apart from the resort, so a new game keeps them.
+- `SoundBank` reads the effects and the ambiences one after the other on a worker, so they come in the first seconds. The music is
+  read while it is played. `PausedDecoder` reads them in slices, since a web page has one thread.
+
+The files are MP3, the one format every platform reads: `sounds/effects`, `sounds/ambience` and `sounds/music`, made by
+`python3 -I scripts/generate-sounds.py` without any recording: change the script, not the files. `--check` measures them: length, loudness,
+silence at the ends and joint of the loops. To add a sound, add a constant to `Effect`, `Ambience` or `Tune`, and to the script a file
+named as the constant, in lower case with hyphens.
+
 ## Launch
 
 [Game.java](../game/src/main/java/com/b3dgs/snowcracy/Game.java) gives the launchers
@@ -744,8 +782,9 @@ the class it tests. The shared logic of the `game` module:
 | Package | Role | May call |
 |---|---|---|
 | `com.b3dgs.snowcracy` | `Game`, what the launchers and the editor call: update rate, resources, launch options, first scene. It holds no rule of the game | All the packages below |
-| `com.b3dgs.snowcracy.scene` | The scenes: their state and the frame they draw. `MapScene`, `TownScreen`, `SetupScreen` | `atmosphere`, `daylight`, `hud`, `setup`, `difficulty`, `planning`, `town`, `townview`, `crowd`, `visitors`, `season`, `viewer`, `map`, `overlay`, `link`, `resort`, `save`, `strings`, `terrain`, the engine |
-| `com.b3dgs.snowcracy.hud` | The buttons, the panel, the cards of a lift, of snow cannons, of the visitors, of the budget and of what happens, the day over the map, those of the town, and the panel of a new game: `Hud`, `TownHud`, `SeasonPanel`, `PriceTag`, `DataCard`, `VisitorCard`, `BudgetCard`, `Postcard`, `TownCard`, `SetupPanel` | `setup`, `difficulty`, `planning`, `town`, `season`, `events`, `visitors`, `economy`, `snowmaking`, `operation`, `maintenance`, `weather`, `calendar`, `map`, `terrain`, `overlay`, `link`, `resort`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.scene` | The scenes: their state and the frame they draw. `MapScene`, `TownScreen`, `SetupScreen` | `audio`, `atmosphere`, `daylight`, `hud`, `setup`, `difficulty`, `planning`, `town`, `townview`, `crowd`, `visitors`, `season`, `viewer`, `map`, `overlay`, `link`, `resort`, `save`, `strings`, `terrain`, the engine |
+| `com.b3dgs.snowcracy.hud` | The buttons, the panel, the cards of a lift, of snow cannons, of the visitors, of the budget and of what happens, the day over the map, those of the town, and the panel of a new game: `Hud`, `TownHud`, `SeasonPanel`, `PriceTag`, `DataCard`, `VisitorCard`, `BudgetCard`, `Postcard`, `TownCard`, `SoundPage`, `SetupPanel` | `audio`, `setup`, `difficulty`, `planning`, `town`, `season`, `events`, `visitors`, `economy`, `snowmaking`, `operation`, `maintenance`, `weather`, `calendar`, `map`, `terrain`, `overlay`, `link`, `resort`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.audio` | What is heard: `Soundscape`, `Effect`, `Ambience`, `Tune`, `Volumes` | `townlife`, `season`, `events`, `calendar`, `weather`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.setup` | The settings the player chooses for a new game: `NewGame`, `Setting`, `Section` | `difficulty`, `map`, `terrain`, `numeric` |
 | `com.b3dgs.snowcracy.planning` | What the player does on the map, and its marks: `Planning`, `PlanningMarks` | `viewer`, `map`, `overlay`, `operation`, `maintenance`, `resort`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.townlife` | Who goes through the streets of the town, why and when: `TownLife`, `Moment`, `Errand` | `season`, `town`, `calendar`, `weather`, `numeric`, the engine |
@@ -776,7 +815,7 @@ the class it tests. The shared logic of the `game` module:
 | `com.b3dgs.snowcracy.save` | The named values of a saved game: `StateWriter`, `StateReader`. Each package that keeps a state calls it | The engine |
 | `com.b3dgs.snowcracy.strings` | The texts the player sees: `Strings` | The engine |
 
-Add a package for each new subject (for example `world`, `audio`) with its row here; no package calls the root
+Add a package for each new subject (for example `world`) with its row here; no package calls the root
 one. The resources are in the folder of the root package (`Game.RESOURCES`), the strings files in
 its folder `strings/`, what the days follow in `season/`, and the values of the town in `town/`.
 The other modules have one or two classes and one package each, `desktop`,
