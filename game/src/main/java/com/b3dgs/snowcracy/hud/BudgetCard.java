@@ -78,6 +78,8 @@ final class BudgetCard
     private double height;
     /** The size of the letters, in pixels. */
     private int letter;
+    /** Whether the display is too small for the lines where nothing came or went. */
+    private boolean tight;
 
     /**
      * Create the card.
@@ -152,9 +154,7 @@ final class BudgetCard
         title.show(List.of(text.getTitle()), size, Hud.PLATE, WHITE);
         todayNames.show(text.getTodayNames(), size, Hud.PLATE, NAMES_COLOR);
         today.showFigures(text.getToday(), size, Hud.PLATE, season.getBudget().getCash() < 0 ? Hud.DEBT : WHITE);
-        names.show(text.getNames(), size, Hud.PLATE, NAMES_COLOR);
-        current.showFigures(text.getCurrent(), size, Hud.PLATE, WHITE);
-        last.showFigures(text.getLast(), size, Hud.PLATE, NAMES_COLOR);
+        showAccounts(size);
         note.show(List.of(text.getNote()), size, Hud.PLATE, WHITE);
         if (size != letter)
         {
@@ -163,7 +163,40 @@ final class BudgetCard
             width = Math.max(Caption.getWidth(fonts, text.getSentences(), size),
                              Math.max((double) todayNames.getWidth() + size, names.getWidth() + column) + column);
         }
-        height = (double) title.getHeight() + todayNames.getHeight() + names.getHeight() + note.getHeight();
+        height = getAround() + names.getHeight();
+    }
+
+    /**
+     * Show the accounts.
+     * 
+     * @param size The size of the letters, in pixels.
+     */
+    private void showAccounts(int size)
+    {
+        names.show(getLines(text.getNames()), size, Hud.PLATE, NAMES_COLOR);
+        current.showFigures(getLines(text.getCurrent()), size, Hud.PLATE, WHITE);
+        last.showFigures(getLines(text.getLast()), size, Hud.PLATE, NAMES_COLOR);
+    }
+
+    /**
+     * Get the lines of a column there is room for.
+     * 
+     * @param lines All its lines.
+     * @return Those that are shown.
+     */
+    private List<String> getLines(List<String> lines)
+    {
+        return tight ? text.getUsed(lines) : lines;
+    }
+
+    /**
+     * Get the height of what is around the accounts.
+     * 
+     * @return The height, in pixels.
+     */
+    private double getAround()
+    {
+        return (double) title.getHeight() + todayNames.getHeight() + note.getHeight();
     }
 
     /**
@@ -176,6 +209,15 @@ final class BudgetCard
      */
     void setPlace(double right, double top, double tools, double bottom)
     {
+        final int lines = text.getNames().size();
+        final double all = (double) names.getHeight() * lines / getLines(text.getNames()).size();
+        final boolean small = getAround() + all > bottom;
+        if (small != tight)
+        {
+            tight = small;
+            showAccounts(letter);
+            height = getAround() + names.getHeight();
+        }
         final boolean under = top + height <= bottom;
         x = Math.floor((under ? right : tools) - width);
         y = Math.floor(under ? top : Math.max(0, bottom - height));

@@ -676,7 +676,8 @@ proposal. An effect that is not one of `Effect` is read with `Events.isActive` w
 ## Visitors
 
 Skiers come by themselves (REQ-50, REQ-60). They are parties: a family, a couple, friends or somebody alone. Each party
-has a ski level, a size, a budget a day, its own skis or rented ones, a stay and a satisfaction. The rules are in
+has a level, a size, a budget a day, a stay and a satisfaction, and its people are on skis or on a snowboard, their own or
+rented. The rules are in
 `Visitors`, in the update step and with the random numbers of the area. Their values are in `season/visitors.json`
 (P-12, P-14).
 
@@ -691,6 +692,13 @@ has a ski level, a size, a budget a day, its own skis or rented ones, a stay and
   their variety, the queues, the snow, the weather, the price of the lifts, the services of the town and the way to come. One bad thing
   is enough to spoil a day, and a day when all is closed is a very bad one. The satisfaction of a party is the mean of
   its days.
+- **Skis and snowboards** (P-84). About one visitor in five is on a snowboard, more among friends and fewer in families, and one party can
+  have both. In this document, to ski is to go down on either. On a snowboard the lifts that pull people on the snow are
+  tiring, up to 4 tenths of the opinion of a day with no other lift, with the complaint `reason.drag`, and hard or icy snow
+  is worse: `Boarding` has both.
+- **Renting** (P-85). The better they ski, the fewer rent. The rental shops of the [town](#town) have equipment for a number of
+  people. Those who stay for the longest are served first. Those who find nothing lose a part of their day, with
+  the complaint `reason.rental`.
 - **A wrong level** (REQ-26). Skiers choose a run by the level the player gave, then ski the real one. A run harder than
   it says costs satisfaction and brings more accidents, as icy snow does.
 - **Reputation.** The satisfaction of those who go home changes the reputation of the resort, from 0 to 100 %, and the
@@ -707,7 +715,9 @@ is lived hour by hour they follow its speed, up to 8 times faster still. From ab
 closer than the whole map, a click on a skier follows the party: a yellow ring goes with it, and the card tells about it
 (P-13). The package `crowd` only shows: it changes nothing in the rules.
 
-The parties pay for the lifts and in the shops ([Budget](#budget)). The pictures `images/visitors/*.png` are drawn by
+Each one is drawn on skis or on a snowboard, on the runs, in the queues and on the chairs.
+
+The parties pay for the lifts, for the equipment they rent and in the shops ([Budget](#budget)). The pictures `images/visitors/*.png` are drawn by
 `python3 -I scripts/generate-visitor-pictures.py`: change the script, not the files.
 
 ## Budget
@@ -723,7 +733,8 @@ rest (P-17 to P-19).
   aside: what costs more than the money left cannot be planned, and the panel says so. Removing it or undoing it gives the
   cost back. A change that makes the plan cheaper is always allowed.
 - **Works.** The plan is paid when it is built, at the start of the winter. What is built and then removed gives nothing.
-- **Income.** Each day, each visitor pays the lifts, with a discount for small budgets, and leaves a part of the rest
+- **Income.** Each day, each visitor pays the lifts, with a discount for small budgets. Those who rent pay 22 Flakes a day for
+  skis or 26 for a snowboard, half of what is left of their budget at most, and the resort gets 35 % of it (`RentalRules`). All leave a part of the rest
   of the budget in the shops, less when the town lacks services. Those who stay pay a rent for their bed. The price of
   the lifts follows the kilometers of open runs, unless the player chooses it ([Automatic rules](#automatic-rules)), and
   nobody pays with all closed.
@@ -745,7 +756,8 @@ The panel of the day has the money, with the cost of the works planned under it.
 drawn, `PriceTag` shows their price and the money left beside the pointer, in red when there is not enough. The prices
 shown are those of the difficulty of the game. The button `tool.budget` opens a card
 with the price of the lifts, and the accounts of this season beside those of the season before: a season goes from the
-end of a winter to the end of the next one. The result is what the money changed by, loans included. While the card is
+end of a winter to the end of the next one. The result is what the money changed by, loans included. On a display too small for all
+of them, the lines where nothing came or went are left out. While the card is
 open, the buttons to borrow, to pay back and to choose the price of the lifts are under the panel. The report of the winter has what came, what went and the result.
 
 ## Bankruptcy
@@ -852,7 +864,7 @@ P-42).
   mountain has a village, with 1140 beds. A resort built at the start has a town that grows with the share built,
   up to 4140 beds. The slider of the building prices changes the prices here too.
 - **Buildings.** 13 types, each with one service: chalets, flats and hotel (beds), car park, garage and bus station
-  (places for the visitors of the day), restaurant and bar (meals), food shop, ski rental, ski school, ice rink and
+  (places for the visitors of the day), restaurant and bar (meals), food shop, gear rental, ski school, ice rink and
   swimming pool (leisure). A building stands on free ground beside a road, and trees are cut for it. The church and the
   station of the lifts are always there.
 - **Roads.** A click starts a road and each next click ends a part of it, with one corner. It must join another road.
@@ -862,7 +874,8 @@ P-42).
   only, and gives nothing back.
 - **What it changes.** Nobody stays without a bed and nobody comes for the day without a place to park or a bus. The car
   parks away from the town have places too ([Road access](#road-access)). The
-  other services are enough for a share of those who want them: this share changes the satisfaction, with the complaint
+  rental shops give their equipment party by party ([Visitors](#visitors)). The other services are enough for a share of
+  those who want them: this share changes the satisfaction, with the complaint
   `reason.services`, and a part of what the visitors leave in the shops. The beds pay a rent for each night, and all
   the buildings have an upkeep. Nothing has to be managed day after day (REQ-60).
 
@@ -881,6 +894,7 @@ add the lamps and the windows. The pictures `images/town/*.png` are drawn by
 
 - People walk from a building to another one for a reason that has its hours (`Errand`): skiers go to the lifts in the
   morning and come back in the afternoon, a class follows its instructor, others shop, skate, dine or come home late.
+  Some go from a rental shop to the lifts, and as many carry a snowboard as among the visitors of the day.
   `Wardrobe` dresses them for the weather: umbrellas under the rain, sledges on the snow, light clothes when it is warm.
 - Cars and vans come in and leave by the road of the valley, a shuttle stops at the lifts, and a coach lets its passengers off
   at the bus station (`Garage`). A plough clears the snow, a horse pulls a sleigh; without snow there are bikes and a

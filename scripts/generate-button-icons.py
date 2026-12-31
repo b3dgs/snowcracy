@@ -1043,9 +1043,12 @@ def icon_town_food_shop(canvas):
 
 
 def icon_town_ski_rental(canvas):
-    """Draws a pair of crossed skis and a gold tag: skis to rent."""
-    canvas.line(((20, 116), (96, 22), (106, 12)), 12.0, WHITE)
-    canvas.line(((108, 116), (32, 22), (22, 12)), 12.0, WHITE, 5.0)
+    """Draws a ski crossed with a snowboard and a gold tag: skis and snowboards to rent."""
+    canvas.line(((27, 105), (89, 25)), 28.0, WHITE)
+    for along in (0.2, 0.8):
+        x, y = 27 + 62 * along, 105 - 80 * along
+        canvas.line(((x - 7.6, y - 5.9), (x + 7.6, y + 5.9)), 5.5, None)
+    canvas.line(((108, 116), (32, 22), (22, 12)), 11.0, WHITE, 5.0)
     canvas.disc(98, 98, 22.0, GOLD, 6.0)
     canvas.disc(98, 90, 6.0, None)
 
@@ -1289,7 +1292,7 @@ ICONS = (
     ("town-restaurant", icon_town_restaurant, NAVY, "a fork, a plate and a knife"),
     ("town-bar", icon_town_bar, NAVY, "a mug of beer"),
     ("town-food-shop", icon_town_food_shop, NAVY, "a shopping trolley"),
-    ("town-ski-rental", icon_town_ski_rental, NAVY, "crossed skis and a tag"),
+    ("town-ski-rental", icon_town_ski_rental, NAVY, "a ski crossed with a snowboard and a tag"),
     ("town-ski-school", icon_town_ski_school, NAVY, "a track between two flags, a lesson"),
     ("town-car-park", icon_town_car_park, NAVY, "a car in its bay"),
     ("town-garage", icon_town_garage, NAVY, "two cars on two decks"),

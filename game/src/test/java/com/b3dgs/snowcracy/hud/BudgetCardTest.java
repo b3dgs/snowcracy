@@ -21,6 +21,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.List;
+
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.StringTable;
@@ -122,6 +124,37 @@ final class BudgetCardTest
         assertTrue(text.getCurrent().get(Entry.WORKS.ordinal() + 1).startsWith("-"));
         assertEquals("-123 456", CardText.group(-123_456));
         assertEquals("-1 234 567", CardText.group(-1_234_567));
+    }
+
+    /**
+     * Test that a display too small for all the lines has only those where something came or went, and the result.
+     */
+    @Test
+    void testSmall()
+    {
+        final Season season = TestArea.createSeason(map, false);
+        run(season);
+        final BudgetText text = new BudgetText(Strings.load(resources, Strings.REFERENCE));
+        text.read(season, plan);
+        final List<String> names = text.getUsed(text.getNames());
+        final List<String> figures = text.getUsed(text.getCurrent());
+        assertEquals(names.size(), figures.size());
+        assertTrue(names.size() < text.getNames().size());
+        assertEquals(text.getCurrent().get(text.getCurrent().size() - 1), figures.get(figures.size() - 1));
+
+        final BudgetCard card = new BudgetCard(new RecordingBackend().getTextureStore(),
+                                               Fonts.load(resources),
+                                               Strings.load(resources, Strings.REFERENCE));
+        for (int i = 0; i < 2; i++)
+        {
+            card.show(season, plan, SIZE);
+            card.setPlace(WIDTH, 0, 900, 900);
+            assertTrue(card.contains(WIDTH - 1.0, 500));
+            card.show(season, plan, SIZE);
+            card.setPlace(WIDTH, 0, 900, 480);
+            assertFalse(card.contains(WIDTH - 1.0, 479));
+        }
+        card.close();
     }
 
     /**

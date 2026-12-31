@@ -33,6 +33,8 @@ import com.b3dgs.snowcracy.season.Season;
  */
 final class BudgetText
 {
+    /** A figure where nothing came or went. */
+    private static final String ZERO = CardText.group(0);
     /** The key of the money. */
     private static final String CASH = "budget.cash";
     /** The key of the cost of what is planned. */
@@ -155,6 +157,36 @@ final class BudgetText
     List<String> getLast()
     {
         return before;
+    }
+
+    /**
+     * Keep the lines of the accounts where something came or went, with the titles and the result.
+     * 
+     * @param lines One of the columns: the names, or the figures of a season.
+     * @return The lines of this column that are kept.
+     */
+    List<String> getUsed(List<String> lines)
+    {
+        final List<String> used = new ArrayList<>();
+        for (int i = 0; i < lines.size(); i++)
+        {
+            if (i == 0 || i == lines.size() - 1 || isUsed(accounts.get(i)) || isUsed(before.get(i)))
+            {
+                used.add(lines.get(i));
+            }
+        }
+        return used;
+    }
+
+    /**
+     * Tell whether a figure says something.
+     * 
+     * @param figure The figure.
+     * @return <code>false</code> for nothing.
+     */
+    private static boolean isUsed(String figure)
+    {
+        return !CardText.NONE.equals(figure) && !ZERO.equals(figure);
     }
 
     /**

@@ -254,7 +254,7 @@ public final class CrowdPainter
         else if (spot.seen && !riding)
         {
             final int outfit = walker.getOutfit(member, Outfits.ADULTS, Outfits.CHILDREN);
-            outfits.draw(commands, outfit, getPose(), x, y, alpha);
+            outfits.draw(commands, outfit, getPose(), walker.getParty().isBoarder(member), x, y, alpha);
         }
     }
 

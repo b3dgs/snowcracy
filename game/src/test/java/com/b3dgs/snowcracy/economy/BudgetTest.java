@@ -108,6 +108,18 @@ final class BudgetTest
     }
 
     /**
+     * Test that a day of equipment has a price for skis and another one for a snowboard, less for small budgets.
+     */
+    @Test
+    void testRental()
+    {
+        final RentalRules rental = new RentalRules(20, 30, 0.5, 0.4);
+        assertEquals(0, rental.getPaid(0, 0, 100));
+        assertEquals(90, rental.getPaid(3, 1, 100));
+        assertEquals(40, rental.getPaid(3, 1, 20));
+    }
+
+    /**
      * Test that what is planned is set aside, given back when it is removed or undone, and paid once built.
      */
     @Test
@@ -177,6 +189,8 @@ final class BudgetTest
         run(season);
 
         final Ledger year = budget.getLast();
+        assertTrue(year.get(Entry.RENTALS) > 0);
+        assertTrue(year.get(Entry.RENTALS) < year.get(Entry.SHOPS));
         assertSame(year, season.getReport().getAccounts());
         assertEquals(start + year.getResult(), budget.getCash());
         assertEquals(0, budget.getCurrent().getCosts());

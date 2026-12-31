@@ -16,6 +16,7 @@
  */
 package com.b3dgs.snowcracy.visitors;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.ToDoubleFunction;
@@ -39,10 +40,6 @@ final class DayJudge
     private static final SkiLevel[] LEVELS = SkiLevel.values();
     /** What depends on the resort where the day is spent. */
     private static final List<Concern> AWAY = List.of(Concern.LEVEL, Concern.SNOW, Concern.QUEUE);
-    /** The worst a concern can be. */
-    private static final double WORST = 0.05;
-    /** A concern that is worse is a reason to complain. */
-    private static final double FINE = 0.7;
     /** What is left of a run that is harder than the player tells. */
     private static final double SURPRISE = 0.6;
     /** The runs that make most of the pleasure of a first day, in kilometers. */
@@ -68,6 +65,10 @@ final class DayJudge
     private final boolean[] hard = new boolean[LEVELS.length];
     /** How dangerous the day is for each level, 1 on good runs of its level. */
     private final double[] dangers = new double[LEVELS.length];
+    /** What changes for each level on a snowboard. */
+    private final Boarding board;
+    /** The same, with what is found in the resorts linked. */
+    private Boarding boarding;
     /** What the town offers. */
     private final TownDay town;
     /** Whether nothing is open. */
@@ -100,6 +101,8 @@ final class DayJudge
         mood = offer.mood();
         arrival = offer.arrival();
         closed = traffic.getTrails().getLegs().isEmpty();
+        board = new Boarding(rules.gear(), traffic, terrain, snow);
+        boarding = board;
         final double height = terrain.getBase() + terrain.getRise() / 2;
         final double cold = Math.max(0, COLD - snow.getWeather().getTemperature(height)) * COLD_LOSS;
         for (final SkiLevel level : LEVELS)
@@ -129,6 +132,9 @@ final class DayJudge
             }
             joined[level] = marks;
         }
+        final Map<Boarding, double[]> boards = new LinkedHashMap<>();
+        others.forEach((other, shares) -> boards.put(other.board, shares));
+        boarding = new Boarding(board, boards);
     }
 
     /**
@@ -244,7 +250,7 @@ final class DayJudge
      * @param mark Gives the mark of a snow.
      * @return The mark.
      */
-    private static double getSnow(Leg leg, Terrain terrain, SnowDay day, ToDoubleFunction<SnowQuality> mark)
+    static double getSnow(Leg leg, Terrain terrain, SnowDay day, ToDoubleFunction<SnowQuality> mark)
     {
         final GroundPoint point = leg.path().getPoint((leg.first() + leg.last()) / 2);
         final double altitude = terrain.getAltitude(point.x() / Terrain.SIZE, point.y() / Terrain.SIZE);
@@ -275,7 +281,7 @@ final class DayJudge
             case VARIETY -> 1 - Maths.exp(-marks[concern.ordinal()] / (RUNS + party.getDay()));
             default -> marks[concern.ordinal()];
         };
-        return Maths.clamp(mark, WORST, 1);
+        return Maths.clamp(mark, Verdict.WORST, 1);
     }
 
     /**
@@ -290,27 +296,23 @@ final class DayJudge
             party.setToday(rules.closed(), Reason.CLOSED);
             return;
         }
-        double sum = 0;
-        double worst = 0;
-        Reason reason = Reason.NONE;
+        final Verdict verdict = new Verdict();
+        final SkiLevel level = party.getLevel();
         for (final Concern concern : CONCERNS)
         {
-            final double mark = getMark(party, concern);
-            final double loss = -rules.weights().get(concern).doubleValue() * Maths.log2(mark);
-            sum += loss;
-            if (mark < FINE && loss > worst)
-            {
-                worst = loss;
-                reason = getReason(concern, party.getLevel());
-            }
+            verdict.add(getMark(party, concern),
+                        rules.weights().get(concern).doubleValue(),
+                        getReason(concern, level));
         }
-        if (mood < 1)
+        final double boards = (double) party.getBoarders() / party.getSize();
+        verdict.add(Maths.mix(1, boarding.getLifts(level), boards), 1, Reason.DRAG);
+        verdict.add(Maths.mix(1, boarding.getSnows(level), boards), 1, Reason.SNOW);
+        if (!party.isEquipped())
         {
-            final double loss = -Maths.log2(Math.max(WORST, mood));
-            sum += loss;
-            reason = loss > worst ? Reason.EVENT : reason;
+            verdict.add(rules.gear().missing(), 1, Reason.RENTAL, 1);
         }
-        party.setToday(Maths.pow(2, -sum), reason);
+        verdict.add(mood, 1, Reason.EVENT, 1);
+        party.setToday(verdict.getOpinion(), verdict.getReason());
     }
 
     /**

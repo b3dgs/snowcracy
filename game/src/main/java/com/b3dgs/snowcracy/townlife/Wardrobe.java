@@ -35,8 +35,6 @@ final class Wardrobe
     {
         0.6, 0.45, 0.4
     };
-    /** The chance of a snowboarder. */
-    private static final double BOARDS = 0.2;
     /** The chance of a child behind the two first ones. */
     private static final double CHILDREN = 0.75;
     /** The chance of a dog. */
@@ -126,7 +124,7 @@ final class Wardrobe
         final Look look;
         if (errand.isSki())
         {
-            look = random.nextDouble() < BOARDS ? Look.BOARDER : Look.SKIER;
+            look = random.nextDouble() < moment.getBoards() ? Look.BOARDER : Look.SKIER;
         }
         else if (moment.isRain() && random.nextDouble() < UMBRELLAS)
         {

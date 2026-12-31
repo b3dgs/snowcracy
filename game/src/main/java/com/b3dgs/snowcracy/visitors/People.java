@@ -31,11 +31,13 @@ import com.b3dgs.snowcracy.difficulty.Weight;
  * @param mostBudget The most each one may spend a day, in Flakes.
  * @param shares The share of the people of each level.
  * @param rentals The share of each level who rent their equipment.
+ * @param boards The share of each level who are on a snowboard.
  */
 public record People(double leastBudget,
                      double mostBudget,
                      Map<SkiLevel, Double> shares,
-                     Map<SkiLevel, Double> rentals)
+                     Map<SkiLevel, Double> rentals,
+                     Map<SkiLevel, Double> boards)
 {
     /** The members of the file. */
     static final Schema SCHEMA = new Schema();
@@ -61,6 +63,12 @@ public record People(double leastBudget,
     /** The share of each level who rent their equipment. */
     private static final Parameter<Configuration> RENTALS_KEY =
         RENTALS_TABLE.declare(SCHEMA, "rentals", "The share of each level who rent their equipment.");
+    /** The shares on a snowboard. */
+    private static final EnumTable<SkiLevel> BOARDS_TABLE = new EnumTable<>(SkiLevel.class,
+                                                                            "Share of this level on a snowboard.");
+    /** The shares on a snowboard. */
+    private static final Parameter<Configuration> BOARDS_KEY =
+        BOARDS_TABLE.declare(SCHEMA, "boards", "The share of each level who are on a snowboard.");
 
     /**
      * Create the rules.
@@ -69,6 +77,7 @@ public record People(double leastBudget,
     {
         shares = Map.copyOf(shares);
         rentals = Map.copyOf(rentals);
+        boards = Map.copyOf(boards);
     }
 
     /**
@@ -83,7 +92,8 @@ public record People(double leastBudget,
         return new People(LEAST_BUDGET_KEY.readDouble(file),
                           MOST_BUDGET_KEY.readDouble(file),
                           SHARES_TABLE.read(SHARES_KEY.read(file)),
-                          RENTALS_TABLE.read(RENTALS_KEY.read(file)));
+                          RENTALS_TABLE.read(RENTALS_KEY.read(file)),
+                          BOARDS_TABLE.read(BOARDS_KEY.read(file)));
     }
 
     /**
@@ -95,6 +105,6 @@ public record People(double leastBudget,
     People weigh(Difficulty difficulty)
     {
         final double factor = difficulty.getFactor(Weight.SPENDING);
-        return new People(leastBudget * factor, mostBudget * factor, shares, rentals);
+        return new People(leastBudget * factor, mostBudget * factor, shares, rentals, boards);
     }
 }

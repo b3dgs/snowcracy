@@ -40,6 +40,8 @@ final class Outfits
     static final int SITTING = 3;
     /** The poses. */
     private static final int POSES = 4;
+    /** What the equipment changes: skis, or a snowboard. */
+    private static final int GEARS = 2;
     /** The file. */
     private static final ResourceKey FILE = new ResourceKey("images/visitors/skiers.png");
 
@@ -56,7 +58,7 @@ final class Outfits
     Outfits(Resources resources, TextureStore textures)
     {
         super();
-        sheet = new PictureSheet(resources, textures, FILE, POSES, ADULTS + CHILDREN);
+        sheet = new PictureSheet(resources, textures, FILE, GEARS * POSES, ADULTS + CHILDREN);
     }
 
     /**
@@ -70,18 +72,19 @@ final class Outfits
     }
 
     /**
-     * Draw a skier.
+     * Draw a skier or a snowboarder.
      * 
      * @param commands The frame.
      * @param outfit The outfit.
      * @param pose The pose.
+     * @param board Whether on a snowboard.
      * @param x The column of its middle, in pixels.
      * @param y The line under it, in pixels.
      * @param alpha How opaque it is, from 0 to 1.
      */
-    void draw(CommandBuffer commands, int outfit, int pose, double x, double y, double alpha)
+    void draw(CommandBuffer commands, int outfit, int pose, boolean board, double x, double y, double alpha)
     {
-        sheet.draw(commands, pose, outfit, x, y, alpha);
+        sheet.draw(commands, board ? POSES + pose : pose, outfit, x, y, alpha);
     }
 
     /**

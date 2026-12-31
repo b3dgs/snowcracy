@@ -118,7 +118,7 @@ final class VisitorCardTest
                 pictures.add(text.getPicture());
             }
         }
-        assertEquals(PartyKind.values().length + 1, pictures.size());
+        assertEquals(PartyKind.values().length + 2, pictures.size());
         final PixelBuffer first = CardPictures.read(resources, pictures.iterator().next());
         for (final ResourceKey file : pictures)
         {

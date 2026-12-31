@@ -17,6 +17,12 @@
     "passShare": 0.5,
     "shopShare": 0.17
   },
+  "rental": {
+    "skis": 22.0,
+    "board": 26.0,
+    "most": 0.5,
+    "share": 0.35
+  },
   "fare": {
     "step": 2.0,
     "highest": 200.0

@@ -25,6 +25,8 @@ public enum Entry
     PASSES("budget.passes", true),
     /** What the visitors spend in the shops. */
     SHOPS("budget.shops", true),
+    /** What they pay to rent skis and snowboards. */
+    RENTALS("budget.rentals", true),
     /** What the owners of the beds pay to the resort. */
     RENTS("budget.rents", true),
     /** What the events bring. */

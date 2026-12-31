@@ -42,6 +42,8 @@ enum Places
     MEALS(StructureType.RESTAURANT, StructureType.BAR, StructureType.HOTEL),
     /** Where people buy something. */
     SHOPS(StructureType.FOOD_SHOP, StructureType.SKI_RENTAL),
+    /** Where people rent their skis or their snowboard. */
+    RENTALS(StructureType.SKI_RENTAL),
     /** Where people learn to ski. */
     SCHOOL(StructureType.SKI_SCHOOL),
     /** Where people have fun. */

@@ -589,23 +589,32 @@ public final class Budget
     private void sell(List<Party> parties, int pass)
     {
         final Income income = prices.budget().income();
+        final RentalRules rental = prices.budget().rental();
         double passes = 0;
         double shops = 0;
+        double rented = 0;
         double nights = 0;
         for (final Party party : parties)
         {
             final double paid = income.getPaid(pass, party.getBudget());
             passes += paid * party.getSize();
-            shops += income.getShops(party.getBudget() - paid, town.getServices()) * party.getSize();
+            final double left = party.getBudget() - paid;
+            final int boarders = party.getBoarders();
+            final double gear = party.isRenting() && party.isEquipped()
+                            ? rental.getPaid(party.getSize() - boarders, boarders, left)
+                            : 0;
+            rented += gear * rental.share();
+            shops += income.getShops(left * party.getSize() - gear, town.getServices());
             nights += party.getDays() > 1 ? party.getSize() : 0;
         }
         if (merged)
         {
             final double rents = nights * town.getRent();
-            spend(Entry.PARTNERS, Math.round(prices.budget().merger().share() * (passes + shops + rents)));
+            spend(Entry.PARTNERS, Math.round(prices.budget().merger().share() * (passes + shops + rented + rents)));
         }
         earn(Entry.PASSES, Math.round(passes));
         earn(Entry.SHOPS, Math.round(shops));
+        earn(Entry.RENTALS, Math.round(rented));
         earn(Entry.RENTS, Math.round(nights * town.getRent()));
     }
 

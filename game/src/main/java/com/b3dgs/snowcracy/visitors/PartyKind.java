@@ -25,13 +25,13 @@ public enum PartyKind
 {
     // CHECKSTYLE OFF: MagicNumber (the figures of each kind)
     /** Parents and children. */
-    FAMILY("party.family", 0.4, 3, 5, 0.75),
+    FAMILY("party.family", 0.4, 3, 5, 0.75, 0.6),
     /** Two people. */
-    COUPLE("party.couple", 0.25, 2, 2, 1.15),
+    COUPLE("party.couple", 0.25, 2, 2, 1.15, 0.9),
     /** Friends, or a club. */
-    FRIENDS("party.friends", 0.2, 3, 6, 1),
+    FRIENDS("party.friends", 0.2, 3, 6, 1, 1.6),
     /** One person. */
-    ALONE("party.alone", 0.15, 1, 1, 1.1);
+    ALONE("party.alone", 0.15, 1, 1, 1.1, 1.2);
     // CHECKSTYLE ON: MagicNumber
 
     /** The key of the form of its name in the strings files. */
@@ -44,6 +44,8 @@ public enum PartyKind
     private final int most;
     /** What each one spends against the others. */
     private final double wealth;
+    /** How likely each one is on a snowboard, against the others. */
+    private final double boards;
 
     /**
      * Create a kind.
@@ -53,14 +55,16 @@ public enum PartyKind
      * @param least The least people.
      * @param most The most people.
      * @param wealth What each one spends against the others.
+     * @param boards How likely each one is on a snowboard, against the others.
      */
-    PartyKind(String key, double share, int least, int most, double wealth)
+    PartyKind(String key, double share, int least, int most, double wealth, double boards)
     {
         this.key = key;
         this.share = share;
         this.least = least;
         this.most = most;
         this.wealth = wealth;
+        this.boards = boards;
     }
 
     /**
@@ -112,5 +116,15 @@ public enum PartyKind
     public String getKey()
     {
         return key;
+    }
+
+    /**
+     * Get how likely each one is on a snowboard.
+     * 
+     * @return The factor of the usual chance.
+     */
+    double getBoards()
+    {
+        return boards;
     }
 }

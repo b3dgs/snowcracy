@@ -26,32 +26,32 @@ public enum Look
     WINTER(0, 8),
     /** Children. */
     CHILD(8, 3),
-    /** Skiers with their skis on the shoulder, and a snowboarder. */
+    /** Skiers with their skis on the shoulder. */
     SKIER(11, 5),
     /** A ski instructor. */
     INSTRUCTOR(16, 1),
-    /** A snowboarder. */
-    BOARDER(17, 1),
+    /** Snowboarders with their board. */
+    BOARDER(17, 3),
     /** Walkers under an umbrella. */
-    UMBRELLA(18, 2),
+    UMBRELLA(20, 2),
     /** Walkers in summer clothes. */
-    SUMMER(20, 2),
+    SUMMER(22, 2),
     /** A hiker. */
-    HIKER(22, 1),
+    HIKER(24, 1),
     /** A dog. */
-    DOG(23, 1),
+    DOG(25, 1),
     /** A child on a sledge. */
-    SLEDGE(24, 1),
+    SLEDGE(26, 1),
     /** Ice skaters. */
-    SKATER(25, 4),
+    SKATER(27, 4),
     /** People who stand. */
-    STANDING(29, 2),
+    STANDING(31, 2),
     /** People who sit. */
-    SEATED(31, 2);
+    SEATED(33, 2);
     // CHECKSTYLE ON: MagicNumber
 
     /** The number of rows. */
-    public static final int ROWS = 33;
+    public static final int ROWS = 35;
 
     /** The first row. */
     private final int first;

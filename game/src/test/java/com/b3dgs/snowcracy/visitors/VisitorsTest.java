@@ -18,6 +18,7 @@ package com.b3dgs.snowcracy.visitors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
@@ -41,6 +42,9 @@ import com.b3dgs.snowcracy.resort.ResortEditor;
 import com.b3dgs.snowcracy.season.SeasonRules;
 import com.b3dgs.snowcracy.terrain.Terrain;
 import com.b3dgs.snowcracy.town.Amenities;
+import com.b3dgs.snowcracy.town.Service;
+import com.b3dgs.snowcracy.town.TownEditor;
+import com.b3dgs.snowcracy.town.TownRules;
 import com.b3dgs.snowcracy.weather.Sky;
 import com.b3dgs.snowcracy.weather.SnowDay;
 import com.b3dgs.snowcracy.weather.Snowpack;
@@ -297,7 +301,7 @@ final class VisitorsTest
      */
     private Party judge()
     {
-        final Party party = new Party(1, PartyKind.FAMILY, 0, SkiLevel.BEGINNER, 4, true, 100, 1);
+        final Party party = new Party(1, PartyKind.FAMILY, 0, SkiLevel.BEGINNER, 4, new Gear(true, 0), 100, 1);
         new DayJudge(RULES.visitors().opinion(), send(100), terrain, getSnow(FINE), Offer.USUAL, FULL).judge(party);
         return party;
     }
@@ -322,6 +326,101 @@ final class VisitorsTest
         assertTrue(judge().getSatisfaction() < before);
         final DayJudge judge = new DayJudge(opinion, send(100), terrain, getSnow(FINE), Offer.USUAL, FULL);
         assertTrue(judge.getDanger(SkiLevel.BEGINNER) > safe);
+    }
+
+    /**
+     * Test that some of the visitors are on a snowboard, more among friends than in families.
+     */
+    @Test
+    void testBoarders()
+    {
+        final Summary saturday = come(GameDate.SATURDAY, true, FINE);
+        assertTrue(saturday.getBoarding() > 0.1 && saturday.getBoarding() < 0.35);
+
+        visitors.come(editor.getResort(), operation, getDay(GameDate.SATURDAY), true, FINE, 1);
+        final double[] people = new double[PartyKind.values().length];
+        final double[] boarders = new double[people.length];
+        for (final Party party : visitors.getParties())
+        {
+            people[party.getKind().ordinal()] += party.getSize();
+            boarders[party.getKind().ordinal()] += party.getBoarders();
+            int seen = 0;
+            for (int i = 0; i < party.getSize(); i++)
+            {
+                seen += party.isBoarder(i) ? 1 : 0;
+            }
+            assertEquals(party.getBoarders(), seen);
+        }
+        final int friends = PartyKind.FRIENDS.ordinal();
+        final int family = PartyKind.FAMILY.ordinal();
+        assertTrue(boarders[friends] / people[friends] > boarders[family] / people[family]);
+    }
+
+    /**
+     * Test that lifts that pull people on the snow spoil the day on a snowboard, not on skis.
+     */
+    @Test
+    void testDragLifts()
+    {
+        final Opinion opinion = RULES.visitors().opinion();
+        final Boarding usual = new Boarding(opinion.gear(), send(100), terrain, getSnow(FINE));
+        final ResortEditor small = TestArea.create(Start.EMPTY).getEditor();
+        final GroundPoint town = small.getResort().stations().get(0).getPoint();
+        final GroundPoint top = new GroundPoint(town.x(), town.y() + 900);
+        small.add(small.draftLift(List.of(town, top), LiftType.T_BAR));
+        small.add(small.draftRun(List.of(top, town), null));
+        works.build(small.getResort());
+        operation.update(small.getResort(), true, FINE, snowpack);
+        final Traffic traffic = new Traffic(new Trails(small.getResort(), operation), new int[]
+        {
+            10, 10, 10, 10
+        }, 0);
+        final Boarding boarding = new Boarding(opinion.gear(), traffic, terrain, getSnow(FINE));
+        assertEquals(opinion.gear().drag(), boarding.getLifts(SkiLevel.INTERMEDIATE), NEAR);
+
+        assertTrue(boarding.getLifts(SkiLevel.INTERMEDIATE) < usual.getLifts(SkiLevel.INTERMEDIATE));
+
+        final DayJudge judge = new DayJudge(opinion, traffic, terrain, getSnow(FINE), Offer.USUAL, FULL);
+        final Party skier = new Party(1, PartyKind.ALONE, 0, SkiLevel.INTERMEDIATE, 1, new Gear(false, 0), 100, 1);
+        final Party boarder = new Party(2, PartyKind.ALONE, 0, SkiLevel.INTERMEDIATE, 1, new Gear(false, 1), 100, 1);
+        judge.judge(skier);
+        judge.judge(boarder);
+        assertTrue(boarder.getSatisfaction() < 0.7 * skier.getSatisfaction());
+        assertEquals(Reason.DRAG, boarder.getReason());
+        assertNotEquals(Reason.DRAG, skier.getReason());
+    }
+
+    /**
+     * Test that a village has not enough equipment for a crowd, that those who stay are served first, and that the
+     * others complain.
+     */
+    @Test
+    void testRental()
+    {
+        final Amenities village = new TownEditor(1, TownRules.load(Game.createResources()), 0).getAmenities();
+        final Resort resort = editor.getResort();
+        visitors.setAmenities(village);
+        visitors.come(resort, operation, getDay(GameDate.SATURDAY), true, FINE, 1);
+        visitors.open(resort, operation);
+        visitors.ski(getSnow(FINE), Offer.USUAL);
+        visitors.judge();
+        int served = 0;
+        int missing = 0;
+        for (final Party party : visitors.getParties())
+        {
+            assertTrue(party.isRenting() || party.isEquipped());
+            served += party.isRenting() && party.isEquipped() ? party.getSize() : 0;
+            missing += party.isEquipped() ? 0 : party.getSize();
+        }
+        final int stock = village.getCapacity(Service.RENTAL);
+        assertTrue(served <= stock && served > 0.9 * stock);
+        assertTrue(missing > 0);
+        assertTrue(visitors.getTown().getNeed(Service.RENTAL) > stock);
+        assertTrue(visitors.getParties().stream().anyMatch(party -> party.getReason() == Reason.RENTAL));
+
+        visitors.setAmenities(Amenities.ENDLESS);
+        visitors.ski(getSnow(FINE), Offer.USUAL);
+        assertTrue(visitors.getParties().stream().allMatch(Party::isEquipped));
     }
 
     /**
@@ -434,7 +533,7 @@ final class VisitorsTest
         final double[] satisfactions = new double[2];
         for (int i = 0; i < satisfactions.length; i++)
         {
-            final Party party = new Party(1, PartyKind.ALONE, 0, SkiLevel.INTERMEDIATE, 1, false, 100, 1);
+            final Party party = new Party(1, PartyKind.ALONE, 0, SkiLevel.INTERMEDIATE, 1, new Gear(false, 0), 100, 1);
             final SnowDay day = getSnow(new Weather(Sky.CLEAR, 4 + 14 * i, 6, 0, 0.35, 10));
             new DayJudge(opinion, send(100), terrain, day, Offer.USUAL, FULL).judge(party);
             satisfactions[i] = party.getSatisfaction();
@@ -450,7 +549,7 @@ final class VisitorsTest
     {
         final Opinion opinion = RULES.visitors().opinion();
         final Offer rough = new Offer(1, run -> true, 1, Arrival.USUAL);
-        final Party party = new Party(1, PartyKind.ALONE, 0, SkiLevel.INTERMEDIATE, 1, false, 100, 1);
+        final Party party = new Party(1, PartyKind.ALONE, 0, SkiLevel.INTERMEDIATE, 1, new Gear(false, 0), 100, 1);
         final DayJudge good = new DayJudge(opinion, send(100), terrain, getSnow(FINE), Offer.USUAL, FULL);
         good.judge(party);
         final double before = party.getSatisfaction();
