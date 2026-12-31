@@ -397,6 +397,23 @@ public final class Operation
     }
 
     /**
+     * Tell whether a run is built, open or not.
+     * 
+     * @return <code>true</code> if one is.
+     */
+    public boolean hasBuiltRun()
+    {
+        for (final Status run : runs)
+        {
+            if (run != Status.PLANNED)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
      * Count the lifts under repair.
      * 
      * @return The count.

@@ -17,7 +17,7 @@
 package com.b3dgs.snowcracy.scene;
 
 /**
- * What passed since the start of a scene.
+ * What passed since the start of a scene, with the clock of the player beside.
  */
 final class Elapsed
 {
@@ -25,6 +25,8 @@ final class Elapsed
     private long steps;
     /** The simulated time, in seconds. */
     private double time;
+    /** The clock of the player. */
+    private final WallClock clock = new WallClock();
 
     /**
      * Create with nothing passed.
@@ -43,6 +45,7 @@ final class Elapsed
     {
         steps++;
         time += seconds;
+        clock.update(seconds);
     }
 
     /**
@@ -63,5 +66,15 @@ final class Elapsed
     double getTime()
     {
         return time;
+    }
+
+    /**
+     * Get the time on the clock of the player.
+     * 
+     * @return The minutes since midnight.
+     */
+    int getMinute()
+    {
+        return clock.getMinute();
     }
 }

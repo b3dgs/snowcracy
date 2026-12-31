@@ -20,6 +20,7 @@ import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.snowcracy.calendar.Pace;
 import com.b3dgs.snowcracy.calendar.Rhythm;
+import com.b3dgs.snowcracy.guide.Spot;
 import com.b3dgs.snowcracy.weather.Sky;
 
 /**
@@ -134,6 +135,16 @@ final class SpeedBar
     double getWidth(double size, double gap)
     {
         return count() * (size + gap) - gap + APART * gap;
+    }
+
+    /**
+     * Get the place of the button that lets the time run.
+     * 
+     * @return The place.
+     */
+    Spot getStart()
+    {
+        return new Spot(getX(FIRST + 1), top, side, side);
     }
 
     /**

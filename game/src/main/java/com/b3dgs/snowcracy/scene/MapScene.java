@@ -41,7 +41,6 @@ import com.b3dgs.snowcracy.planning.Tool;
 import com.b3dgs.snowcracy.season.Season;
 import com.b3dgs.snowcracy.setup.NewGame;
 import com.b3dgs.snowcracy.strings.Strings;
-import com.b3dgs.snowcracy.viewer.MapCamera;
 import com.b3dgs.snowcracy.viewer.MapViewer;
 import com.b3dgs.snowcracy.viewer.Workers;
 
@@ -88,6 +87,8 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     private final AutoSave save;
     /** Answers with sounds. */
     private final ActionSounds answers;
+    /** What guides a new player. */
+    private final GuideLayer guide;
     /** The marks over the map. */
     private final PlanningMarks marks = new PlanningMarks();
     /** Draws the marks, the plates and the dots of the notices. */
@@ -110,11 +111,9 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     private Planning planning;
     /** What the marks, the buttons and the panels show. */
     private final Shown shown = new Shown();
-    /** The clock of the player. */
-    private final WallClock clock = new WallClock();
     /** The command to ask again before it is done. */
     private final Confirmation confirmation = new Confirmation();
-    /** What passed since the start. */
+    /** What passed since the start, and the clock of the player. */
     private final Elapsed elapsed = new Elapsed();
 
     /**
@@ -169,6 +168,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         });
         save = new AutoSave(context, loader);
         answers = new ActionSounds(new Soundscape(context));
+        guide = new GuideLayer(context);
         viewer = loader.getViewer();
         hand = new MapHand(viewer.getCamera(),
                            pointer -> !hud.contains(input.getPointerX(pointer), input.getPointerY(pointer)));
@@ -227,7 +227,8 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
             {
                 surroundings.turn(viewer.isTurned());
                 surroundings.update(stepSeconds, getSeason(), isPlacing());
-                answers.getSounds().update(stepSeconds, getSeason(), town.isOpen(), getNearness(), isPlacing());
+                final double nearness = viewer.getCamera().getNearness();
+                answers.getSounds().update(stepSeconds, getSeason(), town.isOpen(), nearness, isPlacing());
             }
         }
     }
@@ -325,6 +326,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     {
         if (viewer.isSeen(getUsed()))
         {
+            guide.draw(commands, shapes, viewer.getCamera(getUsed()));
             marks.draw(commands, shapes, viewer.getCamera(getUsed()));
         }
         viewer.drawPlates(commands, getUsed());
@@ -431,6 +433,16 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     }
 
     /**
+     * Get what guides a new player.
+     * 
+     * @return The guide.
+     */
+    GuideLayer getGuide()
+    {
+        return guide;
+    }
+
+    /**
      * Get what shows the map.
      * 
      * @return The viewer.
@@ -513,6 +525,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         setup.setFrame(hud.getLetter(),
                        context.getPlatform().getLogicalWidth(),
                        context.getPlatform().getLogicalHeight());
+        guide.open(loader.getEstate().isPlayed());
         save.save();
         show();
         loader.getWays().forget();
@@ -683,8 +696,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         if (town.isOpen())
         {
             getSeason().update(stepSeconds, town.getPlanning().isPlacing());
-            clock.update(stepSeconds);
-            town.setTime(getSeason().getMinute(), clock.getMinute());
+            town.setTime(getSeason().getMinute(), elapsed.getMinute());
             final boolean over = confirmation.isOver(elapsed.getTime());
             if (over)
             {
@@ -710,16 +722,6 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     }
 
     /**
-     * Get how close the map is seen.
-     * 
-     * @return The share, from 0 for the whole map to 1.
-     */
-    private double getNearness()
-    {
-        return viewer.getCamera().getLevel() / (MapCamera.LEVELS - 1.0);
-    }
-
-    /**
      * Show the town, or the map again.
      */
     private void toggleTown()
@@ -732,6 +734,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         {
             planning.choose(Tool.SELECT);
             town.open(getSeason());
+            guide.visit();
         }
         confirmation.clear();
         shown.forgetAll();
@@ -856,8 +859,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     private void refresh(double stepSeconds)
     {
         follow();
-        clock.update(stepSeconds);
-        hud.setTime(getSeason().getMinute(), clock.getMinute());
+        hud.setTime(getSeason().getMinute(), elapsed.getMinute());
         loader.getWays().show(hud, planning.getTool() != Tool.SELECT);
         hud.setZoom(!viewer.getCamera().isClosest(), !viewer.getCamera().isWhole());
         if (confirmation.isOver(elapsed.getTime()))
@@ -875,10 +877,13 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
             loader.showLooks();
             show();
         }
-        if (save.update(stepSeconds) || !shown.isSame(planning))
+        guide.meet(crowd.isAsked() || crowd.getFollowed() != null);
+        final boolean told = guide.update(stepSeconds, loader.getEstate(), hud);
+        if (save.update(stepSeconds) || told || !shown.isSame(planning))
         {
             show();
         }
+        guide.follow(stepSeconds, hud, viewer.getCamera(getUsed()));
     }
 
     /**
@@ -889,10 +894,12 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         shown.set(planning, getSeason());
         marks.show(planning, getSeason().getOperation());
         hud.setSale(loader.getEstate().getSale());
+        guide.show(hud, planning, getSeason());
         hud.show(planning, getSeason(), confirmation.getCommand(), save.getWarning());
         crowd.show(getSeason(), planning.getView());
         hud.showVisitors(getSeason(), crowd.isAsked(), crowd.getFollowed());
         hud.showPageCard(getSeason(), planning.getEditor().getResort());
+        guide.place(hud, viewer.getCamera(getUsed()));
     }
 
     /**
@@ -980,7 +987,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         {
             planning.setCannonMode(command.getCannonMode());
         }
-        else if (answers.execute(command))
+        else if (answers.execute(command) || guide.execute(command))
         {
             shown.forget();
         }

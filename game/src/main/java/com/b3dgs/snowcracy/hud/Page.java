@@ -19,7 +19,7 @@ package com.b3dgs.snowcracy.hud;
 /**
  * What the panel and its buttons are about when nothing is drawn nor selected.
  */
-enum Page
+public enum Page
 {
     /** The resort. */
     RESORT,

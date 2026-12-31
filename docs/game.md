@@ -6,7 +6,7 @@ The game opens on the saved resort when there is one ([Saved game](#saved-game))
 random ski area, seen from the front as on a printed plan: sky, far ranges, snow,
 rock, forest, town, names, services, title and legend. The area is always the one of the seed 38 with the default
 settings, so that the first map is the same everywhere. It has no lift and no run: the player places them
-([Lifts and runs of the player](#lifts-and-runs-of-the-player)).
+([Lifts and runs of the player](#lifts-and-runs-of-the-player)), and a [guide](#first-minutes) shows a new player how.
 
 - The map takes a few seconds to draw: a loading worker does it, behind the text `map.drawing` on a plain blue ground.
   A web page has a single thread: the drawing stops for a moment every 16 ms (`Pause`), so that the page goes on,
@@ -126,6 +126,42 @@ valley, or the ridge at the top of the map, or that the mountain is free.
 - A resort of the player is in the saved game (`Partner`) with its link, and the sign unfolds it as it was left. Nothing of one for
   sale is saved: the sign unfolds the same one again. A display of another size shows again
   the panel in its middle, on the same side.
+
+## First minutes
+
+A new player is guided on the map itself (P-77), as with a pencil on a paper map: dashes in purple show the way of a first lift, then of a first
+run, a circle drawn by hand goes around what to press, and one small paper note at a time says what to do.
+[Guide](../game/src/main/java/com/b3dgs/snowcracy/guide/Guide.java) finds the next advice from what is on the
+map, so the player can do things in another order, elsewhere, or undo them:
+
+| Advice | Until |
+|---|---|
+| Press the tool of the lifts, click the town, click the other end, click again to plan it | A lift is planned |
+| Press the tool of the runs, click the top of the lift, draw down to the town | A run is planned |
+| Let the time run: what is planned is built during the works season | The winter starts, or the time runs |
+| Let the time run again in winter | The time runs |
+| A run opens with 20 cm of snow, told by the snow report, shown while nothing is open | A run opens |
+| Look at the visitors | Their card is asked, or a skier followed |
+| Look at the town | The town is shown |
+| The guide is over, and its box brings it back | 20 seconds |
+
+- [LiftIdea](../game/src/main/java/com/b3dgs/snowcracy/guide/LiftIdea.java) looks for a first lift from the town, about
+  1500 m long for a rise of 350 m, that nothing forbids, with an easy run back to the town. It tries a few each update step, so that the game never
+  waits for it. The pointer catches the end it proposes, as it catches a station. Once the player clicks elsewhere, the dashes go away and the
+  notes go on with the lift the player draws.
+- [GuideNote](../game/src/main/java/com/b3dgs/snowcracy/hud/GuideNote.java) goes where it hides the fewest buttons
+  and dashes, close to what it is about. While a tool draws on the map, the clicks go through the note, and it is nearly clear under
+  the pointer.
+- When a panel hides the place to click, as the town on a small screen,
+  [MapFinder](../game/src/main/java/com/b3dgs/snowcracy/viewer/MapFinder.java) moves the map, closer if needed, until it is
+  seen. It does so once for each advice, and stops as soon as the player moves the map.
+- The cross of the note turns the guide off. The box `rule.guide` of the [automatic rules](#automatic-rules) turns it on again, from the start.
+- The guide is hidden while another page is shown (the rules, the budget, the staff, the sound, a resort for sale), and is only for the first resort
+  of the player. There is none in the view of the town.
+- Whether it is on, and whether the visitors and the town were already seen, is kept on the device in `guide.json`, beside the [saved
+  game](#saved-game), for all the games. When this file is missing and the saved game is already played, the guide starts turned off.
+- **To add an advice**, add a constant to `Advice` with its texts `guide.<name>` in six languages, and find it in `Guide` from the state of the
+  game. Nothing should ask the player to press a button only to go on.
 
 ## Saved game
 
@@ -451,7 +487,7 @@ Open or closed, the runs keep a white band. The far ranges keep their snow in su
 ## Automatic rules
 
 The game does the daily work by itself (REQ-60), and the player can take each part of it over (REQ-61). The button
-`tool.rules` (key A) shows a box for each one, all ticked at the start. An empty box changes nothing by itself: it gives the
+`tool.rules` (key A) shows a box for each one, all ticked at the start, but the guide once it is over. An empty box changes nothing by itself: it gives the
 player the buttons to decide. `Orders` keeps what is decided, in the saved game too. The orders are kept when the box is
 ticked again, and followed again once it is not.
 
@@ -463,6 +499,7 @@ ticked again, and followed again once it is not.
 | Hire for the winter | The pay goes up by itself when few people look for work, up to 115 % ([Staff](#staff)) | The player raises or lowers the pay, by 5 % from 80 to 150 % |
 | Go on when something happens | The time goes on when an event starts, and its postcard waits | The time stops at each new event |
 | Set the lift price | The price follows the open runs | The player raises or lowers the price, by 2 Flakes up to 200 |
+| Guide on the map | The [guide](#first-minutes) tells what to do next, until it is over | No guide. The box is the one of the device, not of the saved game |
 
 - The wind and the snow under a drag lift are never for the player to judge, and a run still has to be linked with the
   town.
@@ -866,8 +903,9 @@ the class it tests. The shared logic of the `game` module:
 | Package | Role | May call |
 |---|---|---|
 | `com.b3dgs.snowcracy` | `Game`, what the launchers and the editor call: update rate, resources, launch options, first scene. It holds no rule of the game | All the packages below |
-| `com.b3dgs.snowcracy.scene` | The scenes: their state and the frame they draw. `MapScene`, `TownScreen`, `SetupScreen` | `audio`, `atmosphere`, `daylight`, `hud`, `setup`, `difficulty`, `planning`, `town`, `townview`, `crowd`, `visitors`, `season`, `staff`, `viewer`, `map`, `overlay`, `painting`, `link`, `resort`, `save`, `strings`, `terrain`, `numeric`, the engine |
-| `com.b3dgs.snowcracy.hud` | The buttons, the panel, the cards of a lift, of snow cannons, of the visitors, of the budget, of the staff and of what happens, the day over the map, those of the town, and the panel of a new game: `Hud`, `TownHud`, `SeasonPanel`, `PriceTag`, `DataCard`, `VisitorCard`, `PageCards`, `BudgetCard`, `StaffCard`, `Postcard`, `TownCard`, `SoundPage`, `SetupPanel` | `audio`, `setup`, `difficulty`, `planning`, `town`, `season`, `events`, `visitors`, `economy`, `snowmaking`, `operation`, `maintenance`, `staff`, `weather`, `calendar`, `map`, `terrain`, `overlay`, `painting`, `link`, `resort`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.scene` | The scenes: their state and the frame they draw. `MapScene`, `TownScreen`, `SetupScreen` | `audio`, `atmosphere`, `daylight`, `hud`, `guide`, `setup`, `difficulty`, `planning`, `town`, `townview`, `crowd`, `visitors`, `season`, `staff`, `viewer`, `map`, `overlay`, `painting`, `link`, `resort`, `save`, `strings`, `terrain`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.hud` | The buttons, the panel, the cards of a lift, of snow cannons, of the visitors, of the budget, of the staff and of what happens, the day over the map, those of the town, and the panel of a new game: `Hud`, `TownHud`, `SeasonPanel`, `PriceTag`, `DataCard`, `VisitorCard`, `PageCards`, `BudgetCard`, `StaffCard`, `Postcard`, `TownCard`, `SoundPage`, `SetupPanel`, `GuideNote` | `audio`, `guide`, `setup`, `difficulty`, `planning`, `town`, `season`, `events`, `visitors`, `economy`, `snowmaking`, `operation`, `maintenance`, `staff`, `weather`, `calendar`, `map`, `terrain`, `overlay`, `painting`, `link`, `resort`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.guide` | What a new player should do next, and its marks on the map: `Guide`, `Advice`, `LiftIdea`, `GuideMarks` | `planning`, `season`, `resort`, `viewer`, `map`, `overlay`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.audio` | What is heard: `Soundscape`, `Effect`, `Ambience`, `Tune`, `Volumes` | `townlife`, `season`, `events`, `calendar`, `weather`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.setup` | The settings the player chooses for a new game: `NewGame`, `Setting`, `Section` | `difficulty`, `map`, `terrain`, `numeric` |
 | `com.b3dgs.snowcracy.planning` | What the player does on the map, and its marks: `Planning`, `PlanningMarks` | `viewer`, `map`, `overlay`, `operation`, `maintenance`, `resort`, `numeric`, the engine |
@@ -888,7 +926,7 @@ the class it tests. The shared logic of the `game` module:
 | `com.b3dgs.snowcracy.calendar` | The dates, the seasons, the holidays, the hours and the speeds: `GameDate`, `Calendar`, `DayHours`, `Pace` | `numeric`, the engine |
 | `com.b3dgs.snowcracy.atmosphere` | The weather over the map: `WeatherEffects`, `Air` | `daylight`, `viewer`, `map`, `weather`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.daylight` | The sun, the moon and the light of the hour over the map: `DayEffects`, `Heavens`, `Light` | `calendar`, `viewer`, `map`, `terrain`, `numeric`, the engine |
-| `com.b3dgs.snowcracy.viewer` | The map on the display: how close it is seen, and its tiles: `MapViewer`, `MapCamera` | `map`, `overlay`, `painting`, `resort`, `terrain`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.viewer` | The map on the display: how close it is seen, and its tiles: `MapViewer`, `MapCamera`, `MapFinder` | `map`, `overlay`, `painting`, `resort`, `terrain`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.map` | An area, from its settings to its picture, and its neighbors: `PisteMap`, `MapView`, `Neighbor` | The packages below but `strings` |
 | `com.b3dgs.snowcracy.overlay` | Runs, lifts, snow cannons, names, symbols and legend over the picture: `MapOverlay`, and the outline fonts | `resort`, `panorama`, `terrain`, `numeric` |
 | `com.b3dgs.snowcracy.painting` | The picture of the mountain, the forest and the town: `MapPainter`, and the small one of a mountain to choose: `Miniature` | `resort`, `panorama`, `terrain`, `numeric` |

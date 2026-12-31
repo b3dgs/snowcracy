@@ -146,6 +146,10 @@ public enum Command
     EVENT_LEAVE("event.let"),
     /** Folds the card of what happens, or opens it. */
     EVENT_FOLD(""),
+    /** Guide the player on the map, or not. */
+    GUIDE("rule.guide"),
+    /** Close the note of the guide. */
+    GUIDE_CLOSE(""),
     /** Lets a lift or a run open by itself. */
     ORDER_AUTOMATIC(Order.AUTOMATIC),
     /** Opens a run with little snow. */
@@ -318,7 +322,8 @@ public enum Command
                                                      DEARER,
                                                      HIRING,
                                                      PAY_LESS,
-                                                     PAY_MORE);
+                                                     PAY_MORE,
+                                                     GUIDE);
     /** The buttons of the money, from left to right. */
     static final List<Command> MONEY = List.of(BORROW,
                                                REPAY,
@@ -335,7 +340,7 @@ public enum Command
                                                  SOUNDS_LOWER,
                                                  SOUNDS_HIGHER);
     /** The buttons without a key that are in no row. */
-    private static final List<Command> UNTAUGHT = List.of(ROAD, EVENT_FOLD);
+    private static final List<Command> UNTAUGHT = List.of(ROAD, EVENT_FOLD, GUIDE_CLOSE);
     /** The answers to what happens, from left to right. */
     static final List<Command> ANSWERS = List.of(EVENT_ACT, EVENT_LEAVE);
     /** The buttons of a resort for sale. */
@@ -573,7 +578,7 @@ public enum Command
      */
     boolean isBox()
     {
-        return getAutomation() != null || Stream.of(GROOMED, OVERHAULED, MUSIC, SOUNDS).anyMatch(this::equals);
+        return getAutomation() != null || Stream.of(GROOMED, OVERHAULED, MUSIC, SOUNDS, GUIDE).anyMatch(this::equals);
     }
 
     /**

@@ -233,6 +233,21 @@ final class DataCard
     }
 
     /**
+     * Tell whether a point is on the card.
+     * 
+     * @param x The column.
+     * @param y The line.
+     * @return <code>true</code> if it is.
+     */
+    boolean contains(double x, double y)
+    {
+        final double column = x - getX();
+        final double line = y - getY();
+        final boolean across = column >= 0 && column < width;
+        return isShown() && across && line >= 0 && line < height;
+    }
+
+    /**
      * Get the first column.
      * 
      * @return The column, in pixels.

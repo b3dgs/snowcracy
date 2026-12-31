@@ -32,6 +32,7 @@ import com.b3dgs.snowcracy.planning.Tool;
 import com.b3dgs.snowcracy.resort.Access;
 import com.b3dgs.snowcracy.resort.CannonLine;
 import com.b3dgs.snowcracy.resort.Grade;
+import com.b3dgs.snowcracy.resort.GroundPoint;
 import com.b3dgs.snowcracy.resort.LiftDraft;
 import com.b3dgs.snowcracy.resort.Problem;
 import com.b3dgs.snowcracy.resort.Resort;
@@ -59,6 +60,8 @@ final class PlanningText
     private final LinkText links;
     /** The texts of the people hired. */
     private final StaffText staff;
+    /** Whether the guide already tells how to start. */
+    private boolean guided;
 
     /**
      * Create the text.
@@ -73,6 +76,16 @@ final class PlanningText
         lifts = new MaintenanceText(strings);
         links = new LinkText(strings);
         staff = new StaffText(strings);
+    }
+
+    /**
+     * Set whether the guide already tells how to start.
+     * 
+     * @param told <code>true</code> if it does.
+     */
+    void setGuided(boolean told)
+    {
+        guided = told;
     }
 
     /**
@@ -233,6 +246,18 @@ final class PlanningText
     }
 
     /**
+     * Tell whether the pointer is still on the first point placed: nothing is wrong yet.
+     * 
+     * @param planning What the player is doing.
+     * @return <code>true</code> if it is.
+     */
+    private static boolean isStill(Planning planning)
+    {
+        final List<GroundPoint> points = planning.getPoints();
+        return points.size() == 1 && points.get(0).equals(planning.getTarget());
+    }
+
+    /**
      * Tell about the lift being placed.
      * 
      * @param lines The lines.
@@ -242,7 +267,7 @@ final class PlanningText
     {
         final LiftDraft lift = planning.getLift();
         lines.add(strings.get(planning.getLiftStep().getKey()));
-        if (lift != null)
+        if (lift != null && !isStill(planning))
         {
             addProblem(lines, lift.problem());
         }
@@ -261,7 +286,7 @@ final class PlanningText
         lines.add(strings.get(planning.getPoints().isEmpty() ? "hint.run_first" : "hint.run_next"));
         if (run != null)
         {
-            addProblem(lines, run.problem());
+            addProblem(lines, isStill(planning) ? Problem.NONE : run.problem());
             if (run.profile() != null)
             {
                 addProfile(lines, run.profile(), run.grade(), prices);
@@ -370,7 +395,10 @@ final class PlanningText
     private void addResort(List<String> lines, Planning planning)
     {
         final boolean empty = planning.getEditor().getResort().lifts().isEmpty();
-        lines.add(strings.get(empty ? "hint.start" : "hint.select"));
+        if (!empty || !guided)
+        {
+            lines.add(strings.get(empty ? "hint.start" : "hint.select"));
+        }
         final int unlinked = planning.getEditor().getAccess().countUnlinked();
         if (unlinked > 0)
         {

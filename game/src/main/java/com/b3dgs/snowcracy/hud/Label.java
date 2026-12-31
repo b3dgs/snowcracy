@@ -159,9 +159,22 @@ final class Label
      */
     void draw(CommandBuffer commands, float x, float y)
     {
+        draw(commands, x, y, 1);
+    }
+
+    /**
+     * Draw the text with an opacity.
+     * 
+     * @param commands The frame.
+     * @param x The left of the plate, in pixels.
+     * @param y The top of the plate, in pixels.
+     * @param opacity The opacity, from 0 to 1.
+     */
+    void draw(CommandBuffer commands, float x, float y, float opacity)
+    {
         if (texture != null)
         {
-            commands.add(texture.intValue(), 0, 0, width, height).position(x, y);
+            commands.add(texture.intValue(), 0, 0, width, height).position(x, y).alpha(opacity);
         }
     }
 

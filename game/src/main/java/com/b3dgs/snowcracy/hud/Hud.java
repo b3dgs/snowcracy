@@ -101,6 +101,8 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
     private final ChoiceRows choices;
     /** The volumes. */
     private final SoundPage sound;
+    /** The note of the guide. */
+    private final GuideNote note;
     /** The width of the frame, in pixels. */
     private int width;
     /** The height of the frame, in pixels. */
@@ -153,6 +155,7 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
         tools = ButtonRow.createButtons(textures, fonts, Command.getTools(exit));
         choices = new ChoiceRows(textures, fonts, strings, icons);
         sound = new SoundPage(textures, fonts, strings, icons, volumes);
+        note = new GuideNote(textures, fonts, strings, tools, day);
     }
 
     /**
@@ -203,6 +206,7 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
         corner = new Corner(x, y);
         day.setDisplay(frameHeight);
         tag.setFrame(frameWidth, frameHeight);
+        note.setFrame(frameWidth, frameHeight, size);
     }
 
     /**
@@ -281,6 +285,7 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
         day.show(season, planning.getEditor().getResort(), size);
         final double limit = placeZoom();
         final boolean idle = isIdle(planning);
+        note.setDrawing(planning.getTool() != Tool.SELECT);
         showPanel(planning, season, confirmed, warning, limit);
         postcard.show(season.getEvents(), size);
         postcard.setPlace(new Postcard.Room(corner.x(),
@@ -377,6 +382,41 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
         {
             choices.showLink(link.isPossible(), link.isPlanned());
         }
+    }
+
+    /**
+     * Take whether the note of the guide tells the player what to do, before the panel is shown.
+     * 
+     * @param told Whether it tells something.
+     * @param helped Whether the player wants to be guided.
+     */
+    public void setGuided(boolean told, boolean helped)
+    {
+        lines.setGuided(told);
+        choices.setGuided(helped);
+    }
+
+    /**
+     * Get the note of the guide.
+     * 
+     * @return The note.
+     */
+    public GuideNote getNote()
+    {
+        return note;
+    }
+
+    /**
+     * Tell whether nothing but the note of the guide can be over a point.
+     * 
+     * @param x The column, in pixels.
+     * @param y The line, in pixels.
+     * @return <code>true</code> if the map is seen there.
+     */
+    public boolean isFree(double x, double y)
+    {
+        final boolean within = x >= 0 && x < width && y >= 0 && y < height;
+        return within && !isUnder(x, y) && !card.contains(x, y);
     }
 
     /**
@@ -538,31 +578,22 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
     }
 
     /**
-     * Tell whether the volumes are asked.
-     * 
-     * @return <code>true</code> if they are.
-     */
-    public boolean isSoundAsked()
-    {
-        return sound.isAsked();
-    }
-
-    /**
-     * Tell whether what the game does by itself is asked.
-     * 
-     * @return <code>true</code> if it is.
-     */
-    public boolean isRulesAsked()
-    {
-        return rules;
-    }
-
-    /**
      * Fold the card of what happens, or open it.
      */
     public void foldEvent()
     {
         postcard.toggle();
+    }
+
+    /**
+     * Tell whether the panel is about something when nothing is drawn nor selected.
+     * 
+     * @param page What it can be about.
+     * @return <code>true</code> if it is.
+     */
+    public boolean isAsked(Page page)
+    {
+        return getPage() == page;
     }
 
     /**
@@ -576,16 +607,6 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
         final Page other = pages.getAsked() == null ? usual : pages.getAsked();
         final Page asked = sound.isAsked() ? Page.SOUND : other;
         return rules ? Page.RULES : asked;
-    }
-
-    /**
-     * Tell whether the card of the budget is asked.
-     * 
-     * @return <code>true</code> if it is.
-     */
-    public boolean isBudgetAsked()
-    {
-        return pages.getAsked() == Page.MONEY;
     }
 
     /**
@@ -611,16 +632,6 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
     }
 
     /**
-     * Tell whether the card of the staff is asked.
-     * 
-     * @return <code>true</code> if it is.
-     */
-    public boolean isStaffAsked()
-    {
-        return pages.getAsked() == Page.STAFF;
-    }
-
-    /**
      * Show other people on the card of the staff.
      * 
      * @param count The pages to turn, negative for the ones before.
@@ -638,6 +649,19 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
      * @return What it asks, <code>null</code> if there is none.
      */
     public Command find(double x, double y)
+    {
+        // The note is over all the rest.
+        return note.contains(x, y) ? note.find(x, y) : findUnder(x, y);
+    }
+
+    /**
+     * Find the button at a point, without the note of the guide.
+     * 
+     * @param x The column.
+     * @param y The line.
+     * @return What it asks, <code>null</code> without button.
+     */
+    private Command findUnder(double x, double y)
     {
         // The card can be over the others.
         Command found = postcard.find(x, y);
@@ -672,8 +696,14 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
      */
     public void move(double x, double y)
     {
+        final double before = card.getX();
         card.avoid(x, y);
+        if (Double.compare(before, card.getX()) != 0)
+        {
+            note.place(this);
+        }
         tag.move(x, y);
+        note.point(x, y);
     }
 
     /**
@@ -697,18 +727,30 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
     }
 
     /**
+     * Tell whether a point is on a button, a panel or the note of the guide.
+     * 
+     * @param x The column.
+     * @param y The line.
+     * @return <code>true</code> if the map must not take the click.
+     */
+    public boolean contains(double x, double y)
+    {
+        return note.contains(x, y) || isUnder(x, y);
+    }
+
+    /**
      * Tell whether a point is on the panel or on a button.
      * 
      * @param x The column, in pixels.
      * @param y The line, in pixels.
      * @return <code>true</code> if it is.
      */
-    public boolean contains(double x, double y)
+    private boolean isUnder(double x, double y)
     {
         final boolean inPanel = x >= corner.x() && x < corner.x() + panel.getWidth()
                                 && y >= corner.y() && y < corner.y() + panel.getHeight();
         final boolean inCard = visitors.contains(x, y) || pages.contains(x, y);
-        return inPanel || inCard || day.contains(x, y) || find(x, y) != null;
+        return inPanel || inCard || day.contains(x, y) || findUnder(x, y) != null;
     }
 
     /**
@@ -760,6 +802,7 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
         visitors.draw(commands, shapes);
         pages.draw(commands, shapes);
         postcard.draw(commands, shapes, hover);
+        note.draw(commands, shapes, hover);
         tag.draw(commands, shapes);
     }
 
@@ -778,6 +821,7 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
         visitors.close();
         pages.close();
         postcard.close();
+        note.close();
         for (final PanelSign sign : posts)
         {
             sign.close();
