@@ -597,8 +597,8 @@ values are data, in the folder `season/` of the resources, which the editor chec
     run that opens for the first time is at 50 %. A run closed by the wind or by the player needs more with the weather, without skiers.
   - `RunBadges` draws a badge in the middle of each open run. Its sign is the snow of the hour: a flake for the powder, the
     tracks of a groomer for the packed snow, a slab for the hard one, a crystal for the ice, a sun for the soft one, a drop for the
-    wet one. Its gauge fills with the need: green, yellow from 25 %, orange from 50 %, red from 75 %, and from 50 % the edge of the
-    badge has this color too. When the days fly by, it is the need of the evening. A ski route has its snow only.
+    wet one. Dots beside it are its skiers ([Visitors](#visitors)). Its gauge fills with the need: green, yellow from 25 %, orange from 50 %, red from 75 %, and from 50 % the edge of the
+    badge has this color too. When the days fly by, it is the need of the evening. A ski route has its snow and its skiers only.
   - A selected open run tells its need, its level, and the drivers it takes for a night, at night too.
 - **Danger of avalanches.** `Avalanches` gives the level of each day on the European scale: 1 low, 2 moderate, 3 considerable,
   4 high, 5 very high (REQ-55, P-90). It is one level for the whole area, the one of its most dangerous slopes, read on every
@@ -956,6 +956,16 @@ rented. The rules are in
   it pleases them. Without room they complain, with `reason.park`.
 - **A wrong level** (REQ-26). Skiers choose a run by the level the player gave, then ski the real one. A run harder than
   it says costs satisfaction and brings more accidents, as icy snow does.
+- **Crowding** (REQ-58, P-100). `DayCrowding` tells how crowded each open run, each open lift and the snowpark are, and the values are in the part
+  `crowding` of `visitors.json`.
+  - A run has a number of skiers by hectare, the mean of its length on a width of 30 m. It suits 70 of them when its real level is
+    green, 45 blue, 30 red, 15 black and 8 for a ski route. A lift is as full as its seats, and the snowpark as its places.
+  - Up to a third of that is quiet, up to two thirds moderate, then busy, and beyond all of it too crowded. A lift is too crowded when its
+    queue reaches 10 minutes.
+  - Too many skiers bring more accidents: twice as many as a place suits double them, up to 3 times. It changes nothing else.
+  - `CrowdSign` shows it on the map as skiers seen from above: one, three or five dots, then nine white ones on red. It is on the badge of each run, beside the
+    gauge of the wear of each lift, and under the sign of the snowpark. It is the crowd of the whole day, and nobody is there at night.
+  - A selected run tells its skiers by hectare among those it suits, and what too many of them change. A selected lift tells the seats taken.
 - **Reputation.** The satisfaction of those who go home changes the reputation of the resort, from 0 to 100 %, and the
   reputation changes how many come next. It starts at 50 %.
 
@@ -1359,7 +1369,7 @@ the class it tests. The shared logic of the `game` module:
 | `com.b3dgs.snowcracy.guide` | What a new player should do next, and its marks on the map: `Guide`, `Advice`, `LiftIdea`, `GuideMarks` | `planning`, `season`, `resort`, `viewer`, `map`, `overlay`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.audio` | What is heard: `Soundscape`, `Effect`, `Ambience`, `Tune`, `Volumes` | `townlife`, `season`, `events`, `calendar`, `weather`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.setup` | The settings the player chooses for a new game: `NewGame`, `Setting`, `Section` | `difficulty`, `map`, `terrain`, `numeric` |
-| `com.b3dgs.snowcracy.planning` | What the player does on the map, and its marks: `Planning`, `PlanningMarks`, `MapGauges`, `ParkTool`, `BlastTool` | `construction`, `snowpark`, `nordic`, `season`, `viewer`, `map`, `overlay`, `operation`, `maintenance`, `weather`, `resort`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.planning` | What the player does on the map, and its marks: `Planning`, `PlanningMarks`, `MapGauges`, `ParkTool`, `BlastTool` | `construction`, `snowpark`, `nordic`, `season`, `viewer`, `map`, `overlay`, `operation`, `visitors`, `maintenance`, `weather`, `resort`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.townlife` | Who goes through the streets of the town, why and when: `TownLife`, `Moment`, `Errand` | `season`, `town`, `calendar`, `weather`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.townview` | The picture of the town and how close it is seen: `TownView`, `TownCamera`, `TownSheet`, `LifePainter` | `construction`, `isometric`, `town`, `townlife`, `viewer`, `daylight`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.isometric` | What the views from above at an angle share: `IsometricCamera`, `IsometricLight`, `Atlas`, `Bitmap` | `viewer`, `daylight`, `numeric`, the engine |
@@ -1375,7 +1385,7 @@ the class it tests. The shared logic of the `game` module:
 | `com.b3dgs.snowcracy.road` | How the visitors reach the resort, its car parks away from the town and its shuttles: `RoadAccess`, `RoadMap`, `Marshal`, `RoadRules` | `construction`, `difficulty`, `weather`, `resort`, `terrain`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.traffic` | The vehicles and the car parks on the map: `RoadTraffic`, `TrafficPainter`, `ParkSign` | `construction`, `road`, `season`, `town`, `crowd`, `calendar`, `viewer`, `map`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.events` | What happens by chance, and the answers of the player: `Events`, `EventType`, `EventRules` | `difficulty`, `save`, `numeric`, the engine |
-| `com.b3dgs.snowcracy.visitors` | Who comes, where they ski and what they think: `Visitors`, `Traffic`, `DayJudge`, `VisitorRules` | `snowpark`, `school`, `difficulty`, `town`, `operation`, `weather`, `calendar`, `resort`, `terrain`, `save`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.visitors` | Who comes, where they ski and what they think: `Visitors`, `Traffic`, `DayCrowding`, `DayJudge`, `VisitorRules` | `snowpark`, `school`, `difficulty`, `town`, `operation`, `weather`, `calendar`, `resort`, `terrain`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.school` | What the ski school teaches, and its badges: `Course`, `Lessons`, `SchoolDay`, `BadgeBook`, `SchoolRules` | `resort`, `save`, the engine |
 | `com.b3dgs.snowcracy.town` | The town, its buildings, roads and services, and what the player does there: `TownEditor`, `TownPlanning`, `TownRules`, `Amenities` | `construction`, `difficulty`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.operation` | What is built, what is open and what the player asks: `Works`, `Operation`, `Orders`, `OperationRules`, `WorkRules` | `construction`, `avalanche`, `maintenance`, `staff`, `snowmaking`, `weather`, `resort`, `terrain`, `save`, `numeric`, the engine |

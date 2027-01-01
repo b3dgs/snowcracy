@@ -75,6 +75,7 @@ final class Shown
         lived = season.getRevision();
         final SnowDay snow = season.getSnowDay();
         marks.getGauges().setSnow(snow, season.isFlying() ? snow.getClosing() : DayHours.getHour(season.getTime()));
+        marks.getGauges().setTraffic(season.isNight() ? null : season.getVisitors().getTraffic());
         marks.show(planning, season);
     }
 

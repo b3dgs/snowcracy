@@ -28,12 +28,14 @@ import com.b3dgs.snowcracy.operation.Status;
 import com.b3dgs.snowcracy.resort.GroundPoint;
 import com.b3dgs.snowcracy.resort.Path;
 import com.b3dgs.snowcracy.resort.Resort;
+import com.b3dgs.snowcracy.visitors.Crowding;
+import com.b3dgs.snowcracy.visitors.DayCrowding;
 import com.b3dgs.snowcracy.weather.SnowDay;
 import com.b3dgs.snowcracy.weather.SnowQuality;
 
 /**
- * The badge in the middle of each open run: a sign for its snow, and a gauge that fills as it needs the groomers. Its
- * edge takes the color of the gauge once the need is high.
+ * The badge in the middle of each open run: a sign for its snow, its skiers, and a gauge that fills as it needs the
+ * groomers. Its edge takes the color of the gauge once the need is high.
  */
 final class RunBadges
 {
@@ -48,11 +50,11 @@ final class RunBadges
     {
         0xFF2E9E4F, 0xFFE8B800, 0xFFF08C00, 0xFFD01228
     };
-    /** The size of the sign of the snow, and the height of the gauge, in units of the map. */
+    /** The size of the signs of the snow and of the skiers, and the height of the gauge, in units of the map. */
     private static final double SIZE = 12;
     /** The width of the gauge, in units of the map. */
     private static final double GAUGE = 6;
-    /** The space between the sign and the gauge, in units of the map. */
+    /** The space between the signs and the gauge, in units of the map. */
     private static final double SPACE = 2;
     /** The size of the part around them, and of the edge around it, in units of the map. */
     private static final double BORDER = 1;
@@ -87,9 +89,10 @@ final class RunBadges
      * @param operation What is open, and the state of the runs.
      * @param snow The snow of the day.
      * @param hour The hour to show.
+     * @param crowding Where the skiers are, <code>null</code> when there is nobody.
      * @param view The view of the map.
      */
-    void show(Resort resort, Operation operation, SnowDay snow, int hour, MapView view)
+    void show(Resort resort, Operation operation, SnowDay snow, int hour, DayCrowding crowding, MapView view)
     {
         clear();
         for (int i = 0; i < resort.runs().size(); i++)
@@ -102,6 +105,7 @@ final class RunBadges
                                      view.getY(middle),
                                      operation.getQuality(i, snow, hour),
                                      operation.getCare().getNeed(i, snow, hour),
+                                     crowding == null ? Crowding.NONE : crowding.getRun(i),
                                      !resort.runs().get(i).grade().isRoute()));
             }
         }
@@ -142,7 +146,8 @@ final class RunBadges
         final double border = Math.max(1, Math.rint(BORDER * unit));
         final double size = Math.rint(SIZE * unit);
         final double gauge = Math.rint(GAUGE * unit);
-        final double width = badge.groomed ? size + Math.rint(SPACE * unit) + gauge : size;
+        final double space = Math.rint(SPACE * unit);
+        final double width = 2 * size + space + (badge.groomed ? space + gauge : 0);
         final double left = Math.rint(x - width / 2);
         final double top = Math.rint(y - size / 2);
         final double edge = 2 * border;
@@ -154,6 +159,7 @@ final class RunBadges
         fill(commands, shapes.color(GROUND), left - border, top - border, width + edge, size + edge);
         shapes.width((float) (LINE * unit));
         SnowSign.draw(commands, shapes, badge.snow, left + size / 2, top + size / 2, REACH * unit);
+        CrowdSign.draw(commands, shapes, badge.crowding, left + size + space, top, size);
         if (badge.groomed)
         {
             final double level = Math.rint(size * badge.need);
@@ -186,9 +192,10 @@ final class RunBadges
      * @param y Its middle, in pixels of the picture.
      * @param snow The snow.
      * @param need How much the run needs the groomers, from 0 to 1.
+     * @param crowding How crowded the run is.
      * @param groomed Whether the groomers ever come: never on a ski route.
      */
-    private record Badge(double x, double y, SnowQuality snow, double need, boolean groomed)
+    private record Badge(double x, double y, SnowQuality snow, double need, Crowding crowding, boolean groomed)
     {
         // Values only.
     }

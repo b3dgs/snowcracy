@@ -46,6 +46,18 @@ final class EnumTable<E extends Enum<E>>
      */
     EnumTable(Class<E> type, String description)
     {
+        this(type, description, 1);
+    }
+
+    /**
+     * Declare the members.
+     * 
+     * @param type The enumeration.
+     * @param description What each number is.
+     * @param most The highest number.
+     */
+    EnumTable(Class<E> type, String description, double most)
+    {
         super();
         this.type = type;
         members = new EnumMap<>(type);
@@ -55,7 +67,7 @@ final class EnumTable<E extends Enum<E>>
                         schema.real(value.name().toLowerCase(Locale.ENGLISH))
                               .description(description)
                               .min(0.0)
-                              .max(1.0)
+                              .max(most)
                               .required());
         }
     }

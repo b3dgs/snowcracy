@@ -42,6 +42,7 @@ import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.season.Notice;
 import com.b3dgs.snowcracy.season.Season;
 import com.b3dgs.snowcracy.strings.Strings;
+import com.b3dgs.snowcracy.visitors.DayCrowding;
 import com.b3dgs.snowcracy.weather.SnowDay;
 import com.b3dgs.snowcracy.weather.SnowQuality;
 
@@ -243,7 +244,20 @@ final class SeasonTextTest
             assertTrue(snow.contains(first), snow);
         }
 
-        final SeasonText text = new SeasonText(Strings.load(Game.createResources(), Strings.REFERENCE));
+        final StringTable english = Strings.load(Game.createResources(), Strings.REFERENCE);
+        final SeasonText text = new SeasonText(english);
+        final DayCrowding crowding = season.getVisitors().getTraffic().getCrowding();
+        assertTrue(text.getStatus(season, run)
+                       .get(3)
+                       .endsWith("skiers per hectare, " + english.get(crowding.getRun(run.index()).getKey())));
+        int lift = 0;
+        while (season.getOperation().getLift(lift) != Status.OPEN)
+        {
+            lift++;
+        }
+        assertTrue(text.getStatus(season, new Selection(true, lift))
+                       .contains("Seats taken: " + Math.round(crowding.getUse(lift) * 100) + " %, "
+                                 + english.get(crowding.getLift(lift).getKey())));
         season.setSpeed(Pace.FAST);
         while (DayHours.getHour(season.getTime()) < season.getSnowDay().getClosing() - 1)
         {

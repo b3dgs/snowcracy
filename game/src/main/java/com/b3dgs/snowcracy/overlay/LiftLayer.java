@@ -120,10 +120,10 @@ final class LiftLayer
         }
         for (final Lift lift : lifts)
         {
-            // The gauge of the lift goes there.
+            // The gauge of the lift and its skiers go there.
             final Route route = sheet.getRoute(lift);
             final Route.Mark gauge = route.getMark(MapOverlay.GAUGE * route.getLength());
-            sheet.room().take(Box.around(gauge.x(), gauge.y(), 9 * unit));
+            sheet.room().take(Box.around(gauge.x(), gauge.y(), 13 * unit, 9 * unit));
         }
         for (final Lift lift : lifts)
         {
