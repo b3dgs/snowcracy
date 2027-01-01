@@ -973,11 +973,12 @@ queue of a lift. The report of the winter has the people, their satisfaction, th
 
 Skiers move on the map (REQ-51): they queue, go up and ski down the open runs, 30 times faster than real ones. At most
 160 parties are drawn, whatever the number of visitors, with one skier for each on the whole map and up to five from
-close. They go as fast as the time: they stop with it, and at the fast speed they go 60 times faster, each with an orange
-trail that shows the way it takes (`Trail`). They are hidden when the days fly by, where only the figures are left, and at
-[night](#calendar-snow-and-opening). From about twice
-closer than the whole map, a click on a skier follows the party: a yellow ring goes with it, and the card tells about it
-(P-13). The package `crowd` only shows: it changes nothing in the rules.
+close. They go as fast as the time: they stop with it, and at the fast speed they go 60 times faster, too fast for the
+eye. Each one who skis down then becomes a smooth trail in the color of a jacket, that turns from one side of the run
+to the other and fades behind (`Streaks`). Those on the lifts and the party followed are still drawn. They are hidden
+when the days fly by, where only the figures are left, and at [night](#calendar-snow-and-opening). From about twice
+closer than the whole map, a click on a skier follows the party: a yellow ring goes with it, and the card tells about
+it (P-13). The package `crowd` only shows: it changes nothing in the rules.
 
 Each one is drawn on skis or on a snowboard, on the runs, in the queues and on the chairs. A party in class is drawn as
 an instructor in turquoise and yellow and five pupils behind, all on the same equipment.

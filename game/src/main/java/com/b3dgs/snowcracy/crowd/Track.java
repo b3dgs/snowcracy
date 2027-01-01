@@ -198,6 +198,60 @@ final class Track
     }
 
     /**
+     * Get the number of points.
+     * 
+     * @return The count.
+     */
+    int count()
+    {
+        return xs.length;
+    }
+
+    /**
+     * Get the column of a point.
+     * 
+     * @param index The index of the point.
+     * @return The column, in pixels of the picture.
+     */
+    double getPointX(int index)
+    {
+        return xs[index];
+    }
+
+    /**
+     * Get the line of a point.
+     * 
+     * @param index The index of the point.
+     * @return The line, in pixels of the picture.
+     */
+    double getPointY(int index)
+    {
+        return ys[index];
+    }
+
+    /**
+     * Get the part of the way done at a point.
+     * 
+     * @param index The index of the point.
+     * @return From 0 to 1.
+     */
+    double getPointShare(int index)
+    {
+        return distances[index] / Math.max(Double.MIN_NORMAL, getLength());
+    }
+
+    /**
+     * Tell whether a point is seen.
+     * 
+     * @param index The index of the point.
+     * @return <code>false</code> behind the mountain.
+     */
+    boolean isPointSeen(int index)
+    {
+        return seen[index];
+    }
+
+    /**
      * Get the length.
      * 
      * @return The length on the ground, in meters.
