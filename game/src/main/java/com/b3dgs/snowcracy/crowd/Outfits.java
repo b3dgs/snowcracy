@@ -24,24 +24,28 @@ import com.b3dgs.lionengine.resources.Resources;
 /**
  * The pictures of the skiers, in the size they are shown at.
  */
-final class Outfits
+public final class Outfits
 {
     /** The outfits of the adults. */
-    static final int ADULTS = 6;
+    public static final int ADULTS = 6;
     /** The outfits of the children, after the ones of the adults. */
-    static final int CHILDREN = 2;
+    public static final int CHILDREN = 2;
     /** The outfit of the instructors of the ski school, after the ones of the children. */
     private static final int INSTRUCTORS = 1;
     /** The pose down to the left. */
-    static final int LEFT = 0;
+    public static final int LEFT = 0;
     /** The pose down to the right. */
-    static final int RIGHT = 1;
+    public static final int RIGHT = 1;
     /** The pose of those who wait or are pulled up. */
-    static final int STANDING = 2;
+    public static final int STANDING = 2;
     /** The pose on a chair. */
-    static final int SITTING = 3;
+    public static final int SITTING = 3;
     /** The poses. */
     private static final int POSES = 4;
+    /** On skis. */
+    public static final int SKIS = 0;
+    /** On a snowboard. */
+    public static final int BOARD = 1;
     /** What the equipment changes: skis, or a snowboard. */
     private static final int GEARS = 2;
     /** The file. */
@@ -57,7 +61,7 @@ final class Outfits
      * @param textures The textures of the renderer.
      * @throws java.io.UncheckedIOException If they cannot be read.
      */
-    Outfits(Resources resources, TextureStore textures)
+    public Outfits(Resources resources, TextureStore textures)
     {
         super();
         sheet = new PictureSheet(resources, textures, FILE, GEARS * POSES, ADULTS + CHILDREN + INSTRUCTORS);
@@ -68,7 +72,7 @@ final class Outfits
      * 
      * @param size The side of a picture, in pixels.
      */
-    void setSize(int size)
+    public void setSize(int size)
     {
         sheet.setWidth(size);
     }
@@ -79,20 +83,20 @@ final class Outfits
      * @param commands The frame.
      * @param outfit The outfit.
      * @param pose The pose.
-     * @param board Whether on a snowboard.
+     * @param gear The equipment.
      * @param x The column of its middle, in pixels.
      * @param y The line under it, in pixels.
      * @param alpha How opaque it is, from 0 to 1.
      */
-    void draw(CommandBuffer commands, int outfit, int pose, boolean board, double x, double y, double alpha)
+    public void draw(CommandBuffer commands, int outfit, int pose, int gear, double x, double y, double alpha)
     {
-        sheet.draw(commands, board ? POSES + pose : pose, outfit, x, y, alpha);
+        sheet.draw(commands, gear * POSES + pose, outfit, x, y, alpha);
     }
 
     /**
      * Release the texture.
      */
-    void close()
+    public void close()
     {
         sheet.close();
     }

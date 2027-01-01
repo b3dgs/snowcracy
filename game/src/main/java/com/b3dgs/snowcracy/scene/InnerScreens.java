@@ -16,6 +16,7 @@
  */
 package com.b3dgs.snowcracy.scene;
 
+import com.b3dgs.snowcracy.evening.Act;
 import com.b3dgs.snowcracy.hud.Command;
 import com.b3dgs.snowcracy.season.Season;
 
@@ -50,6 +51,23 @@ record InnerScreens(TownScreen town, ParkScreen park)
         final boolean placed = park.isOpen() || season.getPark().getEditor().getSite() != null;
         final InnerScreen other = command == Command.SNOWPARK && placed ? park : null;
         return command == Command.TOWN ? town : other;
+    }
+
+    /**
+     * Let the time pass in the place shown.
+     * 
+     * @param place Its screen.
+     * @param season The days.
+     * @param stepSeconds The duration of the step, in seconds.
+     * @return <code>true</code> if the bank closes the resort in this step.
+     */
+    boolean pass(InnerScreen place, Season season, double stepSeconds)
+    {
+        final boolean lost = season.getBudget().isLost();
+        // The torches are not seen from the streets, and nothing is from the snowpark.
+        season.getEvening().watch(town.isOpen() ? Act.FIREWORKS : null);
+        season.update(stepSeconds, place.isPlacing());
+        return season.getBudget().isLost() && !lost;
     }
 
     /**

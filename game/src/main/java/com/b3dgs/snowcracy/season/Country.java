@@ -28,6 +28,7 @@ import com.b3dgs.snowcracy.calendar.Pace;
 import com.b3dgs.snowcracy.calendar.Rhythm;
 import com.b3dgs.snowcracy.economy.Solvency;
 import com.b3dgs.snowcracy.economy.Treasury;
+import com.b3dgs.snowcracy.evening.Evening;
 import com.b3dgs.snowcracy.events.EventType;
 import com.b3dgs.snowcracy.events.Events;
 import com.b3dgs.snowcracy.goals.Goals;
@@ -45,7 +46,7 @@ import com.b3dgs.snowcracy.weather.WeatherSource;
 /**
  * What the resorts of the player share: the time, the weather and the snow. It lets the days pass on all of them.
  */
-final class Country
+final class Country // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|TrailingComment
 {
     /** The name of the date in a saved game. */
     private static final String DATE_KEY = "date";
@@ -63,6 +64,8 @@ final class Country
     private static final String SNOW_KEY = "snow";
     /** The name of what happens. */
     private static final String EVENTS_KEY = "events";
+    /** The name of the evenings shown. */
+    private static final String EVENINGS_KEY = "evenings";
     /** The name of what is achieved. */
     private static final String GOALS_KEY = "goals";
     /** The days before the first one, whose snow is on the ground at the start. */
@@ -82,6 +85,8 @@ final class Country
     private final Labor labor;
     /** What is achieved. */
     private final ResortRecord achieved;
+    /** Shows the evenings of the holidays. */
+    private final EveningWatch evenings = new EveningWatch();
     /** The current day. */
     private GameDate date;
     /** The part of the day that passed, from 0 to 1. */
@@ -185,25 +190,58 @@ final class Country
      * 
      * @param seconds The time of the player, in seconds.
      * @param busy Whether the player is placing something: the time then never runs fast by itself.
+     * @param evening The evening of the resort the player looks at.
      */
-    void update(double seconds, boolean busy)
+    void update(double seconds, boolean busy, Evening evening)
     {
+        evenings.look(evening);
         if (paused)
         {
             return;
         }
         // The player who lives a day wants to see it, even when nothing is open.
         setQuiet(rhythm == Rhythm.SEASON && !busy && isCalm());
-        final Pace pace = calendar.pace();
-        passed += seconds * (quiet ? pace.getQuietDays(speed) : pace.getDays(rhythm, speed));
+        move(seconds, busy);
         while (passed >= 1 && !paused)
         {
             passed -= 1;
             pass();
         }
+        follow();
+    }
+
+    /**
+     * Move the time in the day, slowly in an evening to see.
+     * 
+     * @param seconds The time of the player, in seconds.
+     * @param busy Whether the player is placing something: the time then never slows down by itself.
+     */
+    private void move(double seconds, boolean busy)
+    {
+        final Pace pace = calendar.pace();
+        final double step = seconds * (quiet ? pace.getQuietDays(speed) : pace.getDays(rhythm, speed));
+        if (!quiet && (!busy || evenings.isSlow()))
+        {
+            passed = evenings.pass(passed, step, seconds, date.number(), rhythm == Rhythm.DAY || speed == 0);
+        }
+        else
+        {
+            passed += step;
+        }
+    }
+
+    /**
+     * Tell that another hour or another part of the evening starts.
+     */
+    private void follow()
+    {
         if (rhythm == Rhythm.DAY && hour != DayHours.getHour(getTime()))
         {
             hour = DayHours.getHour(getTime());
+            revision++;
+        }
+        if (isLived() ? evenings.follow(getTime()) : evenings.hide())
+        {
             revision++;
         }
     }
@@ -226,6 +264,7 @@ final class Country
         file.putPart(WEATHER_KEY, weather::write);
         file.putPart(SNOW_KEY, snowpack::write);
         file.putPart(EVENTS_KEY, events::write);
+        file.putPart(EVENINGS_KEY, evenings::write);
         file.putPart(GOALS_KEY, achieved.getGoals()::write);
     }
 
@@ -292,6 +331,7 @@ final class Country
         weather.read(file.getPart(WEATHER_KEY));
         snowpack.read(file.getPart(SNOW_KEY));
         events.read(file.getPart(EVENTS_KEY));
+        evenings.read(file.getPart(EVENINGS_KEY));
     }
 
     /**
@@ -336,6 +376,11 @@ final class Country
     void setSpeed(int index)
     {
         speed = Maths.clamp(index, 0, Pace.getCount(rhythm) - 1);
+        if (!paused)
+        {
+            evenings.skip(date.number());
+            follow();
+        }
         setPaused(false);
     }
 
@@ -408,7 +453,17 @@ final class Country
     int getMinute()
     {
         final int minute = DayHours.getMinute(getTime());
-        return paused || rhythm == Rhythm.DAY ? minute : minute - minute % DayHours.MINUTES;
+        return paused || isLived() ? minute : minute - minute % DayHours.MINUTES;
+    }
+
+    /**
+     * Tell whether the time passes slowly enough to see what happens in an evening.
+     * 
+     * @return <code>true</code> if the player lives the day, or while the evening of the holidays is shown.
+     */
+    private boolean isLived()
+    {
+        return rhythm == Rhythm.DAY || evenings.isSlow();
     }
 
     /**

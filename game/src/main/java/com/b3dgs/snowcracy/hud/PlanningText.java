@@ -210,6 +210,10 @@ final class PlanningText
             lines.add(strings.get("hint.overhaul"));
         }
         staff.addPay(lines, season);
+        if (!orders.isAutomatic(Automation.EVENING))
+        {
+            lines.add(strings.get("hint.evening"));
+        }
         if (!orders.isAutomatic(Automation.EVENTS))
         {
             lines.add(strings.get("hint.events"));

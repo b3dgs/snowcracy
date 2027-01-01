@@ -143,6 +143,8 @@ public final class Visitors // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
     private SchoolDay school;
     /** The snowpark today. */
     private ParkDay park = ParkDay.NONE;
+    /** How much the evening pleases those who stay. */
+    private double evening;
     /** The number of the next party. */
     private int next;
 
@@ -193,6 +195,26 @@ public final class Visitors // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
     public void setPark(ParkDay today)
     {
         park = today;
+    }
+
+    /**
+     * Get what is open.
+     * 
+     * @return The lifts and the parts of runs.
+     */
+    public List<Leg> getLegs()
+    {
+        return trails.getLegs();
+    }
+
+    /**
+     * Set how much the evening pleases those who stay.
+     * 
+     * @param pleasure The part of what their day lacked that they get back, from 0 to 1.
+     */
+    public void setEvening(double pleasure)
+    {
+        evening = pleasure;
     }
 
     /**
@@ -258,6 +280,7 @@ public final class Visitors // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
         park.setRiders(parties.stream().mapToInt(Party::getRiders).sum());
         judge = new DayJudge(rules.opinion(), traffic, terrain, snow, offer, town);
         judge.ride(rules.riding(), park);
+        judge.setEvening(evening);
     }
 
     /**

@@ -25,6 +25,10 @@ effects/ (mono, 64 kbit/s, the sound starts within 5 ms, the lengths are maxima)
     bell.mp3          5 s     one stroke of a village church bell, far away: hum, prime, minor third, quint, nominal
     season-opens.mp3  7 s     a warm alphorn call on natural harmonics with a few cowbells: the winter starts
     season-ends.mp3   6 s     the calm falling answer of the alphorn: the winter ends
+    rocket.mp3        1.1 s   the soft breath of a firework rocket which rises and thins out, with a faint whistle
+    burst.mp3         1.9 s   a firework opens high over the valley: a round deep thump and its echo from the slopes
+    crackle.mp3       1.5 s   the gold sparks of a firework crackle as they fall: many tiny dry pops which die out
+    cheers.mp3        2.5 s   a small crowd on the snow front cheers and claps with gloves, warm and far, no word
 
 ambience/ (mono, 64 kbit/s, seamless loops between 7 and 9.9 s, all of different lengths, about -26 LUFS)
     wind.mp3 soft mountain wind, gale.mp3 howling gusts, rain.mp3, birds.mp3 a few alpine birds of a mild morning,
@@ -678,6 +682,106 @@ def effect_season_ends(random, count):
     return valley(random, call(random, count, notes), 0.5)
 
 
+def effect_rocket(random, count):
+    """Rocket of a firework which rises: a breath whose pitch climbs and narrows, and a faint airy whistle above."""
+    time = seconds(count)
+    place = time / time[-1]
+    centre = 420.0 + 2300.0 * place ** 1.4
+    breath = gliding(random, count, centre, 1500.0) * (1.0 - place) + gliding(random, count, centre, 500.0) * place
+    air = noise(random, count, 300, 2400, 1) * (1.0 - place) ** 2
+    whistle = gliding(random, count, 1700.0 + 1500.0 * place ** 0.8, 70.0)
+    whistle *= numpy.sin(math.pi * numpy.clip((place - 0.12) / 0.8, 0.0, 1.0)) ** 1.5
+    envelope = numpy.minimum(time / 0.004, 1.0) * (0.35 + 0.65 * numpy.sin(math.pi * numpy.minimum(place / 0.7, 0.5)))
+    envelope *= numpy.clip((1.0 - place) / 0.62, 0.0, 1.0) ** 1.7
+    return (breath + 0.45 * air + 0.13 * whistle) * envelope * (1.0 + 0.2 * noise(random, count, None, 40))
+
+
+def effect_burst(random, count):
+    """Firework which opens far above: a round thump which sinks, its air, and two echoes from the slopes."""
+    time = seconds(count)
+    length = int(0.7 * RATE)
+    short = seconds(length)
+    sweep = numpy.cumsum(52.0 + 70.0 * numpy.exp(-short / 0.05)) / RATE
+    thump = numpy.sin(2.0 * math.pi * sweep) * numpy.exp(-short / 0.16)
+    thump += 0.4 * numpy.sin(4.0 * math.pi * sweep + 0.6) * numpy.exp(-short / 0.09)
+    thump *= numpy.minimum(short / 0.003, 1.0)
+    body = burst(random, length, 70, 520, 0.12, attack=0.003) + 0.3 * burst(random, length, 300, 1500, 0.03,
+                                                                            attack=0.002)
+    shot = numpy.zeros(count)
+    shot[:length] = thump + 0.8 * body
+    out = shot.copy()
+    for delay, amount, top in ((0.37, 0.34, 700.0), (0.83, 0.17, 420.0)):
+        place = int(delay * RATE)
+        far = shape(shot, lambda freqs, top=top: band(freqs, None, top, 1), circular=False)
+        out[place:] += amount * far[:count - place]
+    rumble = noise(random, count, 50, 260, 1) * numpy.minimum(time / 0.05, 1.0) * numpy.exp(-time / 0.55)
+    wet = convolve(out, room(random, 1.8, (1.8, 1.2, 0.5), early=0.1))
+    return out + 0.45 * wet + 0.05 * rumble
+
+
+def effect_crackle(random, count):
+    """Gold sparks of a firework which crackle as they fall: many tiny dry pops, fewer and fainter to the end."""
+    out = numpy.zeros(count)
+    length = int(0.012 * RATE)
+    short = seconds(length)
+    span = count / RATE
+    places = span * (1.0 - numpy.sqrt(1.0 - 0.96 * random.uniform(0.0, 1.0, 260)))
+    places = numpy.concatenate(([0.0], numpy.sort(places)))
+    for place in places:
+        strength = random.uniform(0.25, 1.0) ** 2 * math.exp(-place / 0.55)
+        low = random.uniform(1100.0, 3000.0)
+        pop = noise(random, length, low, low * random.uniform(1.6, 2.6), 1)
+        pop *= numpy.minimum(short / 0.0002, 1.0) * numpy.exp(-short / random.uniform(0.0004, 0.0016))
+        start = int(place * RATE)
+        last = min(start + length, count)
+        out[start:last] += strength * pop[:last - start]
+    fizz = noise(random, count, 2500, 7000, 1) * numpy.exp(-seconds(count) / 0.4)
+    fizz *= 0.5 + 0.5 * slow(random, count, 9.0)
+    out = out / numpy.abs(out).max() + 0.025 * fizz
+    return out + 0.12 * convolve(out, room(random, 0.7, (0.7, 0.6, 0.35), early=0.08))
+
+
+def effect_cheers(random, count):
+    """Small crowd on the snow front: whoops without a word, the muffled claps of gloved hands, heard from afar."""
+    time = seconds(count)
+    voices = numpy.zeros(count)
+    for index in range(34):
+        start = 0.0 if index < 5 else random.uniform(0.0, 1.5) ** 1.3
+        length = int(random.uniform(0.45, 1.0) * RATE)
+        place = numpy.linspace(0.0, 1.0, length)
+        base = random.choice((random.uniform(125.0, 185.0), random.uniform(215.0, 330.0), random.uniform(300.0, 400.0)))
+        lift = random.uniform(0.15, 0.55)
+        curve = base * (1.0 + lift * numpy.sin(math.pi * place ** random.uniform(0.6, 1.1)) - 0.12 * place)
+        curve *= 1.0 + 0.012 * numpy.sin(2.0 * math.pi * random.uniform(4.5, 6.5) * place * length / RATE)
+        first = VOWELS[int(random.choice((0, 3, 4, 5)))]
+        second = VOWELS[int(random.choice((0, 1, 4, 5)))]
+        whoop = voice(random, curve, first, second, softness=1.6) * random.uniform(0.4, 1.0)
+        first_sample = int(start * RATE)
+        last = min(first_sample + length, count)
+        voices[first_sample:last] += whoop[:last - first_sample]
+    claps = numpy.zeros(count)
+    length = int(0.06 * RATE)
+    short = seconds(length)
+    for _ in range(16):
+        beat = random.uniform(0.2, 0.3)
+        moment = random.uniform(0.0, beat)
+        tuning = random.uniform(0.75, 1.3)
+        strength = random.uniform(0.4, 1.0)
+        while moment < 2.2:
+            clap = noise(random, length, 280.0 * tuning, 1300.0 * tuning, 1)
+            clap *= numpy.minimum(short / 0.0015, 1.0) * numpy.exp(-short / random.uniform(0.007, 0.012))
+            start = int(moment * RATE)
+            last = min(start + length, count)
+            claps[start:last] += strength * random.uniform(0.6, 1.0) * clap[:last - start]
+            moment += beat * random.uniform(0.88, 1.12)
+    murmur = noise(random, count, 200, 1400, 1) * (0.6 + 0.4 * slow(random, count, 3.0))
+    swell = (0.6 + 0.4 * numpy.minimum(time / 0.3, 1.0)) * numpy.clip((2.47 - time) / 1.5, 0.0, 1.0) ** 1.2
+    out = (unit(shape(voices, lambda freqs: band(freqs, 220, 2400, 1), circular=False)) + 0.5 * unit(claps) * (
+        0.3 + 0.7 * numpy.minimum(time / 0.5, 1.0)) + 0.4 * murmur) * swell
+    out = out + 0.7 * convolve(out, room(random, 1.1, (1.1, 0.8, 0.35), early=0.12))
+    return shape(out, lambda freqs: band(freqs, 160, 3200, 1), circular=False)
+
+
 # Name, longest length in seconds, peak in dB, tail fade in seconds, maker, comment of the provenance record.
 EFFECTS = (
     ("press", 0.15, -14.0, 0.01, effect_press, "Finger tap on folded paper, for a button"),
@@ -697,6 +801,14 @@ EFFECTS = (
     ("season-opens", 7.0, -6.0, 1.0, effect_season_opens,
      "Alphorn call on natural harmonics with a few cowbells, when the winter starts"),
     ("season-ends", 6.0, -6.0, 1.0, effect_season_ends, "Calm falling alphorn answer, when the winter ends"),
+    ("rocket", 1.1, -13.0, 0.25, effect_rocket,
+     "Soft breath of a firework rocket which rises and thins out, with a faint airy whistle"),
+    ("burst", 1.9, -6.0, 0.5, effect_burst,
+     "Firework which opens high over the valley, a round deep thump and its echo from the slopes"),
+    ("crackle", 1.5, -9.0, 0.2, effect_crackle,
+     "Gold sparks of a firework which crackle as they fall, many tiny dry pops which die out"),
+    ("cheers", 2.5, -11.0, 0.6, effect_cheers,
+     "Small crowd on the snow front which cheers without a word and claps with gloves, warm and far"),
 )
 # Margin kept under the longest length of an effect, for a decoder which plays the padding of the last frame.
 EFFECT_MARGIN = 0.03

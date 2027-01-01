@@ -37,6 +37,8 @@ public final class DayHours
     private static final double MORNING = -0.24117969;
     /** Less than a second, in days: a round hour is not told a minute before. */
     private static final double ROUNDING = 1e-6;
+    /** How many times a day is cut in half to find an hour. */
+    private static final int HALVES = 30;
 
     /**
      * Get the time of the clock.
@@ -49,6 +51,31 @@ public final class DayHours
         final double day = Math.floor(days);
         final double turn = MORNING + days - day;
         return day + NOON + turn - HURRY * Maths.sin(2 * Math.PI * turn) / (2 * Math.PI);
+    }
+
+    /**
+     * Get when an hour comes in a day of the game.
+     * 
+     * @param hour The hour since the midnight before its morning, from {@link #OPENING}.
+     * @return What is passed of the day, from 0 to 1.
+     */
+    public static double getPassed(double hour)
+    {
+        double low = 0;
+        double high = 1;
+        for (int i = 0; i < HALVES; i++)
+        {
+            final double middle = (low + high) / 2;
+            if (getTime(middle) * HOURS < hour)
+            {
+                low = middle;
+            }
+            else
+            {
+                high = middle;
+            }
+        }
+        return high;
     }
 
     /**

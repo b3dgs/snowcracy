@@ -153,6 +153,8 @@ public enum Command
     HIRING(Automation.HIRING),
     /** Sends the shuttles that are needed, or lets the player choose. */
     SHUTTLES(Automation.SHUTTLES),
+    /** Offers the torches and the fireworks of the holidays, or not. */
+    EVENING(Automation.EVENING),
     /** Lets the time go on when something happens, or stops it. */
     EVENTS(Automation.EVENTS),
     /** Acts on what happens, or accepts what is proposed. */
@@ -373,6 +375,7 @@ public enum Command
     static final List<Command> AUTOMATIONS = List.of(OPENING,
                                                      GROOMING,
                                                      OVERHAUL,
+                                                     EVENING,
                                                      EVENTS,
                                                      PRICE,
                                                      CHEAPER,

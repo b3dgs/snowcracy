@@ -54,6 +54,14 @@ public enum Effect
     BREAKDOWN(false),
     /** The bell of the village. */
     BELL(false),
+    /** A rocket of the fireworks rises. */
+    ROCKET(false),
+    /** It opens high over the valley. */
+    BURST(false),
+    /** Its gold sparks fall. */
+    CRACKLE(false),
+    /** The people on the snow cheer. */
+    CHEERS(false),
     /** The winter starts. */
     SEASON_OPENS(false),
     /** The winter ends. */

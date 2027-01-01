@@ -22,7 +22,7 @@ import java.util.Map;
 
 import com.b3dgs.snowcracy.calendar.Calendar;
 import com.b3dgs.snowcracy.economy.Budget;
-import com.b3dgs.snowcracy.events.Effect;
+import com.b3dgs.snowcracy.evening.Evening;
 import com.b3dgs.snowcracy.events.EventType;
 import com.b3dgs.snowcracy.events.Events;
 import com.b3dgs.snowcracy.link.LinkPlan;
@@ -106,6 +106,8 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
     private final TownEditor town;
     /** The snowpark. */
     private final SnowparkDays park;
+    /** The evening of the day. */
+    private final Evening evening;
     /** The visitors. */
     private final Visitors visitors;
     /** How they reach the resort. */
@@ -158,6 +160,7 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
                                 rules.park(),
                                 editor::getResort,
                                 cost -> budget.isPayable(editor.getResort(), cost));
+        evening = new Evening(rules.evening());
         lifts = new LiftCare(editor, works, operation, budget, rules.prices());
         budget.setOverhauls(lifts::getOverhaulCost);
         approach = new Approach(rules.road(), terrain, editor, country, town, operation);
@@ -374,6 +377,16 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
     SnowparkDays getPark()
     {
         return park;
+    }
+
+    /**
+     * Get the evening of the day.
+     * 
+     * @return What is planned for it.
+     */
+    Evening getEvening()
+    {
+        return evening;
     }
 
     /**
@@ -597,6 +610,7 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
         park.settle(budget, isWinter());
         if (isWinter())
         {
+            budget.happen(-evening.getCost());
             budget.hire(staff.getWages());
             budget.drive(getRoad().getCost());
             staff.pass(operation.countCrew(), operation.getGroomed(), country.getDate().number());
@@ -664,8 +678,7 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
     {
         if (isWinter())
         {
-            final Effect effect = country.getEvents().getEffect();
-            visitors.setCrowds(effect.day(), effect.stay());
+            visitors.setCrowds(country.getEvents().getEffect().day(), country.getEvents().getEffect().stay());
             approach.rest();
             visitors.come(editor.getResort(),
                           operation,
@@ -755,11 +768,30 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
      */
     void ski()
     {
+        planEvening();
         visitors.ski(snowDay,
                      Offer.of(operation,
                               budget.getDearness(operation, editor.getResort()),
                               country.getEvents().getEffect().mood() * staff.getMood(),
                               approach.getArrival(visitors.countSkiers())));
+    }
+
+    /**
+     * Plan the torches and the fireworks, on their day of the week in the school holidays. Nobody comes down with a
+     * torch without money for it, nor in a power cut.
+     */
+    private void planEvening()
+    {
+        final boolean holidays = isWinter() && calendar.getHoliday(country.getDate()) != null;
+        final boolean wanted = holidays && country.getDate().getWeekday() == evening.getRules().weekday()
+                               && operation.getOrders().isAutomatic(Automation.EVENING)
+                               && budget.getCash() >= evening.getRules().price();
+        evening.plan(wanted,
+                     visitors.getLegs(),
+                     editor.getResort().stations().get(0).getPoint(),
+                     top -> country.getWeather(0)
+                                   .getGusts(terrain.getAltitude(top.x() / Terrain.SIZE, top.y() / Terrain.SIZE)));
+        visitors.setEvening(evening.getPleasure());
     }
 
     /**

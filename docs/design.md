@@ -111,6 +111,8 @@ holidays and attendance, what is open or closed, available workers, the layout a
   temperature, the wind, the clouds and the fog, and how many skiers are on the mountain, each with a ski pass.
 - **REQ-53 Snow by the hour.** The quality of the snow changes through the day with the side of the slope: in full sun
   the south suffers after 13:00, while the north keeps a better snow, but harder in the morning, even icy.
+- **REQ-54 Torchlight evenings.** On a given day of the school holidays, for example each Friday, there is a torchlight descent,
+  beautiful to look at, and fireworks after it.
 
 ### Skiers
 
@@ -351,6 +353,9 @@ holidays and attendance, what is open or closed, available workers, the layout a
 - **P-88 Snowpark** for REQ-33 and REQ-50: one park of 200 by 50 m on a run of 8 to 38 %, moved whenever the player wants. Eight features from the box to the
   halfpipe, for 12 000 to 400 000 Flakes, built in the next night, each with the snow it needs. The jumps close over 60 km/h. A small park pays for
   itself in a winter or two; a large one is a luxury that draws visitors ([Snowpark](game.md#snowpark)).
+- **P-89 Torchlight evenings** for REQ-54 and REQ-60: each Friday of the school holidays in winter, torches at 20:00 on the longest way down to
+  the town, then 45 minutes of fireworks. An evening costs 8 000 Flakes and gives back to those who stay a quarter of what their day
+  lacked. Gusts over 50 km/h cancel it. The time slows down for 30 s to show it, which a click on a speed skips ([Torchlight evenings](game.md#torchlight-evenings)).
 
 ## Open questions
 

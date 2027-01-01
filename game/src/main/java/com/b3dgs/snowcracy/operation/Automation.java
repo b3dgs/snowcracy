@@ -33,6 +33,8 @@ public enum Automation
     HIRING("rule.hiring"),
     /** The shuttles that are needed take the visitors from the car parks to the lifts. */
     SHUTTLES("rule.shuttles"),
+    /** Torches and fireworks are offered in the evenings of the holidays. */
+    EVENING("rule.evening"),
     /** The time goes on when something happens. */
     EVENTS("rule.events");
 

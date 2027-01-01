@@ -59,4 +59,18 @@ final class DayHoursTest
         }
         assertTrue(light > 500, () -> "Nine hours of light take more than half of the day");
     }
+
+    /**
+     * Test that an hour is found in the day, also after midnight.
+     */
+    @Test
+    void testPassed()
+    {
+        for (int hour = DayHours.OPENING + 1; hour < DayHours.OPENING + DayHours.HOURS; hour++)
+        {
+            final double passed = DayHours.getPassed(hour);
+            assertTrue(passed > 0 && passed < 1);
+            assertEquals(hour, DayHours.getTime(passed) * DayHours.HOURS, 1e-5);
+        }
+    }
 }

@@ -134,4 +134,15 @@ public record Calendar(GameDate start, Period winter, Period works, List<Holiday
         }
         return null;
     }
+
+    /**
+     * Check if the time went on since the first day.
+     * 
+     * @param days The days of the game since the first one, with what is passed of this one.
+     * @return <code>true</code> if it did.
+     */
+    public boolean isStarted(double days)
+    {
+        return days > start.number();
+    }
 }

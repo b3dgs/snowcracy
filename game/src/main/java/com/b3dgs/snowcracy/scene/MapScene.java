@@ -30,6 +30,7 @@ import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.runtime.Scene;
 import com.b3dgs.snowcracy.audio.Soundscape;
+import com.b3dgs.snowcracy.evening.Act;
 import com.b3dgs.snowcracy.hud.Command;
 import com.b3dgs.snowcracy.hud.Hud;
 import com.b3dgs.snowcracy.hud.Sale;
@@ -187,7 +188,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         final NewGame game = new NewGame();
         final SetupPanel panel = new SetupPanel(context.getOptions().shaders(), getTextures(), fonts, strings, game);
         setup = new SetupScreen(game, panel, new AreaPictures(workers, game, panel)::update);
-        crowd = new CrowdLayer(loader.getEstate(), context.getOptions().shaders(), getTextures());
+        crowd = new CrowdLayer(loader.getEstate(), context.getRenderer(), context.getOptions().shaders(), sounds::play);
         places = new InnerScreens(new TownScreen(context, workers, input, fonts, strings, sounds, exit),
                                   new ParkScreen(context, workers, input, fonts, strings, sounds, exit));
         fit();
@@ -270,6 +271,10 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         if (place.isReady())
         {
             place.draw(commands, shapes);
+            if (places.town().isOpen())
+            {
+                crowd.drawTown(commands, shapes);
+            }
             surroundings.drawFront(commands, alpha);
         }
         else
@@ -688,6 +693,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         }
         if (!loader.isPending() && !setup.isOpen())
         {
+            getSeason().getEvening().watch(Act.DESCENT);
             getSeason().update(stepSeconds, planning.getTool() != Tool.SELECT);
             crowd.update(stepSeconds);
             refresh(stepSeconds);
@@ -714,9 +720,9 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         }
         if (place.isOpen())
         {
-            final boolean lost = getSeason().getBudget().isLost();
-            getSeason().update(stepSeconds, place.isPlacing());
-            if (getSeason().getBudget().isLost() && !lost)
+            final boolean lost = places.pass(place, getSeason(), stepSeconds);
+            crowd.updateAway(stepSeconds, places.town().isOpen());
+            if (lost)
             {
                 // The end is told on the map.
                 toggle(place);

@@ -19,6 +19,7 @@ package com.b3dgs.snowcracy.season;
 import com.b3dgs.snowcracy.calendar.GameDate;
 import com.b3dgs.snowcracy.calendar.Rhythm;
 import com.b3dgs.snowcracy.economy.Budget;
+import com.b3dgs.snowcracy.evening.Evening;
 import com.b3dgs.snowcracy.events.Events;
 import com.b3dgs.snowcracy.goals.Goals;
 import com.b3dgs.snowcracy.operation.Automation;
@@ -186,7 +187,7 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
      */
     public void update(double seconds, boolean busy)
     {
-        country.update(seconds, busy);
+        country.update(seconds, busy, getEvening());
     }
 
     /**
@@ -209,16 +210,6 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
     public void read(StateReader file)
     {
         days.read(file);
-    }
-
-    /**
-     * Check if the time went on since the first day.
-     * 
-     * @return <code>true</code> if it did.
-     */
-    public boolean isStarted()
-    {
-        return getTime() > rules.calendar().start().number();
     }
 
     /**
@@ -367,6 +358,16 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
     public GameDate getClockDate()
     {
         return country.getClockDate();
+    }
+
+    /**
+     * Get the evening of the day.
+     * 
+     * @return What is planned for it.
+     */
+    public Evening getEvening()
+    {
+        return days.getEvening();
     }
 
     /**
