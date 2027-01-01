@@ -215,20 +215,33 @@ final class FogLayer
         {
             if (grounds.get(i).isShown())
             {
-                final Elevations ground = grounds.get(i).getGround();
-                final double wind = snowLine < ground.getTop() ? air.getWind(ground.getTop()) : 0;
-                if (wind > 0 || fog)
-                {
-                    set(shader, FogShader.WIND_LOW, air.getWind(ground.getBase()));
-                    set(shader, FogShader.WIND_HIGH, wind);
-                    set(shader,
-                        FogShader.SNOW_LINE,
-                        (snowLine - ground.getBase()) / (ground.getTop() - ground.getBase()));
-                    set(shader, FogShader.PANEL, grounds.get(i).getPanel());
-                    grounds.get(i).draw(commands);
-                    commands.material(shader);
-                }
+                draw(commands, shader, air, grounds.get(i), fog);
             }
+        }
+    }
+
+    /**
+     * Draw one of the two pictures over a panel, unless the air is clear there.
+     * 
+     * @param commands The frame.
+     * @param shader Its shader, with the values of the air.
+     * @param air The air.
+     * @param picture The ground of the panel.
+     * @param fog Whether there is fog or clouds.
+     */
+    private void draw(CommandBuffer commands, Material shader, Air air, GroundPicture picture, boolean fog)
+    {
+        final double base = picture.getGround().getBase();
+        final double top = picture.getGround().getTop();
+        final double wind = snowLine < top && air.seeWind(top) > LEAST ? air.getWind(top) : 0;
+        if (wind > 0 || fog)
+        {
+            set(shader, FogShader.WIND_LOW, air.getWind(base));
+            set(shader, FogShader.WIND_HIGH, wind);
+            set(shader, FogShader.SNOW_LINE, (snowLine - base) / (top - base));
+            set(shader, FogShader.PANEL, picture.getPanel());
+            picture.draw(commands);
+            commands.material(shader);
         }
     }
 
