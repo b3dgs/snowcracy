@@ -21,6 +21,7 @@ import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.snowcracy.map.MapView;
 import com.b3dgs.snowcracy.operation.Operation;
 import com.b3dgs.snowcracy.resort.Resort;
+import com.b3dgs.snowcracy.visitors.Crowding;
 import com.b3dgs.snowcracy.visitors.DayCrowding;
 import com.b3dgs.snowcracy.visitors.Traffic;
 import com.b3dgs.snowcracy.weather.SnowDay;
@@ -138,7 +139,7 @@ public final class MapGauges
     }
 
     /**
-     * Draw the riders of the snowpark, while it is open.
+     * Draw the riders of the snowpark, while it has some.
      * 
      * @param commands The commands of the frame.
      * @param shapes The shapes.
@@ -148,7 +149,7 @@ public final class MapGauges
      */
     void drawPark(CommandBuffer commands, Shapes shapes, double x, double y, double unit)
     {
-        if (crowding != null && crowding.isParkOpen())
+        if (crowding != null && crowding.isParkOpen() && crowding.getPark() != Crowding.NONE)
         {
             final double border = Math.max(1, Math.rint(BORDER * unit));
             final double size = Math.rint(SIZE * unit);

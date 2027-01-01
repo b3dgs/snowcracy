@@ -55,6 +55,19 @@ final class CrowdSign
     }
 
     /**
+     * Get the room the sign takes beside something else, none without skiers.
+     * 
+     * @param crowding How crowded the place is.
+     * @param size The width of the sign.
+     * @param space The space between the sign and what is beside it.
+     * @return The width.
+     */
+    static double getRoom(Crowding crowding, double size, double space)
+    {
+        return crowding == Crowding.NONE ? 0 : size + space;
+    }
+
+    /**
      * Draw the sign.
      * 
      * @param commands The commands of the frame.
