@@ -225,8 +225,9 @@ final class TownHudTest
             final Command command = hud.find(x, y);
             if (command != null && !lit.contains(command))
             {
-                hud.light(x, y, 1);
-                hud.light(x, y, 1);
+                hud.unlight();
+                hud.light(x, y, Hover.DURATION);
+                hud.light(x, y, Hover.DURATION);
                 if (count(hud, renderer) > plain)
                 {
                     lit.add(command);

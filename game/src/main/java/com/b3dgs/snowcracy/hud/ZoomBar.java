@@ -122,11 +122,25 @@ final class ZoomBar
      * 
      * @param nearer Whether it can be looked at closer.
      * @param away Whether it can be looked at from farther.
+     * @return <code>true</code> if one of them changed.
      */
-    void setZoom(boolean nearer, boolean away)
+    boolean setZoom(boolean nearer, boolean away)
     {
+        final boolean changed = nearer != closer || away != farther;
         closer = nearer;
         farther = away;
+        return changed;
+    }
+
+    /**
+     * Tell whether a button is there and does nothing now.
+     * 
+     * @param command Its command.
+     * @return <code>true</code> if so.
+     */
+    boolean isOff(Command command)
+    {
+        return command == Command.CLOSER && !closer || command == Command.FARTHER && !farther;
     }
 
     /**

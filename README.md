@@ -247,4 +247,5 @@ same-repository `codex/`, `claude/` or `packet/` branch targeting main, opened b
 an account of its list. A pull request of anyone else, of a fork or a draft is
 never merged by itself. A repository admin can also start the workflow by hand;
 branch updates are manual. The repository must allow workflow writes and squash
-merges.
+merges. Each merge starts the deletion of the merged branch, which also runs once a day;
+a branch with a newer commit, or without a merged pull request, stays.

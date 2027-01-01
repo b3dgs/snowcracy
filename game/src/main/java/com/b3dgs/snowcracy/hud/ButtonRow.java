@@ -138,6 +138,17 @@ final class ButtonRow
     }
 
     /**
+     * Tell whether a button is there and does nothing now.
+     * 
+     * @param command Its command.
+     * @return <code>true</code> if so.
+     */
+    boolean isOff(Command command)
+    {
+        return shown && Button.isOff(buttons, command);
+    }
+
+    /**
      * Draw the buttons, if they are there.
      * 
      * @param commands The frame.
