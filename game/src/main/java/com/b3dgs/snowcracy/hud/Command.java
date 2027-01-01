@@ -148,6 +148,8 @@ public enum Command
     STOPPED(CannonMode.STOPPED),
     /** Lets the game open the lifts and runs, or the player. */
     OPENING(Automation.OPENING),
+    /** Closes the runs too dangerous for the skiers of their level, or not. */
+    SAFETY(Automation.SAFETY),
     /** Lets the game choose the runs to groom, or the player. */
     GROOMING(Automation.GROOMING),
     /** Lets the game choose the price of the lifts, or the player. */
@@ -174,7 +176,7 @@ public enum Command
     GUIDE_CLOSE(""),
     /** Lets a lift or a run open by itself. */
     ORDER_AUTOMATIC(Order.AUTOMATIC),
-    /** Opens a run with little snow. */
+    /** Opens a run with little snow, or a dangerous one. */
     ORDER_OPEN(Order.OPEN),
     /** Keeps a lift or a run closed. */
     ORDER_CLOSED(Order.CLOSED),
@@ -375,6 +377,7 @@ public enum Command
     static final List<Command> ORDERS = List.of(ORDER_AUTOMATIC, ORDER_OPEN, ORDER_CLOSED, GROOMED, OVERHAULED);
     /** The buttons of what the game does by itself, from left to right, with the price the player chooses. */
     static final List<Command> AUTOMATIONS = List.of(OPENING,
+                                                     SAFETY,
                                                      GROOMING,
                                                      OVERHAUL,
                                                      EVENING,

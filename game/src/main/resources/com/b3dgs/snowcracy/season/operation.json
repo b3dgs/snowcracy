@@ -18,6 +18,14 @@
     "least": 0.7,
     "work": 0.6
   },
+  "icyShare": 0.25,
+  "icySlopes": {
+    "green": 12.0,
+    "blue": 21.0,
+    "red": 34.0,
+    "black": 55.0,
+    "route": 55.0
+  },
   "gusts": {
     "carpet": 100.0,
     "rope_tow": 90.0,

@@ -84,6 +84,8 @@ public final class Operation
     private boolean unstable;
     /** The danger of avalanches. */
     private DangerLevel danger = DangerLevel.LOW;
+    /** The snow of the day, hour by hour, <code>null</code> before the first one. */
+    private SnowDay snowDay;
     /** The slope of the steep runs, in percent. */
     private double steepest = Double.MAX_VALUE;
     /** The people at work. */
@@ -159,6 +161,16 @@ public final class Operation
     public Works getWorks()
     {
         return works;
+    }
+
+    /**
+     * Set the snow of the day.
+     * 
+     * @param snow The snow, hour by hour.
+     */
+    public void setSnowDay(SnowDay snow)
+    {
+        snowDay = snow;
     }
 
     /**
@@ -260,7 +272,7 @@ public final class Operation
             }
             if (runs[i] == Status.OPEN)
             {
-                runs[i] = secure(run);
+                runs[i] = secure(i);
             }
         }
         link();
@@ -269,17 +281,33 @@ public final class Operation
     }
 
     /**
-     * Close a run that avalanches threaten. Nobody secures the ski routes, so the player cannot open them either.
+     * Close a run that avalanches threaten, or that is too dangerous for the skiers of its level. Nobody secures the
+     * ski routes from the avalanches, so the player cannot open them either.
      * 
-     * @param run The run, which could open.
+     * @param index The index of the run, which could open.
      * @return Its status.
      */
-    private Status secure(Run run)
+    private Status secure(int index)
     {
+        final Run run = resort.runs().get(index);
         final boolean sheer = run.profile().steepestSlope() >= steepest;
         steep += sheer ? 1 : 0;
         final boolean closed = run.grade().isRoute() && danger.isAtLeast(rules.getLimit(run.profile()));
-        return sheer && unstable || closed ? Status.AVALANCHE : Status.OPEN;
+        final boolean kept = orders.isAutomatic(Automation.SAFETY) && orders.getRun(run) != Order.OPEN;
+        final Status safe = kept && isDangerous(index) ? Status.DANGER : Status.OPEN;
+        return sheer && unstable || closed ? Status.AVALANCHE : safe;
+    }
+
+    /**
+     * Tell whether a run is too dangerous today for the skiers of its level.
+     * 
+     * @param index The index of the run.
+     * @return <code>true</code> if it is, open or not.
+     */
+    public boolean isDangerous(int index)
+    {
+        final Run run = resort.runs().get(index);
+        return RunSafety.isDangerous(rules, run, getSlope(run.path()), snowDay, care.isRutted(run, orders));
     }
 
     /**
@@ -385,8 +413,9 @@ public final class Operation
     }
 
     /**
-     * Tell whether a run is bad to ski on: it needed the groomers and they did not come, or it has less snow than the
-     * game opens it with. On a ski route, skiers look for a snow nobody groomed.
+     * Tell whether a run is bad to ski on: it needed the groomers and they did not come, it has less snow than the game
+     * opens it with, or it is too dangerous for the skiers of its level. On a ski route, skiers look for a snow nobody
+     * groomed.
      * 
      * @param index The index of the run.
      * @return <code>true</code> if it is.
@@ -395,6 +424,7 @@ public final class Operation
     {
         final Run run = resort.runs().get(index);
         return depths[index] < rules.getDepth(run)
+               || isDangerous(index)
                || !run.grade().isRoute() && care.getMorningNeed(index) >= rules.grooming().rough();
     }
 
