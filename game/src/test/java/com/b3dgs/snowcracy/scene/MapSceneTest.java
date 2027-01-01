@@ -366,6 +366,38 @@ final class MapSceneTest
     }
 
     /**
+     * Test that the fog, whose shader is prepared when it is first drawn, waits for the second frame of the map.
+     */
+    @Test
+    void testFogAfterFirstFrame()
+    {
+        final MapScene scene = new MapScene(launch.getContext(), new Workers(launch.getContext()), source, true);
+        launch.start(context -> scene);
+        while (!scene.isMapShown())
+        {
+            iterate(1);
+        }
+        assertEquals(0, countFog(), "The first frame");
+        iterate(1);
+        assertEquals(2, countFog(), "Behind and in front of the runs");
+    }
+
+    /**
+     * Count the pictures of the fog in the last frame.
+     * 
+     * @return The count.
+     */
+    private long countFog()
+    {
+        return renderer.getLastFrame()
+                       .stream()
+                       .filter(command -> command.getMaterial() != null)
+                       .map(command -> command.getMaterial().shader().getFragmentShader().path())
+                       .filter("shaders/fog.frag"::equals)
+                       .count();
+    }
+
+    /**
      * Get the first picture over the ground and its fog.
      * 
      * @return The texture.

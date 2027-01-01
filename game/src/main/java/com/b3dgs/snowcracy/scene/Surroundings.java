@@ -36,6 +36,11 @@ final class Surroundings
     private final DayEffects day;
     /** The weather over the map. */
     private final WeatherEffects weather;
+    /**
+     * Whether the map was drawn once. The fog comes in the second frame: the first one already costs the most, and the
+     * graphics card, or the processor of a browser without one, prepares the shader of the fog when it first draws it.
+     */
+    private boolean drawn;
 
     /** The direction the area looks at. */
     private Exposure face;
@@ -130,7 +135,10 @@ final class Surroundings
     void drawBehind(CommandBuffer commands)
     {
         day.draw(commands);
-        weather.drawFog(commands);
+        if (drawn)
+        {
+            weather.drawFog(commands);
+        }
     }
 
     /**
@@ -140,7 +148,11 @@ final class Surroundings
      */
     void drawVeil(CommandBuffer commands)
     {
-        weather.drawVeil(commands);
+        if (drawn)
+        {
+            weather.drawVeil(commands);
+        }
+        drawn = true;
     }
 
     /**
