@@ -775,6 +775,30 @@ pictures `images/evening/*.png` are drawn by `python3 -I scripts/generate-evenin
 
 `images/weather/*.png` are drawn by `python3 -I scripts/generate-weather-pictures.py`: change the script, not the files.
 
+## Avalanches on the map
+
+`AvalancheEffects` shows avalanches on the steep slopes (REQ-57, P-94). They change nothing in the game: nobody is caught, and nothing is
+damaged or closed by them. The [danger](#calendar-snow-and-opening) of the day alone closes the ski routes.
+
+- **How many.** From the danger of the day, between 9:10 and 16:30, always at the same minutes of the same day of an area:
+
+  | Danger | 1 | 2 | 3 | 4 | 5 |
+  |---|---|---|---|---|---|
+  | Avalanches a day, on average | 0 | 0.3 | 1.7 | 4 | 7 |
+
+- **Where.** `SlideFinder` reads the ground once for each size of the display. The snow breaks over the forest, on a slope of 58 to 88 % (30 to 41°)
+  that the player sees, with 40 cm of snow. It follows the way down for 450 to 1 700 m, until the ground is flat, or has under 15 cm of
+  snow. Each one stays 190 m away from the lifts, the runs and the cross-country ski trails, also from those only planned. A mountain with no such
+  slope shows none.
+- **What is seen.** A line opens where the snow breaks, a cloud of powder comes down in 4 to 8 seconds of the player whatever the speed, and
+  settles. Its track and its heaps of snow stay, and fade in a day and a half. An avalanche is wider with more danger. At most three come
+  down at once. They are under the runs, the lifts and the names, in the light of the hour.
+- **Speeds.** There is none when more than a day passes in 5 seconds, as nobody could follow it: those on the map fade in a third of a
+  second. They stop with the time. A saved game does not keep the tracks.
+- **Sound.** A far crack and a low rumble (`Effect.AVALANCHE`), once in 5 seconds at most.
+
+`images/avalanche/*.png` are drawn by `python3 -I scripts/generate-avalanche-pictures.py`: change the script, not the files.
+
 ## Sun, moon and light on the map
 
 `DayEffects` shows the hour over the map (REQ-47), the one of the clock (`DayHours`). It changes nothing in the game.
@@ -1163,7 +1187,8 @@ pointer passes over or for the zoom.
 - **Effects.** `Effect` has them. `ActionSounds` answers each command and each click with one: what is done, chosen, erased or
   refused. `DayWatch` tells what the days bring: a clank for a breakdown, a card for an event and a lower one for
   a trouble, the alphorn when the winter opens and ends. At the normal speed, the bell of the village rings when the lifts open, at noon and when
-  they close. `EveningEffects` adds the rockets, the crackles and the cheers of a [torchlight evening](#torchlight-evenings).
+  they close. `EveningEffects` adds the rockets, the crackles and the cheers of a [torchlight evening](#torchlight-evenings), and
+  `AvalancheEffects` the rumble of an [avalanche](#avalanches-on-the-map).
 - **What is around.** `Ambience` has ten sounds that go on as long as they are true. `Around` says how loud each one is.
 
 | Sound | When it is heard |
@@ -1225,7 +1250,7 @@ the class it tests. The shared logic of the `game` module:
 | Package | Role | May call |
 |---|---|---|
 | `com.b3dgs.snowcracy` | `Game`, what the launchers and the editor call: update rate, resources, launch options, first scene. It holds no rule of the game | All the packages below |
-| `com.b3dgs.snowcracy.scene` | The scenes: their state and the frame they draw. `MapScene`, `TownScreen`, `ParkScreen`, `SetupScreen` | `evening`, `eveningview`, `snowpark`, `parkview`, `parklife`, `isometric`, `audio`, `atmosphere`, `daylight`, `hud`, `guide`, `setup`, `difficulty`, `planning`, `town`, `townview`, `crowd`, `traffic`, `road`, `visitors`, `season`, `staff`, `viewer`, `map`, `overlay`, `painting`, `link`, `resort`, `save`, `strings`, `terrain`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.scene` | The scenes: their state and the frame they draw. `MapScene`, `TownScreen`, `ParkScreen`, `SetupScreen` | `evening`, `eveningview`, `avalancheview`, `snowpark`, `parkview`, `parklife`, `isometric`, `audio`, `atmosphere`, `daylight`, `hud`, `guide`, `setup`, `difficulty`, `planning`, `town`, `townview`, `crowd`, `traffic`, `road`, `visitors`, `season`, `staff`, `viewer`, `map`, `overlay`, `painting`, `link`, `resort`, `save`, `strings`, `terrain`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.hud` | The buttons, the panel, the cards of a lift, of snow cannons, of the visitors, of the budget, of the staff, of the road, of the stamps, of the ski school and of what happens, the day over the map, those of the town and of the snowpark, and the panel of a new game: `Hud`, `TownHud`, `ParkHud`, `SeasonPanel`, `PriceTag`, `DataCard`, `VisitorCard`, `PageCards`, `BudgetCard`, `StaffCard`, `RoadCard`, `StampCard`, `SchoolCard`, `Postcard`, `FigureCard`, `SoundPage`, `SetupPanel`, `GuideNote` | `avalanche`, `evening`, `snowpark`, `nordic`, `audio`, `guide`, `setup`, `difficulty`, `planning`, `town`, `season`, `goals`, `road`, `traffic`, `events`, `visitors`, `school`, `crowd`, `economy`, `snowmaking`, `operation`, `maintenance`, `staff`, `weather`, `calendar`, `map`, `terrain`, `overlay`, `painting`, `link`, `resort`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.guide` | What a new player should do next, and its marks on the map: `Guide`, `Advice`, `LiftIdea`, `GuideMarks` | `planning`, `season`, `resort`, `viewer`, `map`, `overlay`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.audio` | What is heard: `Soundscape`, `Effect`, `Ambience`, `Tune`, `Volumes` | `townlife`, `season`, `events`, `calendar`, `weather`, `save`, `numeric`, the engine |
@@ -1240,6 +1265,7 @@ the class it tests. The shared logic of the `game` module:
 | `com.b3dgs.snowcracy.parkview` | The picture of the snowpark: `ParkView`, `ParkCamera`, `ParkSheet`, `RiderPainter` | `snowpark`, `parklife`, `isometric`, `town`, `viewer`, `daylight`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.evening` | The torchlight descent and the fireworks of the holidays, when they are held and their way: `Evening`, `Descent`, `EveningRules` | `difficulty`, `visitors`, `calendar`, `resort`, the engine |
 | `com.b3dgs.snowcracy.eveningview` | The torches and the fireworks on the display: `EveningEffects`, `TorchLine`, `Fireworks` | `evening`, `season`, `visitors`, `audio`, `crowd`, `viewer`, `map`, `resort`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.avalancheview` | The avalanches on the map, which change no rule: `AvalancheEffects`, `SlideFinder`, `Slide` | `avalanche`, `season`, `weather`, `calendar`, `audio`, `crowd`, `viewer`, `map`, `resort`, `terrain`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.crowd` | The skiers who move on the map: `Crowd`, `CrowdPainter`, `Gliders` | `season`, `nordic`, `visitors`, `school`, `viewer`, `map`, `overlay`, `resort`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.season` | The days of a resort, and what they change: `Season`, `SeasonRules`. What the resorts of the player share, the time, the weather and the snow, is in `Country`, and what the days change in one of them in `ResortDays` | `avalanche`, `evening`, `snowpark`, `nordic`, `goals`, `events`, `difficulty`, `town`, `economy`, `visitors`, `calendar`, `weather`, `operation`, `maintenance`, `staff`, `road`, `snowmaking`, `link`, `resort`, `terrain`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.road` | How the visitors reach the resort, its car parks away from the town and its shuttles: `RoadAccess`, `RoadMap`, `Marshal`, `RoadRules` | `difficulty`, `weather`, `resort`, `terrain`, `save`, `numeric`, the engine |

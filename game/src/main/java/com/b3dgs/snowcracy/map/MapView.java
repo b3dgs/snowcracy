@@ -75,6 +75,16 @@ public final class MapView
     }
 
     /**
+     * Get the ground.
+     * 
+     * @return The ground.
+     */
+    public Terrain getTerrain()
+    {
+        return terrain;
+    }
+
+    /**
      * Get the width of the picture.
      * 
      * @return The width, in pixels.
