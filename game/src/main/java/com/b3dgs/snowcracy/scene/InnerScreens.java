@@ -65,7 +65,7 @@ record InnerScreens(TownScreen town, ParkScreen park)
         {
             return season.getPark().getAltitude();
         }
-        return town.isOpen() ? season.getTown().altitude() : Double.NaN;
+        return town.isOpen() ? season.getSites().town().altitude() : Double.NaN;
     }
 
     /**

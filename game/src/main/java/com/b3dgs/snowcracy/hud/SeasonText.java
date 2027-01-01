@@ -185,8 +185,8 @@ final class SeasonText
     List<Figure> getFigures(Season season, Resort resort)
     {
         final Operation operation = season.getOperation();
-        return List.of(getSite(TOP, season, season.getTop()),
-                       getSite(TOWN, season, season.getTown()),
+        return List.of(getSite(TOP, season, season.getSites().top()),
+                       getSite(TOWN, season, season.getSites().town()),
                        getOpen(RUNS, operation.countRuns(), resort.runs().size()),
                        getOpen(LIFTS, operation.countLifts(), resort.lifts().size()));
     }
@@ -329,7 +329,7 @@ final class SeasonText
      */
     static double getMiddle(Season season)
     {
-        return (season.getTown().altitude() + season.getTop().altitude()) / 2;
+        return (season.getSites().town().altitude() + season.getSites().top().altitude()) / 2;
     }
 
     /**

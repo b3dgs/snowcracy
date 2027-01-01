@@ -218,7 +218,7 @@ final class TownScreen extends InnerScreen
     @Override
     void show(Season days, Light light)
     {
-        final Site site = days.getTown();
+        final Site site = days.getSites().town();
         view.update(planning.getTown(), days.getSnowpack().getDepth(site.altitude(), site.exposure()), light);
     }
 

@@ -574,23 +574,13 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
     }
 
     /**
-     * Get the place where the snow of the town is measured.
+     * Get the two places where the weather and the snow are told.
      * 
-     * @return The place.
+     * @return The bottom and the top of the resort.
      */
-    public Site getTown()
+    public SitePair getSites()
     {
-        return days.getTown();
-    }
-
-    /**
-     * Get the place where the snow of the top is measured: the highest station, or the summit without any lift.
-     * 
-     * @return The place.
-     */
-    public Site getTop()
-    {
-        return days.getTop();
+        return new SitePair(days.getTown(), days.getTop());
     }
 
     /**

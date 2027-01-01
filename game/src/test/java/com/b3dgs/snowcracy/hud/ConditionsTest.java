@@ -87,7 +87,7 @@ final class ConditionsTest
             assertEquals(open ? people : 0, Conditions.countSkiers(season));
             most = Math.max(most, Conditions.countSkiers(season));
             fog |= weather.getFog() > 0;
-            final double wind = weather.getGusts(season.getTop().altitude());
+            final double wind = weather.getGusts(season.getSites().top().altitude());
             assertEquals(List.of(Math.round(wind) + " km/h",
                                  Math.round(100 * weather.sky().getClouds()) + " %",
                                  Math.round(100 * weather.getFog()) + " %",
