@@ -16,6 +16,7 @@
  */
 package com.b3dgs.snowcracy.viewer;
 
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 
 import com.b3dgs.lionengine.AsyncHandle;
@@ -23,6 +24,7 @@ import com.b3dgs.lionengine.AsyncLoading;
 import com.b3dgs.lionengine.AsyncWork;
 import com.b3dgs.lionengine.LogLevel;
 import com.b3dgs.lionengine.WorkerPool;
+import com.b3dgs.lionengine.WorkerTask;
 import com.b3dgs.lionengine.composition.GameContext;
 import com.b3dgs.snowcracy.numeric.Maths;
 
@@ -41,12 +43,16 @@ public final class Workers
     private static final long SHARE = 4;
     /** The bytes that give the picture of a pixel under any snow. */
     private static final long PIXEL = 16;
+    /** The share of the workers for what nobody waits for, as a divisor. */
+    private static final int QUIET = 3;
     /** What the launcher gives the game. */
     private final GameContext context;
     /** The workers. */
     private final WorkerPool pool;
     /** The tiles they keep more than those of the display. */
     private final int kept;
+    /** The works submitted and not done yet. */
+    private final AtomicInteger busy = new AtomicInteger();
 
     /**
      * Create the access to the workers.
@@ -69,7 +75,7 @@ public final class Workers
     {
         super();
         this.context = context;
-        this.pool = pool;
+        this.pool = new Counted(pool, busy);
         this.kept = kept;
     }
 
@@ -117,6 +123,27 @@ public final class Workers
     }
 
     /**
+     * Get how many works can start now.
+     * 
+     * @return The count, 0 or less if there are more works than workers.
+     */
+    int getFree()
+    {
+        return getCount() - busy.get();
+    }
+
+    /**
+     * Get how many works can start now for what nobody waits for: few at the same time, to leave the processor to the
+     * rest.
+     * 
+     * @return The count, 0 or less while enough works are under way.
+     */
+    int getQuiet()
+    {
+        return Math.max(1, (getCount() + 1) / QUIET) - busy.get();
+    }
+
+    /**
      * Start a work.
      * 
      * @param <T> The type of its result.
@@ -151,6 +178,38 @@ public final class Workers
         {
             context.getOptions().log().log(LogLevel.ERROR, "The map could not be painted", exception);
             throw exception;
+        }
+    }
+
+    /**
+     * Workers that count what they have to do.
+     * 
+     * @param pool The workers.
+     * @param busy The works submitted and not done yet.
+     */
+    private record Counted(WorkerPool pool, AtomicInteger busy) implements WorkerPool
+    {
+        @Override
+        public void submit(WorkerTask task)
+        {
+            busy.incrementAndGet();
+            pool.submit(() ->
+            {
+                try
+                {
+                    task.execute();
+                }
+                finally
+                {
+                    busy.decrementAndGet();
+                }
+            });
+        }
+
+        @Override
+        public int getWorkerCount()
+        {
+            return pool.getWorkerCount();
         }
     }
 }

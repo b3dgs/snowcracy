@@ -57,8 +57,8 @@ public final class Game
     private static final int MOST_SAVED = 4 * 1024 * 1024;
     /** The fewest workers that paint the map: one paints ahead while another one paints what is asked. */
     private static final int FEWEST_PAINTERS = 2;
-    /** The most workers that paint the map: more would mostly wait for the memory. */
-    private static final int MOST_PAINTERS = 8;
+    /** The most workers that paint the map: more would be seen as a peak of the processor. */
+    private static final int MOST_PAINTERS = 6;
 
     /**
      * Create the resources of the game, read from the class path under {@link #RESOURCES} on every platform
@@ -127,14 +127,15 @@ public final class Game
     }
 
     /**
-     * Get how many workers paint the map: one processor stays free for the game itself.
+     * Get how many workers paint the map: about half of the processors, the others stay free for the game and for what
+     * else runs on the computer.
      * 
      * @param processors The processors for the map, all of them on a computer.
      * @return The number of workers.
      */
     public static int getPainters(int processors)
     {
-        return Maths.clamp(processors - 1, FEWEST_PAINTERS, MOST_PAINTERS);
+        return Maths.clamp((processors + 2) / 2, FEWEST_PAINTERS, MOST_PAINTERS);
     }
 
     /**

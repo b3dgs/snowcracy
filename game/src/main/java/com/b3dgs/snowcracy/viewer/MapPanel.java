@@ -97,7 +97,7 @@ final class MapPanel
         if (isOpen() && camera.isShown(0, MARGIN))
         {
             resort.update(stepSeconds, camera);
-            ground.update(stepSeconds, camera, resort.isBusy());
+            ground.update(stepSeconds, camera);
         }
     }
 

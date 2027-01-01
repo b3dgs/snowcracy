@@ -74,42 +74,61 @@ final class GroundPainter
     }
 
     /**
-     * Paint every pixel.
+     * Paint every pixel but those of the margin.
      * 
      * @param spot Reads the relief.
      * @param snowy The pixels to set with snow everywhere.
      * @param bare The pixels to set with snow on the far ranges only.
      * @param cover The altitude and the side of each pixel, to set.
+     * @param margin The pixels left on each side.
      */
-    void paint(Spot spot, int[] snowy, int[] bare, SnowCover cover)
+    void paint(Spot spot, int[] snowy, int[] bare, SnowCover cover, int margin)
     {
-        for (int i = 0; i < snowy.length; i++)
+        final int width = panorama.getWidth();
+        for (int y = margin; y < panorama.getHeight() - margin; y++)
         {
-            subject.terrain().getPause().take(i, panorama.getWidth());
-            spot.move(i);
-            if (spot.getV() < 0)
+            subject.terrain().getPause().take();
+            for (int x = margin; x < width - margin; x++)
             {
-                SkyPainter.paint(spot, tone);
-                snowy[i] = tone.getColor();
-                bare[i] = snowy[i];
+                paint(spot, y * width + x, snowy, bare, cover);
             }
-            else
+        }
+    }
+
+    /**
+     * Paint a pixel.
+     * 
+     * @param spot Reads the relief.
+     * @param i The index of the pixel.
+     * @param snowy The pixels to set with snow everywhere.
+     * @param bare The pixels to set with snow on the far ranges only.
+     * @param cover The altitude and the side of each pixel, to set.
+     */
+    private void paint(Spot spot, int i, int[] snowy, int[] bare, SnowCover cover)
+    {
+        spot.move(i);
+        if (spot.getV() < 0)
+        {
+            SkyPainter.paint(spot, tone);
+            snowy[i] = tone.getColor();
+            bare[i] = snowy[i];
+        }
+        else
+        {
+            paintSnow(spot);
+            rock.read(spot);
+            snowy[i] = paintGround(spot, false);
+            final double left = rocky;
+            bare[i] = spot.isNear() ? paintGround(spot, true) : snowy[i];
+            if (spot.isNear())
             {
-                paintSnow(spot);
-                rock.read(spot);
-                snowy[i] = paintGround(spot, false);
-                final double left = rocky;
-                bare[i] = spot.isNear() ? paintGround(spot, true) : snowy[i];
-                if (spot.isNear())
-                {
-                    // Low rock goes under a deep snow, higher ones never do.
-                    final double hidden = DEEPEST * Maths.clamp(1.6 * (rocky - left), 0, 1);
-                    final double groomed = grooming.get(i);
-                    cover.set(i,
-                              meadow.getSnowAltitude(spot, groomed),
-                              Math.max(MeadowPainter.getSnowNeed(spot, groomed), hidden),
-                              spot);
-                }
+                // Low rock goes under a deep snow, higher ones never do.
+                final double hidden = DEEPEST * Maths.clamp(1.6 * (rocky - left), 0, 1);
+                final double groomed = grooming.get(i);
+                cover.set(i,
+                          meadow.getSnowAltitude(spot, groomed),
+                          Math.max(MeadowPainter.getSnowNeed(spot, groomed), hidden),
+                          spot);
             }
         }
     }

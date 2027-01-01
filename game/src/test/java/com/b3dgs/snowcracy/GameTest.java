@@ -209,7 +209,8 @@ final class GameTest
     {
         assertEquals(2, Game.getPainters(1));
         assertEquals(3, Game.getPainters(4));
-        assertEquals(8, Game.getPainters(32));
+        assertEquals(5, Game.getPainters(8));
+        assertEquals(6, Game.getPainters(32));
         final FakeWorkerPool painters = new FakeWorkerPool(2);
         final Scene scene = Game.create(new GameLaunch(Game.createOptions(),
                                                        new HeadlessPlatform(320, 180),

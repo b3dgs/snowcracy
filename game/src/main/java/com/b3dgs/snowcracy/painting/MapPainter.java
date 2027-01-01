@@ -92,7 +92,7 @@ public final class MapPainter // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCou
      */
     public Painting paint()
     {
-        return paint(whole, brush);
+        return paint(whole, brush, 0);
     }
 
     /**
@@ -110,7 +110,7 @@ public final class MapPainter // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCou
         final int size = side + 2 * MARGIN;
         final Panorama part = whole.cut(zoom, left - MARGIN, top - MARGIN, size, size);
         final Brush fine = new Brush(new FallLines(part, near, far, terrain.getPause()), brush);
-        return paint(part, fine).crop(MARGIN, side);
+        return paint(part, fine, MARGIN).crop(MARGIN, side);
     }
 
     /**
@@ -118,9 +118,10 @@ public final class MapPainter // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCou
      * 
      * @param view The view.
      * @param strokes The strokes of the brush on it.
+     * @param margin The pixels on each side that are cut off later: their ground is not painted.
      * @return The picture.
      */
-    private Painting paint(Panorama view, Brush strokes)
+    private Painting paint(Panorama view, Brush strokes, int margin)
     {
         final int width = view.getWidth();
         final int height = view.getHeight();
@@ -129,7 +130,7 @@ public final class MapPainter // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCou
         final Canvas green = new Canvas(width, height, cover, Ink.DUSK);
         final Subject subject = new Subject(terrain, view, resort, true);
         final Spot spot = new Spot(subject, near, far, strokes);
-        new GroundPainter(subject, streaks).paint(spot, white.getPixels(), green.getPixels(), cover);
+        new GroundPainter(subject, streaks).paint(spot, white.getPixels(), green.getPixels(), cover, margin);
         paint(subject, white);
         paint(new Subject(terrain, view, resort, false), green);
         final TownSketch town = TownSketch.of(terrain, view, MapPainter::isGrowing, resort);
