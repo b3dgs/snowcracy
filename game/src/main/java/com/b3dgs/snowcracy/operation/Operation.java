@@ -16,9 +16,7 @@
  */
 package com.b3dgs.snowcracy.operation;
 
-import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Comparator;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -92,8 +90,6 @@ public final class Operation
     private double steepest = Double.MAX_VALUE;
     /** The people at work. */
     private Team team = Team.WHOLE;
-    /** Whether each run is not groomed because nobody has the time. */
-    private boolean[] forgotten = {};
     /** The steep runs that could open. */
     private int steep;
     /** The snow of the runs, in centimeters. */
@@ -120,7 +116,7 @@ public final class Operation
         this.works = works;
         this.snowmaking = snowmaking;
         this.maintenance = maintenance;
-        care = new RunCare(rules.grooming());
+        care = new RunCare(rules.grooming(), this::getSlope);
     }
 
     /**
@@ -251,7 +247,7 @@ public final class Operation
         }
         link();
         rest();
-        groom();
+        care.groom(resort, runs, orders, team.reach());
     }
 
     /**
@@ -381,121 +377,7 @@ public final class Operation
     {
         final Run run = resort.runs().get(index);
         return depths[index] < rules.getDepth(run)
-               || !run.grade().isRoute() && getMorningNeed(index) >= rules.grooming().rough();
-    }
-
-    /**
-     * Get how much a run needs the groomers before the last night of work.
-     * 
-     * @param index The index of the run.
-     * @return The need, from 0 to 1.
-     */
-    public double getNightNeed(int index)
-    {
-        return care.getNeed(resort.runs().get(index));
-    }
-
-    /**
-     * Get how much a run needs the groomers when the lifts open.
-     * 
-     * @param index The index of the run.
-     * @return The need, from 0 to 1: none once groomed.
-     */
-    private double getMorningNeed(int index)
-    {
-        return isGroomed(index) ? 0 : getNightNeed(index);
-    }
-
-    /**
-     * Get how much an open run needs the groomers at an hour.
-     * 
-     * @param index The index of the run.
-     * @param snow The snow, hour by hour.
-     * @param hour The hour.
-     * @return The need, from 0 to 1.
-     */
-    public double getNeed(int index, SnowDay snow, int hour)
-    {
-        final Slope slope = getSlope(resort.runs().get(index).path());
-        final double wear = care.getWear(slope, snow, runs[index] == Status.OPEN);
-        return RunCare.getNeed(getMorningNeed(index), wear, snow, hour);
-    }
-
-    /**
-     * Tell whether a run is a ski route.
-     * 
-     * @param index The index of the run.
-     * @return <code>true</code> if it is: nobody grooms it.
-     */
-    public boolean isRoute(int index)
-    {
-        return resort.runs().get(index).grade().isRoute();
-    }
-
-    /**
-     * Get the work of the groomers on a run.
-     * 
-     * @param index The index of the run.
-     * @param need Its need, from 0 to 1.
-     * @return The work, in kilometers of a usual night.
-     */
-    public double getWork(int index, double need)
-    {
-        return resort.runs().get(index).profile().length() / KILOMETER * rules.grooming().getWork(need);
-    }
-
-    /**
-     * End a day: what it did to the runs is for the groomers of the night.
-     * 
-     * @param snow The snow of the day.
-     */
-    public void endDay(SnowDay snow)
-    {
-        for (int i = 0; i < runs.length; i++)
-        {
-            final Run run = resort.runs().get(i);
-            switch (runs[i])
-            {
-                case PLANNED, SEASON, SNOW -> care.forget(run);
-                default -> care.setNeed(run, getNeed(i, snow, snow.getClosing()));
-            }
-        }
-    }
-
-    /**
-     * Tell whether a run was groomed in the last night.
-     * 
-     * @param index The index of the run.
-     * @return <code>false</code> for a closed run or a ski route, if the player does not want it or if nobody has
-     *         the time.
-     */
-    public boolean isGroomed(int index)
-    {
-        return runs[index] == Status.OPEN && !forgotten[index] && orders.isGroomed(resort.runs().get(index));
-    }
-
-    /**
-     * Get the work of the groomers in the last night.
-     * 
-     * @return The work, in kilometers of a usual night: more when the runs need it more.
-     */
-    public double getGroomed()
-    {
-        return IntStream.range(0, runs.length)
-                        .filter(this::isGroomed)
-                        .mapToDouble(i -> getWork(i, getNightNeed(i)))
-                        .sum();
-    }
-
-    /**
-     * Tell whether a run is not groomed because there are too few drivers.
-     * 
-     * @param index The index of the run.
-     * @return <code>true</code> if so.
-     */
-    public boolean isForgotten(int index)
-    {
-        return forgotten[index];
+               || !run.grade().isRoute() && care.getMorningNeed(index) >= rules.grooming().rough();
     }
 
     /**
@@ -775,33 +657,6 @@ public final class Operation
             lost += runs[i] == Status.OPEN && !access.isSkied(i) ? resort.runs().get(i).profile().length() : 0;
         }
         return lost;
-    }
-
-    /**
-     * Share the open runs between the drivers: those that need it most first, then the easiest, as good skiers
-     * mind rough snow the least.
-     */
-    private void groom()
-    {
-        forgotten = new boolean[runs.length];
-        final List<Integer> open = new ArrayList<>();
-        for (int i = 0; i < runs.length; i++)
-        {
-            if (runs[i] == Status.OPEN && orders.isGroomed(resort.runs().get(i)))
-            {
-                open.add(Integer.valueOf(i));
-            }
-        }
-        open.sort(Comparator.comparing((Integer i) -> Need.of(getNightNeed(i.intValue())))
-                            .reversed()
-                            .thenComparing(i -> resort.runs().get(i.intValue()).grade()));
-        double left = team.reach();
-        for (final Integer index : open)
-        {
-            final double work = getWork(index.intValue(), getNightNeed(index.intValue()));
-            forgotten[index.intValue()] = work > left;
-            left -= work > left ? 0 : work;
-        }
     }
 
     /**

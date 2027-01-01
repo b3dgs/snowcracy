@@ -327,9 +327,9 @@ final class OperationTest
         {
             final Run run = resort.runs().get(i);
             final boolean route = run.grade().isRoute();
-            assertEquals(operation.isForgotten(i), operation.isRough(i));
-            assertEquals(route || operation.isForgotten(i), !operation.isGroomed(i));
-            if (operation.isForgotten(i))
+            assertEquals(operation.getCare().isForgotten(i), operation.isRough(i));
+            assertEquals(route || operation.getCare().isForgotten(i), !operation.getCare().isGroomed(i));
+            if (operation.getCare().isForgotten(i))
             {
                 hardest = run.grade().compareTo(hardest) > 0 ? run.grade() : hardest;
             }
@@ -344,7 +344,7 @@ final class OperationTest
 
         operation.setTeam(new Team(RULES.staff(), 1000, 0));
         operation.update(resort, true, FINE, snowpack);
-        assertTrue(operation.isForgotten(0));
+        assertTrue(operation.getCare().isForgotten(0));
         assertEquals(resort.runs().size(), operation.countRuns(), "A rough run is open");
     }
 
@@ -425,15 +425,15 @@ final class OperationTest
         snow(0);
         operation.update(marked, true, FINE, snowpack);
         assertEquals(Status.OPEN, operation.getRun(0));
-        assertFalse(operation.isGroomed(0));
-        assertFalse(operation.isForgotten(0), "It misses no driver");
+        assertFalse(operation.getCare().isGroomed(0));
+        assertFalse(operation.getCare().isForgotten(0), "It misses no driver");
         assertFalse(operation.isRough(0), "Its skiers look for this snow");
-        final double groomed = operation.getGroomed();
+        final double groomed = operation.getCare().getGroomed();
         operation.update(resort, true, FINE, snowpack);
         assertEquals(Status.PLANNED, operation.getRun(0), "To make a run of it is one more work");
         works.build(resort);
         operation.update(resort, true, FINE, snowpack);
-        assertEquals(groomed + resort.runs().get(0).profile().length() / 1000, operation.getGroomed(), 1.0E-6);
+        assertEquals(groomed + resort.runs().get(0).profile().length() / 1000, operation.getCare().getGroomed(), 1.0E-6);
     }
 
     /**
@@ -446,11 +446,11 @@ final class OperationTest
     private double spoil(Weather weather, int dayOfYear)
     {
         final SnowDay day = new SnowDay(snowpack, weather, new GameDate(dayOfYear), 17);
-        assertEquals(0, operation.getNeed(0, day, SnowDay.FIRST), "Groomed in the night");
-        final double noon = operation.getNeed(0, day, 13);
-        final double end = operation.getNeed(0, day, 17);
+        assertEquals(0, operation.getCare().getNeed(0, day, SnowDay.FIRST), "Groomed in the night");
+        final double noon = operation.getCare().getNeed(0, day, 13);
+        final double end = operation.getCare().getNeed(0, day, 17);
         assertTrue(noon > 0 && noon < end, "It comes little by little");
-        assertEquals(end, operation.getNeed(0, day, 22));
+        assertEquals(end, operation.getCare().getNeed(0, day, 22));
         return end;
     }
 
@@ -484,29 +484,29 @@ final class OperationTest
         snow(0);
         operation.update(resort, true, FINE, snowpack);
         final SnowDay quiet = new SnowDay(snowpack, new Weather(Sky.CLOUDY, 0, 6, 0, 0.35, 10), new GameDate(15), 17);
-        operation.endDay(quiet);
+        operation.getCare().endDay(quiet);
         operation.setTeam(new Team(RULES.staff(), 1000, 0));
         operation.update(resort, true, FINE, snowpack);
-        assertTrue(operation.isForgotten(0));
+        assertTrue(operation.getCare().isForgotten(0));
         assertFalse(operation.isRough(0), "Still good after one day");
-        final double once = operation.getNightNeed(0);
-        operation.endDay(quiet);
-        operation.endDay(quiet);
+        final double once = operation.getCare().getNightNeed(0);
+        operation.getCare().endDay(quiet);
+        operation.getCare().endDay(quiet);
         operation.update(resort, true, FINE, snowpack);
-        assertTrue(operation.getNightNeed(0) > once);
+        assertTrue(operation.getCare().getNightNeed(0) > once);
         assertTrue(operation.isRough(0));
 
         final StateWriter file = new StateWriter();
         operation.getCare().write(resort, file);
-        final double kept = operation.getNightNeed(0);
-        operation.endDay(quiet);
+        final double kept = operation.getCare().getNightNeed(0);
+        operation.getCare().endDay(quiet);
         operation.getCare()
                  .read(resort, new StateReader(new JsonReader().read(file.end(), "test").asObject()));
-        assertEquals(kept, operation.getNightNeed(0), 1.0E-3);
+        assertEquals(kept, operation.getCare().getNightNeed(0), 1.0E-3);
 
         operation.setTeam(Team.WHOLE);
         operation.update(resort, true, FINE, snowpack);
-        operation.endDay(quiet);
+        operation.getCare().endDay(quiet);
         int last = resort.runs().size() - 1;
         while (resort.runs().get(last).grade() != Grade.RED && resort.runs().get(last).grade() != Grade.BLACK)
         {
@@ -517,18 +517,18 @@ final class OperationTest
         for (int i = 0; i < 3; i++)
         {
             operation.update(resort, true, FINE, snowpack);
-            operation.endDay(quiet);
+            operation.getCare().endDay(quiet);
         }
         operation.getOrders().toggle(Automation.GROOMING);
-        final double work = operation.getWork(last, operation.getNightNeed(last));
-        assertTrue(work > operation.getWork(last, 0));
+        final double work = operation.getCare().getWork(last, operation.getCare().getNightNeed(last));
+        assertTrue(work > operation.getCare().getWork(last, 0));
         operation.setTeam(new Team(RULES.staff(), 1000, work));
         operation.update(resort, true, FINE, snowpack);
-        assertTrue(operation.isGroomed(last), "Hard, but it needs it most");
-        assertEquals(work, operation.getGroomed(), 1.0E-9);
+        assertTrue(operation.getCare().isGroomed(last), "Hard, but it needs it most");
+        assertEquals(work, operation.getCare().getGroomed(), 1.0E-9);
 
         operation.update(resort, false, FINE, snowpack);
-        operation.endDay(quiet);
-        assertEquals(RULES.operation().grooming().start(), operation.getNightNeed(last), "Forgotten in summer");
+        operation.getCare().endDay(quiet);
+        assertEquals(RULES.operation().grooming().start(), operation.getCare().getNightNeed(last), "Forgotten in summer");
     }
 }

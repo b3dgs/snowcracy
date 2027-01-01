@@ -20,8 +20,9 @@ import java.util.List;
 
 import com.b3dgs.lionengine.StringTable;
 import com.b3dgs.snowcracy.operation.Need;
-import com.b3dgs.snowcracy.operation.Operation;
+import com.b3dgs.snowcracy.operation.RunCare;
 import com.b3dgs.snowcracy.season.Season;
+import com.b3dgs.snowcracy.weather.SnowDay;
 
 /**
  * Tells how much a run needs the groomers.
@@ -57,11 +58,12 @@ final class GroomingText
      */
     void add(List<String> lines, Season season, int index)
     {
-        final Operation operation = season.getOperation();
-        if (!operation.isRoute(index))
+        final RunCare care = season.getOperation().getCare();
+        if (!care.isRoute(index))
         {
-            final double need = operation.getNeed(index, season.getSnowDay(), season.getSnowHour());
-            final double drivers = operation.getWork(index, need) / season.getRules().staff().reach();
+            final SnowDay snow = season.getSnowDay();
+            final double need = care.getNeed(index, snow, snow.getHour(season.getTime(), season.isFlying()));
+            final double drivers = care.getWork(index, need) / season.getRules().staff().reach();
             final long tenths = Math.max(1, Math.round(drivers * TENTHS));
             lines.add(strings.append(new StringBuilder(),
                                      "status.grooming",
@@ -70,7 +72,7 @@ final class GroomingText
                                      tenths / TENTHS + "." + tenths % TENTHS)
                              .toString());
         }
-        if (operation.isForgotten(index))
+        if (care.isForgotten(index))
         {
             lines.add(strings.get("status.forgotten"));
         }

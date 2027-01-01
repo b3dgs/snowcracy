@@ -444,7 +444,7 @@ public final class Budget
             lifts += running.lift() + energyPrice * running.power() * link.getValue();
         }
         spend(Entry.LIFTS, Math.round(lifts));
-        spend(Entry.RUNS, Math.round(running.run() * operation.getGroomed()));
+        spend(Entry.RUNS, Math.round(running.run() * operation.getCare().getGroomed()));
         spend(Entry.SNOW, Math.round(running.water() * water + energyPrice * running.energy() * energy));
         final long built = getCost(resort, true) + town.getValue() + link.getValue();
         spend(Entry.UPKEEP, Math.round(running.upkeep() * built / GameDate.YEAR));

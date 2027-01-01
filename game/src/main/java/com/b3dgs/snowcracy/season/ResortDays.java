@@ -656,9 +656,9 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
             budget.happen(-evening.getCost());
             budget.hire(staff.getWages());
             budget.drive(getRoad().getCost());
-            staff.pass(operation.countCrew(), operation.getGroomed(), country.getDate().number());
+            staff.pass(operation.countCrew(), operation.getCare().getGroomed(), country.getDate().number());
         }
-        operation.endDay(snowDay);
+        operation.getCare().endDay(snowDay);
     }
 
     /**
