@@ -368,6 +368,18 @@ public final class SetupPanel
     }
 
     /**
+     * Tell whether a point is on the panel.
+     * 
+     * @param pointX The column, in pixels.
+     * @param pointY The line, in pixels.
+     * @return <code>true</code> if it is.
+     */
+    public boolean contains(double pointX, double pointY)
+    {
+        return pointX >= x && pointX < x + width && pointY >= y && pointY < y + height;
+    }
+
+    /**
      * Draw the panel.
      * 
      * @param commands The frame.

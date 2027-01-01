@@ -201,6 +201,18 @@ final class SoundPage
     }
 
     /**
+     * Tell whether a point is on a button or in the space beside it.
+     * 
+     * @param x The column, in pixels.
+     * @param y The line, in pixels.
+     * @return <code>true</code> if it is.
+     */
+    boolean isNear(double x, double y)
+    {
+        return row.isNear(x, y);
+    }
+
+    /**
      * Tell whether a button is there and does nothing now.
      * 
      * @param command Its command.

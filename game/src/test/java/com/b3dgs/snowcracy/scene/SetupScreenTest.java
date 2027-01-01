@@ -581,4 +581,22 @@ final class SetupScreenTest
         assertEquals(SetupPanel.NONE, other.findRow(0, height / 2.0), language);
         assertEquals(SetupPanel.NONE, other.findRow(width - 1.0, height / 2.0), language);
     }
+
+    /**
+     * Test that a click beside the settings goes back to the map without starting a game, and that one on them does not.
+     */
+    @Test
+    void testClickBeside()
+    {
+        input.setPointer(0, WIDTH / 2.0, HEIGHT / 2.0, true);
+        input.press(PointerButton.LEFT);
+        assertFalse(step());
+        input.release(PointerButton.LEFT);
+        step();
+        assertTrue(screen.isOpen());
+        input.setPointer(0, 2, 2, true);
+        input.press(PointerButton.LEFT);
+        assertFalse(step());
+        assertFalse(screen.isOpen());
+    }
 }

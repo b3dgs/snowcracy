@@ -119,6 +119,7 @@ final class ParkHudTest
         expected.addAll(Command.FEATURES);
         expected.addAll(Command.SPEEDS);
         expected.addAll(EnumSet.of(Command.CLOSER, Command.FARTHER));
+        expected.addAll(Command.FOLDS);
         assertEquals(expected, findAll(hud));
         planning.choose(Feature.HALFPIPE);
         hud.show(planning, season, resort, null, null);

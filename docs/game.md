@@ -228,7 +228,7 @@ chosen is lost.
 - **Sliders.** A click or a drag on the line sets a value, the buttons - and + change it by one step and go on while
   they are held. A mark shows the value of the preset, a changed one is in yellow, and a line under the sliders explains
   the one under the pointer. The arrows, or the pad of a gamepad, choose the presets, a mountain or a slider and change it.
-- **Buttons.** Start (Enter, button A), a random mountain, the usual settings, and back (Escape, button B). A random
+- **Buttons.** Start (Enter, button A), a random mountain, the usual settings, and back (Escape, button B, or a click beside the panel). A random
   mountain changes the settings of the mountain only. The usual settings of a mountain made by hand are its own. When the player changed something, or when time passed on a resort
   with lifts, Start asks to be pressed again within 4 seconds, since the resort is lost.
 - **Already built.** [Growth](../game/src/main/java/com/b3dgs/snowcracy/resort/Growth.java) keeps a share of the lifts of
@@ -284,7 +284,9 @@ What the player places is a plan (REQ-21, REQ-25). It is built day after day in 
 | Select a lift, a run, snow cannons, a cross-country ski trail or a blasting line | A click on it without a tool | |
 | Remove what is selected; what is built, only in the works season | Button `tool.remove` | Delete, Backspace |
 | Undo the last change, back to what is built | Button `tool.undo` | U |
-| One step back: the last point, the tool, the selection, the party followed | Right button | Escape |
+| One step back: the page that is open, the last point, the tool, the selection, the party followed | Right button | Escape |
+| Close the page that is open | A click beside it | Escape, or the key of the page |
+| Hide or show again [a part of the interface](#parts-of-the-interface) | The small button beside it | |
 | Show or hide the figures of the visitors | Button `tool.visitors` | V |
 | Show or hide the budget | Button `tool.budget` | B |
 | Show or hide the staff | Button `tool.staff` | W |
@@ -336,6 +338,32 @@ light paper beside the button, on the side that hides the fewest other buttons a
 With touch, it shows while the finger stays on the button. `TipText` gives the texts: a new button needs `tip.<command>` in the
 six languages, and a reason when it can be grey. A test fails for a button without one. Difficulty presets, mountains
 and sliders use the help text they already have.
+
+### Parts of the interface
+
+The player hides each part of the interface that stands over the map, the town or the snowpark with a small button beside it
+(`Fold`), and brings it back with the button left in its place:
+
+| Part | Its button | What stays |
+|---|---|---|
+| The buttons of the tools | `FOLD_MENU`, left of the first one | The button with the sign of a list. The keys still work |
+| The panel at the top left | `FOLD_PANEL`, left of it | The button with an i. In the town and in the snowpark, the buttons under the panel go with it |
+| The snow report, with the legend of the map | `FOLD_REPORT`, after the clocks | The date, the money, the visitors and the buttons of the time |
+| The card of the town or of the snowpark | `FOLD_CARD`, left of it | The button with bars |
+
+- What is hidden is the same on the map, in the town and in the snowpark. It is saved for the device in `hud.json`, apart from
+  the resort, so a new game keeps it.
+- The panel comes back by itself, without its button, for a warning, a debt, a resort for sale and a page the player opens.
+  It goes away again after.
+- When the tools are hidden, the note of the [first minutes](#first-minutes) points to the button that brings them back.
+- **To add a part**, give it a command in `Command.FOLDS`, a `Fold`, and the text `tip.<command>` in the six languages.
+
+A page opened over the map closes with a click beside it: the visitors, the budget, the staff, the road, the stamps, the ski
+school, the rules, the sound and the new game. This click does nothing else: it selects nothing on the map behind. A click
+between two buttons of a page does not close it. While a tool draws, the clicks stay for the map. With something selected, the click closes the page and the selection stays.
+Closing never answers for the player: a click beside an [event](#events) folds its postcard to its strip, without an
+answer, and a click beside the screen of a new game goes back without starting one. A new page goes in `hasPopup`, `closePopup` and
+`isOnPopup` of the `Hud`.
 
 ## Ski routes
 
@@ -817,7 +845,7 @@ and without the engine renderer, and `ResortPlace` tells what is possible in the
 
 `Postcard` shows it on the map and in the town, under the buttons at the left: a picture, what it means, how long there is, and the
 two answers with the price of the first. It opens by itself when there is something to answer or something new, never over the
-buttons, and folds to a strip with its title. A click on the paper folds or opens it. While the player draws, or without room, there is the
+buttons, and folds to a strip with its title. A click on the paper folds or opens it, and a click beside it folds it. While the player draws, or without room, there is the
 strip only. The card has one size for all the events. The pictures are made by `scripts/generate-event-pictures.py`.
 
 To add an event, add a constant to `EventType`, its values in `events.json`, when it is possible in `ResortPlace`, its
@@ -1367,7 +1395,7 @@ the class it tests. The shared logic of the `game` module:
 |---|---|---|
 | `com.b3dgs.snowcracy` | `Game`, what the launchers and the editor call: update rate, resources, launch options, first scene. It holds no rule of the game | All the packages below |
 | `com.b3dgs.snowcracy.scene` | The scenes: their state and the frame they draw. `MapScene`, `TownScreen`, `ParkScreen`, `SetupScreen` | `construction`, `evening`, `eveningview`, `avalancheview`, `snowpark`, `parkview`, `parklife`, `isometric`, `audio`, `atmosphere`, `daylight`, `hud`, `guide`, `setup`, `difficulty`, `planning`, `town`, `townview`, `crowd`, `traffic`, `road`, `visitors`, `season`, `staff`, `viewer`, `map`, `overlay`, `painting`, `link`, `resort`, `save`, `strings`, `terrain`, `numeric`, the engine |
-| `com.b3dgs.snowcracy.hud` | The buttons, the panel, the cards of a lift, of snow cannons, of the visitors, of the budget, of the staff, of the road, of the stamps, of the ski school and of what happens, the day over the map, those of the town and of the snowpark, and the panel of a new game: `Hud`, `TownHud`, `ParkHud`, `SeasonPanel`, `PriceTag`, `DataCard`, `VisitorCard`, `PageCards`, `BudgetCard`, `StaffCard`, `RoadCard`, `StampCard`, `SchoolCard`, `Postcard`, `FigureCard`, `SoundPage`, `SetupPanel`, `GuideNote`, `Tooltip` | `construction`, `avalanche`, `evening`, `snowpark`, `nordic`, `audio`, `guide`, `setup`, `difficulty`, `planning`, `town`, `season`, `goals`, `road`, `traffic`, `events`, `visitors`, `school`, `crowd`, `economy`, `snowmaking`, `operation`, `maintenance`, `staff`, `weather`, `calendar`, `map`, `terrain`, `overlay`, `painting`, `link`, `resort`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.hud` | The buttons, the panel, the cards of a lift, of snow cannons, of the visitors, of the budget, of the staff, of the road, of the stamps, of the ski school and of what happens, the day over the map, those of the town and of the snowpark, and the panel of a new game: `Hud`, `TownHud`, `ParkHud`, `SeasonPanel`, `PriceTag`, `DataCard`, `VisitorCard`, `PageCards`, `BudgetCard`, `StaffCard`, `RoadCard`, `StampCard`, `SchoolCard`, `Postcard`, `FigureCard`, `SoundPage`, `SetupPanel`, `GuideNote`, `Tooltip`, `ToolStack`, `InfoPanel`, `Signposts`, `Fold` | `construction`, `avalanche`, `evening`, `snowpark`, `nordic`, `audio`, `guide`, `setup`, `difficulty`, `planning`, `town`, `season`, `goals`, `road`, `traffic`, `events`, `visitors`, `school`, `crowd`, `economy`, `snowmaking`, `operation`, `maintenance`, `staff`, `weather`, `calendar`, `map`, `terrain`, `overlay`, `painting`, `link`, `resort`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.guide` | What a new player should do next, and its marks on the map: `Guide`, `Advice`, `LiftIdea`, `GuideMarks` | `planning`, `season`, `resort`, `viewer`, `map`, `overlay`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.audio` | What is heard: `Soundscape`, `Effect`, `Ambience`, `Tune`, `Volumes` | `townlife`, `season`, `events`, `calendar`, `weather`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.setup` | The settings the player chooses for a new game: `NewGame`, `Setting`, `Section` | `difficulty`, `map`, `terrain`, `numeric` |

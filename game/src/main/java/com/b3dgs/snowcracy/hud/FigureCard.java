@@ -135,6 +135,26 @@ final class FigureCard
     }
 
     /**
+     * Get the first column.
+     * 
+     * @return The column, in pixels.
+     */
+    double getLeft()
+    {
+        return x;
+    }
+
+    /**
+     * Get the first line.
+     * 
+     * @return The line, in pixels.
+     */
+    double getTop()
+    {
+        return y;
+    }
+
+    /**
      * Tell whether a point is on the card.
      * 
      * @param pointer The column of the point, in pixels.
