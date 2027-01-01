@@ -179,12 +179,12 @@ final class SnowpackTest
     @Test
     void testLine()
     {
-        final Snowpack snowpack = new Snowpack(1000, 3000);
-        assertEquals(Double.POSITIVE_INFINITY, snowpack.getLine(Exposure.NORTH));
-        snowpack.update(new Weather(Sky.WET, 12, 6, 30, 0.35, 20));
-        final double line = snowpack.getLine(Exposure.NORTH);
+        final Snowpack ground = new Snowpack(1000, 3000);
+        assertEquals(Double.POSITIVE_INFINITY, ground.getLine(Exposure.NORTH));
+        ground.update(new Weather(Sky.WET, 12, 6, 30, 0.35, 20));
+        final double line = ground.getLine(Exposure.NORTH);
         assertTrue(line > 1000 && line < 3000, () -> "White from " + line + " m");
-        assertTrue(snowpack.getDepth(line, Exposure.NORTH) >= 5);
-        assertTrue(snowpack.getDepth(line - 50, Exposure.NORTH) < 5);
+        assertTrue(ground.getDepth(line, Exposure.NORTH) >= 5);
+        assertTrue(ground.getDepth(line - 50, Exposure.NORTH) < 5);
     }
 }
