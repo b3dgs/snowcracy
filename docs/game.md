@@ -871,14 +871,20 @@ pictures `images/evening/*.png` are drawn by `python3 -I scripts/generate-evenin
 | Weather | What is seen |
 |---|---|
 | Snow, rain | Flakes over the high ground and drops over the low one, both around the freezing altitude, as many as the water of the day |
-| Wind | Long strokes from gusts of 30 km/h, more up to 90 km/h. The flakes and the drops lean, the clouds go faster |
+| Wind | Only at the heights where the gusts pass 33 km/h, whole from 60 km/h: long strokes, bands of snow that run over the white ground, plumes behind the near ridges that are white. The flakes and the drops lean, the clouds go faster |
 | Fog | It fills the valley on a day without snow or rain, with gusts under 16 km/h and less than 14 °C at sea level |
 | Clouds | They cover the sky, and hide the summits when it snows or rains, lower and darker in a storm |
 
-- The fog and the clouds are on the mountain, under the runs, the lifts and the names. The snow, the rain and the wind are
-  in front of them and of the skiers, under the marks of the player, the panels and the buttons.
+- Each effect is where it happens: the wind is the one of the altitude of the ground (`Weather.getGusts`), the one that
+  closes a lift, so a summit can be in the wind above a calm town, or in the sun above the fog.
+- The fog, the clouds and the blowing snow are on the mountain, under the runs, the lifts and the names, and a thinner part
+  of them is in front, so a lift goes into the fog and is still read. The snow, the rain and the strokes of the wind are in
+  front of them and of the skiers, under the marks of the player, the panels and the buttons.
+- In the town and in the snowpark, the snow, the rain and the wind are those of the altitude of the place.
 - While the player places something, only 35 % of the weather is left, but for the sky. It goes on while the time is
-  stopped, and follows a change of the days in about a second, and in five when the days fly by, so that nothing blinks.
+  stopped, and follows a change of the days in about a second. When the days fly by, the weather of one day is shown for four
+  seconds, then the one of that moment, and it changes in about two seconds: each is read, and nothing blinks.
+  As soon as the time slows down or stops, the weather of the day reached comes.
 - The flakes and the drops keep their size and their speed at every closeness, and go with the map when it is dragged.
 - `Elevations` measures how high and how far the ground of each pixel is, once for a size of the display. The graphics card
   draws the fog from it in one picture (`shaders/fog.frag`), so no tile is painted again. The renderer without a graphics

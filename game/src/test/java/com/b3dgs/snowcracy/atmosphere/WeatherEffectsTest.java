@@ -300,4 +300,112 @@ final class WeatherEffectsTest
         fog.release();
         assertFalse(renderer.isAlive(clouds.texture()));
     }
+
+    /**
+     * Get what is drawn of the fog in front of the runs.
+     * 
+     * @return The commands.
+     */
+    private List<RenderCommand> drawVeil()
+    {
+        final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, FLAKE);
+        effects.drawVeil(commands);
+        return read(commands);
+    }
+
+    /**
+     * Test that the strokes of the wind are only where it blows.
+     */
+    @Test
+    void testWindByHeight()
+    {
+        final double base = ground.getBase();
+        final double top = ground.getTop();
+        // 33 km/h in the middle: nothing is seen under it.
+        final double middle = (base + top) / 2;
+        final Weather windy = Days.create(Sky.CLEAR, 0, 0, 33 * 30 / Days.create(Sky.CLEAR, 0, 0, 30).getGusts(middle));
+        effects.open(ground, windy);
+        int count = 0;
+        for (int i = 0; i < 20; i++)
+        {
+            show(windy, false, 60);
+            for (final RenderCommand command : drawFall())
+            {
+                final double altitude = ground.getAltitude(camera.getPictureX(command.getX()),
+                                                           camera.getPictureY(command.getY()));
+                assertTrue(altitude > middle, () -> "A stroke at " + altitude + " m");
+                count++;
+            }
+        }
+        assertTrue(count > 0, () -> "No stroke from " + base + " m to " + top + " m");
+        assertEquals(1, drawFog().size());
+        assertEquals(1, drawVeil().size());
+    }
+
+    /**
+     * Test the wind in a place shown instead of the map: the one of its altitude, everywhere.
+     */
+    @Test
+    void testInside()
+    {
+        effects.open(ground, STORM);
+        effects.setInside(ground.getBase());
+        show(STORM, false, 120);
+        assertTrue(drawFall().stream()
+                             .anyMatch(command -> command.getSourceHeight() == LONG
+                                                  && command.getY() > HEIGHT * 0.8));
+        final Weather breeze = Days.create(Sky.CLEAR, 0, 0, 30);
+        effects.open(ground, breeze);
+        effects.setInside(0);
+        show(breeze, false, 600);
+        assertTrue(drawFall().isEmpty());
+    }
+
+    /**
+     * Test that the fog of the valley is in front of the runs, and nothing is on a fine day.
+     */
+    @Test
+    void testVeil()
+    {
+        final Weather foggy = Days.create(Sky.CLEAR, 2, 0, 10);
+        effects.open(ground, foggy);
+        show(foggy, false, 10);
+        assertEquals(1, drawVeil().size());
+        effects.open(ground, FINE);
+        show(FINE, false, 10);
+        assertTrue(drawVeil().isEmpty());
+    }
+
+    /**
+     * Test that the wind takes no snow from a green mountain, while it is still seen.
+     */
+    @Test
+    void testGreen()
+    {
+        final Weather gale = Days.create(Sky.CLEAR, 20, 0, 80);
+        effects.open(ground, gale);
+        effects.setSnowLine(Double.POSITIVE_INFINITY);
+        show(gale, false, 120);
+        assertTrue(drawFog().isEmpty());
+        assertTrue(drawVeil().isEmpty());
+        assertFalse(drawFall().isEmpty());
+    }
+
+    /**
+     * Test that the weather of the day is taken as soon as the days do not fly by any more.
+     */
+    @Test
+    void testFlying()
+    {
+        effects.open(ground, FINE);
+        effects.setFlying(true);
+        show(STORM, false, 30);
+        show(FINE, false, 30);
+        final double clouds = effects.getClouds();
+        show(FINE, false, 30);
+        assertTrue(effects.getClouds() > clouds, "The storm is shown for a while");
+        effects.setFlying(false);
+        show(FINE, false, 30);
+        assertTrue(effects.getClouds() < clouds);
+    }
 }
