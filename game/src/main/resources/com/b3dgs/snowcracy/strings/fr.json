@@ -438,7 +438,6 @@
     "hint.access_high": "Depuis l’altitude, on skie sans neige en bas",
     "hint.people": "Fatigués, ils en font moins et s’absentent plus. Leur bonne humeur plaît aux visiteurs.",
     "hint.evening": "Ni flambeaux ni feu d’artifice les vendredis de vacances.",
-    "hint.blasting": "Choisissez un câble de purge pour larguer ses charges en cas de risque d’avalanche.",
     "hint.events": "Le temps s’arrête quand il se passe quelque chose. Une carte postale l’annonce.",
     "guide.lift": "Commencez par une remontée, de la station vers la montagne. Appuyez sur {0}.",
     "guide.lift_start": "Cliquez sur la station : la remontée part d’ici.",

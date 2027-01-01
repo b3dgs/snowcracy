@@ -214,10 +214,6 @@ final class PlanningText
             lines.add(strings.get("hint.overhaul"));
         }
         staff.addPay(lines, season);
-        if (!orders.isAutomatic(Automation.BLASTING))
-        {
-            lines.add(strings.get("hint.blasting"));
-        }
         if (!orders.isAutomatic(Automation.EVENING))
         {
             lines.add(strings.get("hint.evening"));
