@@ -24,7 +24,6 @@ import com.b3dgs.snowcracy.calendar.Calendar;
 import com.b3dgs.snowcracy.economy.Budget;
 import com.b3dgs.snowcracy.evening.Evening;
 import com.b3dgs.snowcracy.events.EventType;
-import com.b3dgs.snowcracy.events.Events;
 import com.b3dgs.snowcracy.fleet.Fleet;
 import com.b3dgs.snowcracy.link.LinkPlan;
 import com.b3dgs.snowcracy.maintenance.Maintenance;
@@ -808,10 +807,9 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
     void open()
     {
         snowDay = new SnowDay(country.getSnowpack(), country.getWeather(0), country.getDate(), calendar.closing());
-        final Events events = country.getEvents();
-        operation.setTroubles(events.isActive(EventType.POWER_CUT),
-                              events.isActive(EventType.AVALANCHE),
-                              events.getRules().steep());
+        operation.setTroubles(country.getEvents().isActive(EventType.POWER_CUT),
+                              country.getEvents().isActive(EventType.AVALANCHE),
+                              country.getEvents().getRules().steep());
         operation.setDanger(country.getDanger(), blasts::isSafe);
         operation.setSnowDay(snowDay);
         final Resort resort = editor.getResort();
