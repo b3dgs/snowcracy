@@ -1049,7 +1049,6 @@ rented. The rules are in
   - Too many skiers bring more accidents: twice as many as a place suits double them, up to 3 times. It changes nothing else.
   - `CrowdSign` shows it on the map as skiers seen from above: one, three or five dots, then nine white ones on red. It is on the badge of each run, beside the
     gauge of the wear of each lift, and under the sign of the snowpark. It is the crowd of the whole day, and nobody is there at night.
-    Without skiers there is no sign, and the badge and the gauge are smaller.
   - A selected run tells its skiers by hectare among those it suits, and what too many of them change. A selected lift tells the seats taken.
 - **Reputation.** The satisfaction of those who go home changes the reputation of the resort, from 0 to 100 %, and the
   reputation changes how many come next. It starts at 50 %.
