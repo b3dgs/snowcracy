@@ -399,6 +399,18 @@ final class SeasonTest
     }
 
     /**
+     * Let the days pass until they stop for something else than the debt, as there was just enough money.
+     */
+    private void runPastDebt()
+    {
+        run(season);
+        while (season.getNotice() == Notice.DEBT)
+        {
+            run(season);
+        }
+    }
+
+    /**
      * Test that a neighbor is bought once, with money that is there, and that both resorts then live together: each has
      * its visitors, its lifts and its town, and they share the days and the money.
      */
@@ -419,15 +431,10 @@ final class SeasonTest
         assertEquals(price, season.getBudget().getCurrent().get(Entry.RESORTS));
         assertFalse(season.buy(other), "It is already bought");
 
-        run(season);
-        if (season.getNotice() == Notice.DEBT)
-        {
-            // There was just enough money.
-            run(season);
-        }
+        runPastDebt();
         assertEquals(season.getDate(), other.getDate());
         assertEquals(Notice.WINTER_STARTS, other.getNotice());
-        run(season);
+        runPastDebt();
         assertEquals(Notice.WINTER_ENDS, other.getNotice());
         assertTrue(season.getReport().getAttendance().getPeople() > 0);
         assertTrue(other.getReport().getAttendance().getPeople() > 0);

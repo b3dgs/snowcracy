@@ -49,6 +49,8 @@ public enum StructureType
     ICE_RINK(2, 2, Service.LEISURE),
     /** A swimming pool. */
     POOL(2, 2, Service.LEISURE),
+    /** The garage of the snow groomers. */
+    GROOMER_GARAGE(2, 1, Service.GROOMERS),
     /** The church, there from the start. */
     CHURCH(1, 1, null),
     /** The foot of the lifts, there from the start. */

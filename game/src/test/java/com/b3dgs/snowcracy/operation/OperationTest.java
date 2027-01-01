@@ -560,7 +560,38 @@ final class OperationTest
         assertEquals(Status.PLANNED, operation.getRun(0), "To make a run of it is one more work");
         works.build(resort);
         operation.update(resort, true, FINE, snowpack);
-        assertEquals(groomed + resort.runs().get(0).profile().length() / 1000, operation.getCare().getGroomed(), 1.0E-6);
+        assertEquals(groomed + operation.getCare().getWork(0, operation.getCare().getNightNeed(0)),
+                     operation.getCare().getGroomed(),
+                     1.0E-6);
+    }
+
+    /**
+     * Test that the runs of a night are shared between the groomers, each run once, and that a steep or a snowy night
+     * takes longer.
+     */
+    @Test
+    void testShare()
+    {
+        works.build(resort);
+        snow(0);
+        operation.update(resort, true, FINE, snowpack);
+        final SnowDay day = new SnowDay(snowpack, FINE, new GameDate(20), 17);
+        final RunCare care = operation.getCare();
+        assertTrue(care.share(day, 100, 0).isEmpty());
+        final List<Shift> all = care.share(day, 1000, 4);
+        assertEquals(4, all.size());
+        final List<Integer> runs = all.stream().flatMap(shift -> shift.getRuns().stream()).sorted().toList();
+        final long routes = resort.runs().stream().filter(run -> run.grade().isRoute()).count();
+        assertEquals(operation.countRuns() - routes, runs.size(), "Nobody grooms the ski routes");
+        assertEquals(runs.size(), runs.stream().distinct().count());
+        final List<Shift> few = care.share(day, 20, 2);
+        final double work = few.stream().mapToDouble(Shift::getWork).sum();
+        assertTrue(work <= 20 && work > 10, "As much as they can: " + work);
+
+        final GroomingRules rules = RULES.operation().grooming();
+        assertEquals(10, 10 / rules.getWork(0.43, 20), 0.1, "A usual night");
+        assertEquals(6, 10 / rules.getWork(1, 20), 0.1, "After a big snowfall");
+        assertEquals(1.3, rules.getWork(0.4, 50) / rules.getWork(0.4, 20), 0.001, "On a steep run");
     }
 
     /**

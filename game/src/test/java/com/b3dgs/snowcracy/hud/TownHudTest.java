@@ -39,6 +39,7 @@ import com.b3dgs.snowcracy.overlay.Fonts;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.season.Season;
 import com.b3dgs.snowcracy.strings.Strings;
+import com.b3dgs.snowcracy.town.Structure;
 import com.b3dgs.snowcracy.town.StructureType;
 import com.b3dgs.snowcracy.town.TownPlanning;
 
@@ -115,6 +116,44 @@ final class TownHudTest
     }
 
     /**
+     * Test that a groomer is sold from its garage.
+     */
+    @Test
+    void testGroomers()
+    {
+        final TownHud hud = new TownHud(resources,
+                                        new RecordingBackend().getTextureStore(),
+                                        fonts,
+                                        Strings.load(resources, Strings.REFERENCE),
+                                        new Volumes(),
+                                        true);
+        hud.setFrame(WIDTH, HEIGHT);
+        hud.setTime(600, 700);
+        final Structure garage = season.getTownEditor()
+                                       .getPlan()
+                                       .getStructures()
+                                       .stream()
+                                       .filter(structure -> structure.type() == StructureType.GROOMER_GARAGE)
+                                       .findFirst()
+                                       .orElseThrow();
+        planning.move(garage.tx(), garage.ty());
+        planning.click();
+        assertEquals(garage, planning.getSelectedStructure());
+        hud.show(planning, season, resort, null, null);
+        final Set<Command> found = findAll(hud);
+        assertTrue(found.contains(Command.GROOMER_BUY));
+        assertTrue(found.contains(Command.GROOMER_SELL));
+        assertFalse(hud.isOff(Command.GROOMER_BUY), "A garage has three places");
+        while (season.getOperation().getCare().getFleet().hasPlace())
+        {
+            assertTrue(season.getOperation().getCare().getFleet().buy());
+        }
+        hud.show(planning, season, resort, null, null);
+        assertTrue(hud.isOff(Command.GROOMER_BUY), "The pointer tells why");
+        hud.close();
+    }
+
+    /**
      * Test that all the tools and buildings can be pressed, and do not move when the panel says less.
      */
     @Test
@@ -133,6 +172,7 @@ final class TownHudTest
         expected.addAll(Command.BUILDINGS);
         expected.addAll(Command.SPEEDS);
         expected.addAll(EnumSet.of(Command.CLOSER, Command.FARTHER));
+        expected.remove(Command.GROOMER_SELL);
         expected.addAll(Command.FOLDS);
         assertEquals(expected, findAll(hud));
 

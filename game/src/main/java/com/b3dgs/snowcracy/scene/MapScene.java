@@ -57,10 +57,8 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     static final int GROUND = 0xFF0F68A8;
     /** The step that starts the first loading: the notice is on the display before, where the only thread is busy. */
     private static final int START_STEP = 3;
-    /** The first column of the panel, in units of the marks of the map. */
-    private static final double PANEL_X = 14;
-    /** The space beside the day, in units of the marks of the map. */
-    private static final double DAY_X = 14;
+    /** The space beside the panel and the day, in units of the marks of the map. */
+    private static final double SIDE_X = 14;
     /** The height of the legend with the space around it, in units of the marks of the map. */
     private static final double LEGEND = 112;
     /** The first line of the panel, under the title of the map, in units of the marks of the map. */
@@ -562,7 +560,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         surroundings.open(loader, context.getPlatform().getLogicalWidth(), context.getPlatform().getLogicalHeight());
         hud.setPlace(context.getPlatform().getLogicalWidth(),
                      context.getPlatform().getLogicalHeight(),
-                     viewer.getX(PANEL_X),
+                     viewer.getX(SIDE_X),
                      viewer.getY(PANEL_Y));
         use();
         confirmation.clear();
@@ -850,7 +848,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         shown.follow(planning);
         shown.forgetAll();
         final boolean right = !loader.getEstate().isTownRight();
-        hud.setDayPlace(viewer.getX(right ? -DAY_X : DAY_X), right, viewer.getY(-LEGEND), viewer.getBottom());
+        hud.setDayPlace(viewer.getX(right ? -SIDE_X : SIDE_X), right, viewer.getY(-LEGEND), viewer.getBottom());
     }
 
     /**

@@ -1162,6 +1162,58 @@ def icon_town_garage(canvas):
     small_car(canvas, 30, 115, 68.0, WHITE)
 
 
+def snow_groomer(canvas, left, base, wide, color, halo=0.0):
+    """Draws a snow groomer seen from the side, driving to the right: a cab on a long track, a blade, a tiller."""
+    unit = wide / 100.0
+
+    def at(x, y):
+        return (left + x * unit, base - y * unit)
+    cab = (at(40, 40), at(40, 72), at(66, 72), at(76, 40))
+    for ring in (halo, 0.0):
+        if halo and not ring:
+            continue
+        canvas.box(left + 14 * unit, base - 27 * unit, left + 84 * unit, base, 13.0 * unit, color, ring)
+        canvas.box(left + 16 * unit, base - 46 * unit, left + 80 * unit, base - 33 * unit, 3.0 * unit, color, ring)
+        canvas.poly(cab, color, ring, 4.0 * unit)
+        canvas.line((at(93, 46), at(89, 22), at(96, 3)), 8.0 * unit, color, ring)
+        canvas.line((at(80, 36), at(89, 28)), 7.0 * unit, color, ring)
+        canvas.line((at(16, 38), at(6, 20)), 7.0 * unit, color, ring)
+        canvas.box(left, base - 18 * unit, left + 11 * unit, base - 2 * unit, 4.0 * unit, color, ring)
+    canvas.box(left + 14 * unit, base - 27 * unit, left + 84 * unit, base, 13.0 * unit, color)
+    canvas.box(left + 16 * unit, base - 46 * unit, left + 80 * unit, base - 33 * unit, 3.0 * unit, color)
+    canvas.poly(cab, color, 0.0, 4.0 * unit)
+    canvas.line((at(93, 46), at(89, 22), at(96, 3)), 8.0 * unit, color)
+    canvas.line((at(80, 36), at(89, 28)), 7.0 * unit, color)
+    canvas.line((at(16, 38), at(6, 20)), 7.0 * unit, color)
+    canvas.box(left, base - 18 * unit, left + 11 * unit, base - 2 * unit, 4.0 * unit, color)
+    canvas.poly((at(47, 48), at(47, 66), at(63, 66), at(69, 48)), None)
+    for x in (27, 41, 57, 71):
+        canvas.disc(left + x * unit, base - 13.5 * unit, 5.6 * unit, None)
+    canvas.box(left + 43 * unit, base - 88 * unit, left + 55 * unit, base - 80 * unit, 3.0 * unit, GOLD)
+
+
+def icon_town_groomer_garage(canvas):
+    """Draws a snow groomer under the wide gold roof of its shed."""
+    canvas.line(((8, 46), (64, 12), (120, 46)), 11.0, GOLD)
+    canvas.line(((12, 50), (12, 120)), 9.0, GOLD)
+    canvas.line(((116, 50), (116, 120)), 9.0, GOLD)
+    snow_groomer(canvas, 25, 120, 80.0, WHITE)
+
+
+def icon_groomer_buy(canvas):
+    """Draws a snow groomer with a gold plus sign: one more machine."""
+    snow_groomer(canvas, 2, 89, 94.0, WHITE)
+    for halo in (6.0, 0.0):
+        canvas.line(((74, 98), (118, 98)), 14.0, GOLD, halo)
+        canvas.line(((96, 76), (96, 120)), 14.0, GOLD, halo)
+
+
+def icon_groomer_sell(canvas):
+    """Draws a snow groomer with a gold minus sign: one machine less."""
+    snow_groomer(canvas, 2, 89, 94.0, WHITE)
+    canvas.line(((74, 98), (118, 98)), 14.0, GOLD, 6.0)
+
+
 def icon_town_bus_station(canvas):
     """Draws a coach seen from the side, with its gold band."""
     canvas.box(6, 26, 122, 100, 10.0, WHITE)
@@ -1480,6 +1532,9 @@ ICONS = (
     ("town-ski-school", icon_town_ski_school, NAVY, "a track between two flags, a lesson"),
     ("town-car-park", icon_town_car_park, NAVY, "a car in its bay"),
     ("town-garage", icon_town_garage, NAVY, "two cars on two decks"),
+    ("town-groomer-garage", icon_town_groomer_garage, NAVY, "a snow groomer under the gold roof of its shed"),
+    ("groomer-buy", icon_groomer_buy, NAVY, "a snow groomer and a plus sign, one more machine"),
+    ("groomer-sell", icon_groomer_sell, NAVY, "a snow groomer and a minus sign, one machine less"),
     ("town-bus-station", icon_town_bus_station, NAVY, "a coach"),
     ("town-ice-rink", icon_town_ice_rink, NAVY, "an ice skate"),
     ("town-pool", icon_town_pool, NAVY, "a swimmer over waves"),

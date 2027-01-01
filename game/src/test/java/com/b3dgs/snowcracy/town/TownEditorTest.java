@@ -109,7 +109,10 @@ final class TownEditorTest
                 assertTrue(editor.getValue() > 0);
                 for (final Service service : Service.values())
                 {
-                    assertTrue(editor.getAmenities().getCapacity(service) > 0, service.name());
+                    // The garages come with the groomers.
+                    assertEquals(service != Service.GROOMERS,
+                                 editor.getAmenities().getCapacity(service) > 0,
+                                 service.name());
                 }
             }
             assertEquals(1140, village.getAmenities().getCapacity(Service.BEDS));

@@ -294,9 +294,9 @@ public final class Budget
     }
 
     /**
-     * Pay what is finished, and the shapers who keep the snowpark as it is.
+     * Pay what is finished or bought, and the shapers who keep the snowpark as it is.
      * 
-     * @param works What was built for the first time, in Flakes.
+     * @param works What was built for the first time or bought, in Flakes, under 0 for what was sold.
      * @param care What the snowpark costs each day, in Flakes.
      */
     public void shape(long works, long care)

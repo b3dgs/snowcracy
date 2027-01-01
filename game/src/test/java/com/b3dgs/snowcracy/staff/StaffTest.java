@@ -64,7 +64,7 @@ final class StaffTest
     StaffTest()
     {
         super();
-        staff.count(resort, lift -> true, run -> true);
+        staff.count(resort, lift -> true, 12);
     }
 
     /**
@@ -107,7 +107,7 @@ final class StaffTest
         assertEquals(Math.round(wages), staff.getWages());
 
         workers = rules.worst();
-        staff.count(resort, resort.lifts().get(0)::equals, run -> false);
+        staff.count(resort, resort.lifts().get(0)::equals, 0);
         assertTrue(staff.isScarce());
         assertEquals(0, staff.getMissing(Trade.CREW));
         assertEquals(0, staff.getNeeded(Trade.DRIVERS));

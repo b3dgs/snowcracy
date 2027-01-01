@@ -71,6 +71,11 @@
     "capacity": 600,
     "days": 14
   },
+  "groomer_garage": {
+    "price": 600000,
+    "capacity": 3,
+    "days": 8
+  },
   "needs": {
     "meals": 0.5,
     "groceries": 0.8,
