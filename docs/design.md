@@ -225,8 +225,8 @@ holidays and attendance, what is open or closed, available workers, the layout a
 - **P-10 Snow cannons** for REQ-64: five models, from an old air-water gun to a snow factory that works in any weather,
   placed in lines beside a run. By default they work by themselves from 1 November to 20 March, until the run has 50 cm
   of snow. The player can also run them at full power, up to 120 cm, or stop them.
-  [The figures](game.md#snow-cannons) are orders of magnitude of real machines. Simulated, they bring the worst winter from 16 to 63 % of the runs open,
-  and hardly change a good one: they insure against bad winters.
+  [The figures](game.md#snow-cannons) are orders of magnitude of real machines. Simulated, they bring the worst winter from 1 to 69 % of the runs open and
+  a usual one from about 50 to 78 %, and pay for themselves in 3 to 12 winters: they insure against bad winters, and earn in usual ones too.
 - **P-11 First costs of the snow cannons**: orders of magnitude of real ones, from about
   6 000 Flakes for an old gun to 650 000 for a snow factory, with 250 to 300 for each meter of run with pipes.
 - **P-12 First market** for REQ-50: at most about 3 000 people think of coming for a day and
@@ -295,7 +295,7 @@ holidays and attendance, what is open or closed, available workers, the layout a
   in summer by themselves. Short repairs take 1 or 2 days, long ones 4 to 10. A worn lift breaks down about five times more
   than a new one, and one that is never overhauled goes on but breaks down more and more. A repair always takes whole days.
 - **P-51 Costs of the repairs** for REQ-68: 5 % of the price of the lift for an overhaul, 0.2 % for a short repair and 1.5 % for a
-  long one, and 500 Flakes for the call. Simulated on four ready-made resorts over six winters: up to about 24 breakdowns
+  long one, and 500 Flakes for the call. Simulated on six ready-made resorts over six winters: up to about 24 breakdowns
   a winter, and 0.04 to 3 million a year, beside an upkeep of 3.2 to 4 million.
 
 - **P-60 Neighbors on the map** for REQ-65: an area has one neighboring resort beside it or two, one on a side at most,
@@ -308,20 +308,20 @@ holidays and attendance, what is open or closed, available workers, the layout a
   and right swapped, and the slopes, the exposure and the sun are those of the other side.
 - **P-63 Snow by the hour** for REQ-53: the sun loosens the east first and softens the west last, from its place in the
   sky, with the temperature, the clouds and the date. The skiers judge the mean of the day. Their opinion is 90 % for
-  packed, 80 % for soft, 75 % for hard, 55 % for wet and 45 % for icy snow. Simulated over two winters on three mountains
-  facing each side, the visitors, their satisfaction and the money of the resort stay within 1 % of a snow without
-  hours, with 4 % fewer accidents.
+  packed, 80 % for soft, 75 % for hard, 55 % for wet and 45 % for icy snow. Simulated over six winters on three mountains
+  facing each side, against a snow without hours, the visitors stay within 2 %, their satisfaction within 1 point and the money of the resort within
+  0.3 million Flakes a winter, with 3 to 10 % fewer accidents.
 - **P-64 Buying a neighbor** for REQ-62: a resort is bought at once, in any season, with its lifts, runs and town. It
-  costs 30 % of what they cost to build. Simulated over five winters on three areas: 18 to 29 million Flakes, paid back in
-  6 to 11 winters. It cannot be sold again.
-- **P-65 Merging with a neighbor** for REQ-62: free, once the reputation of the first resort is 70 %, which a developed one
-  reaches after about one winter. The former owners keep 15 % of what the resort earns, for good. Simulated on four areas:
-  1.3 to 1.5 million Flakes a year, against a price of 18 to 29 million to buy. It is run like one that was bought.
+  costs 30 % of what they cost to build. Simulated on thirty areas, that is 15 to 36 million Flakes. Over six winters on six areas, a resort beside the first one
+  is paid back in 6 to 10 winters, or 44 on the poorest area, and the one behind the ridge in 14 winters or many more. It cannot be sold again.
+- **P-65 Merging with a neighbor** for REQ-62: free, once the reputation of the first resort is 70 %, which most developed ones
+  reach after a winter or two. The former owners keep 15 % of what the resort earns, for good. Simulated on six areas: 0.8 to 1.5 million Flakes
+  a year, against a price of 18 to 30 million to buy. What is left to the player goes from a loss of 0.3 to a gain of 2.2 million a year. It is run like one that was bought.
 - **P-66 Linking resorts** for REQ-62: a cable between the lifts of a neighbor and those of the first resort, over the
-  ridge or over the edge of the map, or a path where the lifts meet. One pass, and skiers go both ways. Simulated on four
-  areas: a gondola over the ridge costs 10 to 15 million Flakes, paid back in 3 to 6 winters on good areas; a cable car to
-  the side costs 26 to 35 million, and takes 5 to 20 winters or more. Wind and closed runs stop a link on 20 to 85 % of
-  the days of winter. Of nine pairs of resorts, two need a lift nearer to the other one first.
+  ridge or over the edge of the map, or a path where the lifts meet. One pass, and skiers go both ways. Simulated on six
+  areas: a gondola over the ridge costs 10 to 18 million Flakes, paid back in 2 to 9 winters; a cable car to
+  the side costs 27 to 29 million, and takes 15 to 26 winters. Wind and closed runs stop a link on 13 to 99 % of
+  the days of winter. On thirty areas, every resort behind the ridge can be linked at once, and 23 of the 51 on a side need a lift nearer to the other one first.
 - **P-67 Free mountains** for REQ-62: about four areas in ten have a side without a resort. It has a mountain with a
   village, which the player opens for 3 million Flakes and builds from nothing. Left as it is, it costs 0.6 million a
   year. Building there costs the whole price of the lifts, where a resort is bought for 30 % of it: it is the way to grow
@@ -343,9 +343,10 @@ holidays and attendance, what is open or closed, available workers, the layout a
 
 - **P-72 Five mountains made by hand** for REQ-12 and REQ-23: invented ones, each with its own way to play. Honeydale is
   gentle and low, for families; Cloudmere is high, with its village on a plain by a lake; Emberhill is a volcano alone;
-  Needlegate is steep, for good skiers; Sunledge is sunny, over a wall to climb first. Simulated over two winters
-  with a whole resort, the runs are open 25 to 77 days a winter in Honeydale, which needs snow cannons, 74 to 112 in
-  Emberhill and 117 to 144 in the others, and each resort earns money. They are drawn by the game from numbers in the code
+  Needlegate is steep, for good skiers; Sunledge is sunny, over a wall to climb first. Simulated over six winters, three times each,
+  with a whole resort, the runs are open 4 to 105 days a winter in Honeydale, 11 to 124 in Emberhill, 65 to 138 in Sunledge and 129 to 145 in the two others. Honeydale loses money in
+  nearly half of the winters and hardly earns over six, so it needs snow cannons: with fan guns on all its runs, for 32 million Flakes, it is open 90 to 135 days and earns every winter.
+  Emberhill loses money in a winter out of four, and the others nearly never. They are drawn by the game from numbers in the code
   ([Mountains made by hand](game.md#mountains-made-by-hand)).
 - **P-73 Choice of the mountain** for REQ-12: six folded maps on the first page of a new game, the random mountain first. A
   mountain made by hand never changes, and its number gives other winters and neighbors. Another value on a slider of the
@@ -379,7 +380,8 @@ holidays and attendance, what is open or closed, available workers, the layout a
   families. Drag lifts and icy snow please them less than those on skis, so that the type of a lift matters for them ([Visitors](game.md#visitors)).
 - **P-85 Gear rental** for REQ-30, REQ-37, REQ-50 and REQ-60: a rental shop has skis and snowboards for 400 people, and the game shares them between
   both. A day costs 22 or 26 Flakes and the resort gets 35 % of it. Who finds nothing left loses 4 tenths of the opinion of
-  the day, and the player only chooses how many shops to build. Simulated over two winters, enough shops bring 0.1 to 0.6 million Flakes more ([Visitors](game.md#visitors)).
+  the day, and the player only chooses how many shops to build. Simulated over six winters against a town without any, the shops bring
+  0.6 to 1.4 million Flakes more a winter to a whole resort, 0.2 to 0.4 to one built to 20 %, and 10 to 13 points of satisfaction ([Visitors](game.md#visitors)).
 - **P-86 Moving carpet** for REQ-28: 400 m at most, as the longest real ones, at 0.7 m/s and up to 25 %, always in a straight line. The
   game suggests it beside the town on gentle slopes. It is the dearest lift on the snow for its length, and in exchange it runs in the wind, needs
   no snow on its way and is easy on a snowboard ([Types of lifts](game.md#types-of-lifts)).
@@ -416,7 +418,7 @@ holidays and attendance, what is open or closed, available workers, the layout a
   as the scale advises against steep slopes at this level. About half of the ready-made resorts have one or two, as their ground decides ([Ski routes](game.md#ski-routes)).
 - **P-92 Cross-country ski trails** for REQ-35: groomed loops of 1 km or more on gentle ground, from a road or the town, for 30 Flakes a meter. They open
   with 15 cm of snow, whatever the wind, the avalanches and the staff do. They have day visitors of their own, and the guests of the
-  town use them when no lift runs. They pay themselves back in a winter or two. The player opens and closes none by hand. About
+  town use them when no lift runs. They pay themselves back in one to three winters. The player opens and closes none by hand. About
   half of the ready-made resorts have one or two, as their ground decides ([Cross-country ski trails](game.md#cross-country-ski-trails)).
 - **P-94 Avalanches on the map** for REQ-57: they are only seen, and change no rule. They come with the danger of the day, by day,
   away from all that the player built, and are left out at the speeds where nobody could follow them ([Avalanches on the map](game.md#avalanches-on-the-map)).

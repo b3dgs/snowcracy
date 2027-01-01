@@ -455,7 +455,7 @@ package `nordic` and their values in `season/nordic.json`; `NordicSurveyor` find
 - **Money.** It costs 30 Flakes a meter, paid when its [works](#works) are over. A day costs 10 Flakes to each skier, who
   leaves 5 in the shops, and each open kilometer costs 30 Flakes a day to groom. It is removed in the works season only.
 - **Figures.** With k kilometers open, k / (k + 5) of the 20 % come. On a day without any run, the trails give the guests of the town up to 40 points of opinion more, for the share of
-  them who finds room. Simulated, two loops of 185 000 Flakes bring 85 000 to 130 000 a winter.
+  them who finds room. Simulated, two loops of about 200 000 Flakes together bring 80 000 to 160 000 a winter, their care paid.
 
 - **Ready-made resorts.** Some have one or two, the others none: `NordicPlanner` lays loops of about 3 to 5 km where the ground beside a road
   climbs 12 m a kilometer at most, out of the lakes and of each other. About half of the random mountains have such ground. Of the
@@ -619,7 +619,9 @@ lifts and runs are, and go away with their run. The same place takes one line an
 - **Figures.** The wet-bulb temperature is T - (1 - h) x (7.2 + 0.35 T), with at least 3 for the last part, for a temperature T and a humidity h of 60 % under
   a clear sky, 75 % under clouds, and 95 % under rain or snow. The run is covered on 30 m of width. 15 % of the water is lost, and the snow made weighs 450 kg a
   cubic meter.
-- **Balance.** Simulated, cannons bring the worst winter from 16 to 63 % of the runs open on average, and change a good winter very little.
+- **Balance.** Simulated over six winters on six ready-made resorts with fan guns on all the runs, the runs open on average go from 1 to 69 % in the worst
+  winter, from about 50 to 78 % in a usual one, and hardly change in the best ones. They cost 17 to 27 million Flakes, bring 2 to 6 million more a winter with a third
+  to twice as many visitors, and pay for themselves in 3 to 12 winters.
 
 `Snowmaking` has the rules, which are data in `season/snowmaking.json`. While cannons are drawn and when they are
 selected, the card shows their picture, number, length of run and cost, and what one of them can do. The panel tells what
@@ -1087,7 +1089,7 @@ are fireworks over it (REQ-54, P-89). The rules are in the package `evening`, wi
   on a speed meanwhile goes on with the day. `EveningWatch` does it, and a saved game keeps the last evening shown. The
   time does not slow down in the snowpark, nor for the descent in the town, from where it is not seen.
 - **Snow report.** It tells the hour of the torches from the morning, then what goes on.
-- **Balance.** Simulated over two winters, 11 to 18 evenings are held.
+- **Balance.** Simulated over six winters on six ready-made resorts, 4 to 9 evenings are held in most winters, and 0 to 3 in one with little snow.
 
 `EveningEffects` shows it, and changes nothing in the game. The night is darker, so that the lights shine. 24 to 64 torches, more with more
 people in the town, come down in two lines that cross each other, and wait for the fireworks in a bow at the bottom. From near,
@@ -1266,7 +1268,7 @@ The figures, in `visitors.json`:
 - **Accidents.** 1.2 a day for 1000 people on groomed runs of their level. A level too hard adds 4 times this, or nearly 7 times when the run is harder than it
   says. Ice makes it x 1.7, a rough run or a ski route x 1.5, and the snowpark adds 2.4 for 1000 riders. A crowd multiplies both, up to x 3. Who gets hurt keeps 30 % of the opinion of the day.
 - **The reputation** moves to the opinion of those who go home, by their number / 5000, and by 20 % of the way a day at most.
-- **Balance.** Simulated, a ready-made resort has 55 000 to 145 000 visitors in most winters and 35 000 at most in a bad one, 70 to 85 % of satisfaction, and queues up to 40 minutes in the
+- **Balance.** Simulated, a ready-made resort has 55 000 to 145 000 visitors in most winters and far fewer in a bad one, a few hundred in the worst, 70 to 85 % of satisfaction, and queues up to 40 minutes in the
   holidays.
 
 The panel of the day has the visitors and their satisfaction. The button `tool.visitors` opens a card with the figures of
@@ -1356,8 +1358,8 @@ The snowpark is a part of a run with rails, jumps and a halfpipe, for skiers and
   leave some of them disappointed. Riding brings more accidents. The shapers cost 0.2 % of the price of the open features each day.
 - **Figures.** Each feature has an appeal: box, rainbow and rail 1, kinked rail 1.2, small jump 1.3, medium jump 1.7, big jump 2.2, halfpipe 3, x the
   taste of the level for its color. The park pleases by 1 - exp(-sum / 4). The share of each level who ride is, on skis then on a snowboard, 2 and 15 % of the
-  beginners, 8 and 40 % of the intermediate ones, 14 and 55 % of the advanced ones, and 18 and 60 % of the experts. Simulated, a park with everything costs 0.4 to 0.7
-  million more than it brings.
+  beginners, 8 and 40 % of the intermediate ones, 14 and 55 % of the advanced ones, and 18 and 60 % of the experts. Simulated over six winters on six ready-made resorts, a park with everything costs 0.7 million Flakes, brings
+  0.15 to 0.27 million more a winter with 3 to 5 % more visitors, and pays for itself in 3 to 5 winters. There are 12 to 22 % more accidents. Four small features for 70 000 Flakes pay for themselves in one.
 
 The card at the right has the snow, what is open, the riders among the places, the cost of the shapers, how much those who learn and the good riders like
 the park, and one sentence on what is missing; or the figures of the feature chosen or selected.
