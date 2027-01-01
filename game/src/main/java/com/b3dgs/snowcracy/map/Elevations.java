@@ -54,7 +54,7 @@ public final class Elevations
     private final double base;
     /** The highest altitude over the lowest one, in meters. */
     private final double rise;
-    /** The height in red, the depth in green and the sky in blue, row by row. */
+    /** The height in red, the depth in green and the sky in blue, row by row, half transparent beside a ridge. */
     private final int[] places;
     /** Where the ground looks at, row by row. */
     private final int[] slopes;
@@ -85,6 +85,7 @@ public final class Elevations
                 slopes[y * width + x] = turn(panorama, terrain, x * step, y * step);
             }
         }
+        new Ridges(places, width).mark(terrain.getPause());
     }
 
     /**
@@ -184,7 +185,8 @@ public final class Elevations
      * Get the places as a picture: the height over the lowest ground in red, 1 for the highest one, the depth in green
      * and the sky in blue.
      * 
-     * @return The pixels, row by row, opaque. They are not a copy, and must not be changed.
+     * @return The pixels, row by row, opaque but half transparent beside a ridge the wind can take snow
+     *         from. They are not a copy, and must not be changed.
      */
     public int[] getPixels()
     {

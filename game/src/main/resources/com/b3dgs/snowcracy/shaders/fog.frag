@@ -1,6 +1,6 @@
-// The fog and the clouds. The picture is the ground: its height in red, its depth in green, the sky in blue. The detail
-// is the clouds: large ones in red, thin ones in green, those of the sky in blue. The pixels are mixed here, since the
-// pictures are read without smoothing.
+// The fog and the clouds. The picture is the ground: its height in red, its depth in green, the sky in blue, and it is
+// half transparent beside a ridge. The detail is the clouds: large ones in red, thin ones in green, those of the sky in
+// blue. The pixels are mixed here, since the pictures are read without smoothing.
 vec4 place(vec2 pixel)
 {
     vec2 corner = floor(pixel - 0.5) + 0.5;
@@ -25,7 +25,7 @@ vec4 cloud(vec2 coord)
                share.y);
 }
 
-// How much of the wind is seen at a height: as GustLayer does.
+// How much of the wind is seen at a height: as Air does.
 float blow(float height)
 {
     return smoothstep(0.05, 0.5, mix(windLow, windHigh, height));
@@ -37,8 +37,13 @@ float white(float height)
     return smoothstep(snowLine - 0.02, snowLine + 0.08, height);
 }
 
+// How much of a plume is enough to see it whole.
+const float FULL = 1.0 / 3.0;
+
 // The snow the wind takes from a ridge, on the sky or on a mountain farther behind: how much of it comes here from the
-// ridges on the left. The far range has none.
+// ridges on the left. The far range has none. Each ridge costs four readings of the picture, a lot without a graphics
+// card: the class Ridges, which follows this function, tells where there is none to look for, and the next ones, always
+// weaker, are left as soon as they cannot change what is seen.
 float plume(vec2 pixel, vec4 ground, float thin)
 {
     float most = 0.0;
@@ -46,6 +51,10 @@ float plume(vec2 pixel, vec4 ground, float thin)
     for (int i = 1; i <= 8; i++)
     {
         float far = (float(i) - 0.5 + thin) / 8.5;
+        if (most >= min(FULL, 1.0 - far))
+        {
+            break;
+        }
         vec2 from = pixel - step * float(i) + vec2(0.0, step.x * far * (1.6 - 2.0 * thin));
         vec4 ridge = place(max(from, vec2(0.5)));
         float apart = max(smoothstep(0.3, 0.7, ground.b), smoothstep(0.02, 0.06, ground.g - ridge.g));
@@ -63,6 +72,15 @@ vec4 shade(vec2 pixel, vec4 color)
     // The clouds go on from a panel of the map to the next one.
     vec2 coord = pixel / pictureSize().x + vec2(panel, 0.0);
 
+    // Nothing to compute where the air is clear: most of the map on most of the days.
+    bool covering = front < 0.5 && clouds > 0.0 && sky > 0.0;
+    float blowing = windHigh > 0.0 ? blow(height) * white(height) * (1.0 - sky) : 0.0;
+    bool ridge = windHigh > 0.0 && texel(pixel).a < 0.75;
+    if (!covering && !ridge && blowing <= 0.0 && valley + summits + haze <= 0.0)
+    {
+        return vec4(0.0);
+    }
+
     // The banks seem flatter and smaller far away.
     vec2 bank = coord * vec2(1.6, 2.6) * (1.0 + ground.g * (1.0 - sky));
     float large = cloud(bank - vec2(drift, 0.0)).r;
@@ -79,17 +97,24 @@ vec4 shade(vec2 pixel, vec4 color)
     // The wind, only at the heights where it is strong: bands of snow that run over the ground, and plumes on the ridges.
     float wind = 0.0;
     float band = 0.0;
-    if (windHigh > 0.0)
+    if (ridge || blowing > 0.0)
     {
         vec2 run = vec2(coord.x * 1.5 - drift * 8.0, coord.y * 11.0 + large * 0.6);
         band = smoothstep(0.35, 0.75, cloud(run).g);
-        wind = blow(height) * white(height) * (1.0 - sky) * (0.5 + 0.5 * band);
-        float gust = cloud(run * vec2(2.0, 1.0)).g;
-        wind = max(wind, min(1.0, 3.0 * plume(pixel, ground, gust)) * (0.45 + 0.55 * smoothstep(0.3, 0.6, gust)));
+        wind = blowing * (0.5 + 0.5 * band);
+        if (ridge)
+        {
+            float gust = cloud(run * vec2(2.0, 1.0)).g;
+            wind = max(wind, min(1.0, plume(pixel, ground, gust) / FULL) * (0.45 + 0.55 * smoothstep(0.3, 0.6, gust)));
+        }
     }
 
     vec2 above = coord * vec2(2.4, 3.6);
-    float cover = cloud(above - vec2(drift, 0.11)).b * 0.75 + thin * 0.25;
+    float cover = 0.0;
+    if (covering)
+    {
+        cover = cloud(above - vec2(drift, 0.11)).b * 0.75 + thin * 0.25;
+    }
     float covered = smoothstep(1.02 - clouds, 1.32 - clouds, cover + 0.12) * min(1.0, clouds * 2.0);
 
     // White where the light comes on them, blue as the shadows of the map elsewhere.
