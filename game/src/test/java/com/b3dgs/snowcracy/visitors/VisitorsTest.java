@@ -807,9 +807,9 @@ final class VisitorsTest
         assertTrue(with.getSummary().getSatisfaction() > crowded.getSummary().getSatisfaction());
         assertTrue(with.getSummary().getSatisfaction() >= without.getSummary().getSatisfaction());
         assertTrue(countPark(crowded) > countPark(with));
-        assertTrue(crowded.getCrowding().isParkOpen());
-        assertEquals(Crowding.CROWDED, crowded.getCrowding().getPark());
-        assertTrue(crowded.getCrowding().getParkDanger() > with.getCrowding().getParkDanger());
+        assertTrue(crowded.getTraffic().getCrowding().isParkOpen());
+        assertEquals(Crowding.CROWDED, crowded.getTraffic().getCrowding().getPark());
+        assertTrue(crowded.getTraffic().getCrowding().getParkDanger() > with.getTraffic().getCrowding().getParkDanger());
         assertEquals(0, countPark(without));
     }
 

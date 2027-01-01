@@ -94,14 +94,14 @@ final class CrowdSignTest
         final Shapes shapes = new Shapes(new RecordingBackend().getTextureStore());
         final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 64);
         gauges.setSnow(season.getSnowDay(), 12);
-        gauges.setCrowding(season.getVisitors().getCrowding());
+        gauges.setTraffic(season.getVisitors().getTraffic());
         gauges.show(map.getEditor().getResort(), season.getOperation(), view);
         gauges.draw(commands, shapes, 0, 0, 1, 1);
         assertTrue(commands.size() > 0);
 
         final int before = commands.size();
         gauges.drawPark(commands, shapes, 0, 0, 1);
-        gauges.setCrowding(null);
+        gauges.setTraffic(null);
         gauges.drawPark(commands, shapes, 0, 0, 1);
         assertEquals(before, commands.size());
     }

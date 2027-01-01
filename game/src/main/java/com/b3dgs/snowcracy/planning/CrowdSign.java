@@ -79,8 +79,9 @@ final class CrowdSign
         {
             if ((places >> i & 1) != 0)
             {
+                final int line = i / SIDE;
                 final double x = left + Math.rint((i % SIDE + 0.5) * size / SIDE - dot / 2);
-                final double y = top + Math.rint((i / SIDE + 0.5) * size / SIDE - dot / 2);
+                final double y = top + Math.rint((line + 0.5) * size / SIDE - dot / 2);
                 drawSkier(commands, shapes, x, y, dot);
             }
         }

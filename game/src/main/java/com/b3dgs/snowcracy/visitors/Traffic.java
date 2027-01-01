@@ -21,6 +21,7 @@ import java.util.List;
 
 import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.resort.Lift;
+import com.b3dgs.snowcracy.snowpark.ParkDay;
 
 /**
  * Where the skiers of a day go and how long they wait at the lifts. Each level chooses its next leg by its tastes, by
@@ -75,6 +76,8 @@ public final class Traffic
     private final double[] streams;
     /** The skiers on each meter of each leg of a run. */
     private final double[] skied;
+    /** How crowded the resort is, <code>null</code> until the skiers are counted. */
+    private DayCrowding crowding;
 
     /**
      * Send the skiers on the trails.
@@ -105,6 +108,27 @@ public final class Traffic
             }
             settle();
         }
+    }
+
+    /**
+     * Count the skiers of each place.
+     * 
+     * @param rules What the visitors follow.
+     * @param park The snowpark, with its riders.
+     */
+    void count(VisitorRules rules, ParkDay park)
+    {
+        crowding = new DayCrowding(rules, this, park);
+    }
+
+    /**
+     * Get how crowded the resort is.
+     * 
+     * @return The crowd of each run, of each lift and of the snowpark, <code>null</code> until it is counted.
+     */
+    public DayCrowding getCrowding()
+    {
+        return crowding;
     }
 
     /**

@@ -29,6 +29,7 @@ effects/ (mono, 64 kbit/s, the sound starts within 5 ms, the lengths are maxima)
     burst.mp3         1.9 s   a firework opens high over the valley: a round deep thump and its echo from the slopes
     crackle.mp3       1.5 s   the gold sparks of a firework crackle as they fall: many tiny dry pops which die out
     cheers.mp3        2.5 s   a small crowd on the snow front cheers and claps with gloves, warm and far, no word
+    avalanche.mp3     6 s     a slab breaks with a far muffled crack, then its low rumble swells across the valley
 
 ambience/ (mono, 64 kbit/s, seamless loops between 7 and 9.9 s, all of different lengths, about -26 LUFS)
     wind.mp3 soft mountain wind, gale.mp3 howling gusts, rain.mp3, birds.mp3 a few alpine birds of a mild morning,
@@ -134,6 +135,12 @@ def shape(signal, response, circular=True):
     size = count if circular else fast(count + RATE // 4)
     spectrum = numpy.fft.rfft(signal, size)
     return numpy.fft.irfft(spectrum * response(numpy.fft.rfftfreq(size, 1.0 / RATE)), size)[:count]
+
+
+def smooth_curve(value):
+    """Smooth step of a curve from 0 to 1, flat at both ends."""
+    value = numpy.clip(value, 0.0, 1.0)
+    return value * value * (3.0 - 2.0 * value)
 
 
 def unit(signal):
@@ -782,6 +789,46 @@ def effect_cheers(random, count):
     return shape(out, lambda freqs: band(freqs, 160, 3200, 1), circular=False)
 
 
+def effect_avalanche(random, count):
+    """Avalanche across a valley: the muffled crack of the slab, then a low rumble which swells for 2 s and dies."""
+    time = seconds(count)
+    # The crack: a dull snap and the thud of the slab which settles, then its echo from the other slope.
+    length = int(0.5 * RATE)
+    short = seconds(length)
+    snap = burst(random, length, 140, 900, 0.022, attack=0.0015) + 0.5 * burst(random, length, 500, 1800, 0.007,
+                                                                               attack=0.001)
+    sweep = numpy.cumsum(58.0 + 50.0 * numpy.exp(-short / 0.04)) / RATE
+    thud = numpy.sin(2.0 * math.pi * sweep) * numpy.exp(-short / 0.11) * numpy.minimum(short / 0.002, 1.0)
+    crack = numpy.zeros(count)
+    crack[:length] = snap / numpy.abs(snap).max() + 0.8 * thud
+    far = shape(crack, lambda freqs: band(freqs, None, 520.0, 1), circular=False)
+    place = int(0.46 * RATE)
+    crack[place:] += 0.32 * far[:count - place]
+    # The rumble: deep snow in motion, which rolls unevenly, with the soft rush of the powder above it.
+    swell = smooth_curve((time - 0.25) / 2.0) ** 1.6 * numpy.exp(-numpy.maximum(time - 2.25, 0.0) / 1.05)
+    roll = 0.55 + 0.45 * slow(random, count, 5.0)
+    deep = noise(random, count, 32, 110, 2) * (0.6 + 0.4 * slow(random, count, 2.0))
+    body = noise(random, count, 90, 340, 1) * roll
+    rush = noise(random, count, 350, 1500, 1) * (0.5 + 0.5 * slow(random, count, 3.0))
+    late = smooth_curve((time - 0.9) / 2.2) * numpy.exp(-numpy.maximum(time - 3.1, 0.0) / 0.8)
+    rumble = (1.0 * deep + 0.75 * body) * swell + 0.16 * rush * late
+    # Blocks which tumble inside the flow: soft thumps, more of them as it swells.
+    thumps = numpy.zeros(count)
+    length = int(0.3 * RATE)
+    short = seconds(length)
+    for _ in range(26):
+        moment = 0.7 + 3.3 * random.uniform(0.0, 1.0) ** 0.8
+        thump = noise(random, length, 45, random.uniform(140.0, 320.0), 1)
+        thump *= numpy.minimum(short / 0.012, 1.0) * numpy.exp(-short / random.uniform(0.04, 0.09))
+        start = int(moment * RATE)
+        last = min(start + length, count)
+        thumps[start:last] += random.uniform(0.3, 1.0) * thump[:last - start]
+    rumble += 0.5 * thumps * numpy.interp(time, (0.0, 2.25, 6.0), (0.3, 1.0, 0.1))
+    out = 0.5 * crack + 0.30 * rumble
+    wet = convolve(out, room(random, 2.6, (2.8, 1.8, 0.6), early=0.12))
+    return shape(out + 0.5 * wet, lambda freqs: band(freqs, 28.0, 2600.0, 1), circular=False)
+
+
 # Name, longest length in seconds, peak in dB, tail fade in seconds, maker, comment of the provenance record.
 EFFECTS = (
     ("press", 0.15, -14.0, 0.01, effect_press, "Finger tap on folded paper, for a button"),
@@ -809,6 +856,8 @@ EFFECTS = (
      "Gold sparks of a firework which crackle as they fall, many tiny dry pops which die out"),
     ("cheers", 2.5, -11.0, 0.6, effect_cheers,
      "Small crowd on the snow front which cheers without a word and claps with gloves, warm and far"),
+    ("avalanche", 6.0, -9.0, 1.2, effect_avalanche,
+     "Avalanche heard from across a valley, the far muffled crack of a slab then a low rumble which swells and dies"),
 )
 # Margin kept under the longest length of an effect, for a decoder which plays the padding of the last frame.
 EFFECT_MARGIN = 0.03

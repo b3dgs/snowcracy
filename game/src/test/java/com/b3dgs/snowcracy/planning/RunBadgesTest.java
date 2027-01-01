@@ -117,7 +117,7 @@ final class RunBadgesTest
                     final int count = draw(season.getOperation(),
                                            season.getSnowDay(),
                                            hour,
-                                           season.getVisitors().getCrowding());
+                                           season.getVisitors().getTraffic().getCrowding());
                     assertTrue(count >= 4 * season.getOperation().countRuns());
                     for (int i = 0; i < resort.runs().size(); i++)
                     {

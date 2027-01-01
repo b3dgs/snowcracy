@@ -22,6 +22,7 @@ import com.b3dgs.snowcracy.map.MapView;
 import com.b3dgs.snowcracy.operation.Operation;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.visitors.DayCrowding;
+import com.b3dgs.snowcracy.visitors.Traffic;
 import com.b3dgs.snowcracy.weather.SnowDay;
 
 /**
@@ -73,11 +74,11 @@ public final class MapGauges
     /**
      * Set the skiers the next gauges show.
      * 
-     * @param day Where the skiers are, <code>null</code> when there is nobody.
+     * @param traffic Where the skiers are, <code>null</code> when there is nobody.
      */
-    public void setCrowding(DayCrowding day)
+    public void setTraffic(Traffic traffic)
     {
-        crowding = day;
+        crowding = traffic == null ? null : traffic.getCrowding();
     }
 
     /**

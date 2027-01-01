@@ -119,7 +119,8 @@ holidays and attendance, what is open or closed, available workers, the layout a
 - **REQ-54 Torchlight evenings.** On a given day of the school holidays, for example each Friday, there is a torchlight descent,
   beautiful to look at, and fireworks after it.
 - **REQ-55 Danger of avalanches.** The risk level of the day is shown close to the weather, as on the international scale.
-- **REQ-57 Snow and grooming of each run.** The map shows the quality of the snow of each run and how much it needs the groomers. The
+- **REQ-57 Avalanches on the map.** The player sees avalanches come down the mountain, as an effect.
+- **REQ-59 Snow and grooming of each run.** The map shows the quality of the snow of each run and how much it needs the groomers. The
   need rises a lot with the snowfall, the rain, the sun and the heat.
 - **REQ-58 Crowding.** The map shows over each run how dense its skiers are, over each lift how full it is, and how crowded the snowpark is.
   Too many skiers raise the risk of accidents.
@@ -372,7 +373,7 @@ holidays and attendance, what is open or closed, available workers, the layout a
 - **P-90 Danger of avalanches** for REQ-55: the European scale from 1 to 5 with its colors. One level a day for the whole area, from the
   fresh snow, the wind, the thaw, the rain and the steepness of the mountain. It makes the event that closes the steep
   runs possible, and closes the ski routes only ([Calendar, snow and opening](game.md#calendar-snow-and-opening)).
-- **P-99 Grooming need** for REQ-57: a need from 0 to 100 % for each run, groomed away in the night. The drivers go by themselves where it is the
+- **P-99 Grooming need** for REQ-59: a need from 0 to 100 % for each run, groomed away in the night. The drivers go by themselves where it is the
   highest (REQ-60), and a run is rough from 50 % in the morning only. A badge on each open run shows its snow and its need. Simulated
   over five winters on six ready-made resorts, 0 to 7 % of the open runs are rough, and satisfaction and visitors stay as without this
   rule ([Calendar, snow and opening](game.md#calendar-snow-and-opening)).
@@ -387,6 +388,8 @@ holidays and attendance, what is open or closed, available workers, the layout a
   with 15 cm of snow, whatever the wind, the avalanches and the staff do. They have day visitors of their own, and the guests of the
   town use them when no lift runs. They pay themselves back in a winter or two. The player opens and closes none by hand. About
   half of the ready-made resorts have one or two, as their ground decides ([Cross-country ski trails](game.md#cross-country-ski-trails)).
+- **P-94 Avalanches on the map** for REQ-57: they are only seen, and change no rule. They come with the danger of the day, by day,
+  away from all that the player built, and are left out at the speeds where nobody could follow them ([Avalanches on the map](game.md#avalanches-on-the-map)).
 
 ## Open questions
 

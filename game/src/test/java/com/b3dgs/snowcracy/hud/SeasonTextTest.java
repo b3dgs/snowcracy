@@ -241,7 +241,7 @@ final class SeasonTextTest
 
         final StringTable english = Strings.load(Game.createResources(), Strings.REFERENCE);
         final SeasonText text = new SeasonText(english);
-        final DayCrowding crowding = season.getVisitors().getCrowding();
+        final DayCrowding crowding = season.getVisitors().getTraffic().getCrowding();
         assertTrue(text.getStatus(season, run)
                        .get(3)
                        .endsWith("skiers per hectare, " + english.get(crowding.getRun(run.index()).getKey())));
