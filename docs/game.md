@@ -1122,7 +1122,8 @@ pictures `images/evening/*.png` are drawn by `python3 -I scripts/generate-evenin
 - `Elevations` measures how high and how far the ground of each pixel is, once for a size of the display. The graphics card
   draws the fog from it in one picture (`shaders/fog.frag`), so no tile is painted again. `Ridges` marks the places beside a near
   ridge, the only ones where the shader looks for a plume: on a browser without a graphics card, looking for them everywhere
-  stops the page. The renderer without a graphics card shows no fog and no cloud. What falls is the precipitation of the
+  stops the page. The fog comes in the second frame of the map, since its shader is prepared when it is first drawn.
+  The renderer without a graphics card shows no fog and no cloud. What falls is the precipitation of the
   engine.
 
 `images/weather/*.png` are drawn by `python3 -I scripts/generate-weather-pictures.py`: change the script, not the files.
