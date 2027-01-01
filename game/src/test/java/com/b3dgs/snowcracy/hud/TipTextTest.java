@@ -44,11 +44,6 @@ final class TipTextTest
     /** The buttons of the time, not explained. */
     private static final Set<Command> TIME = EnumSet.copyOf(Command.SPEEDS);
 
-    static
-    {
-        TIME.addAll(Command.RHYTHMS);
-    }
-
     /**
      * Load the texts of a language.
      * 

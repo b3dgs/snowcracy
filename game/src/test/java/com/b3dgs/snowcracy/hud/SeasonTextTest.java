@@ -130,7 +130,7 @@ final class SeasonTextTest
         season.togglePause();
         while (text.getStatus(season, cannons).get(0).startsWith("Planned"))
         {
-            season.update(DAY, true);
+            season.update(0.1, true);
         }
         assertTrue(text.getStatus(season, cannons).get(0).startsWith("Under construction: "));
         season.togglePause();

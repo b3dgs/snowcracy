@@ -33,7 +33,7 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
 import com.b3dgs.snowcracy.Game;
 import com.b3dgs.snowcracy.audio.Effect;
 import com.b3dgs.snowcracy.avalanche.DangerLevel;
-import com.b3dgs.snowcracy.calendar.Rhythm;
+import com.b3dgs.snowcracy.calendar.Pace;
 import com.b3dgs.snowcracy.crowd.PictureFiles;
 import com.b3dgs.snowcracy.map.MapView;
 import com.b3dgs.snowcracy.map.PisteMap;
@@ -219,22 +219,20 @@ final class AvalancheEffectsTest
         int days = 0;
         while (days < 6)
         {
-            season.setRhythm(Rhythm.SEASON);
             final double day = Math.floor(season.getTime());
             int steps = 0;
             while (Math.floor(season.getTime()) == day
                    || !season.getOperation().getDanger().isAtLeast(DangerLevel.HIGH))
             {
                 // The time stops when the winter starts and ends.
-                season.setSpeed(2);
+                season.setSpeed(Pace.FLYING);
                 season.update(0.1, false);
                 effects.update(0.1);
                 steps++;
                 assertTrue(steps < 5 || effects.getMoving() == 0, "Too fast to be seen");
             }
             days++;
-            season.setRhythm(Rhythm.DAY);
-            season.setSpeed(3);
+            season.setSpeed(Pace.NORMAL);
             final double now = Math.floor(season.getTime());
             while (Math.floor(season.getTime()) == now && season.getMinute() < SlideHours.LAST)
             {
@@ -245,8 +243,7 @@ final class AvalancheEffectsTest
         }
         assertTrue(sounds.size() > days && sounds.stream().allMatch(sound -> sound == Effect.AVALANCHE));
         assertTrue(draw(effects) > 0, "The tracks");
-        season.setRhythm(Rhythm.SEASON);
-        season.setSpeed(2);
+        season.setSpeed(Pace.FLYING);
         for (int i = 0; i < 20; i++)
         {
             season.update(0.1, false);

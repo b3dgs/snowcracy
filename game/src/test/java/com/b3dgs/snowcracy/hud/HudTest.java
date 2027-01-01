@@ -209,7 +209,6 @@ final class HudTest
             }
         }
         expected.removeAll(Command.SPEEDS);
-        expected.removeAll(Command.RHYTHMS);
         assertEquals(expected, told);
 
         hud.unlight();

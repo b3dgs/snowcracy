@@ -302,7 +302,6 @@ final class SeasonTest
         pass(days);
         assertEquals(new Progress(1, needed),
                      works.getProgress(editor.getResort(), editor.getResort().lifts().get(0)));
-        assertFalse(days.isQuiet());
         assertTrue(editor.isUndoable(), "The works can be given up until they are finished");
         assertEquals(0, days.getBudget().getCurrent().get(Entry.WORKS));
         for (int i = 1; i < needed; i++)
