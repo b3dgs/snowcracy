@@ -23,7 +23,9 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Set;
 
 import com.b3dgs.lionengine.StringTable;
@@ -60,6 +62,8 @@ final class SetupScreenTest
     private static final int LETTER = 13;
     /** The duration of a step, in seconds. */
     private static final double STEP = 0.02;
+    /** How long the pointer stays at a place to light it, in seconds. */
+    private static final double LIT = 0.2;
 
     /** The renderer. */
     private final RecordingBackend renderer = new RecordingBackend();
@@ -404,24 +408,75 @@ final class SetupScreenTest
     }
 
     /**
-     * Count what is drawn once the pointer has been at a point for a while.
+     * Count what is drawn once the pointer has been at a point, for less time than it takes to explain it.
      * 
      * @param place The column and the line.
      * @return The number of commands of the frame.
      */
     private int count(double... place)
     {
+        input.setPointer(0, 0, 0, false);
+        step();
         input.setPointer(0, place[0], place[1], true);
-        for (int i = 0; i < 1 / STEP; i++)
+        for (int i = 0; i < LIT / STEP; i++)
         {
             step();
         }
+        return draw();
+    }
+
+    /**
+     * Count what is drawn.
+     * 
+     * @return The number of commands of the frame.
+     */
+    private int draw()
+    {
         final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 4096);
         try (Shapes shapes = new Shapes(renderer.getTextureStore()))
         {
             screen.draw(commands, shapes);
         }
         return commands.size();
+    }
+
+    /**
+     * Test that a button, a preset, a mountain and the control of a setting are explained, and not the rest.
+     */
+    @Test
+    void testTips()
+    {
+        final List<double[]> places = new ArrayList<>(List.of(find(panel, Command.SETUP_START),
+                                                              find(panel, Command.SETUP_RELAXED),
+                                                              find(0, -1),
+                                                              find(0, 0),
+                                                              find(0, 1)));
+        for (int i = 0; i < WIDTH * HEIGHT && places.size() < 6; i += 10 * WIDTH + 10)
+        {
+            if (panel.findArea(i % WIDTH, i / WIDTH) != null)
+            {
+                places.add(new double[]{i % WIDTH, i / WIDTH});
+            }
+        }
+        assertEquals(6, places.size());
+        for (final double[] place : places)
+        {
+            // Away from the buttons long enough for the next one to wait again.
+            count(1, 1);
+            count(1, 1);
+            final int lit = count(place);
+            for (int i = 0; i < 1 / STEP; i++)
+            {
+                step();
+            }
+            assertTrue(draw() > lit);
+        }
+        final int plain = count(1, 1);
+        for (int i = 0; i < 1 / STEP; i++)
+        {
+            step();
+        }
+        assertEquals(plain, draw());
     }
 
     /**

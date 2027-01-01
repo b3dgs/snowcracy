@@ -356,6 +356,17 @@ final class Postcard
     }
 
     /**
+     * Tell whether a button is there and does nothing now.
+     * 
+     * @param command Its command.
+     * @return <code>true</code> if so.
+     */
+    boolean isOff(Command command)
+    {
+        return Button.isOff(buttons, command);
+    }
+
+    /**
      * Draw the card or the strip.
      * 
      * @param commands The frame.

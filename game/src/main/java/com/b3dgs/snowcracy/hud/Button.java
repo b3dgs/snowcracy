@@ -123,6 +123,25 @@ final class Button
     }
 
     /**
+     * Tell whether a button is there and does nothing now.
+     * 
+     * @param buttons The buttons.
+     * @param command Its command.
+     * @return <code>true</code> if so.
+     */
+    static boolean isOff(List<Button> buttons, Command command)
+    {
+        for (final Button button : buttons)
+        {
+            if (button.command == command && button.present && !button.on)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
      * Find the button at a point.
      * 
      * @param buttons The buttons.

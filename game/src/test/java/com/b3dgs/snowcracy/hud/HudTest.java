@@ -177,6 +177,45 @@ final class HudTest
     }
 
     /**
+     * Test that each button but those of the time is explained once the pointer stays on it, also when it does nothing.
+     */
+    @Test
+    void testTips()
+    {
+        hud.setKeys(command -> command == Command.LIFT ? "L" : null);
+        planning.choose(Tool.LIFT);
+        hud.show(planning, season, null, null);
+        hud.setZoom(true, false);
+        final int plain = count();
+        final Set<Command> told = EnumSet.noneOf(Command.class);
+        final Set<Command> expected = findAll();
+        for (int x = 5; x < WIDTH; x += 10)
+        {
+            for (int y = 5; y < HEIGHT; y += 10)
+            {
+                final Command command = hud.find(x, y);
+                if (command != null && !told.contains(command))
+                {
+                    hud.light(x, y, 0);
+                    hud.light(x, y, Hover.DURATION);
+                    final int lit = count();
+                    hud.light(x, y, Tooltip.DELAY);
+                    if (count() > lit)
+                    {
+                        told.add(command);
+                    }
+                    hud.light(WIDTH / 2.0, HEIGHT / 2.0, 1);
+                }
+            }
+        }
+        assertEquals(expected, told);
+
+        hud.unlight();
+        assertEquals(plain, count());
+        hud.close();
+    }
+
+    /**
      * Test that each button that does something is lit under the pointer, and only then.
      */
     @Test
@@ -193,8 +232,9 @@ final class HudTest
             {
                 if (hud.find(x, y) != null)
                 {
-                    hud.light(x, y, 1);
-                    hud.light(x, y, 1);
+                    hud.unlight();
+                    hud.light(x, y, Hover.DURATION);
+                    hud.light(x, y, Hover.DURATION);
                     if (count() > plain)
                     {
                         lit.add(hud.find(x, y));
