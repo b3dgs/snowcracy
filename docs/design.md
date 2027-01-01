@@ -119,6 +119,7 @@ holidays and attendance, what is open or closed, available workers, the layout a
 - **REQ-54 Torchlight evenings.** On a given day of the school holidays, for example each Friday, there is a torchlight descent,
   beautiful to look at, and fireworks after it.
 - **REQ-55 Danger of avalanches.** The risk level of the day is shown close to the weather, as on the international scale.
+- **REQ-56 Avalanches on the map.** The player sees avalanches come down the mountain, as an effect.
 
 ### Skiers
 
@@ -376,6 +377,8 @@ holidays and attendance, what is open or closed, available workers, the layout a
   with 15 cm of snow, whatever the wind, the avalanches and the staff do. They have day visitors of their own, and the guests of the
   town use them when no lift runs. They pay themselves back in a winter or two. The player opens and closes none by hand. About
   half of the ready-made resorts have one or two, as their ground decides ([Cross-country ski trails](game.md#cross-country-ski-trails)).
+- **P-93 Avalanches on the map** for REQ-56: they are only seen, and change no rule. They come with the danger of the day, by day,
+  away from all that the player built, and are left out at the speeds where nobody could follow them ([Avalanches on the map](game.md#avalanches-on-the-map)).
 
 ## Open questions
 
