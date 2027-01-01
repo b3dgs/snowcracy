@@ -215,6 +215,26 @@ public final class Elevations
     }
 
     /**
+     * Get the altitude of the lowest ground the heights tell.
+     * 
+     * @return The altitude, in meters.
+     */
+    public double getBase()
+    {
+        return base;
+    }
+
+    /**
+     * Get the altitude of the highest ground the heights tell.
+     * 
+     * @return The altitude, in meters.
+     */
+    public double getTop()
+    {
+        return base + rise;
+    }
+
+    /**
      * Get the altitude of the ground seen at a point, the one of the highest ground in the sky.
      * 
      * @param x The column, in pixels of the picture.
