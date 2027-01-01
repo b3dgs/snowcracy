@@ -100,7 +100,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     private Hud hud;
     /** The settings of a new game, <code>null</code> before the scene is entered. */
     private SetupScreen setup;
-    /** The skiers and the cable cars between the resorts, <code>null</code> before the scene is entered. */
+    /** The skiers and the cable cars between the resorts, <code>null</code> before their pictures are read. */
     private CrowdLayer crowd;
     /** The town and the snowpark, <code>null</code> before the scene is entered. */
     private InnerScreens places;
@@ -156,12 +156,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         final Resources resources = context.getOptions().shaders();
         strings = Strings.load(resources, Locale.getDefault().getLanguage());
         fonts = Fonts.load(resources);
-        loader = new MapLoader(context, workers, source, strings, fonts, pictures ->
-        {
-            // Shown on any area: ready before the first one is painted.
-            surroundings = new Surroundings(pictures.weather(), context.getRenderer(), getViewer().getCamera());
-            hud.getIcons().add(pictures.buttons());
-        }, this::open);
+        loader = new MapLoader(context, workers, source, strings, fonts, this::start, this::open);
         loader.getPanels().setListener((ground, panel) ->
         {
             surroundings.unfold(ground, getViewer().getCamera(panel), panel);
@@ -173,6 +168,21 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         viewer = loader.getViewer();
         hand = new MapHand(viewer.getCamera(),
                            pointer -> !hud.contains(input.getPointerX(pointer), input.getPointerY(pointer)));
+    }
+
+    /**
+     * Take the pictures shown on any area, ready before the first one is painted.
+     * 
+     * @param pictures The pictures.
+     */
+    private void start(FirstPictures pictures)
+    {
+        surroundings = new Surroundings(pictures.weather(), context.getRenderer(), viewer.getCamera());
+        hud.getIcons().add(pictures.buttons());
+        crowd = new CrowdLayer(loader.getEstate(),
+                               context.getRenderer(),
+                               pictures.crowd(),
+                               answers.getSounds()::play);
     }
 
     /**
@@ -188,7 +198,6 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         final NewGame game = new NewGame();
         final SetupPanel panel = new SetupPanel(context.getOptions().shaders(), getTextures(), fonts, strings, game);
         setup = new SetupScreen(game, panel, new AreaPictures(workers, game, panel)::update);
-        crowd = new CrowdLayer(loader.getEstate(), context.getRenderer(), context.getOptions().shaders(), sounds::play);
         places = new InnerScreens(new TownScreen(context, workers, input, fonts, strings, sounds, exit),
                                   new ParkScreen(context, workers, input, fonts, strings, sounds, exit));
         fit();
@@ -366,7 +375,10 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         hud.close();
         setup.release();
         places.close();
-        crowd.close();
+        if (crowd != null)
+        {
+            crowd.close();
+        }
         shapes.close();
     }
 
@@ -1003,15 +1015,6 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     }
 
     /**
-     * Fold the card of what happens, or open it.
-     */
-    private void foldEvent()
-    {
-        hud.foldEvent();
-        show();
-    }
-
-    /**
      * Give what is drawn or selected a type of lift, a model or a mode of snow cannons.
      * 
      * @param command The command.
@@ -1049,7 +1052,11 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
             case FARTHER -> hand.zoom(-1);
             case LEFTWARD -> loader.getWays().go(-1);
             case RIGHTWARD -> loader.getWays().go(1);
-            case EVENT_FOLD -> foldEvent();
+            case EVENT_FOLD ->
+            {
+                hud.foldEvent();
+                show();
+            }
             default -> loader.getWays().cross();
         }
     }

@@ -162,7 +162,7 @@ public final class MapPainter // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCou
         pause.take();
         ways.paintRoads();
         pause.take();
-        new ForestPainter(shown, forest, canvas).paint();
+        new ForestPainter(shown, forest, canvas).paint(pause);
         ways.paintStreets();
         final TownSketch hamlets = TownSketch.of(terrain, shown.panorama(), building -> !isGrowing(building), resort);
         new TownPainter(hamlets, canvas, shown.snowy()).paint(hamlets.items());

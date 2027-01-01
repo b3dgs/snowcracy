@@ -10,8 +10,9 @@ settings, so that the first map is the same everywhere. It has no lift and no ru
 
 - The map takes a few seconds to draw: a loading worker does it, behind the text `map.drawing` on a plain blue ground.
   A web page has a single thread: the drawing stops for a moment every 16 ms (`Pause`), so that the page goes on,
-  also while a picture is decoded (`PausedStream`). The pictures of the weather and of the buttons are read, and the
-  shaders prepared, before the first map is drawn: the frame that shows it has less to do.
+  also while a picture is decoded (`PausedStream`). The same worker reads the pictures of the weather, of the
+  buttons, of the skiers, of the cars and of the evening before the first map (`FirstPictures`), so that the first frame
+  does not wait for them. The shaders are prepared then too: the frame that shows the map has less to do.
 - The button `tool.new` (key N, button Y of a gamepad) opens the screen of a [new game](#new-game). The map shown stays
   until the new one is ready, and a press meanwhile does nothing.
 - The button `tool.exit` (key Q) ends the game: it closes the window on a computer and the activity on Android. A web

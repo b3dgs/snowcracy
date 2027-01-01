@@ -16,16 +16,9 @@
  */
 package com.b3dgs.snowcracy.crowd;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.UncheckedIOException;
-
 import com.b3dgs.lionengine.graphics.PixelBuffer;
-import com.b3dgs.lionengine.graphics.PngDecoder;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.TextureStore;
-import com.b3dgs.lionengine.resources.ResourceKey;
-import com.b3dgs.lionengine.resources.Resources;
 
 /**
  * Small pictures side by side in a file, in the size they are shown at.
@@ -58,29 +51,20 @@ public final class PictureSheet
     private int height;
 
     /**
-     * Load the pictures.
+     * Create the pictures.
      * 
-     * @param resources The game resources.
+     * @param sheet The pixels of the file.
      * @param textures The textures of the renderer.
-     * @param file The file.
      * @param columns The pictures from left to right.
      * @param rows The pictures from top to bottom.
-     * @throws UncheckedIOException If they cannot be read.
      */
-    public PictureSheet(Resources resources, TextureStore textures, ResourceKey file, int columns, int rows)
+    public PictureSheet(PixelBuffer sheet, TextureStore textures, int columns, int rows)
     {
         super();
+        this.sheet = sheet;
         this.textures = textures;
         this.columns = columns;
         this.rows = rows;
-        try (InputStream input = resources.open(file))
-        {
-            sheet = new PngDecoder().decode(input);
-        }
-        catch (final IOException exception)
-        {
-            throw new UncheckedIOException(exception);
-        }
     }
 
     /**

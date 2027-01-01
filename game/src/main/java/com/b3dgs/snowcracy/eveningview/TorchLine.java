@@ -20,9 +20,9 @@ import java.util.Objects;
 
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.TextureStore;
-import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.snowcracy.crowd.CrowdPainter;
 import com.b3dgs.snowcracy.crowd.Outfits;
+import com.b3dgs.snowcracy.crowd.PictureFiles;
 import com.b3dgs.snowcracy.evening.Descent;
 import com.b3dgs.snowcracy.map.MapView;
 import com.b3dgs.snowcracy.numeric.Maths;
@@ -117,14 +117,14 @@ final class TorchLine
      * Create the line.
      * 
      * @param pictures The pictures.
-     * @param resources The game resources.
+     * @param files The files of the pictures, read.
      * @param textures The textures of the renderer.
      */
-    TorchLine(EveningPictures pictures, Resources resources, TextureStore textures)
+    TorchLine(EveningPictures pictures, PictureFiles files, TextureStore textures)
     {
         super();
         this.pictures = pictures;
-        outfits = new Outfits(resources, textures);
+        outfits = new Outfits(files, textures);
     }
 
     /**

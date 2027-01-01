@@ -16,18 +16,21 @@
  */
 package com.b3dgs.snowcracy.scene;
 
+import java.util.LinkedHashSet;
+import java.util.Set;
 import java.util.function.Consumer;
 
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.render.TextureStore;
-import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.snowcracy.audio.Effect;
 import com.b3dgs.snowcracy.calendar.Rhythm;
 import com.b3dgs.snowcracy.crowd.Crowd;
 import com.b3dgs.snowcracy.crowd.CrowdPainter;
 import com.b3dgs.snowcracy.crowd.GliderPainter;
+import com.b3dgs.snowcracy.crowd.PictureFiles;
 import com.b3dgs.snowcracy.eveningview.EveningEffects;
 import com.b3dgs.snowcracy.map.MapView;
 import com.b3dgs.snowcracy.resort.Resort;
@@ -79,18 +82,32 @@ final class CrowdLayer
      * 
      * @param estate The resorts.
      * @param renderer The renderer.
-     * @param resources The game resources.
+     * @param files The files of the pictures, those of {@link #getFiles()}.
      * @param sounds Plays the sounds.
      */
-    CrowdLayer(Estate estate, RenderBackend renderer, Resources resources, Consumer<Effect> sounds)
+    CrowdLayer(Estate estate, RenderBackend renderer, PictureFiles files, Consumer<Effect> sounds)
     {
         super();
         final TextureStore textures = renderer.getTextureStore();
-        painter = new CrowdPainter(crowd, resources, textures);
-        gliders = new GliderPainter(resources, textures);
+        painter = new CrowdPainter(crowd, files, textures);
+        gliders = new GliderPainter(files, textures);
         links = new LinkLayer(estate);
-        roads = new TrafficPainter(traffic, resources, textures);
-        evening = new EveningEffects(renderer, resources, sounds);
+        roads = new TrafficPainter(traffic, files, textures);
+        evening = new EveningEffects(renderer, files, sounds);
+    }
+
+    /**
+     * Get the files of the pictures, to read on a loading worker.
+     * 
+     * @return The files, each one once.
+     */
+    static Set<ResourceKey> getFiles()
+    {
+        final Set<ResourceKey> files = new LinkedHashSet<>(CrowdPainter.FILES);
+        files.addAll(GliderPainter.FILES);
+        files.addAll(TrafficPainter.FILES);
+        files.addAll(EveningEffects.FILES);
+        return files;
     }
 
     /**

@@ -16,10 +16,11 @@
  */
 package com.b3dgs.snowcracy.crowd;
 
+import java.util.List;
+
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceKey;
-import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.snowcracy.map.MapView;
 import com.b3dgs.snowcracy.viewer.MapCamera;
 
@@ -30,6 +31,8 @@ public final class GliderPainter
 {
     /** The file: an outfit in each row, a pose in each column. */
     private static final ResourceKey FILE = new ResourceKey("images/visitors/nordic.png");
+    /** The files of the pictures, to read before. */
+    public static final List<ResourceKey> FILES = List.of(FILE);
     /** The poses: two halves of a stride to the right, then to the left. */
     private static final int POSES = 4;
     /** The outfits. */
@@ -45,13 +48,13 @@ public final class GliderPainter
     /**
      * Create the painter.
      * 
-     * @param resources The resources.
+     * @param files The files of the pictures, read.
      * @param textures The textures of the renderer.
      */
-    public GliderPainter(Resources resources, TextureStore textures)
+    public GliderPainter(PictureFiles files, TextureStore textures)
     {
         super();
-        sheet = new PictureSheet(resources, textures, FILE, POSES, OUTFITS);
+        sheet = new PictureSheet(files.get(FILE), textures, POSES, OUTFITS);
     }
 
     /**

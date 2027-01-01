@@ -38,6 +38,7 @@ import com.b3dgs.snowcracy.map.MapView;
 import com.b3dgs.snowcracy.map.PisteMap;
 import com.b3dgs.snowcracy.map.Start;
 import com.b3dgs.snowcracy.map.TestArea;
+import com.b3dgs.snowcracy.numeric.Pause;
 import com.b3dgs.snowcracy.overlay.Tunnel;
 import com.b3dgs.snowcracy.resort.LiftDraft;
 import com.b3dgs.snowcracy.resort.LiftFamily;
@@ -79,7 +80,11 @@ final class CrowdTest
     /** The renderer. */
     private final RecordingBackend renderer = new RecordingBackend();
     /** Draws them. */
-    private final CrowdPainter painter = new CrowdPainter(crowd, Game.createResources(), renderer.getTextureStore());
+    private final CrowdPainter painter = new CrowdPainter(crowd,
+                                                          new PictureFiles(Game.createResources(),
+                                                                           CrowdPainter.FILES,
+                                                                           Pause.NONE),
+                                                          renderer.getTextureStore());
     /** How the map is seen. */
     private final MapCamera camera = new MapCamera();
     /** A place. */

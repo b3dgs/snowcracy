@@ -26,6 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -43,6 +44,8 @@ import com.b3dgs.lionengine.platform.PlatformEvent;
 import com.b3dgs.lionengine.resources.MemoryProvider;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
+import com.b3dgs.lionengine.resources.ResourceProvider;
+import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.SaveStore;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
@@ -319,6 +322,44 @@ final class MapSceneTest
         assertTrue(getResort(scene).lifts().isEmpty());
         click(scene, top);
         assertEquals(1, getResort(scene).lifts().size());
+    }
+
+    /**
+     * Test that the first frame reads no picture: the page of a browser stands still until it ends. The loading workers
+     * read them.
+     */
+    @Test
+    void testFirstFrame()
+    {
+        final Resources resources = Game.createResources();
+        final List<String> pictures = new ArrayList<>();
+        final Resources watched = new Resources(new ResourceProvider()
+        {
+            @Override
+            public boolean has(ResourceKey key)
+            {
+                return resources.exists(key);
+            }
+
+            @Override
+            public InputStream open(ResourceKey key)
+            {
+                if (key.path().startsWith("images/"))
+                {
+                    pictures.add(key.path());
+                }
+                return resources.open(key);
+            }
+        });
+        final GameLaunch game = new GameLaunch(Game.createOptions(watched), platform, renderer, () -> nanos);
+        final MapScene scene = new MapScene(game.getContext(), new Workers(game.getContext()), source, true);
+        game.start(context -> scene);
+        platform.iterate();
+        assertEquals(List.of(), pictures);
+
+        iterate(10);
+        assertTrue(scene.isMapShown());
+        assertEquals(1, pictures.stream().filter("images/visitors/skiers.png"::equals).count());
     }
 
     /**
