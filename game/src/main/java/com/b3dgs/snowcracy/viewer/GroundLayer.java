@@ -37,10 +37,14 @@ final class GroundLayer
     /** The levels painted ahead, against the one of the camera, the most likely first. */
     private static final int[] AHEAD =
     {
-        1, -1, 2, 3
+        1, -1, 2
     };
     /** How long they stay the same before what is not on the display follows it, in seconds. */
     private static final double CALM = 0.5;
+    /** How long a closeness is the one asked before it is painted, in seconds: a turn of the wheel asks for several. */
+    private static final double SETTLE = 0.1;
+    /** How long the map and the pointer stay still before the next zooms are painted ahead, in seconds. */
+    private static final double STAY = 0.2;
     /** The textures of the renderer. */
     private final TextureStore textures;
     /** The workers. */
@@ -65,6 +69,16 @@ final class GroundLayer
     private AsyncHandle<int[][]> changing;
     /** How long they are the same, in seconds. */
     private double same;
+    /** The closeness asked. */
+    private int asked;
+    /** How long it is, in seconds. */
+    private double settled;
+    /** The column of the map the player looks at. */
+    private double lookedX;
+    /** The line of the map the player looks at. */
+    private double lookedY;
+    /** How long it is, in seconds. */
+    private double still;
     /** The steps since the start, counted by more than the levels painted ahead. */
     private long steps;
 
@@ -165,9 +179,8 @@ final class GroundLayer
      * 
      * @param stepSeconds The duration of the step, in seconds.
      * @param camera The camera.
-     * @param busy <code>true</code> if the workers have something more urgent to do than a tile.
      */
-    void update(double stepSeconds, MapCamera camera, boolean busy)
+    void update(double stepSeconds, MapCamera camera)
     {
         steps += AHEAD.length + 1L;
         same += stepSeconds;
@@ -176,6 +189,7 @@ final class GroundLayer
             tiles.get(i).update(stepSeconds);
         }
         final int level = camera.getLevel();
+        rest(stepSeconds, camera);
         area.set(camera, level, true);
         seen.set(camera, level, false);
         if (!workers.isSingle())
@@ -194,10 +208,26 @@ final class GroundLayer
         {
             changeLook();
         }
-        if (!busy || !workers.isSingle())
-        {
-            paint(level);
-        }
+        paint(level);
+    }
+
+    /**
+     * Measure how long the player asks for the same thing.
+     * 
+     * @param stepSeconds The duration of the step, in seconds.
+     * @param camera The camera.
+     */
+    private void rest(double stepSeconds, MapCamera camera)
+    {
+        final int level = camera.getLevel();
+        settled = level == asked ? settled + stepSeconds : 0;
+        asked = level;
+        final double x = camera.getFocusX() - camera.getLeft();
+        final double y = camera.getFocusY() - camera.getTop();
+        final boolean there = Double.compare(x, lookedX) == 0 && Double.compare(y, lookedY) == 0;
+        still = there && !camera.isMoving() ? still + stepSeconds : 0;
+        lookedX = x;
+        lookedY = y;
     }
 
     /**
@@ -438,35 +468,48 @@ final class GroundLayer
     }
 
     /**
-     * Start to paint the tiles that miss, as many as there are workers. One of them stays free from what is painted
-     * ahead, for what the player asks next.
+     * Start to paint the tiles that miss: as many as there are workers for those of the display, few at the same time
+     * for those around it, then for those of the next zooms once the player stays there.
      * 
      * @param level The closeness.
      */
     private void paint(int level)
     {
-        int free = workers.getCount();
-        for (int i = 0; i < tiles.size(); i++)
+        if (settled < SETTLE)
         {
-            if (tiles.get(i).isPending())
-            {
-                free--;
-            }
+            return;
         }
         if (isPainted(area.getScale()))
         {
-            free = paint(area, level, steps, free);
+            paint(seen, level, steps, workers.getFree());
         }
-        if (!workers.isSingle())
+        final boolean stays = !workers.isSingle() && still >= STAY;
+        if (stays)
         {
-            for (int i = 0; i < nexts.length && free > 1; i++)
-            {
-                final int next = getAhead(level, i);
-                if (next != level && isPainted(nexts[i].getScale()))
-                {
-                    free = 1 + paint(nexts[i], next, steps - 1 - i, free - 1);
-                }
-            }
+            paintNext(level, 0);
+        }
+        if (isPainted(area.getScale()))
+        {
+            paint(area, level, steps, workers.getQuiet());
+        }
+        for (int i = 1; stays && i < nexts.length; i++)
+        {
+            paintNext(level, i);
+        }
+    }
+
+    /**
+     * Start to paint the tiles of a next zoom.
+     * 
+     * @param level The closeness.
+     * @param index The index in {@link #AHEAD}.
+     */
+    private void paintNext(int level, int index)
+    {
+        final int next = getAhead(level, index);
+        if (next != level && isPainted(nexts[index].getScale()))
+        {
+            paint(nexts[index], next, steps - 1 - index, workers.getQuiet());
         }
     }
 
@@ -476,23 +519,19 @@ final class GroundLayer
      * @param wanted The area.
      * @param level Its closeness.
      * @param use How useful its tiles are, as a step.
-     * @param workers The workers for it.
-     * @return The workers left.
+     * @param count The most tiles to start.
      */
-    private int paint(TileArea wanted, int level, long use, int workers)
+    private void paint(TileArea wanted, int level, long use, int count)
     {
-        int free = workers;
-        while (free > 0)
+        for (int i = 0; i < count; i++)
         {
             final GroundTile tile = findMissing(wanted, level, use);
             if (tile == null)
             {
-                return free;
+                return;
             }
             paint(tile, wanted.getScale());
-            free--;
         }
-        return free;
     }
 
     /**

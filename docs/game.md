@@ -56,12 +56,14 @@ an enlarged picture: each closeness is painted again with its own details, one p
   starts to glide, the nearest to what the player looks at first: the pointer, or the middle without it. The whole map
   and the tiles of other closenesses are drawn smoothed meanwhile (`shaders/smooth.frag`), so the map never stops. The
   renderer without a graphics card draws them without smoothing.
-- The workers then paint ahead what the next zooms would show around the same place: one closeness more, one less, two
-  and three more. A zoom to what is painted ahead is sharp as soon as the map rests. One worker is kept free from it,
-  for what the player asks next.
-- The launchers give the map workers of its own (`Game.create(context, painters)`), 2 to 8: all the processors but one on
-  a computer, one less than half of them on a phone. A web page has a single one, which shares its time with the game: it
-  starts when the map rests, and paints nothing ahead.
+- All the workers paint what the display misses, once the same closeness is asked for 0.1 second: a turn of the wheel
+  through several ones paints the last one only. What nobody waits for yet is painted by a third of them: the tiles
+  around the display, and, once the map and the pointer are still for 0.2 second, what the next zooms would show around
+  the same place: one closeness more, one less, then two more. A zoom to what is painted ahead is sharp as soon as the map
+  rests. All the panels of the map share the same workers.
+- The launchers give the map workers of its own (`Game.create(context, painters)`), 2 to 6: about half of the processors
+  on a computer, a quarter on a phone. A web page has a single one, which shares its time with the game: it
+  starts when the map rests, and paints nothing ahead but the tiles around the display.
 - The tiles painted ahead and those that left the display are kept, 8 to 144 with the memory of the device, 24 in a web
   page. A change of the snow or of the town reaches all the tiles of the display in the same frame, and those painted ahead once the
   look is the same for half a second, without painting them again. A change of the plan draws the runs, lifts and names

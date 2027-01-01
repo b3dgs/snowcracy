@@ -166,7 +166,7 @@ final class MapViewerTest
     void testCloser()
     {
         camera.zoom(4, 600, 400);
-        update(2);
+        update(8);
         assertFalse(viewer.isSharp());
         final RenderCommand first = draw().get(0);
         assertEquals(WIDTH, first.getSourceWidth());
@@ -247,6 +247,51 @@ final class MapViewerTest
         viewer.setLook(0, new Look(SnowSamples.even(20, 0), 0));
         update(3);
         assertEquals(0, viewer.getTiles(), "What shows an old snow is not kept");
+        viewer.close();
+    }
+
+    /**
+     * Test that what is painted ahead takes few of the workers, and waits for the pointer to stay still.
+     */
+    @Test
+    void testQuiet()
+    {
+        open(6);
+        for (int i = 0; i < 60; i++)
+        {
+            camera.look(600 + i, 400);
+            viewer.update(STEP);
+        }
+        assertEquals(0, pool.getPendingCount());
+        for (int i = 0; i < 60; i++)
+        {
+            viewer.update(STEP);
+        }
+        assertEquals(2, pool.getPendingCount());
+
+        camera.zoom(4, 600, 400);
+        for (int i = 0; i < 60; i++)
+        {
+            viewer.update(STEP);
+        }
+        assertEquals(6, pool.getPendingCount(), "All of them paint what the display misses");
+        viewer.close();
+    }
+
+    /**
+     * Test that the closenesses a quick turn of the wheel goes through are not painted.
+     */
+    @Test
+    void testQuick()
+    {
+        for (int i = 0; i < 4; i++)
+        {
+            camera.zoom(1, 600, 400);
+            update(4);
+        }
+        assertEquals(0, paintings);
+        update(20);
+        assertTrue(viewer.isSharp());
         viewer.close();
     }
 
