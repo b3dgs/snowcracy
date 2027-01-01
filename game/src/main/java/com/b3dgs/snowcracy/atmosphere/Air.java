@@ -39,6 +39,10 @@ final class Air
     private static final double BREEZE = 30;
     /** The gusts of the strongest wind shown, in kilometers per hour. */
     private static final double GALE = 90;
+    /** The share of the strongest wind from which it is seen, as in the shader of the fog. */
+    private static final double FIRST = 0.05;
+    /** The share from which it is seen whole: the heights where it blows stand out. */
+    private static final double WHOLE = 0.5;
     // CHECKSTYLE OFF: MagicNumber (a table)
     /**
      * How each sky looks: the first values of {@link AirValue}, in this order. The clouds and the fog of the valley are
@@ -170,6 +174,17 @@ final class Air
     double getWind(double altitude)
     {
         return (Weather.getGusts(altitude, get(AirValue.GUSTS)) - BREEZE) / (GALE - BREEZE);
+    }
+
+    /**
+     * Get how much of the wind is seen at an altitude.
+     * 
+     * @param altitude The altitude, in meters.
+     * @return The share, from 0 to 1.
+     */
+    double seeWind(double altitude)
+    {
+        return Maths.smooth(FIRST, WHOLE, getWind(altitude));
     }
 
     /**

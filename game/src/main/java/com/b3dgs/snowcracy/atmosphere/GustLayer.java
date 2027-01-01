@@ -23,7 +23,6 @@ import com.b3dgs.lionengine.graphics.ParticleRange;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Material;
 import com.b3dgs.lionengine.render.TextureStore;
-import com.b3dgs.snowcracy.numeric.Maths;
 
 /**
  * The gusts of wind, drawn as long strokes that cross the map. A breeze has none.
@@ -44,10 +43,6 @@ final class GustLayer
     private static final double OPACITY = 1;
     /** Brings the middle of a stroke that comes and goes to 1. */
     private static final double PEAK = 4;
-    /** The share of the wind from which the strokes come, as in the shader of the fog. */
-    private static final double FIRST = 0.05;
-    /** The share of the wind from which they are whole: the heights where it blows stand out. */
-    private static final double WHOLE = 0.5;
 
     /** The picture of the strokes. */
     private final WeatherPicture picture;
@@ -99,23 +94,12 @@ final class GustLayer
      */
     void update(double seconds)
     {
-        owed += seconds * RATE * see(view.getHighest());
+        owed += seconds * RATE * air.seeWind(view.getHighest());
         final int count = (int) owed;
         owed -= count;
         emitter.setPosition(view.getLeft() + view.getWidth() / 2, view.getBottom() + WeatherView.HEIGHT / 2);
         emitter.burst(count, view.getWidth(), WeatherView.HEIGHT);
         emitter.update(seconds);
-    }
-
-    /**
-     * Get how much of the wind is seen at an altitude.
-     * 
-     * @param altitude The altitude, in meters.
-     * @return The share, from 0 to 1.
-     */
-    private double see(double altitude)
-    {
-        return Maths.smooth(FIRST, WHOLE, air.getWind(altitude));
     }
 
     /**
@@ -162,7 +146,7 @@ final class GustLayer
      */
     private void paint(CommandBuffer commands, ParticleEmitter source, int index, double x, double y)
     {
-        final double wind = view.contains(x, y) ? see(view.getAltitude(x, y)) : 0;
+        final double wind = view.contains(x, y) ? air.seeWind(view.getAltitude(x, y)) : 0;
         if (wind <= 0)
         {
             return;
