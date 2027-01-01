@@ -20,7 +20,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 
@@ -118,7 +120,7 @@ final class ResortPlannerTest
             final double top = TERRAIN.getAltitude(path.getX(0) / Terrain.SIZE, path.getY(0) / Terrain.SIZE);
             final double bottom = TERRAIN.getAltitude(path.getX(last) / Terrain.SIZE, path.getY(last) / Terrain.SIZE);
             assertTrue(top > bottom);
-            assertEquals(Grade.of(run.profile().steepestSlope()), run.grade());
+            assertEquals(run.grade().isRoute() ? Grade.ROUTE : Grade.of(run.profile().steepestSlope()), run.grade());
             assertTrue(run.profile().climb() < 15, () -> "Climb " + run.profile().climb());
             for (final RunEnd end : List.of(run.start(), run.end()))
             {
@@ -169,6 +171,45 @@ final class ResortPlannerTest
                 previous = count;
             }
         }
+    }
+
+    /**
+     * Test that some resorts have ski routes or cross-country ski trails, not all: the ground decides. Skiers reach each
+     * route and come back, it is steep, and each trail is a gentle loop.
+     */
+    @Test
+    void testRoutesAndTrails()
+    {
+        final Set<List<Boolean>> kinds = new HashSet<>();
+        for (final long seed : new long[]
+        {
+            1, 2, 3, 8
+        })
+        {
+            final Resort resort = createPlanner(new Terrain(MapSettings.of(seed))).plan();
+            final List<Run> routes = resort.runs().stream().filter(run -> run.grade().isRoute()).toList();
+            kinds.add(List.of(Boolean.valueOf(routes.isEmpty()), Boolean.valueOf(resort.trails().isEmpty())));
+
+            assertTrue(routes.size() <= 2);
+            assertTrue(resort.trails().size() <= 2);
+            assertEquals(0, new Access(resort).countUnlinked());
+            for (final Run route : routes)
+            {
+                assertTrue(route.profile().drop() >= 250, () -> "Drop " + route.profile().drop());
+                assertTrue(route.profile().steepestSlope() > Grade.RED.getSteepest());
+            }
+            for (final NordicTrail trail : resort.trails())
+            {
+                final Path path = trail.path();
+                assertTrue(path.getPoint(0).isSame(path.getPoint(path.size() - 1)));
+                assertTrue(trail.length() >= 1000 && trail.climb() < 0.012 * trail.length(), () -> "Climb " + trail.climb());
+            }
+            final Set<Text> names = new HashSet<>();
+            resort.runs().forEach(run -> names.add(run.name()));
+            resort.trails().forEach(trail -> names.add(trail.name()));
+            assertEquals(resort.runs().size() + resort.trails().size(), names.size());
+        }
+        assertEquals(4, kinds.size(), "Routes, trails, both and neither");
     }
 
     /**

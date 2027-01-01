@@ -321,13 +321,14 @@ final class OperationTest
         for (int i = 0; i < resort.runs().size(); i++)
         {
             final Run run = resort.runs().get(i);
+            final boolean route = run.grade().isRoute();
             assertEquals(operation.isForgotten(i), operation.isRough(i));
-            assertEquals(operation.isForgotten(i), !operation.isGroomed(i));
+            assertEquals(route || operation.isForgotten(i), !operation.isGroomed(i));
             if (operation.isForgotten(i))
             {
                 hardest = run.grade().compareTo(hardest) > 0 ? run.grade() : hardest;
             }
-            else
+            else if (!route)
             {
                 groomed += run.profile().length() / 1000;
                 easiest = run.grade().compareTo(easiest) < 0 ? run.grade() : easiest;

@@ -16,6 +16,8 @@
  */
 package com.b3dgs.snowcracy.resort;
 
+import com.b3dgs.snowcracy.numeric.Pause;
+
 /**
  * What finds the ways on the ground of an area.
  * 
@@ -32,6 +34,6 @@ record Surveyors(LiftSurveyor lifts, RunSurveyor runs, NordicSurveyor trails)
      */
     Surveyors(Survey survey)
     {
-        this(new LiftSurveyor(survey), new RunSurveyor(survey), new NordicSurveyor(survey));
+        this(new LiftSurveyor(survey), new RunSurveyor(survey, Pause.NONE), new NordicSurveyor(survey, Pause.NONE));
     }
 }

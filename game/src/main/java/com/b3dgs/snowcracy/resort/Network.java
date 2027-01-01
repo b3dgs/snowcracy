@@ -56,6 +56,19 @@ final class Network
     private final float[] used = new float[Survey.COUNT];
 
     /**
+     * Mark the ground the runs of a resort use.
+     * 
+     * @param resort The resort.
+     * @return A plan that knows this ground only.
+     */
+    static Network createUse(Resort resort)
+    {
+        final Network network = new Network(resort.stations().get(0).getPoint().toCell());
+        resort.runs().forEach(run -> network.use(run.path()));
+        return network;
+    }
+
+    /**
      * Create the plan.
      * 
      * @param town The cell of the town.
@@ -415,6 +428,19 @@ final class Network
                     used[other] = (float) Math.max(used[other], 1 - Maths.length(x, y) * DECAY);
                 }
             }
+        }
+    }
+
+    /**
+     * Use the ground along a line.
+     * 
+     * @param path The line.
+     */
+    void use(Path path)
+    {
+        for (int i = 0; i < path.size(); i++)
+        {
+            use(path.getPoint(i).toCell());
         }
     }
 

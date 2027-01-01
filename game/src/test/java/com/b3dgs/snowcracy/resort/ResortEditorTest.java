@@ -90,12 +90,13 @@ final class ResortEditorTest
         assertEquals(Problem.TAKEN, second.problem());
         assertThrows(IllegalArgumentException.class, () -> other.add(second));
         other.add(other.draftCannons(first, last, 0, CannonType.SNOW_FACTORY, CannonMode.FULL));
-        for (int i = 1; i < other.getResort().runs().size(); i++)
+        final List<Run> groomed = other.getResort().runs().stream().filter(run -> !run.grade().isRoute()).toList();
+        for (final Run run : groomed.subList(1, groomed.size()))
         {
-            final Path path = other.getResort().runs().get(i).path();
+            final Path path = run.path();
             other.add(other.draftCannons(path, 0, path.size() - 1, CannonType.LANCE, CannonMode.AUTOMATIC));
         }
-        final int count = other.getResort().runs().size();
+        final int count = groomed.size();
         assertEquals(1 + count, other.getResort().cannons().size());
         assertSame(other.getResort().runs().get(1), other.getResort().getRun(other.getResort().cannons().get(2)));
 

@@ -25,9 +25,17 @@ import java.util.List;
  * @param stations The stations, the first one in the town.
  * @param lifts The lifts.
  * @param runs The runs.
+ * @param routes The most ski routes, marked where the ground is good for them.
+ * @param trails The most cross-country ski trails, laid in the same way.
  * @param summits The place of each summit that has a name.
  */
-record Design(String key, List<Place> stations, List<LiftLink> lifts, List<RunLink> runs, List<Place> summits)
+record Design(String key,
+              List<Place> stations,
+              List<LiftLink> lifts,
+              List<RunLink> runs,
+              int routes,
+              int trails,
+              List<Place> summits)
 {
     /**
      * A lift.

@@ -37,6 +37,9 @@ public final class ResortPlanner // CHECKSTYLE IGNORE LINE: ClassDataAbstraction
     /** How close a summit is on both sides of a ridge, in meters. */
     private static final double SAME = 500;
 
+    /** The most ski routes, and the most cross-country ski trails, of a resort made by chance. */
+    private static final int MOST = 2;
+
     /** The ground. */
     private final Survey survey;
     /** The seed of the area. */
@@ -150,7 +153,25 @@ public final class ResortPlanner // CHECKSTYLE IGNORE LINE: ClassDataAbstraction
             missing.addAll(new DesignPlanner(survey, network, runs).plan(design));
             lifts.planBeginners();
         }
-        return settle(finder, random);
+        return complete(settle(finder, random));
+    }
+
+    /**
+     * Add what skiers do away from the groomed runs, where the ground is good for it: not every resort has some.
+     * 
+     * @param resort The resort, with its runs and roads.
+     * @return The resort with its ski routes and cross-country ski trails.
+     */
+    private Resort complete(Resort resort)
+    {
+        if (design == null)
+        {
+            final Resort marked = new SkiRoutePlanner(survey, names).plan(resort, MOST);
+            return new NordicPlanner(survey, names, 0.012).plan(marked, MOST);
+        }
+        final Resort marked = new SkiRoutePlanner(survey, names).plan(resort, design.routes());
+        // Who draws a mountain chooses its trails: they may climb more.
+        return new NordicPlanner(survey, names, 0.016).plan(marked, design.trails());
     }
 
     /**
