@@ -21,6 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -56,6 +57,7 @@ import com.b3dgs.snowcracy.economy.Budget;
 import com.b3dgs.snowcracy.guide.Advice;
 import com.b3dgs.snowcracy.economy.Solvency;
 import com.b3dgs.snowcracy.hud.Command;
+import com.b3dgs.snowcracy.hud.InnerHud;
 import com.b3dgs.snowcracy.map.MapView;
 import com.b3dgs.snowcracy.map.Neighbor;
 import com.b3dgs.snowcracy.map.PisteMap;
@@ -67,6 +69,7 @@ import com.b3dgs.snowcracy.planning.Planning;
 import com.b3dgs.snowcracy.planning.Selection;
 import com.b3dgs.snowcracy.planning.Tool;
 import com.b3dgs.snowcracy.resort.GroundPoint;
+import com.b3dgs.snowcracy.resort.Path;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.resort.Station;
 import com.b3dgs.snowcracy.season.Notice;
@@ -1008,7 +1011,7 @@ final class MapSceneTest
         {
             for (int y = 0; y < HEIGHT / 2; y += 8)
             {
-                if (orders.isAutomatic(Automation.PRICE))
+                if (orders.isAutomatic(Automation.PRICE) && scene.getHud().find(x, y) == Command.PRICE)
                 {
                     scene.getInput().setPointer(0, x, y, true);
                     press(scene, PointerButton.LEFT);
@@ -1610,5 +1613,159 @@ final class MapSceneTest
         final MapScene again = start(open(store));
         iterate(5);
         assertEquals(park.getPlan(), again.getSeason().getPark().getEditor().getPlan());
+    }
+
+    /**
+     * Press a place of the display.
+     * 
+     * @param scene The scene.
+     * @param x The column, in pixels.
+     * @param y The line, in pixels.
+     */
+    private void click(MapScene scene, double x, double y)
+    {
+        scene.getInput().setPointer(0, x, y, true);
+        press(scene, PointerButton.LEFT);
+    }
+
+    /**
+     * Test that a click beside a page closes it and does nothing else, as the key that goes one step back, and that a
+     * click is for the map while something is drawn.
+     */
+    @Test
+    void testClickBeside()
+    {
+        final MapScene scene = start();
+        scene.getGuide().getGuide().toggle();
+        iterate(5);
+        placeLift(scene);
+        press(scene, Key.ESCAPE);
+        press(scene, Key.ESCAPE);
+        final GroundPoint town = getResort(scene).stations().get(0).getPoint();
+        final GroundPoint middle = new GroundPoint(town.x(), town.y() + 750);
+        for (final int key : new int[]
+        {
+            Key.B, Key.K, Key.A, Key.M, Key.V
+        })
+        {
+            scene.getInput().setPointer(0, 0, 0, false);
+            press(scene, key);
+            final int opened = renderer.getLastFrame().size();
+            assertEquals(key != Key.V, scene.getHud().hasPopup());
+            if (key == Key.B || key == Key.K || key == Key.V)
+            {
+                // The card is over the lift.
+                click(scene, WIDTH / 4.0, HEIGHT / 2.0);
+            }
+            else
+            {
+                click(scene, middle);
+            }
+            assertFalse(scene.getHud().hasPopup());
+            assertNull(scene.getPlanning().getSelection(), "The click only closes the page");
+            scene.getInput().setPointer(0, 0, 0, false);
+            iterate(2);
+            assertNotEquals(opened, renderer.getLastFrame().size());
+            press(scene, key);
+            press(scene, Key.ESCAPE);
+            assertFalse(scene.getHud().hasPopup());
+        }
+        click(scene, middle);
+        assertNotNull(scene.getPlanning().getSelection());
+        launch.close();
+    }
+
+    /**
+     * Test that a click beside a card closes it with a run selected, which stays, and that the next one is for the map.
+     */
+    @Test
+    void testClickBesideSelected()
+    {
+        final MapScene scene = start();
+        scene.getGuide().getGuide().toggle();
+        iterate(5);
+        placeLift(scene);
+        press(scene, Key.ESCAPE);
+        press(scene, Key.ESCAPE);
+        final GroundPoint town = getResort(scene).stations().get(0).getPoint();
+        press(scene, Key.R);
+        click(scene, new GroundPoint(town.x(), town.y() + 1500));
+        click(scene, town);
+        assertEquals(1, getResort(scene).runs().size());
+        press(scene, Key.ESCAPE);
+        press(scene, Key.ESCAPE);
+        final Path path = getResort(scene).runs().get(0).path();
+        click(scene, path.getPoint(path.size() / 2));
+        final Selection selection = scene.getPlanning().getSelection();
+        assertNotNull(selection);
+        assertFalse(selection.lift());
+
+        // As the end of the game does.
+        scene.getHud().askCard(Command.STAMPS);
+        scene.getHud().showPageCard(scene.getSeason(), getResort(scene));
+        assertTrue(scene.getHud().hasCard());
+        click(scene, WIDTH / 4.0, HEIGHT / 2.0);
+        assertFalse(scene.getHud().hasPopup());
+        assertEquals(selection, scene.getPlanning().getSelection());
+
+        click(scene, WIDTH / 4.0, HEIGHT / 2.0);
+        assertNull(scene.getPlanning().getSelection());
+        launch.close();
+    }
+
+    /**
+     * Test that a click beside a card of the town closes it, and that the town is not clicked.
+     */
+    @Test
+    void testClickBesideInTown()
+    {
+        final MapScene scene = start();
+        iterate(5);
+        press(scene, Key.T);
+        final InnerHud hud = scene.getPlaces().town().getHud();
+        for (final int key : new int[]
+        {
+            Key.B, Key.E, Key.M
+        })
+        {
+            press(scene, key);
+            assertTrue(hud.hasPopup());
+            click(scene, WIDTH / 4.0, HEIGHT / 2.0);
+            assertFalse(hud.hasPopup());
+            assertNull(scene.getPlaces().town().getPlanning().getSelected());
+            press(scene, key);
+            press(scene, Key.ESCAPE);
+            assertFalse(hud.hasPopup());
+        }
+        assertTrue(scene.getPlaces().town().isOpen());
+        launch.close();
+    }
+
+    /**
+     * Test that the tools are hidden with their button, in the town as well, and stay so the next time.
+     */
+    @Test
+    void testFold()
+    {
+        launch.openStorage((name, log, limit) -> store);
+        final MapScene scene = start();
+        iterate(5);
+        assertEquals(Command.LIFT, scene.getHud().find(WIDTH - 40, 20));
+        double x = WIDTH - 40;
+        while (scene.getHud().find(x, 20) != Command.FOLD_MENU)
+        {
+            x -= 1;
+        }
+        click(scene, x - 5, 20);
+        assertNotEquals(Command.LIFT, scene.getHud().find(WIDTH - 40, 20));
+        press(scene, Key.T);
+        assertEquals(Command.FOLD_MENU, scene.getPlaces().town().getHud().find(WIDTH - 25, 20));
+        launch.close();
+
+        final MapScene again = start(open(store));
+        iterate(5);
+        assertEquals(Command.FOLD_MENU, again.getHud().find(WIDTH - 25, 20));
+        click(again, WIDTH - 25, 20);
+        assertEquals(Command.LIFT, again.getHud().find(WIDTH - 40, 20));
     }
 }

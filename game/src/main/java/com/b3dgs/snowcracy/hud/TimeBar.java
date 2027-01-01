@@ -25,7 +25,7 @@ import com.b3dgs.snowcracy.overlay.Fonts;
 import com.b3dgs.snowcracy.season.Season;
 
 /**
- * The line of the time over the day: the buttons, then the clocks.
+ * The line of the time over the day: the buttons, the clocks, then the button that hides the day.
  */
 final class TimeBar
 {
@@ -38,6 +38,8 @@ final class TimeBar
     private final SpeedBar speeds = new SpeedBar();
     /** The time at the resort and the real one. */
     private final Clocks clocks;
+    /** Hides the most of the day. */
+    private final Fold fold = new Fold(Command.FOLD_REPORT);
     /** The side of a button, in pixels. */
     private double side = 1;
     /** The space around the buttons, in pixels. */
@@ -65,6 +67,26 @@ final class TimeBar
     void setTime(int resort, int real)
     {
         clocks.setTime(resort, real);
+    }
+
+    /**
+     * Take whether the most of the day is hidden.
+     * 
+     * @param folded <code>true</code> if it is.
+     */
+    void setFolded(boolean folded)
+    {
+        fold.setFolded(folded);
+    }
+
+    /**
+     * Get the place of the button that hides the day.
+     * 
+     * @return The place.
+     */
+    Spot getFold()
+    {
+        return fold.getSpot();
     }
 
     /**
@@ -101,10 +123,11 @@ final class TimeBar
     void setPlace(double edge, boolean right, double bottom)
     {
         final double buttons = SpeedBar.getWidth(side, gap) + gap;
-        final double x = Math.floor(right ? edge - buttons - clocks.getWidth() : edge);
+        final double x = Math.floor(right ? edge - buttons - clocks.getWidth() - gap - side : edge);
         final double y = bottom - gap - side;
         speeds.setPlace(x, y, side, gap);
         clocks.setPlace(x + buttons, y);
+        fold.setPlace(x + buttons + clocks.getWidth() + gap, y, side);
     }
 
     /**
@@ -126,7 +149,8 @@ final class TimeBar
      */
     Command find(double x, double y)
     {
-        return speeds.find(x, y);
+        final Command found = speeds.find(x, y);
+        return found == null ? fold.find(x, y) : found;
     }
 
     /**
@@ -152,6 +176,7 @@ final class TimeBar
     {
         speeds.draw(commands, shapes, hover);
         clocks.draw(commands, shapes);
+        fold.draw(commands, shapes, hover);
     }
 
     /**

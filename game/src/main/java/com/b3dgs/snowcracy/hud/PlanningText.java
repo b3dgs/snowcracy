@@ -80,6 +80,17 @@ final class PlanningText
     }
 
     /**
+     * Tell whether nothing is drawn nor selected.
+     * 
+     * @param planning What the player is doing.
+     * @return <code>true</code> if so.
+     */
+    static boolean isIdle(Planning planning)
+    {
+        return planning.getTool() == Tool.SELECT && planning.getSelection() == null;
+    }
+
+    /**
      * Set whether the guide already tells how to start.
      * 
      * @param told <code>true</code> if it does.

@@ -143,7 +143,7 @@ final class ChoiceRows
         showTypes(planning, season);
         showCannons(planning, season);
         showOrders(planning, season);
-        final boolean free = planning.getTool() == Tool.SELECT && planning.getSelection() == null;
+        final boolean free = PlanningText.isIdle(planning);
         showPage(automations, free && page == Page.RULES, season);
         showPage(money, free && page == Page.MONEY, season);
         showPage(people, free && page == Page.STAFF, season);
@@ -177,12 +177,34 @@ final class ChoiceRows
     }
 
     /**
+     * Show the last buttons of the page of the resort, and those of the booklet of stamps and of the ski school: the
+     * link with the first resort if there is something to ask, and the others once there is a lift.
+     * 
+     * @param planning What the player is doing.
+     * @param season The days.
+     * @param page The page.
+     */
+    void showEnd(Planning planning, Season season, Page page)
+    {
+        final boolean linked = page == Page.RESORT && season.getLink() != null && season.getLink().isOffered();
+        if (linked)
+        {
+            showLink(season.getLink().isPossible(), season.getLink().isPlanned());
+        }
+        final boolean started = page == Page.RESORT && !planning.getEditor().getResort().lifts().isEmpty();
+        if (started || page == Page.STAMPS || page == Page.SCHOOL)
+        {
+            showBooklet(season, page);
+        }
+    }
+
+    /**
      * Show the button of the link with the first resort, under the other rows.
      * 
      * @param on Whether it can be pressed.
      * @param planned Whether it gives the link up.
      */
-    void showLink(boolean on, boolean planned)
+    private void showLink(boolean on, boolean planned)
     {
         links.setShown(true);
         links.getButtons().forEach(button -> show(button, on, planned ? "link.cancel" : "link.build", Hud.PLATE));
@@ -196,7 +218,7 @@ final class ChoiceRows
      * @param season The days.
      * @param page The page.
      */
-    void showBooklet(Season season, Page page)
+    private void showBooklet(Season season, Page page)
     {
         booklet.setShown(true);
         final boolean lost = season.getBudget().isLost();
@@ -289,6 +311,18 @@ final class ChoiceRows
             found = found == null ? row.find(x, y) : found;
         }
         return found;
+    }
+
+    /**
+     * Tell whether a point is on a button or in the space beside it.
+     * 
+     * @param x The column, in pixels.
+     * @param y The line, in pixels.
+     * @return <code>true</code> if it is.
+     */
+    boolean isNear(double x, double y)
+    {
+        return rows.stream().anyMatch(row -> row.isNear(x, y));
     }
 
     /**

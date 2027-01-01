@@ -56,6 +56,8 @@ final class AutoSave implements LifecycleListener
     private final Log log;
     /** The file. */
     private final SavedDocument<SavedGame> document;
+    /** Keeps the parts of the interface that are hidden, apart from the game. */
+    private final FoldMemory folds;
     /** Whether the saved game could not be read. */
     private boolean refused;
     /** Whether a save would lose the only copy of a game that could not be read. */
@@ -89,8 +91,19 @@ final class AutoSave implements LifecycleListener
                                        log,
                                        REFUSED_KEY,
                                        SavedDocument.Keep.LATEST);
+        folds = new FoldMemory(context);
         refused = document.getLoad() == SavedDocument.Load.REFUSED;
         risky = refused && !document.isRefusedKept() || document.getLoad() == SavedDocument.Load.UNREADABLE;
+    }
+
+    /**
+     * Get what keeps the parts of the interface that are hidden.
+     * 
+     * @return The parts, in their own file.
+     */
+    FoldMemory getFolds()
+    {
+        return folds;
     }
 
     /**

@@ -176,6 +176,14 @@ public enum Command
     EVENT_LEAVE("event.let"),
     /** Folds the card of what happens, or opens it. */
     EVENT_FOLD(""),
+    /** Hides the tools, or shows them. */
+    FOLD_MENU(""),
+    /** Hides the panel at the top, or shows it. */
+    FOLD_PANEL(""),
+    /** Hides the snow report and the legend, or shows them. */
+    FOLD_REPORT(""),
+    /** Hides the card of the town or of the snowpark, or shows it. */
+    FOLD_CARD(""),
     /** Guide the player on the map, or not. */
     GUIDE("rule.guide"),
     /** Close the note of the guide. */
@@ -437,6 +445,8 @@ public enum Command
                                                           BLAST_FIRE,
                                                           EVENT_FOLD,
                                                           GUIDE_CLOSE);
+    /** The buttons that hide a part of the interface. */
+    static final List<Command> FOLDS = List.of(FOLD_MENU, FOLD_PANEL, FOLD_REPORT, FOLD_CARD);
     /** The answers to what happens, from left to right. */
     static final List<Command> ANSWERS = List.of(EVENT_ACT, EVENT_LEAVE);
     /** The buttons of a resort for sale. */
@@ -766,7 +776,7 @@ public enum Command
                             MONEY,
                             PEOPLE,
                             ROADS,
-                            ANSWERS, SALES, LINKS, SETUP, PRESETS, VOLUMES)
+                            ANSWERS, SALES, LINKS, SETUP, PRESETS, VOLUMES, FOLDS)
                         .anyMatch(row -> row.contains(this));
     }
 
