@@ -99,9 +99,11 @@ final class Surroundings
      * @param seconds The duration of the step, in seconds.
      * @param season The days.
      * @param placing Whether the player places something, and needs to see the ground.
+     * @param inside The altitude of the place shown instead of the map, in meters, not a number on the map.
      */
-    void update(double seconds, Season season, boolean placing)
+    void update(double seconds, Season season, boolean placing, double inside)
     {
+        weather.setInside(inside);
         weather.setFaint(placing);
         weather.update(seconds, season.getWeather(0));
         day.setFaint(placing);
@@ -127,6 +129,16 @@ final class Surroundings
     {
         day.draw(commands);
         weather.drawFog(commands);
+    }
+
+    /**
+     * Draw the part of the fog and of the blowing snow that is in front of the runs, the lifts and the skiers.
+     * 
+     * @param commands The frame.
+     */
+    void drawVeil(CommandBuffer commands)
+    {
+        weather.drawVeil(commands);
     }
 
     /**

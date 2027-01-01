@@ -49,6 +49,8 @@ final class WeatherView
     private double shiftY;
     /** The size of the map at the last step. */
     private double scale;
+    /** The altitude of the place shown instead of the map, not a number on the map. */
+    private double inside = Double.NaN;
     /** The left of the map at the last step. */
     private double left;
     /** The top of the map at the last step. */
@@ -99,6 +101,38 @@ final class WeatherView
     {
         grounds[panel + 1] = elevations;
         cameras[panel + 1] = place;
+    }
+
+    /**
+     * Look at a place instead of the map.
+     * 
+     * @param altitude Its altitude, in meters, not a number on the map.
+     */
+    void setInside(double altitude)
+    {
+        inside = altitude;
+    }
+
+    /**
+     * Get the altitude of the highest place that is seen.
+     * 
+     * @return The altitude, in meters, 0 without a map.
+     */
+    double getHighest()
+    {
+        if (!Double.isNaN(inside))
+        {
+            return inside;
+        }
+        double highest = 0;
+        for (int i = 0; i < PANELS; i++)
+        {
+            if (grounds[i] != null && cameras[i].isShown(0, 0))
+            {
+                highest = Math.max(highest, grounds[i].getTop());
+            }
+        }
+        return highest;
     }
 
     /**
@@ -185,7 +219,7 @@ final class WeatherView
      */
     boolean contains(double x, double y)
     {
-        return find(x, y) >= 0;
+        return !Double.isNaN(inside) || find(x, y) >= 0;
     }
 
     /**
@@ -197,6 +231,10 @@ final class WeatherView
      */
     double getAltitude(double x, double y)
     {
+        if (!Double.isNaN(inside))
+        {
+            return inside;
+        }
         final int found = find(x, y);
         return grounds[found].getAltitude(cameras[found].getPictureX(x), cameras[found].getPictureY(y));
     }

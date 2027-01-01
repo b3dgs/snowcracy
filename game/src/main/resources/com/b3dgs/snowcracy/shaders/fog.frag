@@ -25,6 +25,30 @@ vec4 cloud(vec2 coord)
                share.y);
 }
 
+// How much of the wind is seen at a height: as GustLayer does.
+float blow(float height)
+{
+    return smoothstep(0.05, 0.5, mix(windLow, windHigh, height));
+}
+
+// The snow the wind takes from a ridge, on the sky or on a mountain farther behind: how much of it comes here from the
+// ridges on the left. The far range has none.
+float plume(vec2 pixel, vec4 ground, float thin)
+{
+    float most = 0.0;
+    vec2 step = vec2(pictureSize().x * 0.012, 0.0);
+    for (int i = 1; i <= 8; i++)
+    {
+        float far = (float(i) - 0.5 + thin) / 8.5;
+        vec2 from = pixel - step * float(i) + vec2(0.0, step.x * far * (1.6 - 2.0 * thin));
+        vec4 ridge = place(max(from, vec2(0.5)));
+        float apart = max(smoothstep(0.3, 0.7, ground.b), smoothstep(0.02, 0.06, ground.g - ridge.g));
+        float solid = 1.0 - smoothstep(0.3, 0.7, ridge.b);
+        most = max(most, apart * solid * blow(ridge.r) * (1.0 - far) * (1.0 - smoothstep(0.26, 0.42, ridge.g)));
+    }
+    return most;
+}
+
 vec4 shade(vec2 pixel, vec4 color)
 {
     vec4 ground = place(pixel);
@@ -46,6 +70,18 @@ vec4 shade(vec2 pixel, vec4 color)
     float far = haze * (0.12 + 0.88 * smoothstep(0.1, 0.5, ground.g)) * (0.6 + 0.6 * shape);
     float hidden = 1.0 - (1.0 - clamp(low, 0.0, 1.0)) * (1.0 - clamp(high, 0.0, 1.0)) * (1.0 - far);
 
+    // The wind, only at the heights where it is strong: bands of snow that run over the ground, and plumes on the ridges.
+    float wind = 0.0;
+    float band = 0.0;
+    if (windHigh > 0.0)
+    {
+        vec2 run = vec2(coord.x * 1.5 - drift * 8.0, coord.y * 11.0 + large * 0.6);
+        band = smoothstep(0.35, 0.75, cloud(run).g);
+        wind = blow(height) * (1.0 - sky) * (0.5 + 0.5 * band);
+        float gust = cloud(run * vec2(2.0, 1.0)).g;
+        wind = max(wind, min(1.0, 3.0 * plume(pixel, ground, gust)) * (0.45 + 0.55 * smoothstep(0.3, 0.6, gust)));
+    }
+
     vec2 above = coord * vec2(2.4, 3.6);
     float cover = cloud(above - vec2(drift, 0.11)).b * 0.75 + thin * 0.25;
     float covered = smoothstep(1.02 - clouds, 1.32 - clouds, cover + 0.12) * min(1.0, clouds * 2.0);
@@ -58,5 +94,18 @@ vec4 shade(vec2 pixel, vec4 color)
     shadow *= shaded;
     vec3 fog = mix(shadow, light, smoothstep(0.25, 0.7, shape));
     vec3 clouded = mix(light, shadow, smoothstep(0.35, 0.95, cover) * 0.8);
-    return vec4(mix(fog, clouded, sky), mix(hidden * 0.92, covered, sky));
+    // Bluer than the snow of the map on the ground, white on the sky.
+    vec3 blown = mix(mix(shadow, light, band * band), light, max(sky, smoothstep(0.26, 0.42, ground.g) * 0.7));
+    // Most of it is behind what is on the map, which is still read through the rest.
+    float powder = wind * snow * 0.6;
+    float mist = clamp(hidden * 0.92, 0.0, 1.0) * (1.0 - sky);
+    if (front > 0.5)
+    {
+        powder = wind * snow * 0.4;
+        mist = (0.5 * clamp(low, 0.0, 1.0) + 0.25 * clamp(high, 0.0, 1.0)) * (1.0 - sky);
+    }
+    float total = 1.0 - (1.0 - mist) * (1.0 - powder);
+    vec3 air = mix(fog, blown, powder / max(total, 0.001));
+    float over = covered * sky * (1.0 - front);
+    return vec4(mix(air, clouded, over / max(over + total, 0.001)), 1.0 - (1.0 - total) * (1.0 - over));
 }
