@@ -118,6 +118,12 @@ final class TipTextTest
         assertEquals(strings.get("access.problem.empty"), text.getReason(Command.SHUTTLES_LESS, season, false));
         assertEquals(strings.get(RoadText.getProblem(Command.VALLEY_LESS, season)),
                      text.getReason(Command.VALLEY_LESS, season, false));
+        assertEquals(strings.get("problem.money"), text.getReason(Command.GROOMER_BUY, season, false));
+        while (season.getOperation().getCare().getFleet().buy())
+        {
+            // Until the garage is full.
+        }
+        assertEquals(strings.get("town.groomers_full"), text.getReason(Command.GROOMER_BUY, season, false));
         assertTrue(strings.has(RoadText.getProblem(Command.HEIGHTS_MORE, season)));
         assertTrue(strings.has(RoadText.getProblem(Command.HEIGHTS_LESS, season)));
         assertTrue(strings.has(RoadText.getProblem(Command.VALLEY_MORE, season)));

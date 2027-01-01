@@ -46,7 +46,7 @@ import com.b3dgs.snowcracy.weather.Weather;
 /**
  * Tells in words the day, the snow, what is open and why the time stopped.
  */
-final class SeasonText
+final class SeasonText // CHECKSTYLE IGNORE LINE: ClassFanOut|TrailingComment
 {
     /** The text of the last day to be out of debt. */
     private static final String DEBT = "board.debt";

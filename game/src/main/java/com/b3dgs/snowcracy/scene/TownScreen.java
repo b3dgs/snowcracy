@@ -23,6 +23,7 @@ import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.snowcracy.audio.Soundscape;
 import com.b3dgs.snowcracy.daylight.Light;
+import com.b3dgs.snowcracy.fleet.Fleet;
 import com.b3dgs.snowcracy.hud.Command;
 import com.b3dgs.snowcracy.hud.TownHud;
 import com.b3dgs.snowcracy.overlay.Fonts;
@@ -33,6 +34,7 @@ import com.b3dgs.snowcracy.town.Cell;
 import com.b3dgs.snowcracy.town.StructureType;
 import com.b3dgs.snowcracy.town.TownEditor;
 import com.b3dgs.snowcracy.town.TownPlanning;
+import com.b3dgs.snowcracy.town.TownProblem;
 import com.b3dgs.snowcracy.townview.TownView;
 import com.b3dgs.snowcracy.viewer.Workers;
 
@@ -47,6 +49,8 @@ final class TownScreen extends InnerScreen
     private final TownHud hud;
     /** What the player does in the town, <code>null</code> before it was seen. */
     private TownPlanning planning;
+    /** The snow groomers. */
+    private Fleet fleet;
 
     /**
      * Create the screen, which is not shown.
@@ -118,6 +122,7 @@ final class TownScreen extends InnerScreen
     @Override
     boolean enter(Season days)
     {
+        fleet = days.getOperation().getCare().getFleet();
         final TownEditor town = days.getTownEditor();
         final boolean other = planning == null || planning.getTown() != town;
         if (other)
@@ -177,9 +182,32 @@ final class TownScreen extends InnerScreen
             case REMOVE -> planning.remove(days.getRules().calendar().works().contains(days.getDate()));
             case UNDO -> planning.undo();
             case BUDGET, SCHOOL -> toggleCard(command);
+            case GROOMER_BUY -> buy(days);
+            case GROOMER_SELL ->
+            {
+                fleet.sell();
+                days.refresh();
+            }
             default -> done = choose(command.getStructure());
         }
         return done;
+    }
+
+    /**
+     * Buy a snow groomer, or tell why it cannot be.
+     * 
+     * @param days The days.
+     */
+    private void buy(Season days)
+    {
+        if (fleet.buy())
+        {
+            days.refresh();
+        }
+        else
+        {
+            planning.refuse(fleet.hasPlace() ? TownProblem.MONEY : TownProblem.NO_GARAGE);
+        }
     }
 
     /**
@@ -206,7 +234,7 @@ final class TownScreen extends InnerScreen
     @Override
     int getChanges()
     {
-        return planning.getTown().getChanges();
+        return planning.getTown().getChanges() + fleet.getChanges();
     }
 
     @Override

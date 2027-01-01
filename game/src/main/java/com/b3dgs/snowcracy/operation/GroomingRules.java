@@ -32,6 +32,8 @@ import com.b3dgs.lionengine.Schema;
  * @param rough The need from which a run that is not groomed is bad to ski on.
  * @param least The work of the groomers on a smooth run, in shares of their usual one.
  * @param work The work a full need adds to it.
+ * @param sheer The slope over which the work is slower, in percent, for the steepest part of a run.
+ * @param slower The share of work such a run adds.
  */
 public record GroomingRules(double start,
                             double skiers,
@@ -41,7 +43,9 @@ public record GroomingRules(double start,
                             double heat,
                             double rough,
                             double least,
-                            double work)
+                            double work,
+                            double sheer,
+                            double slower)
 {
     /** The members of this part of the file. */
     static final Schema SCHEMA = new Schema();
@@ -93,6 +97,16 @@ public record GroomingRules(double start,
                                                             .description("Work a full need adds.")
                                                             .min(0.0)
                                                             .required();
+    /** The slope over which the work is slower. */
+    private static final Parameter<Double> SHEER_KEY = SCHEMA.real("sheer")
+                                                             .description("Slope from which it is slower, in percent.")
+                                                             .min(0.0)
+                                                             .required();
+    /** The share of work such a run adds. */
+    private static final Parameter<Double> SLOWER_KEY = SCHEMA.real("slower")
+                                                              .description("Share of work a steep run adds.")
+                                                              .min(0.0)
+                                                              .required();
 
     /**
      * Read the rules.
@@ -110,17 +124,20 @@ public record GroomingRules(double start,
                                  HEAT_KEY.readDouble(file),
                                  ROUGH_KEY.readDouble(file),
                                  LEAST_KEY.readDouble(file),
-                                 WORK_KEY.readDouble(file));
+                                 WORK_KEY.readDouble(file),
+                                 SHEER_KEY.readDouble(file),
+                                 SLOWER_KEY.readDouble(file));
     }
 
     /**
      * Get the work of the groomers on a run.
      * 
      * @param need Its need, from 0 to 1.
+     * @param slope The slope of its steepest part, in percent.
      * @return The work on each kilometer, 1 for the usual one.
      */
-    double getWork(double need)
+    double getWork(double need, double slope)
     {
-        return least + work * need;
+        return (least + work * need) * (slope > sheer ? 1 + slower : 1);
     }
 }

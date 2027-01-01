@@ -25,6 +25,7 @@ import com.b3dgs.snowcracy.difficulty.Difficulty;
 import com.b3dgs.snowcracy.economy.Prices;
 import com.b3dgs.snowcracy.evening.EveningRules;
 import com.b3dgs.snowcracy.events.EventRules;
+import com.b3dgs.snowcracy.fleet.FleetRules;
 import com.b3dgs.snowcracy.goals.GoalRules;
 import com.b3dgs.snowcracy.maintenance.MaintenanceRules;
 import com.b3dgs.snowcracy.nordic.NordicRules;
@@ -48,6 +49,7 @@ import com.b3dgs.snowcracy.weather.Climate;
  * @param works How long the works on the mountain last.
  * @param maintenance How the lifts wear and break down.
  * @param staff Who can be hired for the winter.
+ * @param fleet What a snow groomer does and costs.
  * @param road The road from the valley, the car parks away from the town and the shuttles.
  * @param snowmaking How snow is made.
  * @param visitors What the visitors follow.
@@ -68,6 +70,7 @@ public record SeasonRules(Calendar calendar,
                           WorkRules works,
                           MaintenanceRules maintenance,
                           StaffRules staff,
+                          FleetRules fleet,
                           RoadRules road,
                           SnowmakingRules snowmaking,
                           VisitorRules visitors,
@@ -102,6 +105,7 @@ public record SeasonRules(Calendar calendar,
                                MaintenanceRules.read(resources.readJson(new ResourceKey("season/maintenance.json"),
                                                                         reader)),
                                StaffRules.read(resources.readJson(new ResourceKey("season/staff.json"), reader)),
+                               FleetRules.read(resources.readJson(new ResourceKey("season/groomers.json"), reader)),
                                RoadRules.read(resources.readJson(new ResourceKey("season/road.json"), reader)),
                                SnowmakingRules.read(resources.readJson(new ResourceKey("season/snowmaking.json"),
                                                                        reader)),
@@ -132,6 +136,7 @@ public record SeasonRules(Calendar calendar,
                                works,
                                maintenance.weigh(weights),
                                staff.weigh(weights),
+                               fleet.weigh(weights),
                                road.weigh(weights),
                                snowmaking,
                                visitors.weigh(weights),

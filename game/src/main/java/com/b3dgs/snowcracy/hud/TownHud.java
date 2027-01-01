@@ -22,9 +22,12 @@ import com.b3dgs.lionengine.StringTable;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.snowcracy.audio.Volumes;
+import com.b3dgs.snowcracy.fleet.Fleet;
 import com.b3dgs.snowcracy.overlay.Fonts;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.season.Season;
+import com.b3dgs.snowcracy.town.Structure;
+import com.b3dgs.snowcracy.town.StructureType;
 import com.b3dgs.snowcracy.town.TownPlanning;
 
 /**
@@ -38,6 +41,8 @@ public final class TownHud extends InnerHud
     private final TownCardText card;
     /** What the player does. */
     private TownPlanning planning;
+    /** The snow groomers. */
+    private Fleet fleet;
 
     /**
      * Create the buttons and the panels.
@@ -100,6 +105,7 @@ public final class TownHud extends InnerHud
     public void show(TownPlanning current, Season season, Resort resort, Command confirmed, String warning)
     {
         planning = current;
+        fleet = season.getOperation().getCare().getFleet();
         show(season, resort, confirmed, warning);
     }
 
@@ -129,8 +135,19 @@ public final class TownHud extends InnerHud
         {
             case REMOVE -> planning.getSelected() != null;
             case UNDO -> planning.getTown().isUndoable();
+            case GROOMER_BUY -> fleet.isBuyable();
+            case GROOMER_SELL -> fleet.getCount() > 0;
             default -> true;
         };
+    }
+
+    @Override
+    boolean isPresent(Command command)
+    {
+        final Structure selected = planning.getSelectedStructure();
+        // One is sold from its garage.
+        return command != Command.GROOMER_SELL
+               || selected != null && selected.type() == StructureType.GROOMER_GARAGE;
     }
 
     @Override

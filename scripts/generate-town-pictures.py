@@ -13,8 +13,8 @@ of 10 metres. The columns of the town go down to the right of the picture, its r
 covers some columns and rows, its footprint:
 
     chalets 1x1, residence 3x2, hotel 2x2, restaurant 1x1, bar 1x1, food-shop 2x1, ski-rental 1x1, ski-school 1x1,
-    car-park 2x2, garage 2x2, bus-station 2x1, ice-rink 2x2, pool 2x2, church 1x1, lift-station 3x2,
-    and the objects of one cell tree-1 to tree-4, rock, street-lamp-1 and street-lamp-2.
+    car-park 2x2, garage 2x2, groomer-garage 2x1, bus-station 2x1, ice-rink 2x2, pool 2x2, church 1x1,
+    lift-station 3x2, and the objects of one cell tree-1 to tree-4, rock, street-lamp-1 and street-lamp-2.
 
 The picture of a footprint of W columns and H rows is (W + H) * 96 pixels wide. The left corner of the footprint is
 at the left edge, its right corner at the right edge, and its nearest corner at the bottom edge, W * 96 pixels from
@@ -1938,6 +1938,249 @@ def scene_garage(scene):
     bush(scene, 0.9, 0.9, 0.6, "garage-bush")
 
 
+def sectional_door(face, u0, u1, height, key, raised=0.0):
+    """Paints a wide roll-up door of a workshop between two places of a wall, closed or raised to a height.
+
+    A closed door has a row of small panes, lit at night. A raised one shows the inside, dark by day and lit at night.
+    """
+    scene = face.scene
+    steel = (118, 122, 132)
+    panel = (216, 220, 226)
+    face.rect(u0 - 0.2, 0.0, u1 + 0.2, height + 0.22, steel, 0.02)
+    face.rect(u0, 0.0, u1, height, (36, 38, 50), 0.03, emit=(255, 216, 146))
+    if raised > 0.0 and not scene.night:
+        # What is seen inside: the far wall, a bench and its shelves.
+        face.rect(u0, 0.0, u1, raised, (58, 56, 64), 0.03)
+        face.rect(u0, 0.0, u1, 0.5, (48, 48, 58), 0.03)
+        face.rect(u0 + 0.2, 1.7, u1 - 0.2, 1.8, (110, 96, 84), 0.03)
+        face.rect(u0 + 0.2, 2.4, u1 - 0.2, 2.5, (110, 96, 84), 0.03)
+        for i in range(int((u1 - u0 - 0.4) / 0.42)):
+            if chance("shelf", key, i) < 0.6:
+                tone = pick(((190, 60, 50), (60, 110, 170), (214, 170, 60), (120, 126, 136)), "tin", key, i)
+                low = 1.8 if chance("level", key, i) < 0.5 else 2.5
+                face.rect(u0 + 0.28 + i * 0.42, low, u0 + 0.56 + i * 0.42, low + between(0.25, 0.42, "tin", key, i),
+                          shade(tone, 0.55), 0.03)
+    face.rect(u0, raised, u1, height, panel, 0.04)
+    count = int(round((height - raised) / 0.5))
+    for i in range(1, count):
+        v = raised + i * (height - raised) / count
+        face.line(((u0 + 0.05, v), (u1 - 0.05, v)), 0.6, (70, 78, 96), 0.05, 0.4)
+    face.rect(u0, raised, u1, raised + 0.13, (58, 60, 70), 0.05)
+    if raised <= 0.0:
+        panes = 5
+        wide = (u1 - u0 - 0.6) / panes
+        for i in range(panes):
+            left = u0 + 0.3 + i * wide
+            face.rect(left + 0.08, height - 1.52, left + wide - 0.08, height - 0.98, (84, 92, 108), 0.05)
+            face.rect(left + 0.15, height - 1.45, left + wide - 0.15, height - 1.05, (70, 96, 124), 0.06,
+                      emit=mix(WARM, WARM_DEEP, chance("pane", key, i) * 0.6) + (0.92,))
+        if not scene.night:
+            face.rect(u0 + (u1 - u0) / 2.0 - 0.25, 0.75, u0 + (u1 - u0) / 2.0 + 0.25, 0.85, (92, 98, 112), 0.05)
+    for u in (u0, u1):
+        face.rect(u - 0.09, 0.0, u + 0.09, height, steel, 0.06)
+    # The lamp of the bay, over its door.
+    spot = face.at((u0 + u1) / 2.0, height + 0.04, 0.12)
+    face.rect((u0 + u1) / 2.0 - 0.3, height - 0.02, (u0 + u1) / 2.0 + 0.3, height + 0.12, (250, 240, 204), 0.08,
+              emit=(255, 240, 196))
+    scene.glow(face.at((u0 + u1) / 2.0, height - 0.5, 0.5), 15.0, WARM, 0.45)
+    ground = face.at((u0 + u1) / 2.0, 0.0, 1.8)
+    scene.pool(ground[0], ground[1], 2.6, WARM, 0.5 if raised > 0.0 else 0.26)
+
+
+def groomer_nose(scene, x, y):
+    """Paints the front of a snow groomer which comes out of a door of a wall facing the lower left.
+
+    x is the middle of the machine and y the wall: the tracks, the red cab and its lamps, the arms and the blade.
+    """
+    red = (214, 44, 42)
+    rubber = (38, 38, 48)
+    frame = (56, 60, 76)
+    steel = (156, 166, 186)
+    glass = (40, 60, 94)
+    lamp = (255, 240, 170)
+    scene.cast(x - 2.3, y - 2.3, x + 2.3, y - 2.0, 1.2)
+    scene.cast(x - 1.8, y - 1.4, x + 1.8, y, 2.0)
+    for side in (-1.0, 1.0):
+        left = x + side * 1.32 - 0.5
+        scene.box(left, y - 1.45, 0.0, left + 1.0, y, 0.9, rubber, top=shade(rubber, 1.5), east=shade(rubber, 1.2))
+        front = Face(scene, left, y - 1.45, 0.0, "south")
+        if not scene.night:
+            for i in range(5):
+                front.rect(0.0, 0.1 + i * 0.17, 1.0, 0.17 + i * 0.17, (150, 156, 172), 0.01)
+            for i in range(5):
+                scene.poly([(left, y - 1.4 + i * 0.29, 0.91), (left + 1.0, y - 1.4 + i * 0.29, 0.91),
+                            (left + 1.0, y - 1.29 + i * 0.29, 0.91), (left, y - 1.29 + i * 0.29, 0.91)],
+                           (132, 138, 154))
+    scene.box(x - 0.82, y - 1.3, 0.4, x + 0.82, y, 1.0, frame)
+    # The cab: red under a wide pane, a roof which overhangs it, four lamps on the roof and two under the pane.
+    scene.box(x - 1.22, y - 1.2, 1.0, x + 1.22, y, 2.6, red)
+    front = Face(scene, x - 1.22, y - 1.2, 0.0, "south")
+    side = Face(scene, x + 1.22, y - 1.2, 0.0, "east")
+    front.rect(0.16, 1.62, 2.28, 2.5, glass, 0.01)
+    front.poly(((0.28, 2.0), (1.0, 2.0), (0.72, 2.42), (0.28, 2.42)), (110, 150, 196), 0.02)
+    front.rect(1.19, 1.62, 1.25, 2.5, red, 0.02)
+    side.rect(0.14, 1.62, 1.2, 2.5, glass, 0.01)
+    for u in (0.5, 1.94):
+        front.rect(u - 0.24, 1.14, u + 0.24, 1.42, lamp, 0.02, emit=(255, 244, 200))
+    scene.box(x - 1.3, y - 1.32, 2.6, x + 1.3, y, 2.78, red, top=shade(red, 1.1))
+    front = Face(scene, x - 1.3, y - 1.32, 0.0, "south")
+    for u in (0.42, 0.98, 1.62, 2.18):
+        front.box(u - 0.17, 2.58, u + 0.17, 2.8, 0.1, frame)
+        front.rect(u - 0.12, 2.61, u + 0.12, 2.77, lamp, 0.11, emit=(255, 244, 200))
+    scene.cylinder(x + 0.55, y - 0.5, 2.78, 2.86, 0.25, frame, steps=8)
+    scene.cylinder(x + 0.55, y - 0.5, 2.86, 3.18, 0.2, (255, 170, 24), top=(255, 214, 110), steps=8,
+                   emit=(255, 176, 40))
+    scene.glow((x + 0.55, y - 0.5, 3.0), 9.0, (255, 170, 40), 0.5)
+    scene.glow((x, y - 1.4, 2.7), 12.0, (255, 240, 200), 0.35)
+    # The arms and the blade, a curved sheet of steel between two wings.
+    for spot in (-0.5, 0.5):
+        scene.box(x + spot - 0.13, y - 2.0, 0.45, x + spot + 0.13, y - 1.3, 0.75, frame)
+    scene.box(x - 2.3, y - 2.15, 0.06, x + 2.3, y - 2.0, 1.3, steel, top=shade(red, 0.9), east=shade(red, 0.62))
+    blade = Face(scene, x - 2.3, y - 2.15, 0.0, "south")
+    if not scene.night:
+        blade.rect(0.0, 0.06, 4.6, 0.26, shade(steel, 0.72), 0.01)
+        blade.rect(0.0, 0.26, 4.6, 0.5, shade(steel, 0.86), 0.01)
+        blade.rect(0.0, 1.0, 4.6, 1.18, shade(steel, 1.12), 0.01)
+        blade.rect(0.0, 1.18, 4.6, 1.3, shade(steel, 1.25), 0.01)
+    for spot in (-2.3, 2.16):
+        scene.box(x + spot, y - 2.6, 0.06, x + spot + 0.14, y - 2.15, 1.3, steel, top=shade(red, 0.9))
+    if scene.snow:
+        for i in range(7):
+            scene.oval((x - 1.9 + i * 0.63, y - 2.5, 0.0), 5.0, 2.6, SNOW_SHADE, dy=0.5)
+            scene.oval((x - 1.9 + i * 0.63, y - 2.5, 0.12), 4.6, 2.3, SNOW)
+
+
+def fuel_tank(scene, x, y0, y1, z, radius, color, band):
+    """Paints a tank lying along the rows on two cradles, a band of colour around its middle."""
+    scene.cast(x - radius, y0, x + radius, y1, z + radius)
+    for y in (y0 + 0.45, y1 - 0.75):
+        scene.box(x - radius * 0.8, y, 0.0, x + radius * 0.8, y + 0.3, z - radius * 0.55, (150, 150, 156))
+    steps = 12
+    middle = (y0 + y1) / 2.0
+    for start, end, tone in ((middle + 0.28, y1, color), (middle - 0.28, middle + 0.28, band),
+                             (y0, middle - 0.28, color)):
+        for i in range(steps):
+            a0 = math.radians(130.0 - 180.0 * i / steps)
+            a1 = math.radians(130.0 - 180.0 * (i + 1) / steps)
+            normal = (a0 + a1) / 2.0
+            fill = shade(tone, light(math.cos(normal), 0.0, math.sin(normal)) * 1.04)
+            if scene.snow and math.degrees(normal) > 52.0:
+                fill = mix(SNOW, SNOW_COOL, 0.5 if math.degrees(normal) > 100.0 else 0.0)
+            scene.poly([(x + radius * math.cos(a0), start, z + radius * math.sin(a0)),
+                        (x + radius * math.cos(a1), start, z + radius * math.sin(a1)),
+                        (x + radius * math.cos(a1), end, z + radius * math.sin(a1)),
+                        (x + radius * math.cos(a0), end, z + radius * math.sin(a0))], fill)
+    cap = [(x + radius * math.cos(math.tau * i / 28), y0, z + radius * math.sin(math.tau * i / 28)) for i in range(28)]
+    scene.poly(cap, shade(color, SOUTH))
+    rim = [(x + radius * 0.8 * math.cos(math.tau * i / 28), y0, z + radius * 0.8 * math.sin(math.tau * i / 28))
+           for i in range(28)]
+    scene.poly(rim, shade(color, 0.93))
+    scene.cylinder(x, middle + 0.9, z + radius - 0.03, z + radius + 0.22, 0.16, (120, 124, 132), steps=8,
+                   top=SNOW if scene.snow else None)
+
+
+def scene_groomer_garage(scene):
+    """The shed of the snow groomers: three wide roll-up doors, one open on a red machine, a fuel tank beside it."""
+    x0, y0, x1, y1 = 2.0, 3.9, 17.0, 9.3
+    eave = 4.7
+    tall = 3.6
+    concrete = (208, 204, 196)
+    wood = WOOD[1]
+    roof = (98, 106, 124)
+    bays = (0.75, 5.55, 10.35)
+    wide = 3.9
+    scene.cast(x0, y0, x1, y1, 5.4)
+    # The apron of concrete in front of the doors, with the marks of the tracks.
+    floor(scene, [(0.8, 0.5), (19.4, 0.5), (19.4, y0), (0.8, y0)], (240, 245, 252) if scene.snow else (188, 186, 182))
+    floor(scene, [(x1, y0), (19.8, y0), (19.8, 9.6), (x1, 9.6)], (240, 245, 252) if scene.snow else (176, 174, 172))
+    if not scene.night:
+        for index, left in enumerate(bays):
+            middle = x0 + left + wide / 2.0
+            for side in (-1.32, 1.32):
+                for i in range(int((y0 - 0.7) / 0.32)):
+                    if scene.snow:
+                        floor_line(scene, [(middle + side - 0.48, y0 - 0.2 - i * 0.32),
+                                           (middle + side + 0.48, y0 - 0.2 - i * 0.32)], 0.9, SNOW_SHADE,
+                                   0.75 if index == 2 else 0.4)
+                    elif index == 2 or chance("mark", index, side, i) < 0.5:
+                        floor_line(scene, [(middle + side - 0.48, y0 - 0.2 - i * 0.32),
+                                           (middle + side + 0.48, y0 - 0.2 - i * 0.32)], 0.8, (120, 120, 126), 0.3)
+        if not scene.snow:
+            for x in (x0 + bays[1] - 0.45, x0 + bays[2] - 0.45):
+                floor_line(scene, [(x, 0.9), (x, y0 - 0.2)], 0.9, (236, 206, 90), 0.75)
+    # The rack of the poles which mark the runs, behind the shed.
+    scene.line([(1.2, 3.6, 0.0), (1.2, 3.6, 1.25)], 1.3, DARK_WOOD)
+    scene.line([(1.2, 3.6, 1.2), (1.2, 1.5, 1.2)], 1.3, DARK_WOOD)
+    for i in range(6):
+        y = 3.4 - i * 0.34
+        tone = ((240, 120, 40), (214, 52, 48), (40, 104, 190))[i % 3]
+        scene.line([(1.85, y, 0.02), (1.12, y, 1.95)], 1.1, tone)
+        scene.line([(1.21, y, 1.7), (1.12, y, 1.95)], 1.1, (30, 30, 36))
+    scene.line([(1.2, 1.5, 0.0), (1.2, 1.5, 1.25)], 1.3, DARK_WOOD)
+    # The walls: concrete below, boards above, the three doors on the long side.
+    scene.box(x0, y0, 0.0, x1, y1, 1.1, concrete)
+    scene.box(x0, y0, 1.1, x1, y1, eave, wood)
+    south = Face(scene, x0, y0, 0.0, "south")
+    east = Face(scene, x1, y0, 0.0, "east")
+    south.planks(0.0, 1.1, x1 - x0, eave, upright=True)
+    east.planks(0.0, 1.1, y1 - y0, eave, upright=True)
+    south.rect(0.0, 1.1, x1 - x0, 1.22, shade(concrete, 0.86), 0.01)
+    east.rect(0.0, 1.1, y1 - y0, 1.22, shade(concrete, 0.86), 0.01)
+    for index, left in enumerate(bays):
+        sectional_door(south, left, left + wide, tall, ("groomer-bay", index), 2.95 if index == 2 else 0.0)
+    door(east, 1.15, 1.1, 2.15, key="groomer-side", color=(120, 50, 44))
+    window(east, 3.55, 1.6, 1.5, 1.3, ("groomer", "e"), lit=1.0)
+
+    def emblem():
+        spot = east.at((y1 - y0) / 2.0, eave + 0.1, 0.2)
+        if not scene.night:
+            plaque(scene, spot, 5.2, (206, 48, 46))
+            scene.sprite(spot, ((-3.6, 2.2), (-0.8, -2.6), (0.5, -0.5), (1.5, -1.7), (3.6, 2.2)), (250, 246, 236))
+    gable(scene, x0, y0, x1, y1, eave, 1.55, "x", wall=wood, key="groomer-garage", decorate=emblem, over=0.7,
+          tile=roof, edge=(176, 146, 114))
+    ridge = eave + 1.55
+    half = (y1 - y0) / 2.0
+    if not scene.snow and not scene.night:
+        # The seams of the sheets of the roof.
+        for i in range(1, 14):
+            x = x0 - 0.7 + i * (x1 - x0 + 1.4) / 14.0
+            scene.line([(x, y0 - 0.66, eave - 0.66 * 1.55 / half), (x, y0 + half, ridge)], 0.55, (40, 44, 60), 0.2)
+    if not scene.snow:
+        # The roof lights of the workshop, lit at night.
+        for left in (3.4, 8.2, 13.0):
+            corners = [(left + a, y0 + t * half, eave + t * 1.55 + 0.04) for a, t in
+                       ((0.0, 0.3), (2.0, 0.3), (2.0, 0.72), (0.0, 0.72))]
+            scene.poly(corners, (190, 196, 206))
+            inner = [(left + a, y0 + t * half, eave + t * 1.55 + 0.05) for a, t in
+                     ((0.12, 0.34), (1.88, 0.34), (1.88, 0.68), (0.12, 0.68))]
+            scene.poly(inner, (108, 140, 168), emit=(255, 222, 156, 0.85))
+            scene.line([(left + 1.0, y0 + 0.34 * half, eave + 0.34 * 1.55 + 0.06),
+                        (left + 1.0, y0 + 0.68 * half, eave + 0.68 * 1.55 + 0.06)], 0.7, (190, 196, 206))
+    for x in (5.2, 11.6):
+        scene.cylinder(x, (y0 + y1) / 2.0, ridge - 0.2, ridge + 0.75, 0.26, (150, 154, 162), steps=8)
+        scene.cylinder(x, (y0 + y1) / 2.0, ridge + 0.75, ridge + 0.9, 0.4, (110, 114, 124), steps=8,
+                       top=SNOW if scene.snow else None)
+    # The machine in the open bay, and the snow which the shed keeps off the two others.
+    groomer_nose(scene, x0 + bays[2] + wide / 2.0, y0)
+    scene.pool(x0 + bays[2] + wide / 2.0, y0 - 3.1, 3.0, WARM, 0.42)
+    if scene.snow:
+        for x, y, size in ((18.4, 1.9, 1.0), (18.9, 1.1, 0.75), (17.6, 1.2, 0.6)):
+            scene.oval((x, y, 0.0), 13.0 * size, 7.0 * size, SNOW_SHADE, dy=1.5, dx=1.0)
+            scene.oval((x, y, 0.45 * size), 12.0 * size, 7.5 * size, SNOW)
+    # The fuel: a tank on its cradles beside the shed, and its pump.
+    fuel_tank(scene, 18.5, 6.3, 9.3, 1.45, 0.8, (236, 236, 230), (206, 48, 46))
+    scene.cast(18.3, 4.5, 18.9, 5.0, 1.6)
+    scene.box(18.3, 4.5, 0.0, 18.9, 5.0, 0.14, (150, 150, 156))
+    scene.box(18.36, 4.55, 0.14, 18.84, 4.95, 1.55, (206, 48, 46), top=SNOW if scene.snow else (170, 36, 40))
+    pump = Face(scene, 18.36, 4.55, 0.0, "south")
+    pump.rect(0.07, 0.95, 0.41, 1.4, (232, 236, 240), 0.01, emit=(190, 230, 255, 0.8))
+    scene.line([(18.84, 4.75, 1.2), (19.15, 4.75, 0.6), (19.1, 4.75, 0.25), (18.84, 4.75, 0.75)], 0.8, (30, 30, 36))
+    for x, y, tone in ((17.45, 3.5, (40, 104, 190)), (18.15, 3.35, (214, 170, 60))):
+        scene.cast_round(x, y, 0.3, 0.9)
+        scene.cylinder(x, y, 0.0, 0.9, 0.3, tone, top=SNOW if scene.snow else shade(tone, 1.15), steps=10)
+    lamp_post(scene, 1.0, 0.8, 5.0, COOL_LIGHT, 0.8)
+
+
 def scene_bus_station(scene):
     """A bus station: a shelter under a glass roof, benches, and two coaches behind it."""
     floor(scene, [(0.0, 0.0), (20.0, 0.0), (20.0, 10.0), (0.0, 10.0)], PAVING)
@@ -2552,6 +2795,8 @@ BUILDINGS = (
     ("ski-school", 1, 1, scene_ski_school, True, "A ski school with flags and a practice carpet"),
     ("car-park", 2, 2, scene_car_park, True, "An open air car park with marked bays and cars"),
     ("garage", 2, 2, scene_garage, True, "A car park of four open decks"),
+    ("groomer-garage", 2, 1, scene_groomer_garage, True,
+     "The shed of the snow groomers, three roll-up doors, one open on a red machine and its blade, a fuel tank"),
     ("bus-station", 2, 1, scene_bus_station, True, "A bus station, a shelter under a glass roof and two coaches"),
     ("ice-rink", 2, 2, scene_ice_rink, True, "An outdoor ice rink with its boards and a hut"),
     ("pool", 2, 2, scene_pool, True, "A spa and swimming pool under a large glass vault"),

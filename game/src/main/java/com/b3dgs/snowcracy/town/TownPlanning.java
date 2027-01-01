@@ -255,6 +255,17 @@ public final class TownPlanning
     }
 
     /**
+     * Tell why something else asked in the town cannot be done.
+     * 
+     * @param reason The problem.
+     */
+    public void refuse(TownProblem reason)
+    {
+        problem = reason;
+        revision++;
+    }
+
+    /**
      * Undo the last change.
      */
     public void undo()

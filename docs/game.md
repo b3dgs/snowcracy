@@ -653,6 +653,7 @@ values are data, in the folder `season/` of the resources, which the editor chec
 | `operation.json` | Snow a run, a ski route and a drag lift need, what makes the runs need the groomers and the work it takes, slope of the ski routes that close first, wind each type of lift runs in |
 | `nordic.json` | Snow a cross-country ski trail needs, who comes for it, its room, its prices ([Cross-country ski trails](#cross-country-ski-trails)) |
 | `snowmaking.json` | Season and depths of the snow cannons, width and density of their snow, humidity of the air |
+| `groomers.json` | What a snow groomer does in a night, its drivers and its price ([Snow groomers](#snow-groomers)) |
 | `maintenance.json` | Life of each type of lift between two overhauls, breakdowns and their repairs ([Wear and breakdowns](#wear-and-breakdowns)) |
 | `staff.json` | People each type of lift needs, winters with few workers, pay, how the workers live, their first names ([Staff](#staff)) |
 | `road.json` | Cars the road takes, what the snow does to it, car parks away from the town, shuttles ([Road access](#road-access)) |
@@ -727,16 +728,15 @@ values are data, in the folder `season/` of the resources, which the editor chec
   - A groomed run starts the day at 0 %. The need then rises little by little until the lifts close: 20 % for the skiers of a day,
     5 % for each centimeter of new snow, 8 % for each millimeter of rain, up to 50 % for a whole day right under the sun, and 5 % for
     each degree over 0 in the afternoon. The sides and the heights so differ: in spring a south side needs far more than a high north one.
-  - Each night the drivers go first where the need is the highest, by quarters, then to the easiest runs. A
-    run takes them its kilometers x (0.7 + 0.6 x the need): a smooth one 30 % less than usual, one at 100 % 30 % more. So after a big snowfall they cannot always do
-    everything, and the last runs wait for the next night.
+  - Each night the [snow groomers](#snow-groomers) go first where the need is the highest, by quarters, then to the easiest runs. The more
+    a run needs them, the longer it takes: after a big snowfall they cannot always do everything, and the last runs wait for the next night.
   - A run that is not groomed keeps its need, and adds the next day to it. From 50 % in the morning it is rough. A
     run that opens for the first time is at 50 %. A run closed by the wind or by the player needs more with the weather, without skiers.
   - `RunBadges` draws a badge in the middle of each open run. Its sign is the snow of the hour: a flake for the powder, the
     tracks of a groomer for the packed snow, a slab for the hard one, a crystal for the ice, a sun for the soft one, a drop for the
     wet one. Dots beside it are its skiers ([Visitors](#visitors)). Its gauge fills with the need: green, yellow from 25 %, orange from 50 %, red from 75 %, and from 50 % the edge of the
     badge has this color too. When the days fly by, it is the need of the evening. A ski route has its snow and its skiers only.
-  - A selected open run tells its need, its level, and the drivers it takes for a night, at night too.
+  - A selected open run tells its need, its level, and the groomers it takes for a night, at night too.
 - **Danger of avalanches.** `Avalanches` gives the level of each day on the European scale: 1 low, 2 moderate, 3 considerable,
   4 high, 5 very high (REQ-55, P-90). It is one level for the whole area, the one of its most dangerous slopes, read on every
   side at 60 and 90 % of the height of the mountain.
@@ -844,11 +844,11 @@ ticked again, and followed again once it is not.
 - The wind and the snow under a drag lift are never for the player to judge, and a run still has to be linked with the
   town.
 - A run opened with less than 20 cm of snow, or that needed the groomers by 50 % and did not have them, is rough: visitors like
-  its snow less and get hurt more often. A run that is not groomed costs no grooming.
+  its snow less and get hurt more often. A run that is not groomed costs no grooming and needs no [machine](#snow-groomers).
 - A new price starts with the next day. It is compared with the price the game would set: a dearer one keeps people away
   and makes the others less satisfied, a cheaper one draws more people, up to half as many again, and so longer queues.
 - **Balance.** Simulated, the price of the game is close to the one that earns the most. A price 40 % lower earns about the same with a quarter more visitors, and a
-  double price earns about a fifth of it. Grooming nothing earns 0.7 million Flakes less a winter, with 4 points of satisfaction less, 9 % fewer visitors and 40 % more accidents.
+  double price earns about a fifth of it. Grooming nothing earns 0.6 million Flakes less a winter, with 4 points of satisfaction less, 9 % fewer visitors and 40 % more accidents.
 - Snow cannons have their own modes ([Snow cannons](#snow-cannons)).
 
 The values are in `operation.json`, `visitors.json`, `staff.json`, `road.json`, `blasting.json`, `evening.json` and `budget.json` (P-22, P-23, P-74, P-80, P-89, P-95).
@@ -887,8 +887,8 @@ The resort hires people for the winter: those who run the lifts, and those who d
 `Roster` lives their days one by one, `Labor` tells how many people look for work, and `Operation` shares those who are there, once a day and without the
 engine renderer. The values are in `season/staff.json` (REQ-67, P-74 to P-76).
 
-- **People wanted.** Each lift needs a crew, from 2 people for a moving carpet or a rope tow to 9 for a gondola, and each driver grooms 5 km of
-  runs in a usual night. A whole resort needs about 70 to 110 people.
+- **People wanted.** Each lift needs a crew, from 2 people for a moving carpet or a rope tow to 9 for a gondola, and each [snow groomer](#snow-groomers) needs
+  2 drivers, one for each half of the night: 5 km of runs each in a usual night. A whole resort needs about 70 to 110 people.
   A lift needs:
 
   | Lift | People |
@@ -912,7 +912,7 @@ engine renderer. The values are in `season/staff.json` (REQ-67, P-74 to P-76).
   brings come the next day.
 - **Too few people.** Each day the lifts that close the fewest runs with them stay closed, until the others have their crew.
   A lift stopped by the wind, a breakdown or an order of the player leaves its people to the others: closing one is the
-  way to choose. The drivers groom the runs that [need it most](#calendar-snow-and-opening) first, then the easiest, and the last ones stay as they were.
+  way to choose. Without enough drivers, or with tired ones, the groomers do fewer kilometers: the runs that [need it most](#calendar-snow-and-opening) first, then the easiest, and the last ones stay as they were.
 - **Each worker.** Everybody has a name, a skill, a form, a mood and a salary, which change day after day (P-76):
   - **Form.** A day of work takes some and a night gives a part back: about 85 % as planned, and down to 65 % when they do
     the work of others. A day without open lifts rests everybody.
@@ -951,6 +951,62 @@ the lifts closed without staff.
 The button `tool.staff` opens the card of the staff: a line for each worker, with a gauge for the form, the skill and the
 mood, the pay of a day and what they do today, under a line for the average. Those who are off are first. It only shows:
 nobody has to be managed one by one.
+
+## Snow groomers
+
+The runs are groomed at night by the snow groomers the player owns (REQ-73, REQ-74). `Fleet` has the machines and the rules, `RunCare` shares the
+runs of a night between them, and the values are in `season/groomers.json`, in the part `grooming` of `season/operation.json` and in `town/town.json`.
+
+| What | Value | File |
+|---|---|---|
+| Slopes a machine grooms in a usual night | 10 km | `groomers.json`, `reach` |
+| The same after a big snowfall, all the runs needing it by 100 % | 6 km | `operation.json`, `least` and `work` |
+| More work on a run steeper than 40 %, the limit of a black run | 30 % | `operation.json`, `sheer` and `slower` |
+| Places in a garage | 3 machines | `town.json`, `capacity` of `groomer_garage` |
+| Drivers of a machine, one for each half of the night | 2 | `groomers.json`, `drivers` |
+| Price of a machine, paid at once | 350 000 Flakes | `groomers.json`, `price` |
+| What a machine sold gives back | Half of its price | `groomers.json`, `resale` |
+| Price of a garage, and its works | 600 000 Flakes, 8 days | `town.json` |
+| Upkeep a year of a machine and of a garage, 3 % of their price | 10 500 and 18 000 Flakes | `budget.json` |
+| Cost of a kilometer of work | 160 Flakes | `budget.json` |
+
+- **Machines needed.** The kilometers of the runs built, divided by 10 and rounded up. The ski routes do not count, nor the runs the player
+  does not want groomed. The garages are the machines divided by 3, rounded up:
+
+  | Slopes | Machines | Garages |
+  |---|---|---|
+  | 10 km | 1 | 1 |
+  | 30 km | 3 | 1 |
+  | 60 km | 6 | 2 |
+  | 100 km | 10 | 4 |
+
+- **Why 10 km.** A machine grooms at about 10 km/h. Each pass makes 5 m of new width, so a slope 30 m wide takes about 6 passes, and 1 km of it
+  36 minutes. That is 13 km in the 8 hours of a night, and about 10 km without the ways from a slope to another and the turns. Large real resorts have
+  about one machine for 14 km.
+- **Work of a night.** A kilometer of run is worth `0.5 + 1.15 x need` kilometers of a usual night, where the need goes from 0 to 1
+  ([Grooming need](#calendar-snow-and-opening)), and 1.3 times as much on a steep run. At 43 % it is 1, a usual night. At 100 % it is 1.65: 10 km become 6.
+  The groomers do `machines x 10` of these kilometers, or less when drivers are missing or tired ([Staff](#staff)).
+- **Automatic.** The machines go out by themselves each night of the winter, where the need is the highest (REQ-60). The player only decides how many
+  there are. The exact number leaves 7 to 9 % of the open runs rough, most of them after a snowfall, and one more machine 2 to 4 %.
+- **Buying.** In the town, `groomer.buy` buys a machine when a garage has a place and there is enough money. It works from the next night, with its drivers as soon
+  as they are hired. `groomer.sell` sells one, once a garage of groomers is selected. A garage cannot be removed when its machines have no other place.
+- **At the start.** An empty mountain has one machine in a garage, enough for its first 10 km. A resort that is built, or a game saved before there were any
+  machines, has those its runs need and a spare one, with their garages, for free.
+- **Told to the player.** The card of the town has the price of a machine, those needed and those owned with the places. The card of the resort has the machines and
+  how many are missing. A run that stays rough because nobody had the time says so, and tells when there is no machine at all.
+- **Balance.** Simulated over five winters on six ready-made resorts, a resort has 0.6 to 1.1 million Flakes less than without this rule, for the
+  upkeep of the machines and the work on steep runs, while it earns 7 to 30 millions. The visitors stay as many.
+
+**On the map.** `GroomerEffects` shows them at work at night, and changes nothing in the game. One machine is seen for each one that has
+runs to groom this night, so as many as the player bought when there is work for all.
+
+- They leave the town one after the other from 18:00, or from 22:00 on a [torchlight evening](#torchlight-evenings), and go home once their runs are done, 4 hours
+  later with little work and 8 hours later with a full night. `WayMap` finds their way: along the runs, always to the nearest one left, and along a lift only where no run goes. At most 35 % of the time is spent on the way.
+- They follow each run 5 times side by side, and only once from the fast speed on, where the eye could not follow. The fresh snow shines behind them
+  for 2 hours. The lamps light the snow before the machine, and an amber beacon flashes.
+- They are seen only in winter and at night, not when the days fly by. What they groom on the map is what is smooth in the morning.
+
+The pictures `images/groomers/*.png` are drawn by `python3 -I scripts/generate-groomer-pictures.py`: change the script, not the files.
 
 ## Events
 
@@ -1156,7 +1212,7 @@ rented. The rules are in
     queue reaches 10 minutes.
   - Too many skiers bring more accidents: twice as many as a place suits double them, up to 3 times. It changes nothing else.
   - `CrowdSign` shows it on the map as skiers seen from above: one, three or five dots, then nine white ones on red. It is on the badge of each run, beside the
-    gauge of the wear of each lift, and under the sign of the snowpark. It is the crowd of the whole day, and nobody is there at night.
+    gauge of the wear of each lift, and under the sign of the snowpark. It is the crowd of the whole day, and nobody is there at night. Without skiers there is no sign, and the badge of the run and the gauge of the lift are smaller.
   - A selected run tells its skiers by hectare among those it suits, and what too many of them change. A selected lift tells the seats taken.
 - **Reputation.** The satisfaction of those who go home changes the reputation of the resort, from 0 to 100 %, and the
   reputation changes how many come next. It starts at 50 %.
@@ -1331,7 +1387,7 @@ rest (P-17 to P-19).
   of the budget in the shops, less when the town lacks services. Those who stay pay a rent for their bed. The price of
   the lifts follows the kilometers of open runs, unless the player chooses it ([Automatic rules](#automatic-rules)), and
   nobody pays with all closed. The [cross-country ski trails](#cross-country-ski-trails) have a price of their own.
-- **Costs.** Each day has the power of the open lifts, the machines that groom the open runs and trails and shape the snowpark, in winter the pay of
+- **Costs.** Each day has the power of the open lifts, 160 Flakes for each kilometer of a usual night of the [groomers](#snow-groomers), the care of the trails and of the snowpark, in winter the pay of
   the [staff](#staff) and the [shuttles](#road-access), the water and the
   electricity of the snow cannons, the upkeep of all that is built, and the offices, in summer too. The repairs and the
   overhauls of the lifts come when they are needed ([Wear and breakdowns](#wear-and-breakdowns)), and so do the answers to
@@ -1344,8 +1400,9 @@ rest (P-17 to P-19).
   |---|---|
   | A run, a ski route, a cross-country ski trail | 150, 10 and 30 a meter |
   | Power of an open lift | 0.02 % of its price a day |
-  | Grooming | For a run, 112 to 208 a km and a day with its [need](#calendar-snow-and-opening): 160 x (0.7 + 0.6 x the need). 30 for a trail |
+  | Grooming | For a run, 160 for each km of [work](#snow-groomers) of the night, so 80 to 264 a km with its [need](#calendar-snow-and-opening), and 30 % more on a steep one. 30 a km and a day for a trail |
   | Blasting line | 120 a meter, then 60 a charge |
+  | [Snow groomer](#snow-groomers) | 350 000, with a place in a garage |
   | Snow cannons | 1 a cubic meter of water, 0.15 a kilowatt-hour |
   | Upkeep | 3 % a year of the price of all that is built, the town included |
   | Offices | 900 a day |
@@ -1476,9 +1533,9 @@ P-42).
 - **Ground.** 60 by 60 cells, made from the seed of the area: a road that crosses the valley, trees and rocks. An empty
   mountain has a village, with 1140 beds. A resort built at the start has a town that grows with the share built,
   up to 4140 beds. The slider of the building prices changes the prices here too.
-- **Buildings.** 13 types, each with one service: chalets, flats and hotel (beds), car park, garage and bus station
+- **Buildings.** 14 types, each with one service: chalets, flats and hotel (beds), car park, garage and bus station
   (places for the visitors of the day), restaurant (meals), food shop, gear rental, ski school, bar, ice rink and
-  swimming pool (leisure). A building stands on free ground beside a road, and trees are cut for it. The church and the
+  swimming pool (leisure), and the garage of the [snow groomers](#snow-groomers). A building stands on free ground beside a road, and trees are cut for it. The church and the
   station of the lifts are always there.
 
   | Building | Price | Gives | Cells | In the village | In a whole town | Days of works |
@@ -1496,6 +1553,7 @@ P-42).
   | Bus station | 700 000 | 900 day visitors | 2 x 1 | | 1 | 8 |
   | Ice rink | 900 000 | 300 people | 2 x 2 | | 1 | 10 |
   | Swimming pool | 2 500 000 | 600 people | 2 x 2 | | | 14 |
+  | Garage of the snow groomers | 600 000 | 3 machines | 2 x 1 | 1 | For the machines needed and one more | 8 |
 
   A cell of road costs 20 000. One visitor in two wants a meal at a time. Of those who stay, 80 % want a food shop and 35 % something to do, twice
   more on a wet day. Everybody who rents or learns needs a place.
@@ -1652,8 +1710,8 @@ the class it tests. The shared logic of the `game` module:
 | Package | Role | May call |
 |---|---|---|
 | `com.b3dgs.snowcracy` | `Game`, what the launchers and the editor call: update rate, resources, launch options, first scene. It holds no rule of the game | All the packages below |
-| `com.b3dgs.snowcracy.scene` | The scenes: their state and the frame they draw. `MapScene`, `TownScreen`, `ParkScreen`, `SetupScreen` | `construction`, `evening`, `eveningview`, `avalancheview`, `snowpark`, `parkview`, `parklife`, `isometric`, `audio`, `atmosphere`, `daylight`, `hud`, `guide`, `setup`, `difficulty`, `planning`, `town`, `townview`, `crowd`, `traffic`, `road`, `visitors`, `season`, `staff`, `viewer`, `map`, `overlay`, `painting`, `link`, `resort`, `save`, `strings`, `terrain`, `numeric`, the engine |
-| `com.b3dgs.snowcracy.hud` | The buttons, the panel, the cards of a lift, of snow cannons, of the visitors, of the budget, of the staff, of the road, of the stamps, of the ski school and of what happens, the day over the map, those of the town and of the snowpark, and the panel of a new game: `Hud`, `TownHud`, `ParkHud`, `SeasonPanel`, `PriceTag`, `DataCard`, `VisitorCard`, `PageCards`, `BudgetCard`, `StaffCard`, `RoadCard`, `StampCard`, `SchoolCard`, `Postcard`, `FigureCard`, `SoundPage`, `SetupPanel`, `GuideNote`, `Tooltip`, `ToolStack`, `InfoPanel`, `Signposts`, `Fold` | `construction`, `avalanche`, `evening`, `snowpark`, `nordic`, `audio`, `guide`, `setup`, `difficulty`, `planning`, `town`, `season`, `goals`, `road`, `traffic`, `events`, `visitors`, `school`, `crowd`, `economy`, `snowmaking`, `operation`, `maintenance`, `staff`, `weather`, `calendar`, `map`, `terrain`, `overlay`, `painting`, `link`, `resort`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.scene` | The scenes: their state and the frame they draw. `MapScene`, `TownScreen`, `ParkScreen`, `SetupScreen` | `construction`, `evening`, `eveningview`, `fleet`, `fleetview`, `avalancheview`, `snowpark`, `parkview`, `parklife`, `isometric`, `audio`, `atmosphere`, `daylight`, `hud`, `guide`, `setup`, `difficulty`, `planning`, `town`, `townview`, `crowd`, `traffic`, `road`, `visitors`, `season`, `staff`, `viewer`, `map`, `overlay`, `painting`, `link`, `resort`, `save`, `strings`, `terrain`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.hud` | The buttons, the panel, the cards of a lift, of snow cannons, of the visitors, of the budget, of the staff, of the road, of the stamps, of the ski school and of what happens, the day over the map, those of the town and of the snowpark, and the panel of a new game: `Hud`, `TownHud`, `ParkHud`, `SeasonPanel`, `PriceTag`, `DataCard`, `VisitorCard`, `PageCards`, `BudgetCard`, `StaffCard`, `RoadCard`, `StampCard`, `SchoolCard`, `Postcard`, `FigureCard`, `SoundPage`, `SetupPanel`, `GuideNote`, `Tooltip`, `ToolStack`, `InfoPanel`, `Signposts`, `Fold` | `construction`, `avalanche`, `evening`, `fleet`, `snowpark`, `nordic`, `audio`, `guide`, `setup`, `difficulty`, `planning`, `town`, `season`, `goals`, `road`, `traffic`, `events`, `visitors`, `school`, `crowd`, `economy`, `snowmaking`, `operation`, `maintenance`, `staff`, `weather`, `calendar`, `map`, `terrain`, `overlay`, `painting`, `link`, `resort`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.guide` | What a new player should do next, and its marks on the map: `Guide`, `Advice`, `LiftIdea`, `GuideMarks` | `planning`, `season`, `resort`, `viewer`, `map`, `overlay`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.audio` | What is heard: `Soundscape`, `Effect`, `Ambience`, `Tune`, `Volumes` | `townlife`, `season`, `events`, `calendar`, `weather`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.setup` | The settings the player chooses for a new game: `NewGame`, `Setting`, `Section` | `difficulty`, `map`, `terrain`, `numeric` |
@@ -1667,9 +1725,11 @@ the class it tests. The shared logic of the `game` module:
 | `com.b3dgs.snowcracy.parkview` | The picture of the snowpark: `ParkView`, `ParkCamera`, `ParkSheet`, `RiderPainter` | `snowpark`, `parklife`, `isometric`, `town`, `viewer`, `daylight`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.evening` | The torchlight descent and the fireworks of the holidays, when they are held and their way: `Evening`, `Descent`, `EveningRules` | `difficulty`, `visitors`, `calendar`, `resort`, the engine |
 | `com.b3dgs.snowcracy.eveningview` | The torches and the fireworks on the display: `EveningEffects`, `TorchLine`, `Fireworks` | `evening`, `season`, `visitors`, `audio`, `crowd`, `viewer`, `map`, `resort`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.fleet` | The snow groomers the player owns, what they do in a night and cost: `Fleet`, `FleetRules` | `difficulty`, `save`, the engine |
+| `com.b3dgs.snowcracy.fleetview` | The snow groomers at night on the map, which change no rule: `GroomerEffects`, `WayMap`, `Round` | `season`, `operation`, `calendar`, `crowd`, `viewer`, `map`, `resort`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.avalancheview` | The avalanches on the map, and the blasting lines at work, which change no rule: `AvalancheEffects`, `SlideFinder`, `Slide`, `BlastEffects` | `avalanche`, `season`, `weather`, `calendar`, `audio`, `crowd`, `viewer`, `map`, `overlay`, `resort`, `terrain`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.crowd` | The skiers who move on the map: `Crowd`, `CrowdPainter`, `Gliders` | `season`, `nordic`, `visitors`, `school`, `viewer`, `map`, `overlay`, `resort`, `numeric`, the engine |
-| `com.b3dgs.snowcracy.season` | The days of a resort, and what they change: `Season`, `SeasonRules`. What the resorts of the player share, the time, the weather and the snow, is in `Country`, and what the days change in one of them in `ResortDays` | `construction`, `avalanche`, `evening`, `snowpark`, `nordic`, `goals`, `events`, `difficulty`, `town`, `economy`, `visitors`, `calendar`, `weather`, `operation`, `maintenance`, `staff`, `road`, `snowmaking`, `link`, `resort`, `terrain`, `save`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.season` | The days of a resort, and what they change: `Season`, `SeasonRules`. What the resorts of the player share, the time, the weather and the snow, is in `Country`, and what the days change in one of them in `ResortDays` | `construction`, `avalanche`, `evening`, `fleet`, `snowpark`, `nordic`, `goals`, `events`, `difficulty`, `town`, `economy`, `visitors`, `calendar`, `weather`, `operation`, `maintenance`, `staff`, `road`, `snowmaking`, `link`, `resort`, `terrain`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.road` | How the visitors reach the resort, its car parks away from the town and its shuttles: `RoadAccess`, `RoadMap`, `Marshal`, `RoadRules` | `construction`, `difficulty`, `weather`, `resort`, `terrain`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.traffic` | The vehicles and the car parks on the map: `RoadTraffic`, `TrafficPainter`, `ParkSign` | `construction`, `road`, `season`, `town`, `crowd`, `calendar`, `viewer`, `map`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.events` | What happens by chance, and the answers of the player: `Events`, `EventType`, `EventRules` | `difficulty`, `save`, `numeric`, the engine |

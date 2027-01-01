@@ -26,7 +26,6 @@ import java.util.function.Predicate;
 import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.resort.Lift;
 import com.b3dgs.snowcracy.resort.Resort;
-import com.b3dgs.snowcracy.resort.Run;
 import com.b3dgs.snowcracy.save.StateReader;
 import com.b3dgs.snowcracy.save.StateWriter;
 
@@ -44,8 +43,6 @@ public final class Staff
     private static final String KNOWN_KEY = "known";
     /** The name of the people. */
     private static final String ROSTER_KEY = "roster";
-    /** The meters in a kilometer. */
-    private static final double KILOMETER = 1000;
 
     /** The rules. */
     private final StaffRules rules;
@@ -91,19 +88,13 @@ public final class Staff
      * 
      * @param resort The resort.
      * @param lifts Tells which lifts need people.
-     * @param runs Tells which runs are to groom.
+     * @param drivers The drivers the groomers need.
      */
-    public void count(Resort resort, Predicate<Lift> lifts, Predicate<Run> runs)
+    public void count(Resort resort, Predicate<Lift> lifts, int drivers)
     {
         final int crew = resort.lifts().stream().filter(lifts).mapToInt(lift -> rules.getCrew(lift.type())).sum();
-        // Nobody grooms the ski routes.
-        final double length = resort.runs()
-                                    .stream()
-                                    .filter(run -> !run.grade().isRoute() && runs.test(run))
-                                    .mapToDouble(run -> run.profile().length())
-                                    .sum();
         needed.put(Trade.CREW, Integer.valueOf(crew));
-        needed.put(Trade.DRIVERS, Integer.valueOf((int) Math.ceil(length / KILOMETER / rules.reach())));
+        needed.put(Trade.DRIVERS, Integer.valueOf(drivers));
         hire();
     }
 

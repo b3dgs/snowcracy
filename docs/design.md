@@ -148,6 +148,10 @@ holidays and attendance, what is open or closed, available workers, the layout a
   the skiers of its level.
 - **REQ-62 Growing beyond the resort.** Depending on the map, the resort grows by linking to another existing resort,
   bought or merged, or into a free area. A resort that joins is run like the player's own: lifts and runs are built there too, with one budget for all.
+- **REQ-73 Snow groomers.** The resort owns snow groomers, kept in garages built in the town, 3 machines at most in each. A machine grooms 10 km of
+  slopes in a usual night and about 6 km after a big snowfall, less on steep slopes. The machines needed are the kilometers of slopes divided by 10, rounded up. Each one has 2
+  drivers, one for each half of the night ([Snow groomers](game.md#snow-groomers)).
+- **REQ-74 Groomers at work on the map.** At night the map shows the groomers moving on the runs, as many as the player bought to cover the needs.
 - **REQ-65 The map unfolds.** The piste map unfolds on the neighboring resorts, with a nice fit: the two sides of a pass
   in one continuous landscape, or a far valley linked by a cable car.
 - **REQ-66 The opposite valley.** The player can cross the range to the resort of the adjacent valley: the map then shows
@@ -266,7 +270,7 @@ holidays and attendance, what is open or closed, available workers, the layout a
 
 - **P-22 Manual control** for REQ-61: boxes, all ticked at the start, among them opening, grooming and the price of the lifts.
   A run can be opened by hand from 5 cm of snow. A run opened early, or that needs the groomers by 50 % or more, keeps 60 % of the opinion of its snow
-  and has 1.5 times as many accidents. Simulated, grooming nothing costs more than it saves: 0.7 million Flakes less a winter, 4 points of satisfaction less and
+  and has 1.5 times as many accidents. Simulated, grooming nothing costs more than it saves: 0.6 million Flakes less a winter, 4 points of satisfaction less and
   40 % more accidents. To leave only some runs to the snow is the real choice.
 - **P-23 Price chosen by the player** for REQ-61: against the price the game would set, a price 10 % higher brings about
   7 % fewer people. A dearer price also costs satisfaction, and a cheaper one never brings more than 1.5 times the people. Simulated, the price of the game is close to the best one: 40 % less earns
@@ -276,7 +280,7 @@ holidays and attendance, what is open or closed, available workers, the layout a
   It is only seen, and changes no figure. The weather and the visitors change at 9:00.
 - **P-40 Look of the town** for REQ-30: seen from above at an angle (isometric), apart from the piste map, with the snow,
   the weather and the light of the same day. The player opens it with a button, and the time goes on.
-- **P-41 What the town gives** for REQ-30, REQ-42 and REQ-60: 13 buildings with seven services. Beds and places to park
+- **P-41 What the town gives** for REQ-30, REQ-42 and REQ-60: 14 buildings with eight services. Beds and places to park
   limit how many visitors come, the others change their satisfaction and what they spend. Buildings are planned at any
   time and built in some days of works, as lifts are, beside a road. Nothing has to be managed after that.
 - **P-42 Town at the start** for REQ-11: a village of about 1100 beds on an empty mountain, a town of about 4100 beds
@@ -393,10 +397,15 @@ holidays and attendance, what is open or closed, available workers, the layout a
 - **P-90 Danger of avalanches** for REQ-55: the European scale from 1 to 5 with its colors. One level a day for the whole area, from the
   fresh snow, the wind, the thaw, the rain and the steepness of the mountain. It makes the event that closes the steep
   runs possible, and closes the ski routes only ([Calendar, snow and opening](game.md#calendar-snow-and-opening)).
-- **P-99 Grooming need** for REQ-59: a need from 0 to 100 % for each run, groomed away in the night. The drivers go by themselves where it is the
+- **P-99 Grooming need** for REQ-59: a need from 0 to 100 % for each run, groomed away in the night. The groomers go by themselves where it is the
   highest (REQ-60), and a run is rough from 50 % in the morning only. A badge on each open run shows its snow and its need. Simulated
-  over five winters on six ready-made resorts, 0 to 7 % of the open runs are rough, and satisfaction and visitors stay as without this
+  over five winters on six ready-made resorts, 2 to 9 % of the open runs are rough, with a spare groomer or without (P-96), and satisfaction and visitors stay as without this
   rule ([Calendar, snow and opening](game.md#calendar-snow-and-opening)).
+- **P-96 Price and start of the groomers** for REQ-73 and REQ-60: a machine costs 350 000 Flakes and gives back half of it, a garage 600 000 Flakes and 8 days of
+  works. They go out by themselves. An empty mountain starts with one machine and its garage, a resort that is built with those it needs and a spare one,
+  and so does a game saved before. A run steeper than 40 % takes 30 % more work. Simulated over five winters on six ready-made resorts, they cost 0.6 to 1.1 million Flakes, 7 to 9 % of the open runs are rough with the exact number of machines and 2 to 4 % with a spare one ([Snow groomers](game.md#snow-groomers)).
+- **P-97 Groomers seen at night** for REQ-74: from 18:00, or 22:00 after the torches and the fireworks, for 4 to 8 hours, from the town and back. They are only seen,
+  in winter, and not when the days fly by.
 - **P-100 Crowding** for REQ-58: five levels, nobody, quiet, moderate, busy and too crowded, as dots on the badges of the runs and of the lifts. A run
   suits 70 skiers by hectare when it is green, 45 blue, 30 red and 15 black, the order of magnitude of ski area planners, on a width of 30 m. Beyond, accidents rise up to 3 times.
   Simulated over the first winter of six ready-made resorts, 1 to 10 % of the open runs are too crowded on a day, and there are 1 to 12 % more
