@@ -344,7 +344,7 @@ final class Tooltip
      * 
      * @param spot The place of the button.
      * @param finder Finds the buttons.
-     * @return The places with a button, and many more if it is the one explained.
+     * @return The places with a button or a panel, and many more if it is the button explained.
      */
     private int getCost(Spot spot, Finder finder)
     {
@@ -357,7 +357,7 @@ final class Tooltip
             final int row = i / CHECKS;
             final double column = x + width * (i % CHECKS) / (CHECKS - 1);
             final double line = y + height * row / (CHECKS - 1);
-            cost += finder.find(column, line) == null ? 0 : 1;
+            cost += finder.contains(column, line) ? 1 : 0;
         }
         return cost;
     }
@@ -421,7 +421,7 @@ final class Tooltip
     }
 
     /**
-     * Finds the buttons of a screen.
+     * Finds the buttons and the panels of a screen.
      */
     @FunctionalInterface
     interface Finder
@@ -434,5 +434,17 @@ final class Tooltip
          * @return What it is, <code>null</code> for none.
          */
         Object find(double x, double y);
+
+        /**
+         * Tell whether a point is on a button or on a panel, which the paper leaves seen if it can.
+         * 
+         * @param x The column, in pixels.
+         * @param y The line, in pixels.
+         * @return <code>true</code> if it is.
+         */
+        default boolean contains(double x, double y)
+        {
+            return find(x, y) != null;
+        }
     }
 }

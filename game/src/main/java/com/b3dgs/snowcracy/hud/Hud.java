@@ -157,7 +157,7 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
         choices = new ChoiceRows(textures, fonts, strings, icons);
         sound = new SoundPage(textures, fonts, strings, icons, volumes);
         note = new GuideNote(textures, fonts, strings, tools, day);
-        tips = new Tips(textures, fonts, strings, this::find, this::isOff, null);
+        tips = new Tips(textures, fonts, strings, this::find, this::contains, this::isOff, null);
     }
 
     /**

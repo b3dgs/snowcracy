@@ -158,4 +158,32 @@ final class TooltipTest
         assertTrue(spot.x() >= left + SIDE || spot.x() + spot.width() <= left, "Beside the column");
         tip.close();
     }
+
+    /**
+     * Test that the paper goes over the button when a panel is under it.
+     */
+    @Test
+    void testPanel()
+    {
+        final double top = 400;
+        final Tooltip.Finder finder = new Tooltip.Finder()
+        {
+            @Override
+            public Object find(double x, double y)
+            {
+                return x >= 0 && x < SIDE && y >= top && y < top + SIDE ? Command.PAUSE : null;
+            }
+
+            @Override
+            public boolean contains(double x, double y)
+            {
+                return y >= top + SIDE;
+            }
+        };
+        tip.update(Command.PAUSE, 0);
+        assertTrue(tip.update(Command.PAUSE, 1));
+        tip.show("It stops the time.", null, null, 5, top + 5, finder);
+        assertTrue(tip.getSpot().y() + tip.getSpot().height() <= top);
+        tip.close();
+    }
 }

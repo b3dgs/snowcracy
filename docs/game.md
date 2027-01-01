@@ -326,7 +326,7 @@ The view of the town and the screen of a new game light their buttons the same w
 
 A tooltip (`Tooltip`) explains the button under the pointer after 0.5 s, on the map, in the town, in the snowpark and on the
 screen of a new game. The next button is explained at once while a tooltip is shown or was within the last 0.3 s. It is a
-light paper beside the button, on the side that hides the fewest other buttons, and it says:
+light paper beside the button, on the side that hides the fewest other buttons and panels, and it says:
 
 - what the button does, in a sentence or two, with the figures of a lift type;
 - its key, as printed on the keyboard of the player (`KeyNames`);
