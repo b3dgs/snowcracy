@@ -30,5 +30,7 @@ public enum Tool
     /** It places the first or the last snow cannon along a run. */
     CANNONS,
     /** It places the snowpark on a run. */
-    SNOWPARK
+    SNOWPARK,
+    /** It places the start or a point of a cross-country ski trail, or closes its loop. */
+    NORDIC
 }

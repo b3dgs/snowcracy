@@ -138,7 +138,7 @@ public final class GuideMarks
     private void showLift(Guide guide, Planning planning)
     {
         final GroundPoint end = guide.getLiftTop();
-        final GroundPoint chosen = planning.getLiftEnd();
+        final GroundPoint chosen = planning.getEnd();
         // Once the player chose another place, the first idea is only in the way.
         if (end == null || chosen != null && !end.isSame(chosen))
         {

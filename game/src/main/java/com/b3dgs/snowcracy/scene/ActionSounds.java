@@ -40,6 +40,8 @@ final class ActionSounds
     private int runs;
     /** The lines of snow cannons before a click. */
     private int cannons;
+    /** The cross-country ski trails before a click. */
+    private int trails;
     /** The points drawn before a click. */
     private int points;
     /** The changes before a click or a command. */
@@ -77,6 +79,7 @@ final class ActionSounds
         lifts = before.lifts().size();
         runs = before.runs().size();
         cannons = before.cannons().size();
+        trails = before.trails().size();
         points = planning.getPoints().size();
         planning.click();
         sounds.play(findEffect(planning));
@@ -221,7 +224,7 @@ final class ActionSounds
         {
             effect = Effect.LIFT;
         }
-        else if (after.runs().size() > runs)
+        else if (after.runs().size() > runs || after.trails().size() > trails)
         {
             effect = Effect.RUN;
         }

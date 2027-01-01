@@ -113,6 +113,7 @@ final class Names
         resort.peaks().forEach(peak -> take(peaks, PEAK, PEAK_COUNT, peak.name().part()));
         resort.lifts().forEach(lift -> take(lifts, LIFT, LIFT_COUNT, lift.name().key()));
         resort.runs().forEach(run -> take(runs, RUN, RUN_COUNT, run.name().key()));
+        resort.trails().forEach(trail -> take(runs, RUN, RUN_COUNT, trail.name().key()));
     }
 
     /**

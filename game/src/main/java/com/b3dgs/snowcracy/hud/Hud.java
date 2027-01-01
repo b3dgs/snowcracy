@@ -278,7 +278,7 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
                         ground,
                         on ? TEXT : OFF);
             button.setOn(on);
-            button.setLook(ground, command == getUsed(planning.getTool()));
+            button.setLook(ground, command.getTool() == planning.getTool() && planning.getTool() != Tool.SELECT);
         }
         place(tools);
         day.setTools(width, toolsX - getSpace(), toolsY);
@@ -843,9 +843,10 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
      */
     private void place(List<Button> buttons)
     {
-        final double gap = Button.getGap(buttons, size, getSpace(), height);
-        toolsX = Button.stack(buttons, width, size, gap);
-        toolsY = Button.getBottom(buttons, size, gap);
+        final double top = Button.getTop(buttons, size, height);
+        final double gap = Button.getGap(buttons, top, getSpace(), height);
+        toolsX = Button.stack(buttons, width, size, top, gap);
+        toolsY = Button.getBottom(buttons, top, gap);
     }
 
     /**
@@ -882,24 +883,6 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
     static String getQuestion(Command command)
     {
         return command == Command.EXIT ? "tool.exit_confirm" : "tool.confirm";
-    }
-
-    /**
-     * Get the button of a tool.
-     * 
-     * @param tool The tool.
-     * @return Its command, <code>null</code> if it has none.
-     */
-    private static Command getUsed(Tool tool)
-    {
-        return switch (tool)
-        {
-            case LIFT -> Command.LIFT;
-            case RUN -> Command.RUN;
-            case CANNONS -> Command.CANNONS;
-            case SNOWPARK -> Command.SNOWPARK;
-            case SELECT -> null;
-        };
     }
 
     /**

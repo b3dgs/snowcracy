@@ -125,7 +125,7 @@ final class GuideTest
         assertEquals(Advice.LIFT_END, ask());
         click(guide.getLiftTop(), 3);
         assertEquals(Advice.LIFT_PLAN, ask());
-        assertEquals(guide.getLiftTop(), planning.getLiftEnd(), "The pointer catches the end proposed");
+        assertEquals(guide.getLiftTop(), planning.getEnd(), "The pointer catches the end proposed");
         click(guide.getLiftTop(), 0);
         assertEquals(1, planning.getEditor().getResort().lifts().size());
         assertEquals(Advice.RUN, ask());

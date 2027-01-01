@@ -168,7 +168,7 @@ final class BudgetCardTest
                                                Strings.load(resources, Strings.REFERENCE));
         final Season season = TestArea.createSeason(map, true);
         card.show(season, plan, SIZE);
-        card.setPlace(WIDTH, 100, 900, 900);
+        card.setPlace(WIDTH, 100, 900, 940);
         assertTrue(card.contains(WIDTH - 1.0, 101));
         assertFalse(card.contains(WIDTH - 1.0, 99));
         card.setPlace(WIDTH, 300, 900, 320);

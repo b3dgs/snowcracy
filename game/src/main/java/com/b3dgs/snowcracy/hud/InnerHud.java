@@ -219,7 +219,7 @@ public abstract class InnerHud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCo
             showTool(button, button.getCommand() == confirmed);
         }
         final double space = Hud.getSpace(size);
-        final double left = Button.stack(tools, width, size, space);
+        final double left = Button.stack(tools, width, size, size, space);
         final double top = Button.getBottom(tools, size, space);
         zoomBar.setPlace((double) width - size, top + space, Hud.ZOOM * size, space);
         final boolean placing = isPlacing();

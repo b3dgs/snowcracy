@@ -472,6 +472,16 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
     }
 
     /**
+     * Get the cross-country ski trails.
+     * 
+     * @return Their days.
+     */
+    public NordicDays getNordic()
+    {
+        return days.getNordic();
+    }
+
+    /**
      * Get how the visitors reach the resort.
      * 
      * @return The road, the car parks away from the town and the shuttles.
@@ -530,17 +540,6 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
     public boolean isLiftRemovable(int index)
     {
         return days.isLiftRemovable(index);
-    }
-
-    /**
-     * Tell whether snow cannons can be removed or replaced: in the works season, or as long as they are only planned.
-     * 
-     * @param index The index of the cannons.
-     * @return <code>true</code> if they can.
-     */
-    public boolean isCannonRemovable(int index)
-    {
-        return days.isCannonRemovable(index);
     }
 
     /**

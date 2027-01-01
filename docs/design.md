@@ -85,6 +85,7 @@ holidays and attendance, what is open or closed, available workers, the layout a
   places rails, jumps and a halfpipe.
 - **REQ-34 Ski routes.** As in the Swiss Alps, the map has ski routes in yellow and black: ways down that are marked, neither
   maintained nor patrolled, for experienced skiers and snowboarders.
+- **REQ-35 Cross-country ski trails.** The map has cross-country ski trails, drawn in green.
 
 ### Time and seasons
 
@@ -365,6 +366,10 @@ holidays and attendance, what is open or closed, available workers, the layout a
 - **P-91 Ski routes** for REQ-34 and REQ-55: a run of its own kind, drawn as the others, for 10 Flakes a meter, without grooming, snow
   cannons or snowpark. It needs 30 cm of snow, and closes from level 4 of the danger of avalanches, or from level 3 when it is steeper than 58 % (30°),
   as the scale advises against steep slopes at this level. The ready-made resorts have none ([Ski routes](game.md#ski-routes)).
+- **P-92 Cross-country ski trails** for REQ-35: groomed loops of 1 km or more on gentle ground, from a road or the town, for 30 Flakes a meter. They open
+  with 15 cm of snow, whatever the wind, the avalanches and the staff do. They have day visitors of their own, and the guests of the
+  town use them when no lift runs. They pay themselves back in a winter or two. The player opens and closes none by hand, and the
+  ready-made resorts have none ([Cross-country ski trails](game.md#cross-country-ski-trails)).
 
 ## Open questions
 

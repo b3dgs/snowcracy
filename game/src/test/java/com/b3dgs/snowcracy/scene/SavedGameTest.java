@@ -54,6 +54,7 @@ import com.b3dgs.snowcracy.resort.Path;
 import com.b3dgs.snowcracy.resort.Problem;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.resort.ResortEditor;
+import com.b3dgs.snowcracy.resort.TestTrail;
 import com.b3dgs.snowcracy.season.Season;
 import com.b3dgs.snowcracy.season.SeasonRules;
 import com.b3dgs.snowcracy.snowpark.Feature;
@@ -397,5 +398,24 @@ final class SavedGameTest
         check(map, Start.DEVELOPED, season, 60);
         assertNotEquals(Status.PLANNED, season.getOperation().getRun(0));
         assertEquals(Grade.ROUTE, map.getEditor().getResort().runs().get(0).grade());
+    }
+
+    /**
+     * Test that the cross-country ski trails go on the same way, planned then built and with their skiers.
+     */
+    @Test
+    void testTrail()
+    {
+        final PisteMap map = TestArea.create(Start.EMPTY);
+        final Season season = TestArea.createSeason(map, false);
+        TestTrail.add(map.getEditor());
+        season.refresh();
+        check(map, Start.EMPTY, season, 200);
+        assertEquals(1, map.getEditor().getResort().trails().size());
+        while (season.getNordic().countSkiers() == 0)
+        {
+            pass(season, 1);
+        }
+        check(map, Start.EMPTY, season, 3);
     }
 }

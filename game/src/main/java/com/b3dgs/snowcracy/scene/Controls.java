@@ -96,6 +96,7 @@ final class Controls
                                     .bind(getAction(Command.LIFT), Key.L)
                                     .bind(getAction(Command.RUN), Key.R)
                                     .bind(getAction(Command.CANNONS), Key.C)
+                                    .bind(getAction(Command.NORDIC), Key.G)
                                     .bind(getAction(Command.REMOVE), Key.DELETE, Key.BACKSPACE)
                                     .bind(getAction(Command.UNDO), Key.U)
                                     .bind(getAction(Command.TOWN), Key.T)

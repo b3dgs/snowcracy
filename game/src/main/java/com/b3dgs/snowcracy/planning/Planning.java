@@ -31,6 +31,7 @@ import com.b3dgs.snowcracy.resort.GroundPoint;
 import com.b3dgs.snowcracy.resort.Lift;
 import com.b3dgs.snowcracy.resort.LiftDraft;
 import com.b3dgs.snowcracy.resort.LiftType;
+import com.b3dgs.snowcracy.resort.NordicDraft;
 import com.b3dgs.snowcracy.resort.Problem;
 import com.b3dgs.snowcracy.resort.ResortEditor;
 import com.b3dgs.snowcracy.resort.Run;
@@ -74,6 +75,8 @@ public final class Planning
     private RunDraft run;
     /** The snow cannons drawn. */
     private final CannonTool cannons = new CannonTool();
+    /** The cross-country ski trail drawn. */
+    private final NordicTool trail = new NordicTool();
     /** Places the snowpark. */
     private final ParkTool parks = new ParkTool();
     /** What is selected, <code>null</code> for nothing. */
@@ -144,6 +147,7 @@ public final class Planning
         points.clear();
         lifts.clear();
         cannons.cancel();
+        trail.clear();
         selection = null;
         aim();
     }
@@ -183,6 +187,7 @@ public final class Planning
         {
             target = null;
             cannons.leave();
+            trail.leave();
             draft();
         }
     }
@@ -202,8 +207,9 @@ public final class Planning
         {
             switch (tool)
             {
-                case LIFT -> clickLift();
-                case CANNONS -> clickCannons();
+                case LIFT -> plan(lifts.click(editor, target));
+                case CANNONS -> plan(cannons.click(editor));
+                case NORDIC -> plan(trail.click(editor, target));
                 case SNOWPARK ->
                 {
                     tool = parks.click() ? Tool.SELECT : tool;
@@ -223,7 +229,7 @@ public final class Planning
         {
             points.remove(points.size() - 1);
         }
-        else if (lifts.cancel() || cannons.cancel())
+        else if (lifts.cancel() || cannons.cancel() || trail.cancel())
         {
             refusal = Problem.NONE;
         }
@@ -244,8 +250,9 @@ public final class Planning
      * @param lifts Tells whether a lift may be removed, from its index.
      * @param runs Tells whether a run may be removed, from its index.
      * @param lines Tells whether snow cannons may be removed, from their index.
+     * @param loops Tells whether a cross-country ski trail may be removed, from its index.
      */
-    public void remove(IntPredicate lifts, IntPredicate runs, IntPredicate lines)
+    public void remove(IntPredicate lifts, IntPredicate runs, IntPredicate lines, IntPredicate loops)
     {
         if (selection != null)
         {
@@ -253,6 +260,7 @@ public final class Planning
             {
                 case LIFT -> remove(lifts, editor::removeLift);
                 case RUN -> remove(runs, editor::removeRun);
+                case TRAIL -> remove(loops, editor::removeTrail);
                 default -> remove(lines, editor::removeCannons);
             }
         }
@@ -286,6 +294,7 @@ public final class Planning
             points.clear();
             lifts.clear();
             cannons.cancel();
+            trail.clear();
             change();
         }
     }
@@ -433,7 +442,12 @@ public final class Planning
         }
         else
         {
-            placed = tool == Tool.LIFT ? lifts.getPoints() : List.copyOf(points);
+            placed = switch (tool)
+            {
+                case LIFT -> lifts.getPoints();
+                case NORDIC -> trail.getPoints();
+                default -> List.copyOf(points);
+            };
         }
         return placed;
     }
@@ -537,7 +551,12 @@ public final class Planning
     {
         // A run without enough money has its whole line.
         final boolean ended = run != null && run.problem() != Problem.NONE && run.problem() != Problem.MONEY;
-        return tool == Tool.LIFT ? lifts.isStopped() : ended && target != null;
+        return switch (tool)
+        {
+            case LIFT -> lifts.isStopped();
+            case NORDIC -> trail.isStopped() && target != null;
+            default -> ended && target != null;
+        };
     }
 
     /**
@@ -551,13 +570,13 @@ public final class Planning
     }
 
     /**
-     * Get the last point of the lift drawn, where a second click plans it.
+     * Get the point where a click plans what is drawn: the last one of a lift, the first one of a trail.
      * 
      * @return The point, <code>null</code> before there are two.
      */
-    public GroundPoint getLiftEnd()
+    public GroundPoint getEnd()
     {
-        return lifts.getEnd();
+        return tool == Tool.NORDIC ? trail.getEnd() : lifts.getEnd();
     }
 
     /**
@@ -602,6 +621,16 @@ public final class Planning
     }
 
     /**
+     * Get the cross-country ski trail drawn.
+     * 
+     * @return The trail, up to the pointer, <code>null</code> if there is none.
+     */
+    public NordicDraft getTrail()
+    {
+        return trail.getDraft();
+    }
+
+    /**
      * Get the run selected.
      * 
      * @return The run, <code>null</code> if none is.
@@ -633,11 +662,13 @@ public final class Planning
     }
 
     /**
-     * Place a point of a lift, or plan it.
+     * Take in a click of a tool.
+     * 
+     * @param done Whether what was drawn is planned.
      */
-    private void clickLift()
+    private void plan(boolean done)
     {
-        if (lifts.click(editor, target))
+        if (done)
         {
             change();
         }
@@ -717,21 +748,6 @@ public final class Planning
     }
 
     /**
-     * Place an end of the snow cannons, if the pointer is on a run.
-     */
-    private void clickCannons()
-    {
-        if (cannons.click(editor))
-        {
-            change();
-        }
-        else
-        {
-            aim();
-        }
-    }
-
-    /**
      * Find what is under the pointer.
      */
     private void aim()
@@ -739,6 +755,7 @@ public final class Planning
         target = null;
         caught = false;
         cannons.leave();
+        trail.leave();
         parks.leave();
         if (!Double.isNaN(pointerX))
         {
@@ -746,6 +763,7 @@ public final class Planning
             {
                 case LIFT, RUN -> aim(findPlace());
                 case CANNONS -> aim(cannons.aim(picker, pointerX, pointerY));
+                case NORDIC -> aim(trail.aim(picker, pointerX, pointerY));
                 case SNOWPARK -> aim(parks.aim(picker, editor.getResort(), pointerX, pointerY));
                 default -> parks.look(picker, pointerX, pointerY);
             }
@@ -797,6 +815,14 @@ public final class Planning
         run = null;
         lifts.draft(editor, target);
         cannons.draft(editor);
+        if (tool == Tool.NORDIC)
+        {
+            trail.draft(editor, target);
+        }
+        else
+        {
+            trail.forget();
+        }
         if (tool == Tool.RUN)
         {
             final List<GroundPoint> line = new ArrayList<>(points);

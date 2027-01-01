@@ -67,6 +67,8 @@ final class ResortFile // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|T
     private static final String RUNS_KEY = "runs";
     /** The name of the list of the snow cannons. */
     private static final String CANNONS_KEY = "cannons";
+    /** The name of the list of the cross-country ski trails. */
+    private static final String TRAILS_KEY = "trails";
     /** The name of an altitude. */
     private static final String ALTITUDE_KEY = "altitude";
     /** The name of the turn of a lift. */
@@ -103,6 +105,7 @@ final class ResortFile // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|T
             part.put(FROM_KEY, line.from());
             part.put(TO_KEY, line.to());
         });
+        file.putList(TRAILS_KEY, resort.trails(), ResortFile::write);
     }
 
     /**
@@ -124,6 +127,8 @@ final class ResortFile // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|T
         parts.forEach(part -> runs.add(readRun(part, stations.size(), parts.size())));
         final List<CannonLine> cannons = new ArrayList<>();
         file.getList(CANNONS_KEY).forEach(part -> cannons.add(readCannons(part, runs)));
+        final List<NordicTrail> trails = new ArrayList<>();
+        file.getList(TRAILS_KEY).forEach(part -> trails.add(readTrail(part)));
         if (stations.isEmpty())
         {
             throw new IllegalArgumentException("No station");
@@ -135,7 +140,8 @@ final class ResortFile // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|T
                           Service.create(stations, lifts),
                           origin.town(),
                           origin.peaks(),
-                          cannons);
+                          cannons,
+                          trails);
     }
 
     /**
@@ -214,20 +220,77 @@ final class ResortFile // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|T
         part.put(GRADE_KEY, run.grade());
         part.putPart(START_KEY, end -> write(run.start(), end));
         part.putPart(END_KEY, end -> write(run.end(), end));
-        final double[] xs = new double[run.path().size()];
-        final double[] ys = new double[xs.length];
-        for (int i = 0; i < xs.length; i++)
-        {
-            xs[i] = run.path().getX(i);
-            ys[i] = run.path().getY(i);
-        }
-        part.put(XS_KEY, xs);
-        part.put(YS_KEY, ys);
+        write(run.path(), part);
         part.put(LENGTH_KEY, run.profile().length());
         part.put(DROP_KEY, run.profile().drop());
         part.put(AVERAGE_SLOPE_KEY, run.profile().averageSlope());
         part.put(STEEPEST_SLOPE_KEY, run.profile().steepestSlope());
         part.put(CLIMB_KEY, run.profile().climb());
+    }
+
+    /**
+     * Write a line.
+     * 
+     * @param path The line.
+     * @param part Where to write.
+     */
+    private static void write(Path path, StateWriter part)
+    {
+        final double[] xs = new double[path.size()];
+        final double[] ys = new double[xs.length];
+        for (int i = 0; i < xs.length; i++)
+        {
+            xs[i] = path.getX(i);
+            ys[i] = path.getY(i);
+        }
+        part.put(XS_KEY, xs);
+        part.put(YS_KEY, ys);
+    }
+
+    /**
+     * Read a line.
+     * 
+     * @param part What was written.
+     * @return The line.
+     * @throws IllegalArgumentException If it is not one.
+     */
+    private static Path readPath(StateReader part)
+    {
+        final double[] xs = part.getDoubles(XS_KEY);
+        final double[] ys = part.getDoubles(YS_KEY);
+        if (xs.length < 2 || xs.length != ys.length)
+        {
+            throw new IllegalArgumentException("A line of " + xs.length + " by " + ys.length + " points");
+        }
+        return new Path(xs, ys);
+    }
+
+    /**
+     * Write a cross-country ski trail.
+     * 
+     * @param trail The trail.
+     * @param part Where to write.
+     */
+    private static void write(NordicTrail trail, StateWriter part)
+    {
+        write(trail.name(), part);
+        write(trail.path(), part);
+        part.put(LENGTH_KEY, trail.length());
+        part.put(CLIMB_KEY, trail.climb());
+    }
+
+    /**
+     * Read a cross-country ski trail.
+     * 
+     * @param part What was written.
+     * @return The trail.
+     */
+    private static NordicTrail readTrail(StateReader part)
+    {
+        return new NordicTrail(readName(part),
+                               readPath(part),
+                               part.getDouble(LENGTH_KEY, 0),
+                               part.getDouble(CLIMB_KEY, 0));
     }
 
     /**
@@ -240,12 +303,7 @@ final class ResortFile // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|T
      */
     private static Run readRun(StateReader part, int stations, int runs)
     {
-        final double[] xs = part.getDoubles(XS_KEY);
-        final double[] ys = part.getDoubles(YS_KEY);
-        if (xs.length < 2 || xs.length != ys.length)
-        {
-            throw new IllegalArgumentException("A run of " + xs.length + " by " + ys.length + " points");
-        }
+        final Path path = readPath(part);
         final RunProfile profile = new RunProfile(part.getDouble(LENGTH_KEY, 0),
                                                   part.getDouble(DROP_KEY, 0),
                                                   part.getDouble(AVERAGE_SLOPE_KEY, 0),
@@ -255,7 +313,7 @@ final class ResortFile // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|T
                        part.getEnum(GRADE_KEY, profile.getSuggestedGrade()),
                        readEnd(part.getPart(START_KEY), stations, runs),
                        readEnd(part.getPart(END_KEY), stations, runs),
-                       new Path(xs, ys),
+                       path,
                        profile);
     }
 

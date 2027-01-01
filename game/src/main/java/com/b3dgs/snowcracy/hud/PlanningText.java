@@ -29,7 +29,6 @@ import com.b3dgs.snowcracy.planning.Planning;
 import com.b3dgs.snowcracy.planning.Selection;
 import com.b3dgs.snowcracy.planning.Tool;
 import com.b3dgs.snowcracy.resort.Access;
-import com.b3dgs.snowcracy.resort.CannonLine;
 import com.b3dgs.snowcracy.resort.Grade;
 import com.b3dgs.snowcracy.resort.GroundPoint;
 import com.b3dgs.snowcracy.resort.LiftDraft;
@@ -113,6 +112,10 @@ final class PlanningText
         else if (planning.getTool() == Tool.CANNONS)
         {
             addCannons(lines, planning);
+        }
+        else if (planning.getTool() == Tool.NORDIC)
+        {
+            new NordicText(strings).addDraft(lines, planning, season);
         }
         else if (planning.getTool() == Tool.SNOWPARK)
         {
@@ -374,9 +377,14 @@ final class PlanningText
                 addRun(lines, resort.runs().get(selection.index()), season);
                 link = access.getRun(selection.index());
             }
+            case TRAIL ->
+            {
+                new NordicText(strings).addTrail(lines, resort, selection.index(), season);
+                link = Access.Link.LINKED;
+            }
             default ->
             {
-                addCannons(lines, resort, resort.cannons().get(selection.index()));
+                addCannons(lines, resort, selection.index());
                 link = Access.Link.LINKED;
             }
         }
@@ -404,13 +412,13 @@ final class PlanningText
      * 
      * @param lines The lines.
      * @param resort The resort.
-     * @param cannons The cannons.
+     * @param index The index of the cannons.
      */
-    private void addCannons(List<String> lines, Resort resort, CannonLine cannons)
+    private void addCannons(List<String> lines, Resort resort, int index)
     {
         lines.add(format("info.cannons",
-                         strings.get(cannons.type().getKey()),
-                         strings.get(resort.getRun(cannons).name().key())));
+                         strings.get(resort.cannons().get(index).type().getKey()),
+                         strings.get(resort.getRun(resort.cannons().get(index)).name().key())));
     }
 
     /**

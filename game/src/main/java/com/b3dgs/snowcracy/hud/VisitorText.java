@@ -99,6 +99,10 @@ final class VisitorText
         add("visitors.day", CardText.group(summary.getDayVisitors()));
         add(OPINION, getPercent(satisfaction));
         add("visitors.reputation", getPercent(visitors.getReputation() / Visitors.BEST));
+        if (season.getNordic().countSkiers() > 0)
+        {
+            add("visitors.gliders", CardText.group(season.getNordic().countSkiers()));
+        }
         for (final SkiLevel level : SkiLevel.values())
         {
             add(level.getKey(), CardText.group(summary.getPeople(level)));

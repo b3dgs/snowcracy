@@ -35,7 +35,7 @@ public final class MapOverlay // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCou
     /** The width kept free of names for the buttons of the tools, in units of the marks. */
     private static final double TOOLS_WIDTH = 200;
     /** The height kept free of names for the buttons of the tools, in units of the marks. */
-    private static final double TOOLS_HEIGHT = 335;
+    private static final double TOOLS_HEIGHT = 357;
 
     /** How fast the marks grow when the map is seen closer: as a power of the closeness, 1 as fast as the ground. */
     private static final double GROWTH = 0.4;
@@ -102,12 +102,15 @@ public final class MapOverlay // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCou
         }
         final RunLayer runs = new RunLayer(sheet);
         final LiftLayer lifts = new LiftLayer(sheet);
+        final NordicLayer trails = new NordicLayer(sheet);
         final TownLayer town = new TownLayer(sheet);
+        trails.drawLines();
         runs.drawLines();
         lifts.drawLines();
         runs.drawArrows();
         lifts.drawStations();
         runs.drawSigns();
+        trails.drawSigns();
         new CannonLayer(sheet).draw();
         town.drawTown();
         town.drawServices();
@@ -117,6 +120,7 @@ public final class MapOverlay // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCou
         sheet.pen().setFaded(faded);
         lifts.drawNames();
         runs.drawNames();
+        trails.drawNames();
         return sheet.pen();
     }
 

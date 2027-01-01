@@ -22,9 +22,7 @@ import java.util.List;
 
 import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.resort.Grade;
-import com.b3dgs.snowcracy.resort.Path;
 import com.b3dgs.snowcracy.resort.Run;
-import com.b3dgs.snowcracy.terrain.Terrain;
 
 /**
  * Draws the runs: their lines, dashed behind the relief, black and yellow for the ski routes, the signs of their
@@ -53,8 +51,6 @@ final class RunLayer
     private static final double GAP = 4;
     /** The color of the names of the ski routes: yellow is not read on snow. */
     private static final int ROUTE_NAME = 0xFF6B5200;
-    /** The points of a bend between two points of a run, where it is seen closer. */
-    private static final int BENDS = 4;
     /** What it is drawn with. */
     private final Sheet sheet;
     /** The runs with their lines, the ski routes under the others, then the easiest first. */
@@ -69,7 +65,7 @@ final class RunLayer
     {
         super();
         this.sheet = sheet;
-        sheet.resort().runs().forEach(run -> items.add(new Item(run, createRoute(run.path()))));
+        sheet.resort().runs().forEach(run -> items.add(new Item(run, sheet.getRoute(run.path()))));
         items.sort(Comparator.comparing((Item item) -> Boolean.valueOf(!item.run.grade().isRoute()))
                              .thenComparing(item -> item.run.grade()));
     }
@@ -226,37 +222,6 @@ final class RunLayer
             color = color << 8 | (int) ((grade.getColor() >> shift & 0xFF) * 0.7);
         }
         return color;
-    }
-
-    /**
-     * Get the line of a run on the picture.
-     * 
-     * @param path Its points.
-     * @return The line.
-     */
-    private Route createRoute(Path path)
-    {
-        return sheet.panorama().getZoom() > 1 ? createLine(path.bend(BENDS)) : createLine(path);
-    }
-
-    /**
-     * Get a line on the picture.
-     * 
-     * @param path The line on the ground.
-     * @return The line.
-     */
-    private Route createLine(Path path)
-    {
-        final double[] xs = new double[path.size()];
-        final double[] ys = new double[path.size()];
-        final boolean[] visible = new boolean[path.size()];
-        for (int i = 0; i < xs.length; i++)
-        {
-            xs[i] = sheet.getX(path.getX(i), path.getY(i));
-            ys[i] = sheet.getY(path.getX(i), path.getY(i));
-            visible[i] = sheet.panorama().isVisible(path.getX(i) / Terrain.SIZE, path.getY(i) / Terrain.SIZE);
-        }
-        return new Route(xs, ys, visible);
     }
 
     /**

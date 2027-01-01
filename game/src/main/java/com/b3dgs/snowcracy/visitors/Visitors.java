@@ -41,6 +41,7 @@ import com.b3dgs.snowcracy.snowpark.ParkDay;
 import com.b3dgs.snowcracy.terrain.Terrain;
 import com.b3dgs.snowcracy.town.Amenities;
 import com.b3dgs.snowcracy.town.Service;
+import com.b3dgs.snowcracy.weather.Sky;
 import com.b3dgs.snowcracy.weather.SnowDay;
 import com.b3dgs.snowcracy.weather.Weather;
 
@@ -145,6 +146,8 @@ public final class Visitors // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
     private ParkDay park = ParkDay.NONE;
     /** How much the evening pleases those who stay. */
     private double evening;
+    /** What the cross-country ski trails add to a day without any lift. */
+    private double gliding;
     /** The number of the next party. */
     private int next;
 
@@ -218,13 +221,48 @@ public final class Visitors // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
     }
 
     /**
+     * Set what the cross-country ski trails add to a day without any lift.
+     * 
+     * @param pleasure What they add to the opinion of the day, from 0 to 1.
+     */
+    public void setGliding(double pleasure)
+    {
+        gliding = pleasure;
+    }
+
+    /**
+     * Get the people who would come for the day to a resort that has everything, by what is told of this one.
+     * 
+     * @param date The day.
+     * @param holidays Whether it is in the holidays.
+     * @param sky The sky.
+     * @return The people.
+     */
+    public double getWishes(GameDate date, boolean holidays, Sky sky)
+    {
+        return rules.market().getDayVisitors(date, holidays, sky) * dayFactor * getRenown();
+    }
+
+    /**
+     * Get what the reputation multiplies the visitors by.
+     * 
+     * @return The factor.
+     */
+    private double getRenown()
+    {
+        return UNKNOWN + FAME * reputation / BEST;
+    }
+
+    /**
      * Set the resorts linked to this one today.
      * 
-     * @param linked The resorts, none if it is alone.
+     * @param linked The visitors of the resorts with what leads there, none if it is alone.
      */
-    public void setBeside(List<Beside> linked)
+    public void setBeside(Map<Visitors, Double> linked)
     {
-        beside = List.copyOf(linked);
+        final List<Beside> others = new ArrayList<>();
+        linked.forEach((visitors, capacity) -> others.add(new Beside(visitors, capacity.doubleValue())));
+        beside = List.copyOf(others);
     }
 
     /**
@@ -281,6 +319,7 @@ public final class Visitors // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
         judge = new DayJudge(rules.opinion(), traffic, terrain, snow, offer, town);
         judge.ride(rules.riding(), park);
         judge.setEvening(evening);
+        judge.setGliding(gliding);
     }
 
     /**
@@ -567,6 +606,16 @@ public final class Visitors // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
     }
 
     /**
+     * Count the people of all the parties in the resort now, before the day is told in numbers.
+     * 
+     * @return The people.
+     */
+    public int countPeople()
+    {
+        return parties.stream().mapToInt(Party::getSize).sum();
+    }
+
+    /**
      * Get the visitors in a few numbers.
      * 
      * @return The numbers.
@@ -676,7 +725,7 @@ public final class Visitors // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
         {
             shares[i] /= Math.max(Double.MIN_NORMAL, total);
         }
-        return total / all * (UNKNOWN + FAME * reputation / BEST);
+        return total / all * getRenown();
     }
 
     /**

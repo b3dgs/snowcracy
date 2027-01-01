@@ -49,6 +49,12 @@ final class Approach
     private final TownEditor town;
     /** What is open. */
     private final Operation operation;
+    /** Those who come today for the cross-country ski trails, before the road and the car parks. */
+    private double gliding;
+    /** Those of them who found a way. */
+    private int gliders;
+    /** Whether the road already brought the visitors of the day. */
+    private boolean brought;
 
     /**
      * Create the approach.
@@ -139,7 +145,34 @@ final class Approach
      */
     void rest()
     {
+        gliders = 0;
+        brought = false;
         road.rest(getState());
+    }
+
+    /**
+     * Set who comes today for the cross-country ski trails: they share the road and the car parks with the others.
+     * 
+     * @param people The people who want to come.
+     */
+    void setGliding(double people)
+    {
+        gliding = people;
+    }
+
+    /**
+     * Get those who came for the cross-country ski trails, even on a day when nobody came for the lifts.
+     * 
+     * @param staying The guests of the town.
+     * @return The people.
+     */
+    int findGliders(int staying)
+    {
+        if (!brought && gliding > 0)
+        {
+            bring(0, 0, staying);
+        }
+        return gliders;
     }
 
     /**
@@ -148,26 +181,31 @@ final class Approach
      * @param day The people who want to come for the day.
      * @param arriving The people who come today to stay.
      * @param staying Those who are there already.
-     * @return Those who come for the day.
+     * @return Those who come for the day, without the cross-country skiers.
      */
     int bring(double day, double arriving, double staying)
     {
         final Parking parking = Parking.of(town, road.getRules().walk());
-        return road.open(new Morning(getState(),
-                                     day,
-                                     arriving,
-                                     staying,
-                                     parking.places(),
-                                     parking.far(),
-                                     parking.coaches(),
-                                     operation.isStart(0),
-                                     operation.isStart(operation.getEntrance())));
+        final double all = day + gliding;
+        final int people = road.open(new Morning(getState(),
+                                                 all,
+                                                 arriving,
+                                                 staying,
+                                                 parking.places(),
+                                                 parking.far(),
+                                                 parking.coaches(),
+                                                 // Nobody needs a shuttle to the lifts when none leads to an open run.
+                                                 operation.isStart(0) || operation.countRuns() == 0,
+                                                 operation.isStart(operation.getEntrance())));
+        brought = true;
+        gliders = all > 0 ? (int) Math.round(people * gliding / all) : 0;
+        return people - gliders;
     }
 
     /**
      * Get how the visitors reached the lifts today.
      * 
-     * @param skiers How many people ski today.
+     * @param skiers How many people ski today, the cross-country skiers included.
      * @return Their arrival.
      */
     Arrival getArrival(int skiers)

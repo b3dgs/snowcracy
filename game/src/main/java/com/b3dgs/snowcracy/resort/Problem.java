@@ -47,6 +47,10 @@ public enum Problem
     UPHILL("problem.uphill"),
     /** The ground has no way down for the run, or none of the level asked. */
     NO_WAY("problem.no_way"),
+    /** The ground is too steep for a cross-country ski trail. */
+    NO_GENTLE("problem.no_gentle"),
+    /** The cross-country ski trail starts too far from a road and from the town. */
+    REACH("problem.reach"),
     /** Other snow cannons are already here. */
     TAKEN("problem.taken"),
     /** Ski routes have no snow cannons. */

@@ -16,6 +16,8 @@
  */
 package com.b3dgs.snowcracy.planning;
 
+import java.util.List;
+
 import com.b3dgs.snowcracy.resort.GroundPoint;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.snowpark.ParkEditor;
@@ -142,5 +144,68 @@ public final class ParkTool
     public ParkProblem getProblem()
     {
         return problem;
+    }
+
+    /**
+     * Get where the snowpark is.
+     * 
+     * @return Its place, <code>null</code> if there is none.
+     */
+    GroundPoint getPlace()
+    {
+        final ParkSite placed = getPlaced();
+        return placed == null ? null : placed.getPlace();
+    }
+
+    /**
+     * Get the line of the snowpark.
+     * 
+     * @return Its points, none if it is not placed.
+     */
+    List<GroundPoint> getPlacedLine()
+    {
+        return getLine(getPlaced());
+    }
+
+    /**
+     * Get the line of the snowpark under the pointer.
+     * 
+     * @return Its points, none if there is none.
+     */
+    List<GroundPoint> getDraftLine()
+    {
+        return getLine(getSite());
+    }
+
+    /**
+     * Tell whether the snowpark cannot be where the pointer is.
+     * 
+     * @return <code>true</code> if something is wrong.
+     */
+    boolean isRefused()
+    {
+        return getProblem() != ParkProblem.NONE;
+    }
+
+    /**
+     * Get the site of the snowpark.
+     * 
+     * @return The site, <code>null</code> if it is not placed.
+     */
+    private ParkSite getPlaced()
+    {
+        final ParkEditor editor = getPark();
+        return editor == null ? null : editor.getSite();
+    }
+
+    /**
+     * Get the line of a site.
+     * 
+     * @param site The site, <code>null</code> for none.
+     * @return Its points.
+     */
+    private static List<GroundPoint> getLine(ParkSite site)
+    {
+        return site == null ? List.of() : site.getLine();
     }
 }

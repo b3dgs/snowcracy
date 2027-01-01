@@ -274,6 +274,15 @@ final class Legend
             final int row = count % ROWS + 1;
             new CannonSymbol(sheet.pen()).draw(getSymbol(x + 7, row));
             drawText("legend.cannons", x + 19, row);
+            count++;
+        }
+        if (!sheet.resort().trails().isEmpty())
+        {
+            final int column = count / ROWS;
+            final double x = services + column * 150;
+            final int row = count % ROWS + 1;
+            NordicSymbol.draw(sheet.pen(), getSymbol(x + 7, row));
+            drawText("legend.trails", x + 19, row);
         }
     }
 

@@ -289,10 +289,12 @@ final class HudTest
         assertTrue(hud.contains(1, HEIGHT - 80));
         assertFalse(hud.contains(1, HEIGHT - 50));
 
-        hud.setDayPlace(WIDTH, true, HEIGHT - 250, HEIGHT);
+        final int higher = HEIGHT + 100;
+        hud.setPlace(WIDTH, higher, PANEL, PANEL);
+        hud.setDayPlace(WIDTH, true, higher - 250, higher);
         hud.show(planning, season, null, null);
-        assertTrue(hud.contains(WIDTH - 1, HEIGHT - 50));
-        assertFalse(hud.contains(1, HEIGHT - 50));
+        assertTrue(hud.contains(WIDTH - 1, higher - 50));
+        assertFalse(hud.contains(1, higher - 50));
         hud.close();
     }
 
@@ -316,6 +318,35 @@ final class HudTest
             checkButtons(shown, frameWidth, frameHeight, language);
             shown.close();
         }
+    }
+
+    /**
+     * Test that the last tool is as high as the first one on a phone, not cut by the edge of the frame.
+     * 
+     * @param frameWidth The width of the frame.
+     * @param frameHeight The height of the frame.
+     */
+    @ParameterizedTest
+    @CsvSource(
+    {
+        "800, 480", "1280, 720", "1920, 1080"
+    })
+    void testLastTool(int frameWidth, int frameHeight)
+    {
+        final Hud shown = create("de");
+        shown.setPlace(frameWidth, frameHeight, PANEL, PANEL);
+        shown.show(planning, season, null, null);
+        int first = 0;
+        int last = 0;
+        for (int y = 0; y < frameHeight; y++)
+        {
+            final Command command = shown.find(frameWidth - 20.0, y);
+            first += command == Command.LIFT ? 1 : 0;
+            last += command == Command.EXIT ? 1 : 0;
+        }
+        shown.close();
+        assertTrue(first > 0);
+        assertTrue(Math.abs(first - last) <= 1, first + " and " + last);
     }
 
     /**
