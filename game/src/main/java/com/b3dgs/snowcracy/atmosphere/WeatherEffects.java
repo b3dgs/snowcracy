@@ -37,8 +37,8 @@ public final class WeatherEffects
     /** How fast it fades and comes back, in shares of what is left per second. */
     private static final double SPEED = 5;
 
-    /** How fast the weather changes when the days fly by, against the usual: nothing may blink. */
-    private static final double SLOWER = 0.2;
+    /** How fast the weather changes when the days fly by, against the usual: each is read, and nothing blinks. */
+    private static final double SLOWER = 0.5;
 
     /** The textures of the renderer. */
     private final TextureStore textures;
@@ -178,16 +178,6 @@ public final class WeatherEffects
     }
 
     /**
-     * Let the weather change slowly when the days fly by, as the mean of many days.
-     * 
-     * @param fast Whether they do.
-     */
-    public void setFlying(boolean fast)
-    {
-        flying = fast;
-    }
-
-    /**
      * Show the weather of a place instead of the one of the map.
      * 
      * @param altitude The altitude of the place, in meters, not a number on the map.
@@ -195,6 +185,30 @@ public final class WeatherEffects
     public void setInside(double altitude)
     {
         view.setInside(altitude);
+    }
+
+    /**
+     * Show one day after another for a while when the days fly by, each changing slowly into the next one.
+     * 
+     * @param fast Whether they do.
+     */
+    public void setFlying(boolean fast)
+    {
+        if (flying && !fast)
+        {
+            air.hurry();
+        }
+        flying = fast;
+    }
+
+    /**
+     * Take the snow on the ground: the wind takes it from there.
+     * 
+     * @param altitude The altitude from which there is some, in meters.
+     */
+    public void setSnowLine(double altitude)
+    {
+        fog.setSnowLine(altitude);
     }
 
     /**

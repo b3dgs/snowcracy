@@ -127,13 +127,12 @@ final class SeasonTextTest
         final StringTable strings = Strings.load(Game.createResources(), Strings.REFERENCE);
         final SeasonText text = new SeasonText(strings);
         assertTrue(text.getStatus(season, cannons).get(0).startsWith("Planned. Days of works: "));
-        season.togglePause();
+        season.setSpeed(2);
         while (text.getStatus(season, cannons).get(0).startsWith("Planned"))
         {
-            season.update(0.1, true);
+            TestArea.pass(season);
         }
         assertTrue(text.getStatus(season, cannons).get(0).startsWith("Under construction: "));
-        season.togglePause();
 
         run(text);
         assertFalse(SeasonText.isRemovable(season, cannons));

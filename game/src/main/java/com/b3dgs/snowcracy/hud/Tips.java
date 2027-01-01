@@ -16,6 +16,7 @@
  */
 package com.b3dgs.snowcracy.hud;
 
+import java.util.function.BiPredicate;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
@@ -37,7 +38,7 @@ final class Tips
     private final TipText text;
     /** The paper. */
     private final Tooltip paper;
-    /** Finds the buttons. */
+    /** Finds the buttons and the panels. */
     private final Tooltip.Finder finder;
     /** Tells whether a button does nothing now. */
     private final Predicate<Command> off;
@@ -55,6 +56,7 @@ final class Tips
      * @param fonts The fonts.
      * @param strings The texts.
      * @param finder Finds the buttons.
+     * @param panels Tells whether a point is on a button or on a panel.
      * @param off Tells whether a button does nothing now.
      * @param home The button that goes back to the map, <code>null</code> for none.
      */
@@ -62,13 +64,27 @@ final class Tips
          Fonts fonts,
          StringTable strings,
          Tooltip.Finder finder,
+         BiPredicate<Double, Double> panels,
          Predicate<Command> off,
          Command home)
     {
         super();
         text = new TipText(strings);
         paper = new Tooltip(textures, fonts);
-        this.finder = finder;
+        this.finder = new Tooltip.Finder()
+        {
+            @Override
+            public Object find(double x, double y)
+            {
+                return finder.find(x, y);
+            }
+
+            @Override
+            public boolean contains(double x, double y)
+            {
+                return panels.test(Double.valueOf(x), Double.valueOf(y));
+            }
+        };
         this.off = off;
         this.home = home;
     }

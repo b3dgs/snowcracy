@@ -200,6 +200,7 @@ final class PlanningText
     {
         final Orders orders = season.getOperation().getOrders();
         lines.add(strings.get("hint.rules"));
+        lines.add(strings.get("hint.orders"));
         if (!orders.isAutomatic(Automation.OPENING))
         {
             lines.add(strings.get("hint.opening"));

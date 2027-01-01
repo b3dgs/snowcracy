@@ -25,6 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.BooleanSupplier;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -210,7 +211,6 @@ final class HudTest
                 }
             }
         }
-        expected.removeAll(Command.SPEEDS);
         assertEquals(expected, told);
 
         hud.unlight();
@@ -610,7 +610,7 @@ final class HudTest
         {
             final Season days = TestArea.createSeason(map, false);
             final PlanningText text = new PlanningText(Strings.load(Game.createResources(), language));
-            assertEquals(1, text.getLines(planning, days, Page.RULES, null).size());
+            assertEquals(2, text.getLines(planning, days, Page.RULES, null).size());
             assertEquals(1, text.getLines(planning, days, Page.MONEY, null).size());
             days.getBudget().getTreasury().borrow();
             assertEquals(2, text.getLines(planning, days, Page.MONEY, null).size());
@@ -626,6 +626,57 @@ final class HudTest
     }
 
     /**
+     * Test that a selected lift or run has the buttons to close it with all the boxes ticked, and that only a run can
+     * open anyway, once the player opens the runs.
+     */
+    @Test
+    void testOrders()
+    {
+        final PisteMap developed = TestArea.create(Start.DEVELOPED);
+        final Season built = TestArea.createSeason(developed, true);
+        final Planning plan = new Planning(developed.getEditor(), TestArea.open(developed, WIDTH, HEIGHT));
+        final Set<Command> closing = EnumSet.of(Command.ORDER_AUTOMATIC, Command.ORDER_CLOSED);
+        select(plan, () -> plan.getSelectedLift() != null);
+        assertEquals(closing, findOrders(plan, built));
+        select(plan, () -> plan.getSelectedRun() != null);
+        assertEquals(closing, findOrders(plan, built));
+        built.toggle(Automation.OPENING);
+        assertEquals(EnumSet.of(Command.ORDER_AUTOMATIC, Command.ORDER_OPEN, Command.ORDER_CLOSED),
+                     findOrders(plan, built));
+    }
+
+    /**
+     * Click on the map until something is selected.
+     * 
+     * @param plan What the player is doing.
+     * @param found Tells whether it is what is looked for.
+     */
+    private static void select(Planning plan, BooleanSupplier found)
+    {
+        for (int i = 0; i < WIDTH * HEIGHT && !found.getAsBoolean(); i += 7)
+        {
+            plan.move(i % WIDTH, i / WIDTH);
+            plan.click();
+        }
+        assertTrue(found.getAsBoolean());
+    }
+
+    /**
+     * Find the buttons of the orders.
+     * 
+     * @param plan What the player is doing.
+     * @param days The days.
+     * @return Those shown.
+     */
+    private Set<Command> findOrders(Planning plan, Season days)
+    {
+        hud.show(plan, days, null, null);
+        final Set<Command> found = findAll();
+        found.retainAll(Command.ORDERS);
+        return found;
+    }
+
+    /**
      * Test that the buttons of the rules and of the money are under the panel, those of the price only when the player
      * chooses it, and that a box is ticked with the name of the rule.
      */
@@ -637,6 +688,7 @@ final class HudTest
         hud.askRules(true);
         assertTrue(hud.isAsked(Page.RULES));
         assertEquals(EnumSet.of(Command.OPENING,
+                                Command.SAFETY,
                                 Command.GROOMING,
                                 Command.OVERHAUL,
                                 Command.BLASTING,

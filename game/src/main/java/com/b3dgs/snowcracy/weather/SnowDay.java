@@ -125,6 +125,55 @@ public final class SnowDay
     }
 
     /**
+     * Get the sun on a side while the lifts run.
+     * 
+     * @param exposure The exposure.
+     * @return The mean of its light, from 0 under clouds or in the shade to 1 right under the sun.
+     */
+    public double getSunlight(Exposure exposure)
+    {
+        final double[] light = lights[exposure.ordinal()];
+        double sum = 0;
+        for (int hour = FIRST; hour < closing; hour++)
+        {
+            sum += light[hour - DAWN];
+        }
+        return getOpen() * sum / Math.max(1, closing - FIRST);
+    }
+
+    /**
+     * Get the heat of the afternoon.
+     * 
+     * @param altitude The altitude, in meters.
+     * @return The warmest temperature, in degrees over 0, 0 when it freezes all day.
+     */
+    public double getHeat(double altitude)
+    {
+        return Math.max(0, weather.getTemperature(altitude) + getSwing(getOpen()));
+    }
+
+    /**
+     * Get the part of the sky without clouds.
+     * 
+     * @return The part, from 0 to 1.
+     */
+    private double getOpen()
+    {
+        return 1 - weather.sky().getClouds();
+    }
+
+    /**
+     * Get how much warmer or colder than its mean the air gets.
+     * 
+     * @param open The part of the sky without clouds, from 0 to 1.
+     * @return The difference, in degrees.
+     */
+    private static double getSwing(double open)
+    {
+        return SWING + CLEAR_SWING * open;
+    }
+
+    /**
      * Get how the snow is at an hour.
      * 
      * @param altitude The altitude, in meters.
@@ -212,9 +261,9 @@ public final class SnowDay
      */
     private SnowQuality[] create(int cell, double altitude, double[] light)
     {
-        final double open = 1 - weather.sky().getClouds();
+        final double open = getOpen();
         final double mean = weather.getTemperature(altitude);
-        final double swing = SWING + CLEAR_SWING * open;
+        final double swing = getSwing(open);
         final double low = mean - swing - COOLING * open;
         final double rain = weather.getWater(altitude) * (1 - weather.getSnowShare(altitude)) * RAIN;
         final double hardening = snowpack.isCrusted(cell) ? CRUST : HARDENING;

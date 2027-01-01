@@ -1,0 +1,55 @@
+# Deletes the branches of the agents that are merged. The repository option "Automatically delete head branches" leaves
+# them: it does not act on a merge made with the workflow token, which is how merge-agent-pr.yml merges.
+# A branch is deleted only when it is an agent branch (claude/*, codex/*, packet/*), its head is the head of a pull
+# request merged into main, and no open pull request comes from it or targets it. A branch with a newer commit, or
+# without a merged pull request, stays. The commits stay available in the pull request.
+# merge-agent-pr.yml starts it after each merge; the daily run takes what a failed start left. It has no checkout.
+name: Delete merged branches
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '20 4 * * *'
+permissions: {}
+concurrency:
+  group: delete-merged-branches
+  cancel-in-progress: false
+jobs:
+  delete:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Delete the agent branches whose pull request is merged
+        run: |
+          git init -q "$RUNNER_TEMP/empty"
+          cd "$RUNNER_TEMP/empty"
+          for prefix in claude codex packet; do
+            gh api --paginate "repos/$GH_REPO/git/matching-refs/heads/$prefix" \
+              --jq ".[] | select(.ref | startswith(\"refs/heads/$prefix/\")) | [.ref, .object.sha] | @tsv"
+          done > ../branches.tsv
+          failed=0
+          while IFS=$'\t' read -r ref sha; do
+            branch=${ref#refs/heads/}
+            from=$(gh api -X GET "repos/$GH_REPO/pulls" -f state=all -f per_page=100 -f head="${GH_REPO%%/*}:$branch")
+            onto=$(gh api -X GET "repos/$GH_REPO/pulls" -f state=open -f base="$branch")
+            pr=$(jq -r --arg sha "$sha" --argjson onto "$onto" \
+              'if any(.[]; .state == "open") or ($onto | length > 0) then empty else
+              [.[] | select(.merged_at != null and .base.ref == "main" and .head.sha == $sha)][0].number // empty end' \
+              <<< "$from")
+            if [ -z "$pr" ]; then echo "Kept: $branch"; continue; fi
+            # The lease makes the server refuse the deletion when a commit arrived since the branch was read.
+            if git -c credential.helper='!gh auth git-credential' push -q --force-with-lease="$ref:$sha" \
+              "https://github.com/$GH_REPO.git" ":$ref" < /dev/null; then
+              echo "Deleted: $branch (pull request $pr)"
+            else
+              echo "::error::$branch (pull request $pr) was not deleted"
+              failed=1
+            fi
+          done < ../branches.tsv
+          exit "$failed"

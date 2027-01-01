@@ -327,15 +327,15 @@ The view of the town and the screen of a new game light their buttons the same w
 
 A tooltip (`Tooltip`) explains the button under the pointer after 0.5 s, on the map, in the town, in the snowpark and on the
 screen of a new game. The next button is explained at once while a tooltip is shown or was within the last 0.3 s. It is a
-light paper beside the button, on the side that hides the fewest other buttons, and it says:
+light paper beside the button, on the side that hides the fewest other buttons and panels, and it says:
 
 - what the button does, in a sentence or two, with the figures of a lift type;
 - its key, as printed on the keyboard of the player (`KeyNames`);
 - in red, why the button is grey.
 
 With touch, it shows while the finger stays on the button. `TipText` gives the texts: a new button needs `tip.<command>` in the
-six languages, and a reason when it can be grey. A test fails for a button without one. The buttons of the time have no
-tooltip yet. Difficulty presets, mountains and sliders use the help text they already have.
+six languages, and a reason when it can be grey. A test fails for a button without one. Difficulty presets, mountains
+and sliders use the help text they already have.
 
 ## Ski routes
 
@@ -406,7 +406,8 @@ drops small charges there, so that the avalanches come down in the morning, befo
   the ski routes, and the runs of 45 % or more that the [event](#events) closes. A run is safe when three quarters of its
   steepest quarter are within 400 m of a charge and not over 40 m higher than it. Several lines count together.
 - **Each morning.** From level 3 of the [danger of avalanches](#calendar-snow-and-opening), each built line drops its charges in winter, unless the gusts are over
-  90 km/h at its highest point. The runs it keeps safe then open as if there were no danger, and the others stay closed.
+  90 km/h at its highest point. The runs it keeps safe then open as if there were no danger, and the others stay closed. A run
+  the player [keeps closed](#automatic-rules), or that is too icy for the skiers of its level, stays closed.
 - **By hand.** With the box "Blast when avalanches threaten" empty ([Automatic rules](#automatic-rules)), a selected line has the button
   `blast.fire`, from level 2 on and once a day. The runs open at once.
 - **Money.** It costs 120 Flakes for a meter of cable, and 60 Flakes for each charge dropped. It takes [works](#works) as a lift does, and is removed in
@@ -532,7 +533,7 @@ values are data, in the folder `season/` of the resources, which the editor chec
 | `avalanche.json` | How long the fresh snow stays unstable, what the wind, the thaw and the steep slopes add, and the levels of the danger of avalanches |
 | `blasting.json` | Danger from which the blasting lines work, by themselves and by hand, their strongest wind, the price of a charge ([Blasting lines](#blasting-lines)) |
 | `works.json` | Days of works of each type of lift, of the runs, the trails, the blasting lines and the snow cannons ([Works](#works)) |
-| `operation.json` | Snow a run, a ski route and a drag lift need, slope of the ski routes that close first, wind each type of lift runs in |
+| `operation.json` | Snow a run, a ski route and a drag lift need, what makes the runs need the groomers and the work it takes, slope of the ski routes that close first, wind each type of lift runs in |
 | `nordic.json` | Snow a cross-country ski trail needs, who comes for it, its room, its prices ([Cross-country ski trails](#cross-country-ski-trails)) |
 | `snowmaking.json` | Season and depths of the snow cannons, width and density of their snow, humidity of the air |
 | `maintenance.json` | Life of each type of lift between two overhauls, breakdowns and their repairs ([Wear and breakdowns](#wear-and-breakdowns)) |
@@ -584,6 +585,21 @@ values are data, in the folder `season/` of the resources, which the editor chec
   - A selected open run tells the side it mostly faces, then the hours its snow changes in the middle of this side, as
     "9:00 hard · 10:00 packed · 13:00 soft". It leaves out what is passed. The snow report has the snow of the hour. When the
     days fly by, both tell the whole day.
+- **Grooming need.** Each open run needs the groomers more or less, from 0 to 100 % (REQ-59, P-99). `RunCare` keeps it, and the
+  values are in the part `grooming` of `operation.json`.
+  - A groomed run starts the day at 0 %. The need then rises little by little until the lifts close: 20 % for the skiers of a day,
+    5 % for each centimeter of new snow, 8 % for each millimeter of rain, up to 50 % for a whole day right under the sun, and 5 % for
+    each degree over 0 in the afternoon. The sides and the heights so differ: in spring a south side needs far more than a high north one.
+  - Each night the drivers go first where the need is the highest, by quarters, then to the easiest runs. A
+    smooth run takes them 30 % less than usual, and a run at 100 % takes 30 % more. So after a big snowfall they cannot always do
+    everything, and the last runs wait for the next night.
+  - A run that is not groomed keeps its need, and adds the next day to it. From 50 % in the morning it is rough. A
+    run that opens for the first time is at 50 %. A run closed by the wind or by the player needs more with the weather, without skiers.
+  - `RunBadges` draws a badge in the middle of each open run. Its sign is the snow of the hour: a flake for the powder, the
+    tracks of a groomer for the packed snow, a slab for the hard one, a crystal for the ice, a sun for the soft one, a drop for the
+    wet one. Its gauge fills with the need: green, yellow from 25 %, orange from 50 %, red from 75 %, and from 50 % the edge of the
+    badge has this color too. When the days fly by, it is the need of the evening. A ski route has its snow only.
+  - A selected open run tells its need, its level, and the drivers it takes for a night, at night too.
 - **Danger of avalanches.** `Avalanches` gives the level of each day on the European scale: 1 low, 2 moderate, 3 considerable,
   4 high, 5 very high (REQ-55, P-90). It is one level for the whole area, the one of its most dangerous slopes, read on every
   side at 60 and 90 % of the height of the mountain.
@@ -601,6 +617,11 @@ values are data, in the folder `season/` of the resources, which the editor chec
   on nine tenths of its length. A drag lift needs 10 cm on its way. Each type of lift stops in its own strong wind. An
   open run is reached from the town by open lifts and runs and leads back to it, or to a gondola, which brings skiers
   down too. A lift that leads to no open run is closed.
+- **Dangerous runs.** A run also closes by itself for the day when it is too dangerous for the skiers of the level it is given
+  (REQ-87, P-101): it is icy for a quarter of the hours the lifts run, and its steepest part is over what its skiers hold on
+  ice, 12 % for green, 21 % for blue, 34 % for red, 55 % for black and for the ski routes (`RunSafety`). On a run the player does
+  not groom, with a grooming need of 50 % or more, the ruts that froze in the night count as ice. So a run given a level too easy for its slope closes more often.
+  Left open, it is as rough as a run that needs the groomers: more people get hurt there and its snow pleases less.
 
 `SeasonPanel` shows the day at the bottom of the map, on the side away from the town, as the snow report at the entrance
 of a resort: the date, the season or the holidays, the money and the visitors, then in large figures the snow at the
@@ -664,7 +685,8 @@ ticked again, and followed again once it is not.
 
 | Box | Ticked | Empty |
 |---|---|---|
-| Open lifts and runs | [Opening](#calendar-snow-and-opening) | A selected lift or run, once built, opens by itself or stays closed. A run can also open early, with 5 cm of snow |
+| Open lifts and runs | [Opening](#calendar-snow-and-opening) | A selected run, once built, can also open anyway: with 5 cm of snow, or when it is dangerous |
+| Close dangerous runs | A run [too icy for the skiers of its level](#calendar-snow-and-opening) closes for the day | It stays open, and more people get hurt |
 | Groom the runs | All the open runs are groomed | A selected run, once built, is groomed or not |
 | Overhaul the lifts | Each lift that could not run the whole next winter is overhauled in summer ([Wear and breakdowns](#wear-and-breakdowns)) | A selected lift, once built, is overhauled before the next winter or not |
 | Hire for the winter | The pay goes up by itself when few people look for work, up to 115 % ([Staff](#staff)) | The player raises or lowers the pay, by 5 % from 80 to 150 % |
@@ -675,10 +697,12 @@ ticked again, and followed again once it is not.
 | Set the lift price | The price follows the open runs | The player raises or lowers the price, by 2 Flakes up to 200 |
 | Guide on the map | The [guide](#first-minutes) tells what to do next, until it is over | No guide. The box is the one of the device, not of the saved game |
 
+- **Closing by hand.** Whatever is ticked, a selected lift or run, once built, has two buttons: it opens by itself, or it is kept
+  closed until the player says otherwise. It closes at once, and what only it leads to closes with it.
 - The wind and the snow under a drag lift are never for the player to judge, and a run still has to be linked with the
   town.
-- A run opened with less than 20 cm of snow, or not groomed, is rough: visitors like its snow less and get hurt more
-  often. A run that is not groomed costs no grooming.
+- A run opened with less than 20 cm of snow, or that needed the groomers by 50 % and did not have them, is rough: visitors like
+  its snow less and get hurt more often. A run that is not groomed costs no grooming.
 - A new price starts with the next day. It is compared with the price the game would set: a dearer one keeps people away
   and makes the others less satisfied, a cheaper one draws more people, up to half as many again, and so longer queues.
 - Snow cannons have their own modes ([Snow cannons](#snow-cannons)).
@@ -718,7 +742,7 @@ The resort hires people for the winter: those who run the lifts, and those who d
 engine renderer. The values are in `season/staff.json` (P-74 to P-76).
 
 - **People wanted.** Each lift needs a crew, from 2 people for a moving carpet or a rope tow to 9 for a gondola, and each driver grooms 5 km of
-  runs in a night. A whole resort needs about 70 to 110 people.
+  runs in a usual night. A whole resort needs about 70 to 110 people.
 - **Hiring.** They sign when the winter starts, for all that is built or being built, and leave at its end. They are paid each day of the
   winter, whatever is open: 90 Flakes for the lifts and 110 for the groomers, at the usual pay.
 - **Few workers.** Four winters in ten have too few people: 60 to 95 % of those wanted come at the usual pay. The others have
@@ -730,7 +754,7 @@ engine renderer. The values are in `season/staff.json` (P-74 to P-76).
   brings come the next day.
 - **Too few people.** Each day the lifts that close the fewest runs with them stay closed, until the others have their crew.
   A lift stopped by the wind, a breakdown or an order of the player leaves its people to the others: closing one is the
-  way to choose. The drivers groom the easiest runs first, and the last ones stay rough.
+  way to choose. The drivers groom the runs that [need it most](#calendar-snow-and-opening) first, then the easiest, and the last ones stay as they were.
 - **Each worker.** Everybody has a name, a skill, a form, a mood and a salary, which change day after day (P-76):
   - **Form.** A day of work takes some and a night gives a part back: about 85 % as planned, and down to 65 % when they do
     the work of others. A day without open lifts rests everybody.
@@ -832,7 +856,7 @@ pictures `images/evening/*.png` are drawn by `python3 -I scripts/generate-evenin
 | Weather | What is seen |
 |---|---|
 | Snow, rain | Flakes over the high ground and drops over the low one, both around the freezing altitude, as many as the water of the day |
-| Wind | Only at the heights where the gusts pass 33 km/h, whole from 60 km/h: long strokes, bands of snow that run over the ground, plumes behind the near ridges. The flakes and the drops lean, the clouds go faster |
+| Wind | Only at the heights where the gusts pass 33 km/h, whole from 60 km/h: long strokes, bands of snow that run over the white ground, plumes behind the near ridges that are white. The flakes and the drops lean, the clouds go faster |
 | Fog | It fills the valley on a day without snow or rain, with gusts under 16 km/h and less than 14 °C at sea level |
 | Clouds | They cover the sky, and hide the summits when it snows or rains, lower and darker in a storm |
 
@@ -843,7 +867,9 @@ pictures `images/evening/*.png` are drawn by `python3 -I scripts/generate-evenin
   front of them and of the skiers, under the marks of the player, the panels and the buttons.
 - In the town and in the snowpark, the snow, the rain and the wind are those of the altitude of the place.
 - While the player places something, only 35 % of the weather is left, but for the sky. It goes on while the time is
-  stopped, and follows a change of the days in about a second, and in five when the days fly by, so that nothing blinks.
+  stopped, and follows a change of the days in about a second. When the days fly by, the weather of one day is shown for four
+  seconds, then the one of that moment, and it changes in about two seconds: each is read, and nothing blinks.
+  As soon as the time slows down or stops, the weather of the day reached comes.
 - The flakes and the drops keep their size and their speed at every closeness, and go with the map when it is dragged.
 - `Elevations` measures how high and how far the ground of each pixel is, once for a size of the display. The graphics card
   draws the fog from it in one picture (`shaders/fog.frag`), so no tile is painted again. The renderer without a graphics
@@ -853,7 +879,7 @@ pictures `images/evening/*.png` are drawn by `python3 -I scripts/generate-evenin
 
 ## Avalanches on the map
 
-`AvalancheEffects` shows avalanches on the steep slopes (REQ-56, P-93). They change nothing in the game: nobody is caught, and nothing is
+`AvalancheEffects` shows avalanches on the steep slopes (REQ-57, P-94). They change nothing in the game: nobody is caught, and nothing is
 damaged or closed by them. The [danger](#calendar-snow-and-opening) of the day alone closes the ski routes. Those set off by the
 [blasting lines](#blasting-lines) come on top of them.
 
@@ -939,11 +965,12 @@ queue of a lift. The report of the winter has the people, their satisfaction, th
 
 Skiers move on the map (REQ-51): they queue, go up and ski down the open runs, 30 times faster than real ones. At most
 160 parties are drawn, whatever the number of visitors, with one skier for each on the whole map and up to five from
-close. They go as fast as the time: they stop with it, and at the fast speed they go 60 times faster, each with an orange
-trail that shows the way it takes (`Trail`). They are hidden when the days fly by, where only the figures are left, and at
-[night](#calendar-snow-and-opening). From about twice
-closer than the whole map, a click on a skier follows the party: a yellow ring goes with it, and the card tells about it
-(P-13). The package `crowd` only shows: it changes nothing in the rules.
+close. They go as fast as the time: they stop with it, and at the fast speed they go 60 times faster, too fast for the
+eye. Each one who skis down then becomes a smooth trail in the color of a jacket, that turns from one side of the run
+to the other and fades behind (`Streaks`). Those on the lifts and the party followed are still drawn. They are hidden
+when the days fly by, where only the figures are left, and at [night](#calendar-snow-and-opening). From about twice
+closer than the whole map, a click on a skier follows the party: a yellow ring goes with it, and the card tells about
+it (P-13). The package `crowd` only shows: it changes nothing in the rules.
 
 Each one is drawn on skis or on a snowboard, on the runs, in the queues and on the chairs. A party in class is drawn as
 an instructor in turquoise and yellow and five pupils behind, all on the same equipment.
@@ -1332,7 +1359,7 @@ the class it tests. The shared logic of the `game` module:
 | `com.b3dgs.snowcracy.guide` | What a new player should do next, and its marks on the map: `Guide`, `Advice`, `LiftIdea`, `GuideMarks` | `planning`, `season`, `resort`, `viewer`, `map`, `overlay`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.audio` | What is heard: `Soundscape`, `Effect`, `Ambience`, `Tune`, `Volumes` | `townlife`, `season`, `events`, `calendar`, `weather`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.setup` | The settings the player chooses for a new game: `NewGame`, `Setting`, `Section` | `difficulty`, `map`, `terrain`, `numeric` |
-| `com.b3dgs.snowcracy.planning` | What the player does on the map, and its marks: `Planning`, `PlanningMarks`, `ParkTool`, `BlastTool` | `construction`, `snowpark`, `nordic`, `season`, `viewer`, `map`, `overlay`, `operation`, `maintenance`, `resort`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.planning` | What the player does on the map, and its marks: `Planning`, `PlanningMarks`, `MapGauges`, `ParkTool`, `BlastTool` | `construction`, `snowpark`, `nordic`, `season`, `viewer`, `map`, `overlay`, `operation`, `maintenance`, `weather`, `resort`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.townlife` | Who goes through the streets of the town, why and when: `TownLife`, `Moment`, `Errand` | `season`, `town`, `calendar`, `weather`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.townview` | The picture of the town and how close it is seen: `TownView`, `TownCamera`, `TownSheet`, `LifePainter` | `construction`, `isometric`, `town`, `townlife`, `viewer`, `daylight`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.isometric` | What the views from above at an angle share: `IsometricCamera`, `IsometricLight`, `Atlas`, `Bitmap` | `viewer`, `daylight`, `numeric`, the engine |

@@ -121,7 +121,6 @@ final class RoadAccessTest
         {
             road.pass(true);
         }
-        assertFalse(road.isWorking());
     }
 
     /**

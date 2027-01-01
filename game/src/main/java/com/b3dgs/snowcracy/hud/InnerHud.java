@@ -98,7 +98,7 @@ public abstract class InnerHud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCo
         tools = ButtonRow.createButtons(textures, fonts, content.tools);
         choices = new ButtonRow(textures, fonts, content.choices);
         sound = new SoundPage(textures, fonts, strings, icons, volumes);
-        tips = new Tips(textures, fonts, strings, this::find, this::isOff, content.tools.get(0));
+        tips = new Tips(textures, fonts, strings, this::find, this::contains, this::isOff, content.tools.get(0));
     }
 
     /**

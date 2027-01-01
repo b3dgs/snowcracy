@@ -324,13 +324,14 @@ final class SeasonTest
     private static void pass(Season days)
     {
         final GameDate date = days.getDate();
+        days.setSpeed(Pace.FLYING);
         if (days.isPaused())
         {
             days.togglePause();
         }
         while (days.getDate().equals(date))
         {
-            days.update(STEP, true);
+            TestArea.pass(days);
         }
     }
 

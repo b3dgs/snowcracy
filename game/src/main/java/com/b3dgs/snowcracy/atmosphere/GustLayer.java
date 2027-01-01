@@ -115,8 +115,7 @@ final class GustLayer
      */
     private double see(double altitude)
     {
-        final double share = Maths.clamp((air.getWind(altitude) - FIRST) / (WHOLE - FIRST), 0, 1);
-        return share * share * (1 + 2 * (1 - share));
+        return Maths.smooth(FIRST, WHOLE, air.getWind(altitude));
     }
 
     /**

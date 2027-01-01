@@ -121,7 +121,9 @@ holidays and attendance, what is open or closed, available workers, the layout a
 - **REQ-54 Torchlight evenings.** On a given day of the school holidays, for example each Friday, there is a torchlight descent,
   beautiful to look at, and fireworks after it.
 - **REQ-55 Danger of avalanches.** The risk level of the day is shown close to the weather, as on the international scale.
-- **REQ-56 Avalanches on the map.** The player sees avalanches come down the mountain, as an effect.
+- **REQ-57 Avalanches on the map.** The player sees avalanches come down the mountain, as an effect.
+- **REQ-59 Snow and grooming of each run.** The map shows the quality of the snow of each run and how much it needs the groomers. The
+  need rises a lot with the snowfall, the rain, the sun and the heat.
 
 ### Skiers
 
@@ -135,6 +137,8 @@ holidays and attendance, what is open or closed, available workers, the layout a
 - **REQ-60 No micromanagement.** Work follows rules by default. For example, slope maintenance is automatic: the player
   never has to send a worker.
 - **REQ-61 Manual control on request.** The player can untick each automation later, to control it by hand.
+- **REQ-87 Closing by hand.** The player can close any lift or run. By itself, the game closes a run that is too dangerous for
+  the skiers of its level.
 - **REQ-62 Growing beyond the resort.** Depending on the map, the resort grows by linking to another existing resort,
   bought or merged, or into a free area.
 - **REQ-65 The map unfolds.** The piste map unfolds on the neighboring resorts, with a nice fit: the two sides of a pass
@@ -210,8 +214,8 @@ holidays and attendance, what is open or closed, available workers, the layout a
   6 000 of staying, with 4 000 beds. A developed resort gets 20 000 to 170 000 people a winter. The reputation starts at
   50 % and follows the satisfaction of those who go home.
 - **P-13 Skiers on the map** for REQ-51: at most 160 parties are drawn, 30 times faster than real ones at the normal
-  speed and 60 times faster still at the fast one, with a trail behind them. They are hidden when the days fly by, and
-  the player follows one with a click, only from close enough.
+  speed and 60 times faster still at the fast one, where those who ski down become smooth colored trails. They are
+  hidden when the days fly by, and the player follows one with a click, only from close enough.
 - **P-14 Satisfaction** for REQ-26 and REQ-50: the level of the runs and the queues weigh a quarter each, the weather a
   fifth, the variety and the snow the rest. There are about 1.2 accidents for 1 000 skiers a day on runs of their level,
   more on harder ones and on ice.
@@ -326,7 +330,7 @@ holidays and attendance, what is open or closed, available workers, the layout a
 - **P-74 Staff of the winter** for REQ-14 and REQ-60: lift crews and groomer drivers sign for the whole winter and are
   paid whatever is open, so a winter without snow costs more. Four winters in ten have too few workers, never the first one. The game raises
   the pay by up to 15 % by itself, which is not enough in the worst winters. The player can take the pay over, from 80 to 150 %.
-- **P-75 Too few people** for P-74: the lifts that matter least close and the hardest runs are not groomed, chosen by the game each day.
+- **P-75 Too few people** for P-74: the lifts that matter least close and the runs that need it least are not groomed, chosen by the game each day.
   Visitors also find the welcome worse. A small resort never lacks anybody: some people live there
   ([Staff](game.md#staff)).
 - **P-76 Life of the workers** for REQ-14: each one has a form, a skill, a salary, a mood and exceptional days off, asked by the
@@ -372,6 +376,10 @@ holidays and attendance, what is open or closed, available workers, the layout a
 - **P-90 Danger of avalanches** for REQ-55: the European scale from 1 to 5 with its colors. One level a day for the whole area, from the
   fresh snow, the wind, the thaw, the rain and the steepness of the mountain. It makes the event that closes the steep
   runs possible, and closes the ski routes only ([Calendar, snow and opening](game.md#calendar-snow-and-opening)).
+- **P-99 Grooming need** for REQ-59: a need from 0 to 100 % for each run, groomed away in the night. The drivers go by themselves where it is the
+  highest (REQ-60), and a run is rough from 50 % in the morning only. A badge on each open run shows its snow and its need. Simulated
+  over five winters on six ready-made resorts, 0 to 7 % of the open runs are rough, and satisfaction and visitors stay as without this
+  rule ([Calendar, snow and opening](game.md#calendar-snow-and-opening)).
 - **P-91 Ski routes** for REQ-34 and REQ-55: a run of its own kind, drawn as the others, for 10 Flakes a meter, without grooming, snow
   cannons or snowpark. It needs 30 cm of snow, and closes from level 4 of the danger of avalanches, or from level 3 when it is steeper than 58 % (30°),
   as the scale advises against steep slopes at this level. About half of the ready-made resorts have one or two, as their ground decides ([Ski routes](game.md#ski-routes)).
@@ -379,11 +387,14 @@ holidays and attendance, what is open or closed, available workers, the layout a
   with 15 cm of snow, whatever the wind, the avalanches and the staff do. They have day visitors of their own, and the guests of the
   town use them when no lift runs. They pay themselves back in a winter or two. The player opens and closes none by hand. About
   half of the ready-made resorts have one or two, as their ground decides ([Cross-country ski trails](game.md#cross-country-ski-trails)).
-- **P-93 Avalanches on the map** for REQ-56: they are only seen, and change no rule. They come with the danger of the day, by day,
+- **P-94 Avalanches on the map** for REQ-57: they are only seen, and change no rule. They come with the danger of the day, by day,
   away from all that the player built, and are left out at the speeds where nobody could follow them ([Avalanches on the map](game.md#avalanches-on-the-map)).
 - **P-95 Blasting lines** for REQ-36: the player draws a cable of 100 m to 2.5 km over steep slopes, for 120 Flakes a meter and 60 a
   charge. It works by itself on the mornings when the danger of avalanches is 3 or more, and the ski routes and steep runs within 400 m of its charges
   stay open. The player can take it over, line by line. Ready-made resorts have none ([Blasting lines](game.md#blasting-lines)).
+- **P-101 Closing by hand and dangerous runs** for REQ-60 and REQ-87: any built lift or run can be kept closed without unticking a box. By
+  itself, a run closes for the day with two hours of ice on a slope over what the skiers of its level hold on: 12, 21, 34 and 55 %
+  from green to black. The box that turns it off leaves the run open, rough and with more accidents ([Opening](game.md#calendar-snow-and-opening)).
 
 ## Open questions
 

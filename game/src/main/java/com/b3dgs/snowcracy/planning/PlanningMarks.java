@@ -110,8 +110,8 @@ public final class PlanningMarks // CHECKSTYLE IGNORE LINE: ClassDataAbstraction
     private final List<Stroke> strokes = new ArrayList<>();
     /** The round marks, over the lines. */
     private final List<Dot> dots = new ArrayList<>();
-    /** How far the works are, and the life left of the lifts. */
-    private final WorkMarks works = new WorkMarks();
+    /** How far the works are, and the state of the lifts and of the runs. */
+    private final MapGauges gauges = new MapGauges();
     /** The sign of the snowpark. */
     private final ParkMark parkSign = new ParkMark();
     /** Where the snowpark is, <code>null</code> without any. */
@@ -140,7 +140,7 @@ public final class PlanningMarks // CHECKSTYLE IGNORE LINE: ClassDataAbstraction
         clear();
         view = planning.getView();
         final Resort resort = planning.getEditor().getResort();
-        works.show(resort, operation, view);
+        gauges.show(resort, operation, view);
         addMarks(resort, planning.getEditor().getAccess(), operation);
         addMarks(resort, season.getNordic().getToday());
         addMarks(resort, blasts);
@@ -184,13 +184,23 @@ public final class PlanningMarks // CHECKSTYLE IGNORE LINE: ClassDataAbstraction
     }
 
     /**
+     * Get the gauges, to give them the snow before the marks are made.
+     * 
+     * @return The state of the lifts and of the runs.
+     */
+    public MapGauges getGauges()
+    {
+        return gauges;
+    }
+
+    /**
      * Remove the marks.
      */
     public void clear()
     {
         strokes.clear();
         dots.clear();
-        works.clear();
+        gauges.clear();
         park = null;
     }
 
@@ -210,13 +220,13 @@ public final class PlanningMarks // CHECKSTYLE IGNORE LINE: ClassDataAbstraction
             final double scale = camera.getScale();
             final double growth = MapOverlay.getGrowth(camera.getCloseness()) / camera.getCloseness();
             final double unit = view.getUnit() * scale * growth;
-            works.drawLines(commands, shapes, left, top, scale, unit);
+            gauges.drawLines(commands, shapes, left, top, scale, unit);
             for (int i = 0; i < strokes.size(); i++)
             {
                 final Stroke stroke = strokes.get(i);
                 stroke.draw(commands, shapes, left, top, scale, unit);
             }
-            works.drawBars(commands, shapes, left, top, scale, unit);
+            gauges.drawBars(commands, shapes, left, top, scale, unit);
             for (int i = 0; i < dots.size(); i++)
             {
                 final Dot dot = dots.get(i);
@@ -574,7 +584,7 @@ public final class PlanningMarks // CHECKSTYLE IGNORE LINE: ClassDataAbstraction
         {
             // A broken lift has its own mark.
             case OPEN, BROKEN -> 0;
-            case SNOW, WIND, STAFF, POWER, AVALANCHE, ORDER, LINK -> CLOSED;
+            case SNOW, WIND, STAFF, POWER, AVALANCHE, DANGER, ORDER, LINK -> CLOSED;
             case PLANNED, SEASON -> link == Access.Link.LINKED ? 0 : UNLINKED;
         };
     }

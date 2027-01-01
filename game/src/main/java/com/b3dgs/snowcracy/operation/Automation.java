@@ -23,6 +23,8 @@ public enum Automation
 {
     /** Lifts and runs open as soon as they can. */
     OPENING("rule.opening"),
+    /** The runs too dangerous for the skiers of their level close. */
+    SAFETY("rule.safety"),
     /** All the open runs are groomed. */
     GROOMING("rule.grooming"),
     /** The price of the lifts follows what is open. */
