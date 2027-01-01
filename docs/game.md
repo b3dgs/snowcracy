@@ -620,8 +620,8 @@ lifts and runs are, and go away with their run. The same place takes one line an
   a clear sky, 75 % under clouds, and 95 % under rain or snow. The run is covered on 30 m of width. 15 % of the water is lost, and the snow made weighs 450 kg a
   cubic meter.
 - **Balance.** Simulated over six winters on six ready-made resorts with fan guns on all the runs, the runs open on average go from 1 to 69 % in the worst
-  winter, from about 50 to 78 % in a usual one, and hardly change in the best ones. They cost 17 to 27 million Flakes, bring 2 to 6 million more a winter with a third
-  to twice as many visitors, and pay for themselves in 3 to 12 winters.
+  winter, from about 50 to 78 % in a usual one, and hardly change in the best ones. They cost 17 to 27 million Flakes, bring 2 to 6 million more a winter with 27 to 121 %
+  more visitors, and pay for themselves in 3 to 12 winters.
 
 `Snowmaking` has the rules, which are data in `season/snowmaking.json`. While cannons are drawn and when they are
 selected, the card shows their picture, number, length of run and cost, and what one of them can do. The panel tells what
@@ -1359,7 +1359,7 @@ The snowpark is a part of a run with rails, jumps and a halfpipe, for skiers and
 - **Figures.** Each feature has an appeal: box, rainbow and rail 1, kinked rail 1.2, small jump 1.3, medium jump 1.7, big jump 2.2, halfpipe 3, x the
   taste of the level for its color. The park pleases by 1 - exp(-sum / 4). The share of each level who ride is, on skis then on a snowboard, 2 and 15 % of the
   beginners, 8 and 40 % of the intermediate ones, 14 and 55 % of the advanced ones, and 18 and 60 % of the experts. Simulated over six winters on six ready-made resorts, a park with everything costs 0.7 million Flakes, brings
-  0.15 to 0.27 million more a winter with 3 to 5 % more visitors, and pays for itself in 3 to 5 winters. There are 12 to 22 % more accidents. Four small features for 70 000 Flakes pay for themselves in one.
+  0.15 to 0.27 million more a winter with 3 to 5 % more visitors, and pays for itself in 3 to 5 winters. There are 12 to 22 % more accidents. Four small features for 70 000 Flakes pay for themselves in a winter or two.
 
 The card at the right has the snow, what is open, the riders among the places, the cost of the shapers, how much those who learn and the good riders like
 the park, and one sentence on what is missing; or the figures of the feature chosen or selected.
