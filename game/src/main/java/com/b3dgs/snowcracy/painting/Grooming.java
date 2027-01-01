@@ -57,6 +57,10 @@ final class Grooming
         clear = 0.3 * Maths.clamp(panorama.getZoom() / 2 - 1, 0, 1);
         for (final Run run : resort.runs())
         {
+            if (run.grade().isRoute())
+            {
+                continue;
+            }
             final Path path = panorama.getZoom() > 1 ? run.path().bend(BENDS) : run.path();
             for (int i = 1; i < path.size(); i++)
             {

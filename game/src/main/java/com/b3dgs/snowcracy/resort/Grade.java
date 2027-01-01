@@ -17,7 +17,8 @@
 package com.b3dgs.snowcracy.resort;
 
 /**
- * The level of a run, by its steepest part, with the colors of the French pistes.
+ * The level of a run, by its steepest part, with the colors of the French pistes, or the one of a ski route:
+ * a way down that is marked, and neither groomed nor patrolled.
  */
 public enum Grade
 {
@@ -29,7 +30,9 @@ public enum Grade
     /** Difficult. */
     RED("grade.red", 40, 0xFFE0262E),
     /** For experts. */
-    BLACK("grade.black", Double.MAX_VALUE, 0xFF161616);
+    BLACK("grade.black", Double.MAX_VALUE, 0xFF161616),
+    /** A ski route, for good skiers whatever its slope. */
+    ROUTE("grade.route", Double.MAX_VALUE, 0xFFFFD21E);
     // CHECKSTYLE ON: MagicNumber
 
     /** The key of its text. */
@@ -57,7 +60,7 @@ public enum Grade
      * Get the grade of a slope.
      * 
      * @param slope The slope of the steepest part of a run, in percent.
-     * @return The easiest grade that accepts it.
+     * @return The easiest grade that accepts it, never {@link #ROUTE}.
      */
     public static Grade of(double slope)
     {
@@ -67,6 +70,16 @@ public enum Grade
             grade = values()[grade.ordinal() + 1];
         }
         return grade;
+    }
+
+    /**
+     * Tell whether it is the one of a ski route.
+     * 
+     * @return <code>true</code> for a way down that is marked, and neither groomed nor patrolled.
+     */
+    public boolean isRoute()
+    {
+        return this == ROUTE;
     }
 
     /**

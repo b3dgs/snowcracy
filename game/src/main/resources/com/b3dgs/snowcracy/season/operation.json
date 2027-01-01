@@ -3,6 +3,8 @@
   "version": 1,
   "runDepth": 20.0,
   "orderDepth": 5.0,
+  "routeDepth": 30.0,
+  "routeSteep": 58.0,
   "dragLiftDepth": 10.0,
   "cover": 0.9,
   "gusts": {

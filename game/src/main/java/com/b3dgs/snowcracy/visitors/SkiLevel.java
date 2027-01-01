@@ -24,15 +24,15 @@ import com.b3dgs.snowcracy.school.Course;
  */
 public enum SkiLevel
 {
-    // CHECKSTYLE OFF: MagicNumber (the figures of each level, from the green runs to the black ones)
+    // CHECKSTYLE OFF: MagicNumber (the figures of each level, from green runs to black ones and ski routes)
     /** Learns, and is afraid of steep runs. */
-    BEGINNER("level.beginner", 2.5, 1, 0.45, 0.05, 0.005),
+    BEGINNER("level.beginner", 2.5, 1, 0.45, 0.05, 0.005, 0.001),
     /** Skis on groomed runs. */
-    INTERMEDIATE("level.intermediate", 4, 0.5, 1, 0.55, 0.05),
+    INTERMEDIATE("level.intermediate", 4, 0.5, 1, 0.55, 0.05, 0.01),
     /** Skis nearly everywhere. */
-    ADVANCED("level.advanced", 5.5, 0.25, 0.7, 1, 0.6),
+    ADVANCED("level.advanced", 5.5, 0.25, 0.7, 1, 0.6, 0.7),
     /** Looks for the steepest runs. */
-    EXPERT("level.expert", 6.5, 0.12, 0.4, 0.85, 1);
+    EXPERT("level.expert", 6.5, 0.12, 0.4, 0.85, 1, 1);
     // CHECKSTYLE ON: MagicNumber
 
     /** The key of its name in the strings files. */
@@ -109,10 +109,10 @@ public enum SkiLevel
      * Get how much too hard a run is.
      * 
      * @param grade The grade of the run.
-     * @return The grades above the one it masters, 0 for none.
+     * @return The grades above the one it masters, 0 for none. A ski route is as hard as a black run.
      */
     public int getExcess(Grade grade)
     {
-        return Math.max(0, grade.ordinal() - ordinal());
+        return Math.max(0, Math.min(grade.ordinal(), EXPERT.ordinal()) - ordinal());
     }
 }

@@ -273,7 +273,7 @@ What the player places is a plan (REQ-21, REQ-25). It is built when the winter s
 | Place a lift, from any end: a click for each point, and a second click on the last one to plan it | Button `tool.lift`, clicks | L |
 | Place a run: its top, bends if wanted, then its end | Button `tool.run`, clicks | R |
 | Choose the type of a lift, before or after it is placed: suggested, or one of the twelve | Buttons of the types | |
-| Choose the level: suggested, or one of the four | Buttons of the levels | 0, 1 to 4 |
+| Choose the level: suggested, one of the four, or a [ski route](#ski-routes) | Buttons of the levels | 0, 1 to 4, I |
 | Place snow cannons: one end on a run, then the other along the same run; one click for a snow factory | Button `tool.cannons`, clicks | C |
 | Choose the model of snow cannons, before or after they are placed, and how much snow they make | Buttons of the models and of the modes | |
 | Select a lift, a run or snow cannons | A click on it without a tool | |
@@ -301,6 +301,7 @@ What the player places is a plan (REQ-21, REQ-25). It is built when the winter s
   through the bends. Without a level asked it takes the gentlest one the ground allows without a long detour. With one,
   it looks for a way of this level.
 - Each level has a sign as well as a color: a disc, a square, a triangle and a diamond, from the easiest to the hardest.
+  A [ski route](#ski-routes) has the pole that marks it.
   `GradeSymbol` draws it near the top of each run and in the legend, and the buttons of the levels have it, so the map is
   read without its colors.
 - The level suggested is the one of the steepest 150 m. The player can give another one, and the panel then tells that
@@ -319,6 +320,28 @@ a clear ground, and drawn by `python3 -I scripts/generate-button-icons.py`: chan
 The button under the pointer lights up in 0.1 s (`Hover`), with or without a text, unless it does nothing now or the map
 is being moved. Each button draws this light over its plate, so a new kind of button does it too.
 The view of the town and the screen of a new game light their buttons the same way, with the - and + of each slider.
+
+## Ski routes
+
+A ski route is a way down off the groomed runs, marked with poles and left as the snow falls, for good skiers and snowboarders
+(REQ-34, P-91). It is drawn with the run tool and the button `grade.route`, which makes one of a selected run too. It is the last of
+the grades (`Grade.ROUTE`), and the game never suggests it nor makes one in a ready-made resort.
+
+- **On the map.** A line of yellow dashes on black, under the other runs. Its sign is the pole that marks it, yellow with dark
+  bands. The legend has it once there is one.
+- **The way.** It goes down steeper ground than a black run. Without a groomed run beside it, a lift may have a ski route alone.
+- **Nobody prepares it.** It is never groomed and needs no driver. It has no snow cannons and no [snowpark](#snowpark): a run made a ski
+  route loses its cannons. It needs 30 cm of snow to open, half as much again as a run.
+- **Avalanches.** Nobody secures it, so it closes with the [danger of avalanches](#calendar-snow-and-opening) of the day: from
+  level 4, and from level 3 when its steepest part is over 58 % (30°). The player cannot open it then, and its panel tells its level.
+- **Money.** It costs 10 Flakes a meter for its signs, against 150 for a run, and nothing for the grooming. Its kilometers count
+  in the price of the pass as those of the runs do.
+- **Who skis it.** Experts like it as much as a black run, advanced skiers a bit more than a black run, and nearly nobody else
+  takes it. Nobody minds that it is not groomed, but accidents are 1.5 times as many as on a groomed run. The torchlight descent never takes it.
+- **A new work.** What is built as a run is made a ski route, or the opposite, only in the works season. It is then planned,
+  paid and built as anything else.
+
+The values are in `operation.json` (`routeDepth`, `routeSteep`) and `budget.json` (`routeMeter`).
 
 ## Types of lifts
 
@@ -432,7 +455,7 @@ values are data, in the folder `season/` of the resources, which the editor chec
 | `calendar.json` | First day, winter season (1 December to 25 April), works season (the rest of the year), school holidays, closing hour of the lifts, speeds |
 | `climate.json` | Temperatures, snow and rain, dry spells, storms |
 | `avalanche.json` | How long the fresh snow stays unstable, what the wind, the thaw and the steep slopes add, and the levels of the danger of avalanches |
-| `operation.json` | Snow a run and a drag lift need, wind each type of lift runs in |
+| `operation.json` | Snow a run, a ski route and a drag lift need, slope of the ski routes that close first, wind each type of lift runs in |
 | `snowmaking.json` | Season and depths of the snow cannons, width and density of their snow, humidity of the air |
 | `maintenance.json` | Life of each type of lift between two overhauls, breakdowns and their repairs ([Wear and breakdowns](#wear-and-breakdowns)) |
 | `staff.json` | People each type of lift needs, winters with few workers, pay, how the workers live, their first names ([Staff](#staff)) |
@@ -480,7 +503,7 @@ values are data, in the folder `season/` of the resources, which the editor chec
     thawed water or of rain counts for 1 cm. The share of the high ground over 58 % (30°) then multiplies it by 0.7 to 1.3.
   - From 10 cm the level is 2, from 34 cm it is 3, from 76 cm it is 4 and from 130 cm it is 5. Under 30 cm of snow on the ground
     nothing slides. Simulated over ten winters on four areas, the levels hold for 23, 41, 29, 6 and 0.5 % of the days.
-  - The level closes nothing by itself: the steep runs close with the [event](#events) of the same name, which needs level 3. The
+  - The level closes the [ski routes](#ski-routes), and no groomed run: the steep ones close with the [event](#events) of the same name, which needs level 3. The
     level is never told under 3 while it closes them.
 - **Works.** What is planned is built all at once when the winter starts. What is planned in winter waits for the
   next one. What is built can be removed in the works season only, and can no longer be undone.

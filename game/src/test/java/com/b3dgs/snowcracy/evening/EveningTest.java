@@ -211,4 +211,16 @@ final class EveningTest
         assertThrows(DefinitionException.class, () -> read("22"));
         assertEquals(RULES, RULES.weigh(Difficulty.USUAL));
     }
+
+    /**
+     * Test that nobody takes a ski route in the dark, even when it is the only way.
+     */
+    @Test
+    void testRoute()
+    {
+        plan(0, run(1, 0, 900, 0, Grade.BLUE), run(2, 1, 2000, 900, Grade.ROUTE));
+        assertEquals(900, evening.getDescent().getTop().x(), 1);
+        plan(0, run(1, 0, 900, 0, Grade.ROUTE));
+        assertNull(evening.getDescent());
+    }
 }

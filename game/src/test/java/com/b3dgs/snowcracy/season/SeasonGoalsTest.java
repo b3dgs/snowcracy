@@ -31,6 +31,7 @@ import com.b3dgs.snowcracy.map.Neighbor;
 import com.b3dgs.snowcracy.map.PisteMap;
 import com.b3dgs.snowcracy.map.Start;
 import com.b3dgs.snowcracy.map.TestArea;
+import com.b3dgs.snowcracy.resort.Grade;
 
 /**
  * Test what the player aims for and must avoid, in {@link Season}.
@@ -98,6 +99,22 @@ final class SeasonGoalsTest
         TestArea.change(season, "\"goals\"", "\"unknown\"");
         assertEquals(count, season.getGoals().count());
         assertNull(season.getGoals().getNew(season.getDate().number()));
+    }
+
+    /**
+     * Test that a ski route is not one of the levels of runs.
+     */
+    @Test
+    void testRoutes()
+    {
+        assertTrue(season.getGoals().getBest(Goal.COLORS) > 1);
+        final PisteMap routes = TestArea.create(Start.DEVELOPED);
+        final int count = routes.getEditor().getResort().runs().size();
+        for (int i = 1; i < count; i++)
+        {
+            routes.getEditor().setGrade(i, Grade.ROUTE);
+        }
+        assertEquals(1, TestArea.createSeason(routes, true).getGoals().getBest(Goal.COLORS), 0);
     }
 
     /**

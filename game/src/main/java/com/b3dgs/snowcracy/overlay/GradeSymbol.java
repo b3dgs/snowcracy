@@ -37,6 +37,12 @@ final class GradeSymbol
     private static final Outline TRIANGLE = Outline.of(0, -6.6, 6.6, 5, -6.6, 5);
     /** A square on its corner, the hardest. */
     private static final Outline DIAMOND = Outline.of(0, -7.2, 7.2, 0, 0, 7.2, -7.2, 0);
+    /** The sign of a ski route: the pole that marks it in the snow. */
+    private static final Outline POLE = Outline.box(-2.8, -7.5, 2.8, 7.5);
+    /** The dark bands of the pole. */
+    private static final Outline BANDS = Outline.box(-2.8, -4.5, 2.8, -1.5);
+    /** The space between two bands. */
+    private static final double BAND_STEP = 6;
 
     // CHECKSTYLE ON: MagicNumber
 
@@ -65,6 +71,13 @@ final class GradeSymbol
         final Outline shape = getShape(grade);
         pen.draw(shape, placement, EDGE * placement.scale(), Sheet.WHITE);
         pen.fill(shape, placement, grade.getColor());
+        if (grade.isRoute())
+        {
+            pen.fill(BANDS, placement, Sheet.BLACK);
+            pen.fill(BANDS,
+                     Placement.at(placement.x(), placement.y() + BAND_STEP * placement.scale(), placement.scale()),
+                     Sheet.BLACK);
+        }
     }
 
     /**
@@ -81,6 +94,7 @@ final class GradeSymbol
             case BLUE -> SQUARE;
             case RED -> TRIANGLE;
             case BLACK -> DIAMOND;
+            case ROUTE -> POLE;
         };
     }
 }

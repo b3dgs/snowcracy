@@ -49,6 +49,8 @@ public enum Problem
     NO_WAY("problem.no_way"),
     /** Other snow cannons are already here. */
     TAKEN("problem.taken"),
+    /** Ski routes have no snow cannons. */
+    ROUTE("problem.route"),
     /** The resort has not enough money. */
     MONEY("problem.money");
 

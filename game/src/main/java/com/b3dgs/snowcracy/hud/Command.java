@@ -101,6 +101,8 @@ public enum Command
     RED(Grade.RED),
     /** Takes the last level. */
     BLACK(Grade.BLACK),
+    /** Makes a ski route of the run. */
+    ROUTE(Grade.ROUTE),
     /** Makes a moving carpet of the lift. */
     CARPET(LiftType.CARPET),
     /** Makes a rope tow of the lift. */
@@ -345,7 +347,7 @@ public enum Command
     /** The buttons of the presets of a new game, from left to right. */
     static final List<Command> PRESETS = List.of(SETUP_RELAXED, SETUP_BALANCED, SETUP_REALISTIC);
     /** The buttons of the levels, from left to right. */
-    static final List<Command> LEVELS = List.of(SUGGESTED, GREEN, BLUE, RED, BLACK);
+    static final List<Command> LEVELS = List.of(SUGGESTED, GREEN, BLUE, RED, BLACK, ROUTE);
     /** The buttons of the types of lifts, from left to right. */
     static final List<Command> TYPES = List.of(SUGGESTED,
                                                CARPET,

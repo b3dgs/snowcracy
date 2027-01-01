@@ -152,7 +152,7 @@ final class RunSurveyor
         RunLine shortest = null;
         for (final RunLevel level : RunLevel.values())
         {
-            if (part.wished == null || level.getGrade() == part.wished)
+            if (level.getGrade() == part.wished || part.wished == null && level != RunLevel.ROUTE)
             {
                 final RunLine line = findLine(part, level, use);
                 if (line != null && line.length() <= straight * 1.6 + Math.min(250, straight))

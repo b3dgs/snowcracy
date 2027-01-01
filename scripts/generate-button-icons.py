@@ -62,6 +62,7 @@ GREEN = (46, 158, 72)
 BLUE = (30, 120, 210)
 RED = (224, 38, 46)
 BLACK = (22, 22, 22)
+ROUTE = (255, 210, 30)
 
 # The snowflake of the currency: branches, and where the twigs start along a branch, as the data card.
 FLAKE_BRANCHES = 6
@@ -469,6 +470,14 @@ def icon_grade_red(canvas):
 def icon_grade_black(canvas):
     """Draws the sign of a black run: a diamond, a square on its corner."""
     sign(canvas, ((64, 5), (123, 64), (64, 123), (5, 64)), (64.0, 64.0), 59.0 / math.sqrt(2.0), BLACK)
+
+
+def icon_grade_route(canvas):
+    """Draws the sign of a ski route: the yellow pole with dark bands that marks it in the snow."""
+    canvas.box(36, 4, 92, 124, 6.0, WHITE)
+    canvas.box(44, 12, 84, 116, 2.0, ROUTE)
+    for top in (32, 72):
+        canvas.box(44, top, 84, top + 22, 0.0, BLACK)
 
 
 # --- Types of lift --------------------------------------------------------------------------------------------------
@@ -1362,6 +1371,7 @@ ICONS = (
     ("grade-blue", icon_grade_blue, NAVY, "the sign of a blue run, a blue square edged with white"),
     ("grade-red", icon_grade_red, NAVY, "the sign of a red run, a red triangle pointing up edged with white"),
     ("grade-black", icon_grade_black, NAVY, "the sign of a black run, a black diamond edged with white"),
+    ("grade-route", icon_grade_route, ROUTE, "the sign of a ski route, a yellow pole with dark bands edged with white"),
     ("type-rope-tow", icon_type_rope_tow, NAVY, "a skier holding a rope tow"),
     ("type-carpet", icon_type_carpet, NAVY, "a beginner on the belt of a moving carpet, under its arch"),
     ("type-platter", icon_type_platter, NAVY, "the pole and disc of a platter lift"),

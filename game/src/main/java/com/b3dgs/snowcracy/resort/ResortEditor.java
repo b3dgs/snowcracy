@@ -225,7 +225,8 @@ public final class ResortEditor
     }
 
     /**
-     * Give a run a level, which may not be the one its steepness suggests.
+     * Give a run a level, which may not be the one its steepness suggests. A run made a ski route loses its snow
+     * cannons.
      * 
      * @param index The index of the run.
      * @param grade The level.
@@ -237,6 +238,8 @@ public final class ResortEditor
         {
             final List<Run> graded = new ArrayList<>(resort.runs());
             graded.set(index, new Run(run.name(), grade, run.start(), run.end(), run.path(), run.profile()));
+            final List<CannonLine> cannons = new ArrayList<>(resort.cannons());
+            cannons.removeIf(line -> grade.isRoute() && line.path() == run.path());
             change(new Resort(resort.name(),
                               resort.stations(),
                               resort.lifts(),
@@ -244,7 +247,7 @@ public final class ResortEditor
                               resort.services(),
                               resort.town(),
                               resort.peaks(),
-                              resort.cannons()));
+                              cannons));
         }
     }
 
@@ -261,7 +264,8 @@ public final class ResortEditor
     public CannonDraft draftCannons(Path path, int first, int second, CannonType type, CannonMode mode)
     {
         final CannonLine line = CannonLine.create(type, mode, path, first, second);
-        return pay(CannonDraft.of(line, resort.cannons()), resort.cannons());
+        final CannonDraft draft = CannonDraft.of(line, resort.cannons());
+        return resort.getRun(line).grade().isRoute() ? draft.refuseRoute() : pay(draft, resort.cannons());
     }
 
     /**

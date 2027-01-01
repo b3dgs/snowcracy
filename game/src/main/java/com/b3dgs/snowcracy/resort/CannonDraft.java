@@ -39,6 +39,16 @@ public record CannonDraft(CannonLine line, Problem problem)
     }
 
     /**
+     * Get the same draft, refused as it is on a ski route.
+     * 
+     * @return The draft.
+     */
+    CannonDraft refuseRoute()
+    {
+        return new CannonDraft(line, Problem.ROUTE);
+    }
+
+    /**
      * Get the same draft, refused for lack of money.
      * 
      * @return The draft.

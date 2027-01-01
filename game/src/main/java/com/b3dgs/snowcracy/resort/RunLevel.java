@@ -16,6 +16,8 @@
  */
 package com.b3dgs.snowcracy.resort;
 
+import java.util.Arrays;
+
 import com.b3dgs.lionengine.RandomSource;
 
 /**
@@ -31,7 +33,9 @@ enum RunLevel
     /** Red runs. */
     RED(Grade.RED, new Slopes(0.33, 0.27, 0.64), 8, 2.1, 1.2, 0.22),
     /** Black runs. */
-    BLACK(Grade.BLACK, new Slopes(0.6, 0.42, 0.8), 9, 2.1, 1.2, 0.1);
+    BLACK(Grade.BLACK, new Slopes(0.6, 0.42, 0.8), 9, 2.1, 1.2, 0.1),
+    /** Ski routes, which the planner never makes by itself. */
+    ROUTE(Grade.ROUTE, new Slopes(0.75, 0.42, 1), 7, 2.1, 1.6, 0);
     // CHECKSTYLE ON: MagicNumber
 
     /** The grade. */
@@ -71,11 +75,11 @@ enum RunLevel
      * Draw the order in which to try the levels, the most common ones often first.
      * 
      * @param random The generator of the resort.
-     * @return Every level once.
+     * @return Every level of the groomed runs once.
      */
     static RunLevel[] draw(RandomSource random)
     {
-        final RunLevel[] order = values();
+        final RunLevel[] order = Arrays.copyOf(values(), ROUTE.ordinal());
         for (int i = 0; i < order.length; i++)
         {
             double total = 0;

@@ -46,6 +46,9 @@ import com.b3dgs.snowcracy.season.Season;
  */
 final class ChoiceRows
 {
+    /** The color of the text on the yellow button of the ski routes. */
+    private static final int ROUTE_TEXT = 0xFF161616;
+
     /** The texts. */
     private final StringTable strings;
     /** The icons of the buttons. */
@@ -135,7 +138,7 @@ final class ChoiceRows
     void show(Planning planning, Season season, Page page, int letters)
     {
         size = letters;
-        showLevels(planning);
+        showLevels(planning, season);
         showTypes(planning, season);
         showCannons(planning, season);
         showOrders(planning, season);
@@ -378,7 +381,7 @@ final class ChoiceRows
     {
         if (button.getCommand() == Command.GROOMED)
         {
-            button.setPresent(!asked.isAutomatic(Automation.GROOMING));
+            button.setPresent(!asked.isAutomatic(Automation.GROOMING) && !run.grade().isRoute());
             showBox(button, asked.isGroomed(run));
         }
         else
@@ -571,8 +574,9 @@ final class ChoiceRows
      * Show the levels when they can be given.
      * 
      * @param planning What the player is doing.
+     * @param season The days.
      */
-    private void showLevels(Planning planning)
+    private void showLevels(Planning planning, Season season)
     {
         final Run selected = planning.getSelectedRun();
         final boolean drawn = planning.getTool() == Tool.RUN;
@@ -580,15 +584,30 @@ final class ChoiceRows
         if (drawn || selected != null)
         {
             final Grade grade = drawn ? planning.getWished() : selected.grade();
+            final boolean replaceable = drawn || SeasonText.isRemovable(season, planning.getSelection());
             for (final Button button : levels.getButtons())
             {
                 final Command command = button.getCommand();
-                final int ground = command.getGrade() == null ? Hud.PLATE : command.getGrade().getColor();
-                show(button, ground, true);
-                button.setLook(ground, command.getGrade() == grade);
+                final boolean on = replaceable || command == Command.ROUTE == selected.grade().isRoute();
+                showLevel(button, on, command.getGrade() == grade);
             }
             placeRow(levels);
         }
+    }
+
+    /**
+     * Show the button of a level.
+     * 
+     * @param button The button.
+     * @param on Whether it can be given.
+     * @param used Whether it is the one in use.
+     */
+    private void showLevel(Button button, boolean on, boolean used)
+    {
+        final Grade grade = button.getCommand().getGrade();
+        final int ground = grade == null || !on ? Hud.PLATE : grade.getColor();
+        show(button, ground, on, button.getCommand() == Command.ROUTE ? ROUTE_TEXT : Hud.TEXT);
+        button.setLook(ground, used);
     }
 
     /**
@@ -624,10 +643,23 @@ final class ChoiceRows
      */
     private void show(Button button, int ground, boolean on)
     {
+        show(button, ground, on, Hud.TEXT);
+    }
+
+    /**
+     * Show the icon and the text of a button.
+     * 
+     * @param button The button.
+     * @param ground The color of its plate.
+     * @param on Whether it does something now.
+     * @param color The color of its text when it does.
+     */
+    private void show(Button button, int ground, boolean on, int color)
+    {
         final String key = button.getCommand().getKey();
         button.setOn(on);
         button.getLabel()
-              .show(icons.get(key, on), List.of(strings.get(key)), size, ground, on ? Hud.TEXT : Hud.OFF);
+              .show(icons.get(key, on), List.of(strings.get(key)), size, ground, on ? color : Hud.OFF);
     }
 
     /**

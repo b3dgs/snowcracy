@@ -179,7 +179,7 @@ final class PriceTag
         }
         else if (planning.getRun() != null)
         {
-            cost = prices.getRunCost(planning.getRun().profile().length());
+            cost = prices.getRunCost(planning.getRun().grade(), planning.getRun().profile().length());
         }
         else
         {

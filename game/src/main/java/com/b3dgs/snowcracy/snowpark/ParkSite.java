@@ -43,7 +43,7 @@ public record ParkSite(int run, Path path, int middle)
     private static final double PERCENT = 100;
 
     /**
-     * Find the run under a place.
+     * Find the run under a place. A snowpark is shaped by the groomers: ski routes have none.
      * 
      * @param resort The resort.
      * @param place The place, <code>null</code> for none.
@@ -58,7 +58,7 @@ public record ParkSite(int run, Path path, int middle)
             final Run run = resort.runs().get(i);
             final int nearest = run.path().getNearest(place);
             final double distance = run.path().getPoint(nearest).getDistance(place);
-            if (distance < best)
+            if (distance < best && !run.grade().isRoute())
             {
                 best = distance;
                 found = new ParkSite(i, run.path(), nearest);

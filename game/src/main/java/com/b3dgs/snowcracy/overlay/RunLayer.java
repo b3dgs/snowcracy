@@ -27,7 +27,8 @@ import com.b3dgs.snowcracy.resort.Run;
 import com.b3dgs.snowcracy.terrain.Terrain;
 
 /**
- * Draws the runs: their lines, dashed behind the relief, the signs of their grades, arrows down and names.
+ * Draws the runs: their lines, dashed behind the relief, black and yellow for the ski routes, the signs of their
+ * grades, arrows down and names.
  */
 final class RunLayer
 {
@@ -46,11 +47,17 @@ final class RunLayer
         0.5, 0.3, 0.7, 0.2, 0.8
     };
 
+    /** The length of a yellow dash of a ski route, in units. */
+    private static final double DASH = 8;
+    /** The length of the black between two of them. */
+    private static final double GAP = 4;
+    /** The color of the names of the ski routes: yellow is not read on snow. */
+    private static final int ROUTE_NAME = 0xFF6B5200;
     /** The points of a bend between two points of a run, where it is seen closer. */
     private static final int BENDS = 4;
     /** What it is drawn with. */
     private final Sheet sheet;
-    /** The runs with their lines, the easiest first. */
+    /** The runs with their lines, the ski routes under the others, then the easiest first. */
     private final List<Item> items = new ArrayList<>();
 
     /**
@@ -63,7 +70,8 @@ final class RunLayer
         super();
         this.sheet = sheet;
         sheet.resort().runs().forEach(run -> items.add(new Item(run, createRoute(run.path()))));
-        items.sort(Comparator.comparing(item -> item.run.grade()));
+        items.sort(Comparator.comparing((Item item) -> Boolean.valueOf(!item.run.grade().isRoute()))
+                             .thenComparing(item -> item.run.grade()));
     }
 
     /**
@@ -208,9 +216,9 @@ final class RunLayer
      */
     private static int getNameColor(Grade grade)
     {
-        if (grade == Grade.BLACK)
+        if (grade == Grade.BLACK || grade.isRoute())
         {
-            return Sheet.BLACK;
+            return grade.isRoute() ? ROUTE_NAME : Sheet.BLACK;
         }
         int color = 0xFF;
         for (int shift = 16; shift >= 0; shift -= 8)
@@ -277,6 +285,14 @@ final class RunLayer
                                  4.4 * unit,
                                  visible ? 0xBEFFFFFF : 0x46FFFFFF);
             }
+            else if (visible && item.run.grade().isRoute())
+            {
+                sheet.pen().draw(route.getPart(start, end), Placement.NONE, 2.6 * unit, Sheet.BLACK);
+                sheet.pen().draw(route.getDashes(start, end, DASH * unit, GAP * unit),
+                                 Placement.NONE,
+                                 2.6 * unit,
+                                 item.run.grade().getColor());
+            }
             else if (visible)
             {
                 sheet.pen().draw(route.getPart(start, end), Placement.NONE, 2.3 * unit, item.run.grade().getColor());
@@ -304,7 +320,10 @@ final class RunLayer
         if (mark.visible())
         {
             final Placement placement = Placement.turned(mark.x(), mark.y(), sheet.unit(), mark.angle());
-            sheet.pen().draw(ARROW, placement, 1.6 * sheet.unit(), Sheet.WHITE);
+            sheet.pen().draw(ARROW,
+                             placement,
+                             1.6 * sheet.unit(),
+                             item.run.grade().isRoute() ? Sheet.BLACK : Sheet.WHITE);
             sheet.pen().fill(ARROW, placement, item.run.grade().getColor());
         }
     }

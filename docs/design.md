@@ -83,6 +83,8 @@ holidays and attendance, what is open or closed, available workers, the layout a
   heights, shuttles, also for the far car parks, and the traffic is seen.
 - **REQ-33 Snowpark.** A run has a snowpark, for skiers and snowboarders. It has a view of its own, from above at an angle, where the player
   places rails, jumps and a halfpipe.
+- **REQ-34 Ski routes.** As in the Swiss Alps, the map has ski routes in yellow and black: ways down that are marked, neither
+  maintained nor patrolled, for experienced skiers and snowboarders.
 
 ### Time and seasons
 
@@ -358,8 +360,11 @@ holidays and attendance, what is open or closed, available workers, the layout a
   the town, then 45 minutes of fireworks. An evening costs 8 000 Flakes and gives back to those who stay a quarter of what their day
   lacked. Gusts over 50 km/h cancel it. The time slows down for 30 s to show it, which a click on a speed skips ([Torchlight evenings](game.md#torchlight-evenings)).
 - **P-90 Danger of avalanches** for REQ-55: the European scale from 1 to 5 with its colors. One level a day for the whole area, from the
-  fresh snow, the wind, the thaw, the rain and the steepness of the mountain. It only informs: it makes the event that closes the steep
-  runs possible, and closes nothing by itself ([Calendar, snow and opening](game.md#calendar-snow-and-opening)).
+  fresh snow, the wind, the thaw, the rain and the steepness of the mountain. It makes the event that closes the steep
+  runs possible, and closes the ski routes only ([Calendar, snow and opening](game.md#calendar-snow-and-opening)).
+- **P-91 Ski routes** for REQ-34 and REQ-55: a run of its own kind, drawn as the others, for 10 Flakes a meter, without grooming, snow
+  cannons or snowpark. It needs 30 cm of snow, and closes from level 4 of the danger of avalanches, or from level 3 when it is steeper than 58 % (30°),
+  as the scale advises against steep slopes at this level. The ready-made resorts have none ([Ski routes](game.md#ski-routes)).
 
 ## Open questions
 

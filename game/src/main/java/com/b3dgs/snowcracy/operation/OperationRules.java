@@ -25,20 +25,27 @@ import com.b3dgs.lionengine.FormatHeader;
 import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.Parameter;
 import com.b3dgs.lionengine.Schema;
+import com.b3dgs.snowcracy.avalanche.DangerLevel;
 import com.b3dgs.snowcracy.resort.LiftFamily;
 import com.b3dgs.snowcracy.resort.LiftType;
+import com.b3dgs.snowcracy.resort.Run;
+import com.b3dgs.snowcracy.resort.RunProfile;
 
 /**
  * When lifts and runs open by themselves, read from a file.
  * 
  * @param runDepth The snow a run needs, in centimeters.
  * @param orderDepth The snow a run needs when the player opens it, in centimeters.
+ * @param routeDepth The snow a ski route needs, in centimeters: nobody brings or flattens any.
+ * @param routeSteep The slope from which a ski route closes one level of danger of avalanches earlier, in percent.
  * @param dragDepth The snow a drag lift needs on its way, in centimeters.
  * @param cover The share of a run that must have this snow, from 0 to 1: the grooming brings some to the rest.
  * @param gusts The strongest gusts each kind of lift runs in, in kilometers per hour.
  */
 public record OperationRules(double runDepth,
                              double orderDepth,
+                             double routeDepth,
+                             double routeSteep,
                              double dragDepth,
                              double cover,
                              Map<LiftType, Double> gusts)
@@ -61,6 +68,16 @@ public record OperationRules(double runDepth,
     /** The snow a run needs when the player opens it. */
     private static final Parameter<Double> ORDER_DEPTH = SCHEMA.real("orderDepth")
                                                                .description("Snow a run opened by hand needs, in cm.")
+                                                               .min(0.0)
+                                                               .required();
+    /** The snow a ski route needs. */
+    private static final Parameter<Double> ROUTE_DEPTH = SCHEMA.real("routeDepth")
+                                                               .description("Snow a ski route needs, in cm.")
+                                                               .min(0.0)
+                                                               .required();
+    /** The slope from which a ski route closes earlier. */
+    private static final Parameter<Double> ROUTE_STEEP = SCHEMA.real("routeSteep")
+                                                               .description("Slope of a steep ski route, in %.")
                                                                .min(0.0)
                                                                .required();
     /** The snow a drag lift needs. */
@@ -103,6 +120,8 @@ public record OperationRules(double runDepth,
         LIMITS.forEach((type, limit) -> gusts.put(type, limit.read(limits)));
         final OperationRules rules = new OperationRules(RUN_DEPTH.readDouble(file),
                                                         ORDER_DEPTH.readDouble(file),
+                                                        ROUTE_DEPTH.readDouble(file),
+                                                        ROUTE_STEEP.readDouble(file),
                                                         DRAG_DEPTH.readDouble(file),
                                                         COVER_KEY.readDouble(file),
                                                         gusts);
@@ -138,6 +157,28 @@ public record OperationRules(double runDepth,
     public double getGusts(LiftType type)
     {
         return gusts.get(type).doubleValue();
+    }
+
+    /**
+     * Get the snow a run needs to open by itself.
+     * 
+     * @param run The run.
+     * @return The depth, in centimeters.
+     */
+    public double getDepth(Run run)
+    {
+        return run.grade().isRoute() ? routeDepth : runDepth;
+    }
+
+    /**
+     * Get the danger of avalanches that closes a ski route.
+     * 
+     * @param profile Its measures.
+     * @return The lowest level that closes it: the steep ones are the first to slide.
+     */
+    public DangerLevel getLimit(RunProfile profile)
+    {
+        return profile.steepestSlope() >= routeSteep ? DangerLevel.CONSIDERABLE : DangerLevel.HIGH;
     }
 
     /**

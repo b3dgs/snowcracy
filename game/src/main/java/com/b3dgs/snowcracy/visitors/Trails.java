@@ -384,7 +384,7 @@ public final class Trails
                             last,
                             run.path().getDistance(last) - run.path().getDistance(first),
                             run.grade(),
-                            run.profile().getSuggestedGrade()));
+                            run.grade().isRoute() ? run.grade() : run.profile().getSuggestedGrade()));
             }
             first = last;
         }

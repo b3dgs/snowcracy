@@ -151,11 +151,11 @@ public final class Orders
      * Tell whether a run is groomed when it is open.
      * 
      * @param run The run.
-     * @return <code>true</code> if it is.
+     * @return <code>true</code> if it is, never for a ski route.
      */
     public boolean isGroomed(Run run)
     {
-        return isAutomatic(Automation.GROOMING) || !rough.contains(run.path());
+        return !run.grade().isRoute() && (isAutomatic(Automation.GROOMING) || !rough.contains(run.path()));
     }
 
     /**

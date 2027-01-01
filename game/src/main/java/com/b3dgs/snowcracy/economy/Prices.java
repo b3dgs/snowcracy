@@ -22,6 +22,7 @@ import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.snowcracy.difficulty.Difficulty;
 import com.b3dgs.snowcracy.maintenance.Breakdown;
 import com.b3dgs.snowcracy.operation.Works;
+import com.b3dgs.snowcracy.resort.Grade;
 import com.b3dgs.snowcracy.resort.Lift;
 import com.b3dgs.snowcracy.resort.LiftType;
 
@@ -124,18 +125,19 @@ public record Prices(LiftCosts lifts, CannonCosts cannons, BudgetRules budget)
      */
     public long getPathCost()
     {
-        return getRunCost(PATH);
+        return getRunCost(Grade.GREEN, PATH);
     }
 
     /**
      * Get what it costs to build a run.
      * 
+     * @param grade Its grade: a ski route only needs signs.
      * @param length Its length, in meters.
      * @return The cost, in Flakes, rounded to the thousand.
      */
-    public long getRunCost(double length)
+    public long getRunCost(Grade grade, double length)
     {
-        return Math.round(budget.runMeter() * length / ROUND) * (long) ROUND;
+        return Math.round((grade.isRoute() ? budget.routeMeter() : budget.runMeter()) * length / ROUND) * (long) ROUND;
     }
 
     /**

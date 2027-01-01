@@ -374,9 +374,9 @@ final class PlanningTest
         assertEquals(new Selection(false, 0), planning.getSelection());
 
         final Grade other = run.grade() == Grade.BLACK ? Grade.GREEN : Grade.BLACK;
-        planning.setGrade(other);
+        planning.setGrade(other, i -> false);
         assertEquals(other, planning.getSelectedRun().grade());
-        planning.setGrade(null);
+        planning.setGrade(null, i -> false);
         assertEquals(run.grade(), planning.getSelectedRun().grade());
 
         planning.remove(i -> true, i -> false, i -> false);
@@ -400,7 +400,7 @@ final class PlanningTest
     void testWished()
     {
         planning.choose(Tool.RUN);
-        planning.setGrade(Grade.RED);
+        planning.setGrade(Grade.RED, i -> false);
         assertEquals(Grade.RED, planning.getWished());
         build();
 
@@ -600,5 +600,34 @@ final class PlanningTest
         assertTrue(planning.getParkTool().isOnSign());
         planning.move(1, 1);
         assertFalse(planning.getParkTool().isOnSign());
+    }
+
+    /**
+     * Test that what is built is made a ski route, or the opposite, only in the works season.
+     */
+    @Test
+    void testRoute()
+    {
+        planning.choose(Tool.RUN);
+        planning.setGrade(Grade.ROUTE, i -> false);
+        build();
+        planning.choose(Tool.SELECT);
+        final Path path = getResort().runs().get(0).path();
+        int index = path.size() / 2;
+        while (!view.isVisible(path.getPoint(index)))
+        {
+            index++;
+        }
+        click(path.getPoint(index));
+        planning.setGrade(Grade.RED, i -> false);
+        assertEquals(Grade.ROUTE, planning.getSelectedRun().grade());
+        planning.setGrade(null, i -> false);
+        assertEquals(Grade.ROUTE, planning.getSelectedRun().grade());
+        planning.setGrade(Grade.RED, i -> true);
+        assertEquals(Grade.RED, planning.getSelectedRun().grade());
+        planning.setGrade(Grade.ROUTE, i -> false);
+        assertEquals(Grade.RED, planning.getSelectedRun().grade());
+        planning.setGrade(Grade.BLUE, i -> false);
+        assertEquals(Grade.BLUE, planning.getSelectedRun().grade(), "Another level is no work");
     }
 }

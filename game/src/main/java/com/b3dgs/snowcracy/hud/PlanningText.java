@@ -20,8 +20,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.b3dgs.lionengine.StringTable;
+import com.b3dgs.snowcracy.avalanche.DangerLevel;
 import com.b3dgs.snowcracy.economy.Budget;
-import com.b3dgs.snowcracy.economy.Prices;
 import com.b3dgs.snowcracy.operation.Automation;
 import com.b3dgs.snowcracy.operation.Operation;
 import com.b3dgs.snowcracy.operation.Orders;
@@ -108,7 +108,7 @@ final class PlanningText
         }
         else if (planning.getTool() == Tool.RUN)
         {
-            addRun(lines, planning, season.getBudget().getPrices());
+            addRun(lines, planning, season);
         }
         else if (planning.getTool() == Tool.CANNONS)
         {
@@ -120,7 +120,7 @@ final class PlanningText
         }
         else if (planning.getSelection() != null)
         {
-            addSelection(lines, planning, season.getBudget().getPrices());
+            addSelection(lines, planning, season);
             addProblem(lines, planning.getRefusal());
             lines.addAll(days.getStatus(season, planning.getSelection()));
             if (planning.getSelectedLift() != null && SeasonText.isBuilt(season, planning.getSelection()))
@@ -289,9 +289,9 @@ final class PlanningText
      * 
      * @param lines The lines.
      * @param planning What the player is doing.
-     * @param prices What things cost.
+     * @param season The days.
      */
-    private void addRun(List<String> lines, Planning planning, Prices prices)
+    private void addRun(List<String> lines, Planning planning, Season season)
     {
         final RunDraft run = planning.getRun();
         lines.add(strings.get(planning.getPoints().isEmpty() ? "hint.run_first" : "hint.run_next"));
@@ -300,7 +300,7 @@ final class PlanningText
             addProblem(lines, isStill(planning) ? Problem.NONE : run.problem());
             if (run.profile() != null)
             {
-                addProfile(lines, run.profile(), run.grade(), prices);
+                addProfile(lines, run.profile(), run.grade(), season);
             }
         }
     }
@@ -354,9 +354,9 @@ final class PlanningText
      * 
      * @param lines The lines.
      * @param planning What the player is doing.
-     * @param prices What things cost.
+     * @param season The days.
      */
-    private void addSelection(List<String> lines, Planning planning, Prices prices)
+    private void addSelection(List<String> lines, Planning planning, Season season)
     {
         final Selection selection = planning.getSelection();
         final Resort resort = planning.getEditor().getResort();
@@ -371,7 +371,7 @@ final class PlanningText
             }
             case RUN ->
             {
-                addRun(lines, resort.runs().get(selection.index()), prices);
+                addRun(lines, resort.runs().get(selection.index()), season);
                 link = access.getRun(selection.index());
             }
             default ->
@@ -391,12 +391,12 @@ final class PlanningText
      * 
      * @param lines The lines.
      * @param run The run.
-     * @param prices What things cost.
+     * @param season The days.
      */
-    private void addRun(List<String> lines, Run run, Prices prices)
+    private void addRun(List<String> lines, Run run, Season season)
     {
         lines.add(strings.get(run.name().key()));
-        addProfile(lines, run.profile(), run.grade(), prices);
+        addProfile(lines, run.profile(), run.grade(), season);
     }
 
     /**
@@ -453,18 +453,30 @@ final class PlanningText
      * @param lines The lines.
      * @param profile Its measures.
      * @param grade Its level.
-     * @param prices What things cost.
+     * @param season The days.
      */
-    private void addProfile(List<String> lines, RunProfile profile, Grade grade, Prices prices)
+    private void addProfile(List<String> lines, RunProfile profile, Grade grade, Season season)
     {
         lines.add(format("info.run",
                          round(profile.length()),
                          round(profile.drop()),
                          round(profile.steepestSlope())));
-        lines.add(format("info.cost", CardText.group(prices.getRunCost(profile.length()))));
+        final long cost = season.getBudget().getPrices().getRunCost(grade, profile.length());
+        lines.add(format("info.cost", CardText.group(cost)));
         final Grade suggested = profile.getSuggestedGrade();
-        lines.add(format("info.suggested", strings.get(suggested.getKey())));
-        if (grade != suggested)
+        if (grade.isRoute())
+        {
+            final DangerLevel limit = season.getOperation().getRules().getLimit(profile);
+            lines.add(strings.get("info.route"));
+            lines.add(format("info.route_limit",
+                             Integer.toString(limit.getNumber()),
+                             strings.get(limit.getKey())));
+        }
+        else
+        {
+            lines.add(format("info.suggested", strings.get(suggested.getKey())));
+        }
+        if (grade != suggested && !grade.isRoute())
         {
             lines.add(strings.get("info.wrong_level"));
         }
