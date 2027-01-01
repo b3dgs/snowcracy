@@ -939,9 +939,9 @@ engine renderer. The values are in `season/staff.json` (REQ-67, P-74 to P-76).
 - **Missing people.** The visitors wait longer: the opinion of the day loses 0.8 % for each 1 % of the people missing.
 - **Links.** The cable between two resorts keeps its own small crew, paid when it runs. Each resort of the player hires its own people, and
   the same winters are hard for all of them.
-- **Balance.** Simulated over six winters on six ready-made resorts with the automatic pay, few workers cost 0 to 2.5 % of what they
-  earn. Always paying the least loses 3 to 17 % on five of them and brings 4 % more on the last one, with
-  fewer and less happy visitors everywhere.
+- **Balance.** Simulated over six winters on six ready-made resorts with the automatic pay, few workers cost 0 to 2 % of what they
+  earn, and more only on a resort that earns nearly nothing. Always paying the least loses 1 to 11 % on all of them, with 5 to 11 % fewer visitors and 9 to 15
+  points of satisfaction less.
 
 The panel under the title tells the coming winter when few people look for work, and in winter who is missing and how many lifts are closed
 for it. A closed lift and a run that is not groomed say why once selected. While the player chooses the pay, the
@@ -1056,8 +1056,8 @@ clear sky with powder at the highest lift for most of the day.
   makes 6 to 7 a winter. The chances of a day come from the seed and the date: a continued game has the same ones.
 - **An answer is never needed.** A trouble goes its own way and ends by itself. A proposal without an answer for 7 days is
   gone. An answer is paid at once, with money that is not set aside for the works.
-- **Balance.** Simulated over four winters on four mountains, a resort that never answers ends with about 10 % less money
-  than one without any event, and one that always accepts with about 2 % more.
+- **Balance.** Simulated over four winters on six ready-made resorts, a resort that never answers earns about 5 % less
+  than one without any event. One that always accepts earns as much as without them, with 2 to 5 % more visitors.
 - **Money.** The budget has a line for what the events bring and one for what they cost.
 
 `Postcard` shows it on the map and in the town, under the buttons at the left: a picture, what it means, how long there is, and the
@@ -1506,9 +1506,9 @@ engine renderer: `Marshal` sends each car somewhere, and `RoadMap` finds the roa
   finished. The days that are left are the same for all the places planned in a car park. What is built can be removed in the works season only, and gives nothing back.
 - **Shuttles.** One carries 200 people in a morning and costs 700 Flakes a day. The game sends those that are needed, and the
   player can choose instead ([Automatic rules](#automatic-rules)). With too few of them people wait, up to an hour.
-- **Balance.** Simulated over three winters on four ready-made resorts, the road costs 4 to 9 % of the money and 7 % of the
-  visitors. A car park for 800 people in the valley brings back about half of those who turned back, and pays for itself on
-  the larger resorts. The slider of the road goes from nothing to three times the usual.
+- **Balance.** Simulated over six winters on six ready-made resorts, the road costs 6 to 9 % of the money, more on a resort that earns nearly nothing, and 7 to 11 % of the
+  visitors. A car park for 800 people in the valley brings back about two thirds of those who turned back, and pays for itself in
+  1 to 6 winters. The slider of the road goes from nothing to three times the usual.
 
 The panel under the title tells in winter when the road costs 15 minutes or more, how many people turned back or found no place, and when
 the shuttles are too few. The report of the winter has those who could not come.

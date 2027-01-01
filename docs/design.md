@@ -328,7 +328,8 @@ holidays and attendance, what is open or closed, available workers, the layout a
   step by step, and to choose where the lifts go.
 - **P-68 Thirteen events** for REQ-14 and REQ-69: thirteen things can happen in winter, one at a time, 6 to 7 a winter: six troubles, two good
   surprises, and five proposals with a chance of failure. Each one has a real reason, such as a thaw, a storm or the school
-  holidays. Never answering costs about 10 % of the money over four winters, answering well earns about 2 %
+  holidays. Never answering costs about 5 % of the
+  money over four winters. Always accepting earns as much as no event at all, with 2 to 5 % more visitors
   ([Events](game.md#events)).
 - **P-69 A postcard, never an order** for REQ-60 and REQ-69: an event comes as a postcard on the map, with a picture and two
   answers. The time goes on and no answer is needed: a trouble ends by itself, and a proposal goes elsewhere. A box of the
