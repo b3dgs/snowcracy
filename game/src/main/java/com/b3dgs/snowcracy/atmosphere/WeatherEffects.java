@@ -37,6 +37,9 @@ public final class WeatherEffects
     /** How fast it fades and comes back, in shares of what is left per second. */
     private static final double SPEED = 5;
 
+    /** How fast the weather changes when the days fly by, against the usual: nothing may blink. */
+    private static final double SLOWER = 0.2;
+
     /** The textures of the renderer. */
     private final TextureStore textures;
     /** The air. */
@@ -57,6 +60,8 @@ public final class WeatherEffects
     private final GustLayer gusts;
     /** Whether the player needs to see the ground. */
     private boolean needed;
+    /** Whether the days fly by. */
+    private boolean flying;
     /** How much of the weather is shown. */
     private double strength = 1;
 
@@ -173,6 +178,16 @@ public final class WeatherEffects
     }
 
     /**
+     * Let the weather change slowly when the days fly by, as the mean of many days.
+     * 
+     * @param fast Whether they do.
+     */
+    public void setFlying(boolean fast)
+    {
+        flying = fast;
+    }
+
+    /**
      * Move the weather, also when the days are stopped.
      * 
      * @param seconds The duration of the step, in seconds.
@@ -181,7 +196,7 @@ public final class WeatherEffects
     public void update(double seconds, Weather today)
     {
         air.setWeather(today);
-        air.update(seconds);
+        air.update(flying ? seconds * SLOWER : seconds);
         strength += ((needed ? FAINT : 1) - strength) * Math.min(1, SPEED * seconds);
         view.update();
         fog.update(seconds, air.get(AirValue.GUSTS));

@@ -39,8 +39,6 @@ import com.b3dgs.snowcracy.strings.Strings;
  */
 final class RoadTextTest
 {
-    /** A part of a day at the highest speed, in seconds. */
-    private static final double STEP = 0.4;
 
     /** The area with a resort. */
     private final PisteMap map = TestArea.create(Start.DEVELOPED);
@@ -63,7 +61,7 @@ final class RoadTextTest
         season.setSpeed(2);
         while (!season.isPaused())
         {
-            season.update(STEP, true);
+            TestArea.pass(season);
         }
     }
 
@@ -125,7 +123,7 @@ final class RoadTextTest
         season.setSpeed(2);
         while (season.getRoad().getDay().turned() == 0)
         {
-            season.update(STEP, true);
+            TestArea.pass(season);
         }
         assertTrue(countNews() >= 2);
     }
@@ -158,7 +156,7 @@ final class RoadTextTest
         season.setSpeed(2);
         while (season.getRoad().getDay().valley() == 0)
         {
-            season.update(STEP, true);
+            TestArea.pass(season);
         }
         assertTrue(read().getUse(0) > 0);
     }

@@ -38,8 +38,6 @@ import com.b3dgs.snowcracy.resort.Grade;
  */
 final class SeasonGoalsTest
 {
-    /** A part of a day at the highest speed, in seconds. */
-    private static final double STEP = 0.4;
 
     /** The area with a resort. */
     private final PisteMap map = TestArea.create(Start.DEVELOPED);
@@ -62,7 +60,7 @@ final class SeasonGoalsTest
         season.setSpeed(2);
         while (!season.isPaused())
         {
-            season.update(STEP, true);
+            TestArea.pass(season);
         }
     }
 

@@ -38,8 +38,6 @@ import com.b3dgs.snowcracy.save.StateWriter;
  */
 final class SeasonRoadTest
 {
-    /** A part of a day at the highest speed, in seconds. */
-    private static final double STEP = 0.4;
 
     /** The area with a resort. */
     private final PisteMap map = TestArea.create(Start.DEVELOPED);
@@ -64,7 +62,7 @@ final class SeasonRoadTest
         season.setSpeed(2);
         while (!season.isPaused())
         {
-            season.update(STEP, true);
+            TestArea.pass(season);
         }
     }
 
@@ -92,7 +90,7 @@ final class SeasonRoadTest
         season.setSpeed(2);
         while (!season.isPaused())
         {
-            season.update(STEP, true);
+            TestArea.pass(season);
             if (season.getDate().number() != day && season.isWinter())
             {
                 day = season.getDate().number();
@@ -119,9 +117,9 @@ final class SeasonRoadTest
         road.changeShuttles(2);
         final int chosen = road.getShuttles();
         season.setSpeed(2);
-        for (int i = 0; i < 10; i++)
+        for (int i = 0; i < 20; i++)
         {
-            season.update(STEP, true);
+            TestArea.pass(season);
         }
         assertEquals(chosen, road.getDay().shuttles());
     }
@@ -136,9 +134,9 @@ final class SeasonRoadTest
         run();
         season.getRoad().change(CarPark.VALLEY, 1);
         season.setSpeed(2);
-        for (int i = 0; i < 20; i++)
+        for (int i = 0; i < 40; i++)
         {
-            season.update(STEP, true);
+            TestArea.pass(season);
         }
         final StateWriter file = new StateWriter();
         season.write(file);

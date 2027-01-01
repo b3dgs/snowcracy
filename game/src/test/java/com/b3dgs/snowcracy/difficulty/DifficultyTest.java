@@ -97,7 +97,7 @@ final class DifficultyTest
             {
                 season.togglePause();
             }
-            season.update(0.25, true);
+            TestArea.pass(season);
         }
         return season;
     }

@@ -32,7 +32,7 @@ import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 import com.b3dgs.snowcracy.Game;
 import com.b3dgs.snowcracy.audio.Effect;
-import com.b3dgs.snowcracy.calendar.Rhythm;
+import com.b3dgs.snowcracy.calendar.Pace;
 import com.b3dgs.snowcracy.crowd.PictureFiles;
 import com.b3dgs.snowcracy.evening.Act;
 import com.b3dgs.snowcracy.evening.Descent;
@@ -114,10 +114,9 @@ final class EveningEffectsTest
         while (season.getEvening().getOutlook() != Outlook.PLANNED)
         {
             season.setSpeed(2);
-            season.update(0.1, false);
+            TestArea.pass(season);
         }
-        season.setRhythm(Rhythm.DAY);
-        season.setSpeed(2);
+        season.setSpeed(Pace.FAST);
         final EveningEffects effects = new EveningEffects(renderer, files, sounds::add);
         assertEquals(0, draw(effects, false), "No area yet");
         effects.update(STEP, false);
@@ -130,7 +129,7 @@ final class EveningEffectsTest
         for (int i = 0; seen.size() < 2 || season.getEvening().getAct() != null; i++)
         {
             season.getEvening().watch(Act.DESCENT);
-            season.update(STEP, false);
+            TestArea.pass(season);
             effects.update(STEP, false);
             if (season.getEvening().getAct() != null && seen.add(season.getEvening().getAct()))
             {

@@ -16,10 +16,9 @@
  */
 package com.b3dgs.snowcracy.calendar;
 
-import com.b3dgs.snowcracy.numeric.Maths;
-
 /**
- * The hours of a day of the game. It goes from nine in the morning to the next one, and its night passes faster.
+ * The hours of a day of the game. It goes from nine in the morning to the next one, and its hours all last
+ * as long, by day and by night.
  */
 public final class DayHours
 {
@@ -29,16 +28,8 @@ public final class DayHours
     public static final int HOURS = 24;
     /** The minutes of an hour. */
     public static final int MINUTES = 60;
-    /** The hour of the middle of the day, in days: half past twelve. */
-    private static final double NOON = 12.5 / HOURS;
-    /** How much faster the night passes than the day. */
-    private static final double HURRY = 0.6;
-    /** What is passed of a day of the clock at nine in the morning, against the middle of the day. */
-    private static final double MORNING = -0.24117969;
     /** Less than a second, in days: a round hour is not told a minute before. */
     private static final double ROUNDING = 1e-6;
-    /** How many times a day is cut in half to find an hour. */
-    private static final int HALVES = 30;
 
     /**
      * Get the time of the clock.
@@ -48,9 +39,7 @@ public final class DayHours
      */
     public static double getTime(double days)
     {
-        final double day = Math.floor(days);
-        final double turn = MORNING + days - day;
-        return day + NOON + turn - HURRY * Maths.sin(2 * Math.PI * turn) / (2 * Math.PI);
+        return days + (double) OPENING / HOURS;
     }
 
     /**
@@ -61,21 +50,7 @@ public final class DayHours
      */
     public static double getPassed(double hour)
     {
-        double low = 0;
-        double high = 1;
-        for (int i = 0; i < HALVES; i++)
-        {
-            final double middle = (low + high) / 2;
-            if (getTime(middle) * HOURS < hour)
-            {
-                low = middle;
-            }
-            else
-            {
-                high = middle;
-            }
-        }
-        return high;
+        return Math.clamp((hour - OPENING) / HOURS, 0.0, 1.0);
     }
 
     /**

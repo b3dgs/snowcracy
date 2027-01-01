@@ -27,6 +27,7 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.snowcracy.avalanche.DangerLevel;
 import com.b3dgs.snowcracy.economy.Entry;
+import com.b3dgs.snowcracy.calendar.Pace;
 import com.b3dgs.snowcracy.events.EventType;
 import com.b3dgs.snowcracy.events.Phase;
 import com.b3dgs.snowcracy.map.PisteMap;
@@ -97,7 +98,7 @@ final class SeasonEventsTest
                 season.togglePause();
             }
             season.setSpeed(2);
-            season.update(0.05, false);
+            TestArea.pass(season);
             steps++;
         }
         assertTrue(steps < LIMIT, "Nothing opens");
@@ -133,7 +134,6 @@ final class SeasonEventsTest
         happen(EventType.POWER_CUT);
         assertEquals(0, count(Status.OPEN));
         assertTrue(count(Status.POWER) >= running);
-        assertFalse(season.isQuiet());
 
         final long price = season.getEvents().getPrice();
         final long cash = season.getBudget().getCash();
@@ -193,11 +193,42 @@ final class SeasonEventsTest
             {
                 season.togglePause();
             }
-            season.update(0.05, false);
+            season.update(0.04, false);
             steps++;
         }
         assertTrue(steps < LIMIT, "Nothing happens");
         assertTrue(season.isPaused());
         assertNotNull(season.getEvents().getType());
+    }
+
+    /**
+     * Test that what happens stops the days that fly by, also when the game answers by itself, and lets the time run where
+     * the hours are lived.
+     */
+    @Test
+    void testStop()
+    {
+        season.setSpeed(Pace.FLYING);
+        while (season.getNotice() != Notice.EVENT)
+        {
+            if (season.isPaused())
+            {
+                season.togglePause();
+            }
+            season.update(0.04, false);
+        }
+        assertTrue(season.isPaused());
+        assertNotNull(season.getEvents().getType());
+
+        while (season.getEvents().getType() != null)
+        {
+            season.setSpeed(Pace.FAST);
+            season.update(1, false);
+        }
+        while (season.isWinter() && season.getEvents().getType() == null)
+        {
+            season.update(1, false);
+        }
+        assertFalse(season.isWinter() && season.isPaused());
     }
 }

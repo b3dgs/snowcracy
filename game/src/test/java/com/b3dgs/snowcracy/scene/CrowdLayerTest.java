@@ -25,7 +25,7 @@ import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 import com.b3dgs.snowcracy.Game;
-import com.b3dgs.snowcracy.calendar.Rhythm;
+import com.b3dgs.snowcracy.calendar.Pace;
 import com.b3dgs.snowcracy.crowd.PictureFiles;
 import com.b3dgs.snowcracy.evening.Act;
 import com.b3dgs.snowcracy.evening.Outlook;
@@ -111,18 +111,17 @@ final class CrowdLayerTest
         while (season.getVisitors().getSummary().getPeople() == 0)
         {
             season.setSpeed(2);
-            season.update(STEP, false);
+            TestArea.pass(season);
         }
-        season.setRhythm(Rhythm.DAY);
-        season.setSpeed(3);
+        season.setSpeed(Pace.FAST);
         while (season.isNight())
         {
-            season.update(STEP, false);
+            TestArea.pass(season);
         }
         final int day = count(map, season, view);
         while (!season.isNight())
         {
-            season.update(STEP, false);
+            TestArea.pass(season);
         }
         season.togglePause();
         assertTrue(count(map, season, view) <= CARS, "Only a car now and then");
@@ -142,14 +141,14 @@ final class CrowdLayerTest
         while (season.getEvening().getOutlook() != Outlook.PLANNED)
         {
             season.setSpeed(2);
-            season.update(STEP, false);
+            TestArea.pass(season);
         }
-        season.setSpeed(0);
+        season.setSpeed(Pace.FAST);
         season.update(1, false);
         final int day = count(map, season, view);
         while (season.getEvening().getAct() == null)
         {
-            season.update(STEP, false);
+            TestArea.pass(season);
         }
         final int evening = count(map, season, view);
         // Only the cars of the evening are left.

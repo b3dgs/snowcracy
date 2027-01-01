@@ -60,13 +60,11 @@ final class CrowdTest
     private static final int HEIGHT = 720;
     /** The duration of a step, in seconds. */
     private static final double STEP = 1.0 / 60;
-    /** Longer than any day at the highest speed, in seconds. */
-    private static final double DAY = 0.2;
 
-    /** How fast the skiers move at each speed. */
+    /** How fast the skiers move: at the normal speed, at the fast one and when the days fly by. */
     private static final double[] HASTE =
     {
-        1, 2, 0
+        1, 60, 0
     };
 
     /** The area. */
@@ -104,7 +102,7 @@ final class CrowdTest
             {
                 season.togglePause();
             }
-            season.update(DAY, false);
+            TestArea.pass(season);
         }
         crowd.show(view, season.getVisitors());
     }
@@ -161,7 +159,7 @@ final class CrowdTest
             {
                 days.togglePause();
             }
-            days.update(DAY, false);
+            TestArea.pass(days);
         }
         crowd.clear();
         crowd.show(view, days.getVisitors());
@@ -217,7 +215,7 @@ final class CrowdTest
             {
                 season.togglePause();
             }
-            season.update(DAY, false);
+            TestArea.pass(season);
             crowd.clear();
             crowd.show(view, season.getVisitors());
             for (final Walker walker : crowd.getWalkers())
@@ -247,7 +245,7 @@ final class CrowdTest
         season.setSpeed(2);
         while (season.isWinter())
         {
-            season.update(DAY, false);
+            TestArea.pass(season);
             crowd.show(view, season.getVisitors());
             run(STEP, 1, false);
         }
@@ -332,15 +330,15 @@ final class CrowdTest
     void testNight()
     {
         run(5, 0, false);
-        crowd.setNight(true);
+        crowd.setNight(true, false);
         run(1, 0, false);
         crowd.show(view, season.getVisitors());
         assertFalse(crowd.getWalkers().isEmpty(), "They ski down first");
-        run(120, 1, false);
+        run(120, 0, false);
         crowd.show(view, season.getVisitors());
         assertTrue(crowd.getWalkers().isEmpty());
 
-        crowd.setNight(false);
+        crowd.setNight(false, false);
         run(STEP, 0, false);
         crowd.show(view, season.getVisitors());
         assertEquals(Crowd.MOST, crowd.getWalkers().size());
@@ -349,4 +347,79 @@ final class CrowdTest
         assertTrue(waiting > Crowd.MOST / 2, () -> "They leave the town one after the other: " + waiting);
     }
 
+    /**
+     * Test that the skiers go as far in the same time of the resort at the normal speed and at the fast one, that only
+     * the fast ones leave a trail, and that it is drawn.
+     */
+    @Test
+    void testFast()
+    {
+        run(60, 0, false);
+        final long[] slow = count(0);
+        assertTrue(crowd.getWalkers().stream().allMatch(walker -> walker.getTrail().getCount() == 0));
+        final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 64);
+        final Shapes shapes = new Shapes(renderer.getTextureStore());
+        painter.draw(commands, shapes, camera, view);
+        final int drawn = commands.size();
+
+        final long[] fast = count(1);
+        assertEquals(1, (double) fast[0] / slow[0], 0.1, "Rides: " + fast[0] + " instead of " + slow[0]);
+        assertTrue(crowd.getWalkers().stream().anyMatch(walker -> walker.getTrail().getCount() == Trail.MOST));
+        commands.clear();
+        painter.draw(commands, shapes, camera, view);
+        assertTrue(commands.size() > 2 * drawn, drawn + " without the trails, " + commands.size() + " with them");
+        shapes.close();
+    }
+
+    /**
+     * Count the rides of all the skiers in ten minutes of the normal speed.
+     * 
+     * @param speed The speed.
+     * @return The rides.
+     */
+    private long[] count(int speed)
+    {
+        final long[] rides = new long[1];
+        final int[] legs = new int[crowd.getWalkers().size()];
+        final double[] times = new double[legs.length];
+        for (int step = 0; step < 600 / STEP / HASTE[speed]; step++)
+        {
+            crowd.update(STEP, HASTE[speed], false);
+            for (int i = 0; i < legs.length; i++)
+            {
+                final Walker walker = crowd.getWalkers().get(i);
+                rides[0] += walker.getLeg() != legs[i] || walker.getTime() < times[i] ? 1 : 0;
+                legs[i] = walker.getLeg();
+                times[i] = walker.getTime();
+            }
+        }
+        return rides;
+    }
+
+    /**
+     * Test that those who are left go away at once when everybody is down, and are not seen again when the night comes
+     * while the map or the hours are not seen.
+     */
+    @Test
+    void testDeserted()
+    {
+        run(5, 0, false);
+        crowd.setNight(true, true);
+        run(1, 0, false);
+        assertTrue(crowd.getWalkers().isEmpty());
+
+        crowd.setNight(false, false);
+        crowd.show(view, season.getVisitors());
+        run(5, 0, false);
+        crowd.setNight(true, true);
+        crowd.show(view, season.getVisitors());
+        assertTrue(crowd.getWalkers().isEmpty(), "The map was not seen");
+
+        crowd.setNight(false, false);
+        crowd.show(view, season.getVisitors());
+        run(1, 2, false);
+        crowd.setNight(true, true);
+        crowd.update(STEP, 1, false);
+        assertTrue(crowd.getWalkers().isEmpty(), "The days flew by");
+    }
 }

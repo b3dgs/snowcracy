@@ -294,8 +294,7 @@ What the player places is a plan (REQ-21, REQ-25). It is built when the winter s
 | Follow a party of skiers, from close enough | A click on it without a tool | |
 | Choose the settings of a [new game](#new-game) | Button `tool.new` | N, Y of a gamepad |
 | Stop the time, or let it run | Button of the time with two bars | Space, Start of a gamepad |
-| Live a day, hour by hour, or the season | First two buttons of the time: the sun, the calendar | D, S |
-| Let the time run at one of the speeds: four for a day, three for the season | The last buttons of the time | 5, 6, 7, 8 |
+| Let the time run at the normal, the fast, the super fast or the ultra fast speed | Buttons of the time with one to four arrows | 5, 6, 7, 8 |
 
 - The pointer catches the stations, and the runs for the run tool. The town is caught from farther. The panel under the
   title tells the next step, the measures of what is drawn, and why it cannot be placed.
@@ -502,16 +501,27 @@ values are data, in the folder `season/` of the resources, which the editor chec
 | `evening.json` | Day, hours, price and wind of the torchlight descent, how long it is seen, how much it pleases ([Torchlight evenings](#torchlight-evenings)) |
 | `visitors.json` | People who may come, beds, levels, budgets, what makes visitors happy, accidents |
 
-- **Time.** A year has 365 days. At the first speed a day lasts 8.5 s, so a week lasts about a minute; the two others
-  are 3 and 10 times faster. When there is nothing to do, five days pass each second, whatever the speed: no run is
-  open nor any cross-country ski trail and, in winter with something built, no snow or rain comes today or tomorrow. The time never does so while the
-  player places something. It stops by itself when the winter starts and when it ends, with a report.
-- **Living a day.** The player can live the days hour by hour instead of the season (`Rhythm`), and go back at any time.
-  A day then lasts 24, 12, 6 or 3 minutes, and never runs faster by itself. The lifts close at 17:00: the skiers end their
-  ride, ski down and go away. They come back from the town at 9:00. The weather, the openings and the visitors change once a day,
-  at 9:00. The figures of a day are the same in both, so nothing is won or lost by living it.
+- **Time.** A year has 365 days. The player stops the time, or lets it run at one of four speeds (`Pace`). It never goes
+  faster by itself, and no night is skipped.
+
+| Speed | Time | What is seen |
+|---|---|---|
+| Normal | A day in 24 minutes | The hours, the skiers and the sky |
+| Fast | A day in 24 seconds | The same, 60 times faster |
+| Super fast | A week in a second | The days fly by: no hour, no skier, the light of the middle of the day |
+| Ultra fast | A month in a second | The same |
+
+- **Stops.** The time stops by itself when the winter starts, when it ends, with a report, and when the bank warns or
+  closes the resort. When the days fly by, it also stops at each new [event](#events), even when its
+  [rule](#automatic-rules) is ticked, and on the first day of a winter with an open run. The panel under the title says why (`Notice`).
+- **Days that fly by.** The weather, the openings and the visitors change once a day, at 9:00, and the figures of a day are the same at
+  every speed, so nothing is won or lost by flying over it. At a slower speed the hours start again at 9:00 of the day reached. While
+  the player places something, the time runs at the normal speed. The figures on the display are refreshed four times a second.
+- **Night.** The lifts close at 17:00: nobody waits at them any more, and the skiers end their ride, ski down and go away. Half an hour
+  later nobody is left on the runs. They come back from the town at 9:00. Only the torches of a [torchlight
+  evening](#torchlight-evenings) come down at night.
 - **Clocks.** The hour of the resort is beside the buttons of the time, with a sun or a moon. It is the hour of the
-  [sky](#sun-moon-and-light-on-the-map), and the date changes at midnight. When the season flies by, only the whole hours are told.
+  [sky](#sun-moon-and-light-on-the-map), and the date changes at midnight. When the days fly by, it has dashes instead of an hour.
   Next to it is the real time, from the clock of the system (`WallClock`): it is only shown.
 - **Weather.** Each day has a sky, a temperature, water and wind, the same over the area but for the altitude: it is
   colder, wetter and windier up there. Water falls as snow, as rain, or both around the freezing altitude. Bad weather
@@ -529,10 +539,10 @@ values are data, in the folder `season/` of the resources, which the editor chec
     high sun of the spring reaches the north too. Clouds let through 40 % of the sun, and rain wets every side.
   - In the evening what thawed freezes again, if it is cold enough.
   - The opinion of the skiers on the snow and the danger of the ice are the mean of the hours the lifts run, so a day has
-    the same figures in the season and hour by hour.
+    the same figures at every speed.
   - A selected open run tells the side it mostly faces, then the hours its snow changes in the middle of this side, as
-    "9:00 hard · 10:00 packed · 13:00 soft". In the season the text stays the same for the whole day. In a day lived
-    hour by hour it leaves out what is passed. The snow report has the snow of most of the day in the season, and the one of the hour in a day.
+    "9:00 hard · 10:00 packed · 13:00 soft". It leaves out what is passed. The snow report has the snow of the hour. When the
+    days fly by, both tell the whole day.
 - **Danger of avalanches.** `Avalanches` gives the level of each day on the European scale: 1 low, 2 moderate, 3 considerable,
   4 high, 5 very high (REQ-55, P-90). It is one level for the whole area, the one of its most dangerous slopes, read on every
   side at 60 and 90 % of the height of the mountain.
@@ -589,7 +599,7 @@ ticked again, and followed again once it is not.
 | Hire for the winter | The pay goes up by itself when few people look for work, up to 115 % ([Staff](#staff)) | The player raises or lowers the pay, by 5 % from 80 to 150 % |
 | Send the shuttles needed | As many shuttles as the people who need one ([Road access](#road-access)) | The player adds or takes away a shuttle, up to 20 |
 | Torches on holiday Fridays | A torchlight descent and fireworks each Friday of the school holidays ([Torchlight evenings](#torchlight-evenings)) | None, and nothing to pay |
-| Go on when something happens | The time goes on when an event starts, and its postcard waits | The time stops at each new event |
+| Go on when something happens | The time goes on when an event starts, and its postcard waits, unless the days fly by | The time stops at each new event |
 | Set the lift price | The price follows the open runs | The player raises or lowers the price, by 2 Flakes up to 200 |
 | Guide on the map | The [guide](#first-minutes) tells what to do next, until it is over | No guide. The box is the one of the device, not of the saved game |
 
@@ -731,8 +741,8 @@ are fireworks over it (REQ-54, P-89). The rules are in the package `evening`, wi
   none either without an open run, without the money for it, or when its [rule](#automatic-rules) is unticked.
 - **Money and visitors.** An evening costs 8 000 Flakes, weighed by the slider of the running costs and paid with the
   events. Those who sleep in the town get back a quarter of what their day lacked.
-- **Time.** The evening lasts 30 s at least for the player. While they live the days, a high speed slows down for it
-  each time. While the days fly by, it does at the first speed each time, and at the two others for the first evening of a winter only. A click
+- **Time.** The evening lasts 30 s at least for the player. The fast speed slows down for it
+  each time, and the two others, where the days fly by, for the first evening of a winter only. A click
   on a speed meanwhile goes on with the day. `EveningWatch` does it, and a saved game keeps the last evening shown. The
   time does not slow down in the snowpark, nor for the descent in the town, from where it is not seen.
 - **Snow report.** It tells the hour of the torches from the morning, then what goes on.
@@ -757,7 +767,7 @@ pictures `images/evening/*.png` are drawn by `python3 -I scripts/generate-evenin
 - The fog and the clouds are on the mountain, under the runs, the lifts and the names. The snow, the rain and the wind are
   in front of them and of the skiers, under the marks of the player, the panels and the buttons.
 - While the player places something, only 35 % of the weather is left, but for the sky. It goes on while the time is
-  stopped, and follows a change of the days in about a second, so that nothing blinks at the high speeds.
+  stopped, and follows a change of the days in about a second, and in five when the days fly by, so that nothing blinks.
 - The flakes and the drops keep their size and their speed at every closeness, and go with the map when it is dragged.
 - `Elevations` measures how high and how far the ground of each pixel is, once for a size of the display. The graphics card
   draws the fog from it in one picture (`shaders/fog.frag`), so no tile is painted again. The renderer without a graphics
@@ -767,7 +777,7 @@ pictures `images/evening/*.png` are drawn by `python3 -I scripts/generate-evenin
 
 ## Avalanches on the map
 
-`AvalancheEffects` shows avalanches on the steep slopes (REQ-56, P-93). They change nothing in the game: nobody is caught, and nothing is
+`AvalancheEffects` shows avalanches on the steep slopes (REQ-57, P-94). They change nothing in the game: nobody is caught, and nothing is
 damaged or closed by them. The [danger](#calendar-snow-and-opening) of the day alone closes the ski routes.
 
 - **How many.** From the danger of the day, between 9:10 and 16:30, always at the same minutes of the same day of an area:
@@ -794,7 +804,7 @@ damaged or closed by them. The [danger](#calendar-snow-and-opening) of the day a
 `DayEffects` shows the hour over the map (REQ-47), the one of the clock (`DayHours`). It changes nothing in the game.
 
 - **Hours.** A day of the game goes from nine in the morning to the next one, so the time always stops in the morning
-  light. The night passes faster than the day: at noon the hours take four times longer than at midnight.
+  light. All the hours last the same, by day and by night.
 - **Sun.** `Heavens` places it from the date and the hour, at the latitude of the Alps: it rises in the east and sets in
   the west, lower and shorter in winter. The sky of the map is the half turn in front of the viewer. The first areas look
   at the east, so the viewer looks at the west: the sun comes in on the left at noon and sets behind the summits. The
@@ -803,9 +813,9 @@ damaged or closed by them. The [danger](#calendar-snow-and-opening) of the day a
 - **Light.** Each slope is lit from where the sun is, warm when it is low. The last light is on the summits, then the night
   is blue, clearer under the moon. Clouds soften it. The fog, the snow and the rain take the same light. In the middle of the
   day the map keeps the colors it is painted with. The runs, the lifts, the names and the skiers always do.
-- **Speeds.** At the first speed of the season, and at each speed of a day, the nights are whole. When the days pass faster the sun and the moon do too, but the light
-  changes less: about a third of the night is left at the second speed, a tenth at the third one. When there is nothing to do,
-  the sky makes 1.2 turns a second at most, and joins the days again later.
+- **Speeds.** The sun and the moon follow the clock at the normal and at the fast speed, and the nights are whole. When the days fly
+  by, the sky stands still and the light eases to the one of the middle of the day, so that day and night never flash. It eases
+  back once the hours are lived again.
 - While the player places something, only 35 % of the night is left.
 - The graphics card draws the light and the sky in two pictures (`shaders/light.frag`, `shaders/sky.frag`) from
   `Elevations`, so no tile is painted again. The renderer without a graphics card always shows the middle of the day.
@@ -852,8 +862,9 @@ queue of a lift. The report of the winter has the people, their satisfaction, th
 
 Skiers move on the map (REQ-51): they queue, go up and ski down the open runs, 30 times faster than real ones. At most
 160 parties are drawn, whatever the number of visitors, with one skier for each on the whole map and up to five from
-close. They stop with the time, and are hidden at the highest speed of the season, where only the figures are left. When a day
-is lived hour by hour they follow its speed, up to 8 times faster still. From about twice
+close. They go as fast as the time: they stop with it, and at the fast speed they go 60 times faster, each with an orange
+trail that shows the way it takes (`Trail`). They are hidden when the days fly by, where only the figures are left, and at
+[night](#calendar-snow-and-opening). From about twice
 closer than the whole map, a click on a skier follows the party: a yellow ring goes with it, and the card tells about it
 (P-13). The package `crowd` only shows: it changes nothing in the rules.
 
@@ -1067,9 +1078,9 @@ snow or not, with each car park, its altitude, its places and how full it is. Th
 the shuttles are under the panel, and the places where a car park can be have a sign on the map.
 
 Cars, coaches, shuttles and snow ploughs drive on the map between 7:00 and 19:30, few at night, and queue under the town on a bad
-morning. They come in the morning and leave in the evening when a day is lived hour by hour. A car park built is drawn with more or fewer cars, and
+morning. They come in the morning and leave in the evening, and go 3 times faster at most at the fast speed. A car park built is drawn with more or fewer cars, and
 its sign has a gauge, from green to red. The package `traffic` only shows: it changes nothing in the rules. The vehicles are
-hidden at the highest speed of the season, as the skiers. The pictures `images/road/*.png` are drawn by
+hidden when the days fly by, as the skiers. The pictures `images/road/*.png` are drawn by
 `python3 -I scripts/generate-road-pictures.py`: change the script, not the files.
 
 ## Town
@@ -1175,7 +1186,7 @@ pointer passes over or for the zoom.
 
 - **Effects.** `Effect` has them. `ActionSounds` answers each command and each click with one: what is done, chosen, erased or
   refused. `DayWatch` tells what the days bring: a clank for a breakdown, a card for an event and a lower one for
-  a trouble, the alphorn when the winter opens and ends. In day mode, the bell of the village rings when the lifts open, at noon and when
+  a trouble, the alphorn when the winter opens and ends. At the normal speed, the bell of the village rings when the lifts open, at noon and when
   they close. `EveningEffects` adds the rockets, the crackles and the cheers of a [torchlight evening](#torchlight-evenings), and
   `AvalancheEffects` the rumble of an [avalanche](#avalanches-on-the-map).
 - **What is around.** `Ambience` has ten sounds that go on as long as they are true. `Around` says how loud each one is.

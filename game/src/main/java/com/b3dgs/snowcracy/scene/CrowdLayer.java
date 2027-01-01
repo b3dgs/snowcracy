@@ -27,7 +27,6 @@ import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.snowcracy.audio.Effect;
 import com.b3dgs.snowcracy.avalancheview.AvalancheEffects;
-import com.b3dgs.snowcracy.calendar.Rhythm;
 import com.b3dgs.snowcracy.crowd.Crowd;
 import com.b3dgs.snowcracy.crowd.CrowdPainter;
 import com.b3dgs.snowcracy.crowd.GliderPainter;
@@ -47,11 +46,6 @@ import com.b3dgs.snowcracy.visitors.Party;
  */
 final class CrowdLayer // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|TrailingComment
 {
-    /** How many times faster the skiers move at each speed of the season, 0 when it is too fast to see them. */
-    private static final double[] HASTE =
-    {
-        1, 2, 0
-    };
     /** The most the cars are hurried, so that the eye can follow them. */
     private static final double HURRY = 3;
 
@@ -132,7 +126,7 @@ final class CrowdLayer // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|T
         season = days;
         view = shown;
         // A game may go on in the middle of a night.
-        crowd.setNight(days.isNight());
+        crowd.setNight(days.isNight(), days.isDeserted());
         crowd.show(shown, days.getVisitors());
         gliders.getSkiers().setNight(days.isNight());
         gliders.getSkiers().show(shown, resort, days.getNordic());
@@ -148,15 +142,11 @@ final class CrowdLayer // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|T
      */
     void update(double stepSeconds)
     {
-        final int speed = season.getSpeed();
-        final double haste = season.getRhythm() == Rhythm.DAY ? season.getRules().calendar().pace().getHaste(speed)
-                                                              : HASTE[speed];
-        crowd.setNight(season.isNight());
-        // No skier is left on the runs when the torches come down.
-        final boolean closed = season.getRhythm() == Rhythm.SEASON && season.getEvening().getAct() != null;
-        crowd.update(stepSeconds, closed ? 0 : haste, season.isPaused());
+        final double haste = season.getHaste();
+        crowd.setNight(season.isNight(), season.isDeserted());
+        crowd.update(stepSeconds, haste, season.isPaused());
         gliders.getSkiers().setNight(season.isNight());
-        gliders.getSkiers().update(stepSeconds, closed ? 0 : haste, season.isPaused());
+        gliders.getSkiers().update(stepSeconds, haste, season.isPaused());
         driven = haste > 0 || season.isPaused();
         if (!season.isPaused())
         {
