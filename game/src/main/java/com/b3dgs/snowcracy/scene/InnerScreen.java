@@ -209,6 +209,16 @@ abstract class InnerScreen
     }
 
     /**
+     * Set the keys told by the explanations of the buttons.
+     * 
+     * @param keys Gives the name of the key of a button, <code>null</code> for none.
+     */
+    final void setKeys(KeyNames keys)
+    {
+        hud.setKeys(keys);
+    }
+
+    /**
      * Give the screen the size of the frame.
      */
     final void fit()
