@@ -113,6 +113,7 @@ holidays and attendance, what is open or closed, available workers, the layout a
   the south suffers after 13:00, while the north keeps a better snow, but harder in the morning, even icy.
 - **REQ-54 Torchlight evenings.** On a given day of the school holidays, for example each Friday, there is a torchlight descent,
   beautiful to look at, and fireworks after it.
+- **REQ-55 Danger of avalanches.** The risk level of the day is shown close to the weather, as on the international scale.
 
 ### Skiers
 
@@ -356,6 +357,9 @@ holidays and attendance, what is open or closed, available workers, the layout a
 - **P-89 Torchlight evenings** for REQ-54 and REQ-60: each Friday of the school holidays in winter, torches at 20:00 on the longest way down to
   the town, then 45 minutes of fireworks. An evening costs 8 000 Flakes and gives back to those who stay a quarter of what their day
   lacked. Gusts over 50 km/h cancel it. The time slows down for 30 s to show it, which a click on a speed skips ([Torchlight evenings](game.md#torchlight-evenings)).
+- **P-90 Danger of avalanches** for REQ-55: the European scale from 1 to 5 with its colors. One level a day for the whole area, from the
+  fresh snow, the wind, the thaw, the rain and the steepness of the mountain. It only informs: it makes the event that closes the steep
+  runs possible, and closes nothing by itself ([Calendar, snow and opening](game.md#calendar-snow-and-opening)).
 
 ## Open questions
 

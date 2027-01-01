@@ -25,6 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.JsonReader;
+import com.b3dgs.snowcracy.avalanche.DangerLevel;
 import com.b3dgs.snowcracy.economy.Entry;
 import com.b3dgs.snowcracy.events.EventType;
 import com.b3dgs.snowcracy.events.Phase;
@@ -154,6 +155,7 @@ final class SeasonEventsTest
         happen(EventType.AVALANCHE);
         assertEquals(steep, season.getOperation().countSteep());
         assertTrue(season.getOperation().countRuns() <= runs - steep);
+        assertTrue(season.getOperation().getDanger().isAtLeast(DangerLevel.CONSIDERABLE), "The level agrees with the closed runs");
         act();
         assertEquals(runs, season.getOperation().countRuns());
     }

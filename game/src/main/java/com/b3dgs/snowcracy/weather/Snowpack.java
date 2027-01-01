@@ -170,6 +170,47 @@ public final class Snowpack
     }
 
     /**
+     * Get the snow of the last days, each one counting for less than the next.
+     * 
+     * @param altitude The altitude, in meters.
+     * @param exposure The exposure.
+     * @return The snow, in centimeters.
+     */
+    public double getFresh(double altitude, Exposure exposure)
+    {
+        return read(fresh, altitude, exposure);
+    }
+
+    /**
+     * Get the snow that falls in a day.
+     * 
+     * @param weather The weather of the day.
+     * @param altitude The altitude, in meters.
+     * @return The snow, in centimeters.
+     */
+    public static double getFall(Weather weather, double altitude)
+    {
+        return weather.getWater(altitude) * weather.getSnowShare(altitude) * FLUFFY;
+    }
+
+    /**
+     * Get what the air and the sun can thaw in a day.
+     * 
+     * @param weather The weather of the day.
+     * @param altitude The altitude, in meters.
+     * @param exposure The exposure.
+     * @return The snow, in millimeters of water.
+     */
+    public static double getThaw(Weather weather, double altitude, Exposure exposure)
+    {
+        final double temperature = weather.getTemperature(altitude);
+        // Under clouds, all the sides thaw alike.
+        final double sun = weather.sky() == Sky.CLEAR ? getSun(exposure) : 1;
+        final double warm = (Math.max(0, temperature + AFTERNOON * sun) + Math.max(0, temperature)) / 2 * THAW;
+        return warm * sun;
+    }
+
+    /**
      * Read a value between two altitudes.
      * 
      * @param values The values.
@@ -339,7 +380,7 @@ public final class Snowpack
         final double warm = Math.max(0, weather.getTemperature(altitude) + AFTERNOON);
         final double before = boughs[band];
         final double kept = weather.getGusts(altitude) > GALE ? 0 : Maths.clamp(REST, before * HOLDING, before);
-        final double fallen = weather.getWater(altitude) * weather.getSnowShare(altitude) * FLUFFY;
+        final double fallen = getFall(weather, altitude);
         boughs[band] = Math.min(1, (kept + fallen / LOAD) * Math.max(0, 1 - warm * DRIPPING));
     }
 
@@ -355,11 +396,7 @@ public final class Snowpack
     {
         final double fallen = weather.getWater(altitude);
         final double snow = fallen * weather.getSnowShare(altitude);
-        final double temperature = weather.getTemperature(altitude);
-        // Under clouds, all the sides thaw alike.
-        final double sun = weather.sky() == Sky.CLEAR ? getSun(exposure) : 1;
-        final double warm = (Math.max(0, temperature + AFTERNOON * sun) + Math.max(0, temperature)) / 2 * THAW;
-        final double strength = warm * sun + WASH * (fallen - snow);
+        final double strength = getThaw(weather, altitude, exposure) + WASH * (fallen - snow);
         final double thaw = Math.min(water[cell] + snow, strength);
         final double before = water[cell];
         final double settled = depths[cell] + SETTLING * (before * OLD - depths[cell]);

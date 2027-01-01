@@ -73,7 +73,8 @@ final class ConditionsTest
             season.update(0.2, false);
         }
         assertEquals(0, Conditions.countSkiers(season), "Nobody before the winter");
-        assertTrue(conditions.measure(13) > 0);
+        conditions.measure(13);
+        assertTrue(conditions.getWidth() > 0);
         int most = 0;
         boolean fog = false;
         for (int i = 0; i < 400; i++)

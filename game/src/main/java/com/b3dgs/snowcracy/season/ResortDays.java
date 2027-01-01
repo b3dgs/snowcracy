@@ -748,6 +748,7 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
         operation.setTroubles(events.isActive(EventType.POWER_CUT),
                               events.isActive(EventType.AVALANCHE),
                               events.getRules().steep());
+        operation.setDanger(country.getDanger());
         final Resort resort = editor.getResort();
         // Before the winter, what is planned is counted too: it is built when the people come.
         staff.count(resort,

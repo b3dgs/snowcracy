@@ -19,6 +19,7 @@ package com.b3dgs.snowcracy.season;
 import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.snowcracy.avalanche.AvalancheRules;
 import com.b3dgs.snowcracy.calendar.Calendar;
 import com.b3dgs.snowcracy.difficulty.Difficulty;
 import com.b3dgs.snowcracy.economy.Prices;
@@ -40,6 +41,7 @@ import com.b3dgs.snowcracy.weather.Climate;
  * 
  * @param calendar The calendar.
  * @param climate The climate.
+ * @param avalanche What the danger of avalanches follows.
  * @param operation When lifts and runs open.
  * @param maintenance How the lifts wear and break down.
  * @param staff Who can be hired for the winter.
@@ -56,6 +58,7 @@ import com.b3dgs.snowcracy.weather.Climate;
  */
 public record SeasonRules(Calendar calendar,
                           Climate climate,
+                          AvalancheRules avalanche,
                           OperationRules operation,
                           MaintenanceRules maintenance,
                           StaffRules staff,
@@ -83,6 +86,8 @@ public record SeasonRules(Calendar calendar,
         final JsonReader reader = new JsonReader();
         return new SeasonRules(Calendar.read(resources.readJson(new ResourceKey("season/calendar.json"), reader)),
                                Climate.read(resources.readJson(new ResourceKey("season/climate.json"), reader)),
+                               AvalancheRules.read(resources.readJson(new ResourceKey("season/avalanche.json"),
+                                                                      reader)),
                                OperationRules.read(resources.readJson(new ResourceKey("season/operation.json"),
                                                                       reader)),
                                MaintenanceRules.read(resources.readJson(new ResourceKey("season/maintenance.json"),
@@ -111,6 +116,7 @@ public record SeasonRules(Calendar calendar,
     {
         return new SeasonRules(calendar,
                                climate.weigh(weights),
+                               avalanche,
                                operation,
                                maintenance.weigh(weights),
                                staff.weigh(weights),

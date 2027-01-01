@@ -21,6 +21,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.b3dgs.snowcracy.avalanche.Avalanches;
+import com.b3dgs.snowcracy.avalanche.DangerLevel;
 import com.b3dgs.snowcracy.calendar.Calendar;
 import com.b3dgs.snowcracy.calendar.DayHours;
 import com.b3dgs.snowcracy.calendar.GameDate;
@@ -62,6 +64,8 @@ final class Country // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|Trai
     private static final String WEATHER_KEY = "weather";
     /** The name of the snow. */
     private static final String SNOW_KEY = "snow";
+    /** The name of the danger of avalanches. */
+    private static final String AVALANCHES_KEY = "avalanches";
     /** The name of what happens. */
     private static final String EVENTS_KEY = "events";
     /** The name of the evenings shown. */
@@ -79,6 +83,8 @@ final class Country // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|Trai
     private final WeatherSource weather;
     /** The snow. */
     private final Snowpack snowpack;
+    /** The danger of avalanches. */
+    private final Avalanches avalanches;
     /** What happens. */
     private final Events events;
     /** The people who look for work. */
@@ -117,12 +123,14 @@ final class Country // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|Trai
         super();
         calendar = rules.calendar();
         snowpack = new Snowpack(terrain.getBase(), terrain.getSettings().maxHeight());
+        avalanches = new Avalanches(rules.avalanche(), terrain);
         // One year later, so that there are days before the first one.
         final int before = calendar.start().number() + GameDate.YEAR - BEFORE;
         weather = new WeatherSource(rules.climate(), terrain.getSettings().seed(), new GameDate(before));
         for (int i = 0; i < BEFORE; i++)
         {
             snowpack.update(weather.get(0));
+            avalanches.update(weather.get(0));
             weather.advance();
         }
         date = calendar.start();
@@ -263,6 +271,7 @@ final class Country // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|Trai
         }
         file.putPart(WEATHER_KEY, weather::write);
         file.putPart(SNOW_KEY, snowpack::write);
+        file.putPart(AVALANCHES_KEY, avalanches::write);
         file.putPart(EVENTS_KEY, events::write);
         file.putPart(EVENINGS_KEY, evenings::write);
         file.putPart(GOALS_KEY, achieved.getGoals()::write);
@@ -330,6 +339,7 @@ final class Country // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|Trai
         quiet = false;
         weather.read(file.getPart(WEATHER_KEY));
         snowpack.read(file.getPart(SNOW_KEY));
+        avalanches.read(file.getPart(AVALANCHES_KEY), snowpack);
         events.read(file.getPart(EVENTS_KEY));
         evenings.read(file.getPart(EVENINGS_KEY));
     }
@@ -509,6 +519,19 @@ final class Country // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|Trai
     }
 
     /**
+     * Get the danger of avalanches on the mountain today. It is never told lower than what an event closes
+     * the steep runs for.
+     * 
+     * @return The level.
+     */
+    DangerLevel getDanger()
+    {
+        final DangerLevel level = avalanches.getLevel(weather.get(0), snowpack);
+        final boolean closed = events.isActive(EventType.AVALANCHE) && !level.isAtLeast(DangerLevel.CONSIDERABLE);
+        return closed ? DangerLevel.CONSIDERABLE : level;
+    }
+
+    /**
      * Get the count of what the player saw change, to show it again only then.
      * 
      * @return The count.
@@ -593,6 +616,7 @@ final class Country // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|Trai
     {
         resorts.forEach(ResortDays::endDay);
         snowpack.update(weather.get(0));
+        avalanches.update(weather.get(0));
         resorts.forEach(ResortDays::settle);
         getTreasury().pass();
         weather.advance();

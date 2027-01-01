@@ -20,6 +20,7 @@ import com.b3dgs.lionengine.editor.EditorExtension;
 import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.editor.swing.SwingLauncher;
 import com.b3dgs.snowcracy.Game;
+import com.b3dgs.snowcracy.avalanche.AvalancheRules;
 import com.b3dgs.snowcracy.calendar.Calendar;
 import com.b3dgs.snowcracy.economy.BudgetRules;
 import com.b3dgs.snowcracy.economy.CannonCosts;
@@ -71,6 +72,7 @@ public final class Editor implements EditorExtension
         registry.addRoot(Game.RESOURCES);
         registry.addFormat(Calendar.FORMAT, Calendar.SCHEMA, file -> Calendar.read(file.root()));
         registry.addFormat(Climate.FORMAT, Climate.SCHEMA, file -> Climate.read(file.root()));
+        registry.addFormat(AvalancheRules.FORMAT, AvalancheRules.SCHEMA, file -> AvalancheRules.read(file.root()));
         registry.addFormat(OperationRules.FORMAT, OperationRules.SCHEMA, file -> OperationRules.read(file.root()));
         registry.addFormat(MaintenanceRules.FORMAT,
                            MaintenanceRules.SCHEMA,
