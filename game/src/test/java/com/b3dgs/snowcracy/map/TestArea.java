@@ -31,6 +31,7 @@ import com.b3dgs.snowcracy.resort.Problem;
 import com.b3dgs.snowcracy.resort.ResortEditor;
 import com.b3dgs.snowcracy.save.StateReader;
 import com.b3dgs.snowcracy.save.StateWriter;
+import com.b3dgs.snowcracy.season.Notice;
 import com.b3dgs.snowcracy.season.Season;
 import com.b3dgs.snowcracy.season.SeasonRules;
 import com.b3dgs.snowcracy.terrain.MapSettings;
@@ -46,7 +47,7 @@ public final class TestArea
     /** The ground. */
     public static final Terrain TERRAIN = new Terrain(MapSettings.of(SEED));
     /** A part of a day at the highest speed, in seconds. */
-    private static final double STEP = 0.4;
+    private static final double STEP = 0.04;
     /** A debt that no winter pays. */
     private static final long DEBT = -100_000_000;
     /** The color of the views, opaque. */
@@ -169,6 +170,21 @@ public final class TestArea
     }
 
     /**
+     * Let less than a day pass at the speed of a week in a second. The time goes on after what stops it while the days
+     * fly by, but for the start and the end of a winter and the bank.
+     * 
+     * @param season The days, with this speed.
+     */
+    public static void pass(Season season)
+    {
+        season.update(STEP, false);
+        if (season.getNotice() == Notice.EVENT || season.getNotice() == Notice.FIRST_RUNS)
+        {
+            season.togglePause();
+        }
+    }
+
+    /**
      * Let the days pass without a click until a game is lost.
      * 
      * @param season The days, in debt for too long at the end.
@@ -182,7 +198,7 @@ public final class TestArea
                 setCash(season, DEBT);
                 season.setSpeed(2);
             }
-            season.update(STEP, true);
+            pass(season);
         }
     }
 

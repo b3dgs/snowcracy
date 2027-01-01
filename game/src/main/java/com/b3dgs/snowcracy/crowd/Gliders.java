@@ -34,7 +34,7 @@ public final class Gliders
     static final int MOST = 60;
     /** The people for each skier seen. */
     private static final double PEOPLE = 5;
-    /** How fast they glide, in meters for each second of the player at the first speed: about 30 times the real one. */
+    /** How fast they glide, in meters a second of the player at the normal speed: about 30 times the real one. */
     private static final double PACE = 90;
     /** What the slowest lacks of this pace. */
     private static final double SLOWER = 0.35;
@@ -106,7 +106,7 @@ public final class Gliders
      * Let the skiers glide.
      * 
      * @param seconds The duration of the step, in seconds.
-     * @param haste How many times faster than at the first speed, 0 when it is too fast to see them.
+     * @param haste How many times faster than at the normal speed, 0 when it is too fast to see them.
      * @param paused Whether the time is stopped.
      */
     public void update(double seconds, double haste, boolean paused)

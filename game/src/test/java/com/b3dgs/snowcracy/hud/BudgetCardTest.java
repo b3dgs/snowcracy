@@ -73,7 +73,7 @@ final class BudgetCardTest
         season.setSpeed(2);
         while (!season.isPaused())
         {
-            season.update(1, false);
+            TestArea.pass(season);
         }
     }
 

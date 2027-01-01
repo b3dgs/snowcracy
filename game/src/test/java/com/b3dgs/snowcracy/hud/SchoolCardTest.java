@@ -49,8 +49,6 @@ final class SchoolCardTest
     private static final int HEIGHT = 720;
     /** The size of the letters. */
     private static final int SIZE = 13;
-    /** Longer than any day at the highest speed, in seconds. */
-    private static final double DAY = 0.2;
 
     /** The resources. */
     private final Resources resources = Game.createResources();
@@ -79,7 +77,7 @@ final class SchoolCardTest
             {
                 season.togglePause();
             }
-            season.update(DAY, false);
+            TestArea.pass(season);
         }
     }
 

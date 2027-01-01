@@ -40,8 +40,6 @@ import com.b3dgs.snowcracy.strings.Strings;
  */
 final class StaffCardTextTest
 {
-    /** A part of a day at the highest speed, in seconds. */
-    private static final double STEP = 0.4;
 
     /** The area with a resort. */
     private final PisteMap map = TestArea.create(Start.DEVELOPED);
@@ -79,7 +77,7 @@ final class StaffCardTextTest
         while (season.getStaff().getAway(Trade.CREW) == 0)
         {
             season.setSpeed(2);
-            season.update(STEP, true);
+            TestArea.pass(season);
         }
         text.read(season);
         assertNotEquals(none, text.getTitle());

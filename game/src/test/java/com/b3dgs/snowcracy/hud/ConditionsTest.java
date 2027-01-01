@@ -26,7 +26,7 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 import com.b3dgs.snowcracy.Game;
-import com.b3dgs.snowcracy.calendar.Rhythm;
+import com.b3dgs.snowcracy.calendar.Pace;
 import com.b3dgs.snowcracy.map.PisteMap;
 import com.b3dgs.snowcracy.map.Start;
 import com.b3dgs.snowcracy.map.TestArea;
@@ -70,7 +70,7 @@ final class ConditionsTest
         season.setSpeed(2);
         while (!season.isPaused())
         {
-            season.update(0.2, false);
+            TestArea.pass(season);
         }
         assertEquals(0, Conditions.countSkiers(season), "Nobody before the winter");
         conditions.measure(13);
@@ -80,7 +80,7 @@ final class ConditionsTest
         for (int i = 0; i < 400; i++)
         {
             season.setSpeed(2);
-            season.update(0.2, false);
+            TestArea.pass(season);
             final Weather weather = season.getWeather(0);
             final int people = season.getVisitors().getSummary().getPeople();
             final boolean open = season.getOperation().countLifts() > 0 && season.getOperation().countRuns() > 0;
@@ -109,13 +109,12 @@ final class ConditionsTest
         while (Conditions.countSkiers(season) == 0)
         {
             season.setSpeed(2);
-            season.update(0.2, false);
+            TestArea.pass(season);
         }
-        season.setRhythm(Rhythm.DAY);
+        season.setSpeed(Pace.FAST);
         while (!season.isNight())
         {
-            season.setSpeed(2);
-            season.update(0.2, false);
+            TestArea.pass(season);
         }
         assertEquals(0, Conditions.countSkiers(season));
         assertTrue(season.getVisitors().getSummary().getPeople() > 0);

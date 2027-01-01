@@ -25,9 +25,8 @@ import com.b3dgs.snowcracy.save.StateReader;
 import com.b3dgs.snowcracy.save.StateWriter;
 
 /**
- * Slows the time down, so that the player sees the torches and the fireworks: each time for who lives the days or takes
- * the first speed, and the first time of a winter when the days fly by. A choice of the speed meanwhile lets the time
- * fly again.
+ * Slows the time down, so that the player sees the torches and the fireworks: each time at the speeds where the hours
+ * are lived, and the first time of a winter when the days fly by. A choice of the speed meanwhile lets the time go on.
  */
 final class EveningWatch
 {

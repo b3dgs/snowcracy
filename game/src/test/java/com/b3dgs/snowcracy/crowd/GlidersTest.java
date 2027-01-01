@@ -33,8 +33,6 @@ import com.b3dgs.snowcracy.season.Season;
  */
 final class GlidersTest
 {
-    /** The duration of a step, in seconds. */
-    private static final double STEP = 0.1;
 
     /**
      * Create the test.
@@ -66,7 +64,7 @@ final class GlidersTest
                 season.togglePause();
                 season.setSpeed(2);
             }
-            season.update(STEP, true);
+            TestArea.pass(season);
         }
         gliders.show(view, map.getEditor().getResort(), season.getNordic());
         assertTrue(gliders.count() > 0 && gliders.count() <= Gliders.MOST);
