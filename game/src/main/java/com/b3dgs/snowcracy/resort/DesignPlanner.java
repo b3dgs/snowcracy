@@ -19,6 +19,7 @@ package com.b3dgs.snowcracy.resort;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.resort.Network.LiftPlan;
 
 /**
@@ -98,12 +99,12 @@ final class DesignPlanner
     }
 
     /**
-     * Find the gentlest cell beside a place.
+     * Find the gentlest cell beside a place, in the area.
      * 
      * @param place The place.
      * @return The cell.
      */
-    private int find(Place place)
+    int find(Place place)
     {
         final int middle = Survey.getCell(place.u(), place.v());
         int found = middle;
@@ -112,7 +113,8 @@ final class DesignPlanner
         {
             final int column = i % (2 * REACH + 1) - REACH;
             final int row = i / (2 * REACH + 1) - REACH;
-            final int cell = middle + row * Survey.SIDE + column;
+            final int cell = Maths.clamp(Survey.getRow(middle) + row, 0, Survey.SIDE - 1) * Survey.SIDE
+                             + Maths.clamp(Survey.getColumn(middle) + column, 0, Survey.SIDE - 1);
             final double score = survey.getSlope(cell) + 0.03 * Math.sqrt((double) column * column + row * row);
             if (survey.isUsable(cell) && score < best)
             {

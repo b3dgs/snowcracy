@@ -87,4 +87,23 @@ final class DesignPlannerTest
     {
         assertNull(Designs.get(Area.RANDOM));
     }
+
+    /**
+     * Test that a station at a corner of the area stays in it.
+     */
+    @Test
+    void testCorner()
+    {
+        final Terrain terrain = new Terrain(Area.RANDOM.createSettings(1));
+        final Survey survey = new Survey(terrain, new Panorama(terrain, 1920, 1200));
+        final DesignPlanner planner = new DesignPlanner(survey, null, null);
+        for (int corner = 0; corner < 4; corner++)
+        {
+            final Place place = new Place(corner % 2, corner / 2);
+            final int cell = planner.find(place);
+            final int nearest = Survey.getCell(place.u(), place.v());
+            assertTrue(Math.abs(Survey.getColumn(cell) - Survey.getColumn(nearest)) <= 5);
+            assertTrue(Math.abs(Survey.getRow(cell) - Survey.getRow(nearest)) <= 5);
+        }
+    }
 }

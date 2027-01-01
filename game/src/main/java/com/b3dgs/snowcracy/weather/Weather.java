@@ -138,7 +138,19 @@ public record Weather(Sky sky, double sea, double lapse, double water, double ga
      */
     public double getGusts(double altitude)
     {
-        return gusts * Math.max(LEAST_WIND, 1 + WIND_GAIN * (altitude - Climate.REFERENCE) / KILOMETER);
+        return getGusts(altitude, gusts);
+    }
+
+    /**
+     * Get the strongest gusts at an altitude, for a wind that changes.
+     * 
+     * @param altitude The altitude, in meters.
+     * @param level The gusts at {@link Climate#REFERENCE}, in kilometers per hour.
+     * @return The gusts, in kilometers per hour.
+     */
+    public static double getGusts(double altitude, double level)
+    {
+        return level * Math.max(LEAST_WIND, 1 + WIND_GAIN * (altitude - Climate.REFERENCE) / KILOMETER);
     }
 
     /**

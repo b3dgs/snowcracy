@@ -54,6 +54,21 @@ record InnerScreens(TownScreen town, ParkScreen park)
     }
 
     /**
+     * Get the altitude of the place shown.
+     * 
+     * @param season The days.
+     * @return The altitude, in meters, not a number on the map.
+     */
+    double getAltitude(Season season)
+    {
+        if (park.isOpen())
+        {
+            return season.getPark().getAltitude();
+        }
+        return town.isOpen() ? season.getTown().altitude() : Double.NaN;
+    }
+
+    /**
      * Let the time pass in the place shown.
      * 
      * @param place Its screen.
