@@ -2,60 +2,74 @@
   "format": "game.town",
   "version": 1,
   "road": 20000,
+  "road_days": 2,
   "chalets": {
     "price": 300000,
     "capacity": 40,
-    "rent": 8.0
+    "rent": 8.0,
+    "days": 6
   },
   "residence": {
     "price": 2400000,
     "capacity": 500,
-    "rent": 5.0
+    "rent": 5.0,
+    "days": 13
   },
   "hotel": {
     "price": 2200000,
     "capacity": 250,
-    "rent": 14.0
+    "rent": 14.0,
+    "days": 12
   },
   "restaurant": {
     "price": 350000,
-    "capacity": 300
+    "capacity": 300,
+    "days": 7
   },
   "bar": {
     "price": 250000,
-    "capacity": 200
+    "capacity": 200,
+    "days": 6
   },
   "food_shop": {
     "price": 450000,
-    "capacity": 900
+    "capacity": 900,
+    "days": 8
   },
   "ski_rental": {
     "price": 400000,
-    "capacity": 400
+    "capacity": 400,
+    "days": 6
   },
   "ski_school": {
     "price": 300000,
-    "capacity": 250
+    "capacity": 250,
+    "days": 6
   },
   "car_park": {
     "price": 400000,
-    "capacity": 300
+    "capacity": 300,
+    "days": 5
   },
   "garage": {
     "price": 2200000,
-    "capacity": 1200
+    "capacity": 1200,
+    "days": 13
   },
   "bus_station": {
     "price": 700000,
-    "capacity": 900
+    "capacity": 900,
+    "days": 8
   },
   "ice_rink": {
     "price": 900000,
-    "capacity": 300
+    "capacity": 300,
+    "days": 10
   },
   "pool": {
     "price": 2500000,
-    "capacity": 600
+    "capacity": 600,
+    "days": 14
   },
   "needs": {
     "meals": 0.5,

@@ -16,9 +16,15 @@
  */
 package com.b3dgs.snowcracy.road;
 
+import java.util.Arrays;
+import java.util.EnumMap;
+import java.util.Map;
+import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.LongPredicate;
 
+import com.b3dgs.snowcracy.construction.Progress;
+import com.b3dgs.snowcracy.construction.Schedule;
 import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.save.StateReader;
 import com.b3dgs.snowcracy.save.StateWriter;
@@ -32,6 +38,8 @@ public final class RoadAccess
     private static final String BUILT_KEY = "built";
     /** The name of the car parks planned. */
     private static final String PLANNED_KEY = "planned";
+    /** The name of the works in progress. */
+    private static final String WORKS_KEY = "works";
     /** The name of the shuttles. */
     private static final String SHUTTLES_KEY = "shuttles";
     /** The name of the day. */
@@ -49,6 +57,8 @@ public final class RoadAccess
     private final int[] built = new int[PARKS.length];
     /** Those it will take once the works are done. */
     private final int[] planned = new int[PARKS.length];
+    /** The works in progress. */
+    private final Schedule<CarPark> schedule = new Schedule<>();
     /** Tells whether something more can be paid. */
     private LongPredicate purse = cost -> true;
     /** Whether what is built can be removed now. */
@@ -261,11 +271,46 @@ public final class RoadAccess
     }
 
     /**
-     * Build what is planned.
+     * Work for a day on what is planned.
+     * 
+     * @param open Whether new works can start.
+     * @return <code>true</code> if a car park is finished.
      */
-    public void build()
+    public boolean pass(boolean open)
     {
-        System.arraycopy(planned, 0, built, 0, built.length);
+        final Map<CarPark, Integer> needed = new EnumMap<>(CarPark.class);
+        for (final CarPark park : PARKS)
+        {
+            if (getPlanned(park) > getBuilt(park))
+            {
+                needed.put(park, Integer.valueOf(getDays(park)));
+            }
+        }
+        final Set<CarPark> finished = schedule.pass(needed, open);
+        finished.forEach(park -> built[park.ordinal()] = getPlanned(park));
+        return !finished.isEmpty();
+    }
+
+    /**
+     * Get how long the works of a car park last.
+     * 
+     * @param park The car park.
+     * @return The days.
+     */
+    private int getDays(CarPark park)
+    {
+        return rules.getDays(park, getPlanned(park) - getBuilt(park));
+    }
+
+    /**
+     * Get how far the works of a car park are.
+     * 
+     * @param park The car park.
+     * @return The progress, <code>null</code> if there is nothing to build.
+     */
+    public Progress getProgress(CarPark park)
+    {
+        return getPlanned(park) > getBuilt(park) ? new Progress(schedule.getDone(park), getDays(park)) : null;
     }
 
     /**
@@ -361,6 +406,7 @@ public final class RoadAccess
     {
         file.put(BUILT_KEY, built);
         file.put(PLANNED_KEY, planned);
+        file.put(WORKS_KEY, Arrays.stream(PARKS).mapToInt(schedule::getDone).toArray());
         file.put(SHUTTLES_KEY, shuttles);
         file.putPart(DAY_KEY, day::write);
     }
@@ -374,6 +420,13 @@ public final class RoadAccess
     {
         file.fill(BUILT_KEY, built);
         file.fill(PLANNED_KEY, planned);
+        final int[] days = new int[PARKS.length];
+        file.fill(WORKS_KEY, days);
+        schedule.clear();
+        for (final CarPark park : PARKS)
+        {
+            schedule.set(park, days[park.ordinal()]);
+        }
         shuttles = file.getInt(SHUTTLES_KEY, 0);
         day = RoadDay.read(file.getPart(DAY_KEY));
     }

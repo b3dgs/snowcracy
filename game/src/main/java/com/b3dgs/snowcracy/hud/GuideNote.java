@@ -106,8 +106,6 @@ public final class GuideNote
     private final SeasonPanel panel;
     /** The texts. */
     private final StringTable strings;
-    /** The texts about the days. */
-    private final SeasonText days;
     /** The fonts. */
     private final Fonts fonts;
     /** The text on the paper. */
@@ -155,7 +153,6 @@ public final class GuideNote
         this.panel = panel;
         this.fonts = fonts;
         this.strings = strings;
-        days = new SeasonText(strings);
         text = new Label(textures, fonts);
     }
 
@@ -191,7 +188,6 @@ public final class GuideNote
     {
         return switch (advice)
         {
-            case TIME -> days.getEndOfWorks(season);
             case SNOW -> Long.toString(Math.round(season.getOperation().getRules().runDepth()));
             default -> getCommand(advice) == null ? "" : strings.get(getCommand(advice).getKey());
         };

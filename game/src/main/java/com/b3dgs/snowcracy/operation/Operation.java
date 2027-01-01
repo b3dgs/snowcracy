@@ -142,6 +142,26 @@ public final class Operation
     }
 
     /**
+     * Get the resort the statuses are those of.
+     * 
+     * @return The resort, as it was at the last update.
+     */
+    public Resort getResort()
+    {
+        return resort;
+    }
+
+    /**
+     * Get what is built, and how far the works are.
+     * 
+     * @return The works.
+     */
+    public Works getWorks()
+    {
+        return works;
+    }
+
+    /**
      * Get the danger of avalanches on the mountain.
      * 
      * @return The level of the day.

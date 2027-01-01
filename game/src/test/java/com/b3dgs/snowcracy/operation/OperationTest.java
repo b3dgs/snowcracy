@@ -64,7 +64,7 @@ final class OperationTest
     /** The resort. */
     private final Resort resort = TestArea.create(Start.DEVELOPED).getEditor().getResort();
     /** What is built. */
-    private final Works works = new Works();
+    private final Works works = new Works(SeasonRules.load(Game.createResources()).works());
     /** What is open. */
     private final Operation operation = new Operation(terrain,
                                                       RULES.operation(),

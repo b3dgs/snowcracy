@@ -23,7 +23,7 @@ public enum Notice
 {
     /** The game starts. */
     START,
-    /** The works are over: what was planned is built, and the winter starts. */
+    /** The winter starts: no new works until its end. */
     WINTER_STARTS,
     /** The first runs of the winter open while the days fly by. */
     FIRST_RUNS,

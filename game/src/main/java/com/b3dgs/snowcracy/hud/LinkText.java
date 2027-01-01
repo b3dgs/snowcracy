@@ -63,6 +63,10 @@ final class LinkText
             {
                 lines.add(format(link.getStatus().getKey(), home));
             }
+            if (link.isPlanned())
+            {
+                new WorkText(strings).add(lines, link.getProgress(), season.isWinter());
+            }
             if (link.isAskable())
             {
                 addOffer(lines, season, link, home);

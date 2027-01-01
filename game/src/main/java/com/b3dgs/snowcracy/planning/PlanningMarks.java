@@ -23,7 +23,6 @@ import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.snowcracy.map.MapView;
 import com.b3dgs.snowcracy.nordic.NordicDay;
-import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.operation.Operation;
 import com.b3dgs.snowcracy.operation.Status;
 import com.b3dgs.snowcracy.overlay.MapOverlay;
@@ -42,9 +41,9 @@ import com.b3dgs.snowcracy.resort.RunDraft;
 import com.b3dgs.snowcracy.viewer.MapCamera;
 
 /**
- * Draws over the map what is being placed, what is selected, a sign on what is closed today, and a mark on what is not
- * linked with the town. The shapes are made when something changes, and only drawn where the camera looks at each
- * frame.
+ * Draws over the map what is being placed, what is selected, how far the works are, a sign on what is closed today, and
+ * a mark on what is not linked with the town. The shapes are made when something changes, and only drawn where the
+ * camera looks at each frame.
  */
 public final class PlanningMarks
 {
@@ -68,8 +67,6 @@ public final class PlanningMarks
     private static final double BAR_WIDTH = 0.62;
     /** Half of the height of this bar. */
     private static final double BAR_HEIGHT = 0.2;
-    /** The points between two points of a run: it is drawn as on the map seen closer. */
-    private static final int BENDS = 4;
     /** The width of the edge of a line, in units of the marks of the map. */
     private static final double EDGE_WIDTH = 6;
     /** The width of a line. */
@@ -84,10 +81,6 @@ public final class PlanningMarks
     private static final double PARK_WIDTH = 5;
     /** The radius of the sign of the snowpark. */
     private static final double SIGN = 11;
-    /** The length of a yellow dash of a ski route, as on the map. */
-    private static final double DASH = 8;
-    /** The length of the black between two of them. */
-    private static final double GAP = 4;
     /** The radius of a point. */
     private static final double POINT = 5;
     /** The radius of a snow cannon. */
@@ -103,7 +96,7 @@ public final class PlanningMarks
     private final List<Stroke> strokes = new ArrayList<>();
     /** The round marks, over the lines. */
     private final List<Dot> dots = new ArrayList<>();
-    /** The state of the lifts and of the runs. */
+    /** How far the works are, and the state of the lifts and of the runs. */
     private final MapGauges gauges = new MapGauges();
     /** The sign of the snowpark. */
     private final ParkMark parkSign = new ParkMark();
@@ -206,13 +199,13 @@ public final class PlanningMarks
             final double scale = camera.getScale();
             final double growth = MapOverlay.getGrowth(camera.getCloseness()) / camera.getCloseness();
             final double unit = view.getUnit() * scale * growth;
+            gauges.drawLines(commands, shapes, left, top, scale, unit);
             for (int i = 0; i < strokes.size(); i++)
             {
                 final Stroke stroke = strokes.get(i);
-                shapes.color(stroke.color).width((float) (stroke.width * unit));
-                drawStroke(commands, shapes, stroke, left, top, scale, unit);
+                stroke.draw(commands, shapes, left, top, scale, unit);
             }
-            gauges.draw(commands, shapes, left, top, scale, unit);
+            gauges.drawBars(commands, shapes, left, top, scale, unit);
             for (int i = 0; i < dots.size(); i++)
             {
                 final Dot dot = dots.get(i);
@@ -225,55 +218,6 @@ public final class PlanningMarks
                           left + view.getX(park) * scale,
                           top + view.getY(park) * scale,
                           SIGN * unit);
-            }
-        }
-    }
-
-    /**
-     * Draw a line, in one piece or in dashes as long as those of the map.
-     * 
-     * @param commands The frame.
-     * @param shapes Draws the shapes, with the color and the width of the line.
-     * @param stroke The line.
-     * @param left The first column of the map on the display.
-     * @param top The first line of the map on the display.
-     * @param scale The pixels of the display for one of the map.
-     * @param unit The pixels of the display for a unit.
-     */
-    private static void drawStroke(CommandBuffer commands,
-                                   Shapes shapes,
-                                   Stroke stroke,
-                                   double left,
-                                   double top,
-                                   double scale,
-                                   double unit)
-    {
-        final double dash = stroke.dashed ? DASH * unit : Double.MAX_VALUE;
-        final double period = dash + GAP * unit;
-        double phase = 0;
-        for (int i = 1; i < stroke.xs.length; i++)
-        {
-            final double x = left + stroke.xs[i - 1] * scale;
-            final double y = top + stroke.ys[i - 1] * scale;
-            final double right = (stroke.xs[i] - stroke.xs[i - 1]) * scale;
-            final double down = (stroke.ys[i] - stroke.ys[i - 1]) * scale;
-            final double length = Maths.length(right, down);
-            double done = 0;
-            while (done < length)
-            {
-                final double end = Math.min(length, done + (phase < dash ? dash : period) - phase);
-                if (phase < dash)
-                {
-                    shapes.line(commands,
-                                (float) (x + right * done / length),
-                                (float) (y + down * done / length),
-                                (float) (x + right * end / length),
-                                (float) (y + down * end / length));
-                }
-                // At least a little, whatever the rounding.
-                phase += Math.max(Float.MIN_NORMAL, end - done);
-                phase -= phase >= period ? period : 0;
-                done = Math.max(Math.nextUp(done), end);
             }
         }
     }
@@ -357,9 +301,9 @@ public final class PlanningMarks
      */
     private void addCannons(CannonLine line, int edge, double edgeWidth, int color)
     {
-        final Path bent = line.path().bend(BENDS);
+        final Path bent = line.path().bend(Stroke.BENDS);
         final List<GroundPoint> covered = new ArrayList<>();
-        for (int i = line.getFirst() * BENDS; i <= line.getLast() * BENDS; i++)
+        for (int i = line.getFirst() * Stroke.BENDS; i <= line.getLast() * Stroke.BENDS; i++)
         {
             covered.add(bent.getPoint(i));
         }
@@ -557,7 +501,7 @@ public final class PlanningMarks
         {
             addPath(path, LIFT, WIDTH);
             addPath(path, grade.getColor(), WIDTH);
-            strokes.get(strokes.size() - 1).dashed = true;
+            strokes.get(strokes.size() - 1).setDashed();
         }
         else
         {
@@ -574,13 +518,7 @@ public final class PlanningMarks
      */
     private void addPath(Path path, int color, double width)
     {
-        final List<GroundPoint> line = new ArrayList<>();
-        final Path bent = path.bend(BENDS);
-        for (int i = 0; i < bent.size(); i++)
-        {
-            line.add(bent.getPoint(i));
-        }
-        addLine(line, color, width);
+        strokes.add(Stroke.of(view, Stroke.getPoints(path), color, width));
     }
 
     /**
@@ -592,14 +530,7 @@ public final class PlanningMarks
      */
     private void addLine(List<GroundPoint> points, int color, double width)
     {
-        final double[] xs = new double[points.size()];
-        final double[] ys = new double[points.size()];
-        for (int i = 0; i < xs.length; i++)
-        {
-            xs[i] = view.getX(points.get(i));
-            ys[i] = view.getY(points.get(i));
-        }
-        strokes.add(new Stroke(color, width, xs, ys));
+        strokes.add(Stroke.of(view, points, color, width));
     }
 
     /**
@@ -625,40 +556,6 @@ public final class PlanningMarks
     private void addDot(double x, double y, int color, double radius)
     {
         dots.add(new Dot(color, x, y, radius));
-    }
-
-    /**
-     * A line.
-     */
-    private static final class Stroke
-    {
-        /** The color. */
-        private final int color;
-        /** The width, in pixels. */
-        private final double width;
-        /** The columns of the points, in pixels. */
-        private final double[] xs;
-        /** The lines of the points, in pixels. */
-        private final double[] ys;
-        /** Whether it is made of dashes. */
-        private boolean dashed;
-
-        /**
-         * Create the line.
-         * 
-         * @param color The color.
-         * @param width The width, in pixels.
-         * @param xs The columns of the points, in pixels.
-         * @param ys The lines of the points, in pixels.
-         */
-        private Stroke(int color, double width, double[] xs, double[] ys)
-        {
-            super();
-            this.color = color;
-            this.width = width;
-            this.xs = xs;
-            this.ys = ys;
-        }
     }
 
     /**

@@ -294,10 +294,10 @@ public final class Budget
     }
 
     /**
-     * Pay the shapers of the snowpark, after their night.
+     * Pay what is finished, and the shapers who keep the snowpark as it is.
      * 
-     * @param works What they shaped for the first time, in Flakes.
-     * @param care What the park costs each day, in Flakes.
+     * @param works What was built for the first time, in Flakes.
+     * @param care What the snowpark costs each day, in Flakes.
      */
     public void shape(long works, long care)
     {
@@ -404,18 +404,18 @@ public final class Budget
      */
     private long getOwn(Resort plan)
     {
-        return getCost(plan, false) + town.getPlanned() + link.getPlanned() + overhauls.applyAsLong(plan);
+        return getWorks(plan) + overhauls.applyAsLong(plan);
     }
 
     /**
-     * Pay the works, just before they are done.
+     * Get what the works that are not finished cost.
      * 
      * @param plan The plan.
+     * @return The cost, in Flakes, without the overhauls.
      */
-    public void build(Resort plan)
+    public long getWorks(Resort plan)
     {
-        spend(Entry.WORKS, getCost(plan, false) + town.getPlanned() + link.getPlanned());
-        spend(Entry.REPAIRS, overhauls.applyAsLong(plan));
+        return getCost(plan, false) + town.getPlanned() + link.getPlanned();
     }
 
     /**
