@@ -17,6 +17,7 @@
 package com.b3dgs.snowcracy.hud;
 
 import java.util.List;
+import java.util.function.Function;
 
 import com.b3dgs.lionengine.StringTable;
 import com.b3dgs.lionengine.render.CommandBuffer;
@@ -93,8 +94,8 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
     private final ZoomBar zoomBar = new ZoomBar();
     /** The signs to the other resorts: at the left, at the right, and over the ridge. */
     private final PanelSign[] posts;
-    /** The light on the button under the pointer. */
-    private final Hover hover = new Hover();
+    /** Lights and explains the button under the pointer. */
+    private final Tips tips;
     /** The buttons of the tools. */
     private final List<Button> tools;
     /** The buttons for what is drawn or selected. */
@@ -156,6 +157,17 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
         choices = new ChoiceRows(textures, fonts, strings, icons);
         sound = new SoundPage(textures, fonts, strings, icons, volumes);
         note = new GuideNote(textures, fonts, strings, tools, day);
+        tips = new Tips(textures, fonts, strings, this::find, this::isOff, null);
+    }
+
+    /**
+     * Set the keys told by the explanations of the buttons.
+     * 
+     * @param names Gives the name of the key of a button, <code>null</code> for none.
+     */
+    public void setKeys(Function<Command, String> names)
+    {
+        tips.setKeys(names);
     }
 
     /**
@@ -207,6 +219,7 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
         day.setDisplay(frameHeight);
         tag.setFrame(frameWidth, frameHeight);
         note.setFrame(frameWidth, frameHeight, size);
+        tips.setFrame(frameWidth, frameHeight, size);
     }
 
     /**
@@ -251,7 +264,10 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
      */
     public void setZoom(boolean nearer, boolean away)
     {
-        zoomBar.setZoom(nearer, away);
+        if (zoomBar.setZoom(nearer, away))
+        {
+            tips.refresh();
+        }
     }
 
     /**
@@ -307,6 +323,7 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
                       toolsY + getSpace());
         card.fit(height, toolsX - getSpace());
         placeSigns();
+        tips.show(season, planning.getSelection() != null);
     }
 
     /**
@@ -663,6 +680,18 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
     }
 
     /**
+     * Tell whether a button is there and does nothing now.
+     * 
+     * @param command Its command.
+     * @return <code>true</code> if so.
+     */
+    private boolean isOff(Command command)
+    {
+        final boolean fixed = Button.isOff(tools, command) || zoomBar.isOff(command) || postcard.isOff(command);
+        return fixed || choices.isOff(command) || sound.isOff(command);
+    }
+
+    /**
      * Find the button at a point, without the note of the guide.
      * 
      * @param x The column.
@@ -723,7 +752,7 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
      */
     public void light(double x, double y, double seconds)
     {
-        hover.update(find(x, y), x, y, seconds);
+        tips.update(find(x, y), x, y, seconds);
     }
 
     /**
@@ -731,7 +760,7 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
      */
     public void unlight()
     {
-        hover.clear();
+        tips.clear();
     }
 
     /**
@@ -793,6 +822,7 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
      */
     public void draw(CommandBuffer commands, Shapes shapes)
     {
+        final Hover hover = tips.getHover();
         draw(tools, commands, shapes, hover);
         day.draw(commands, shapes, hover);
         zoomBar.draw(commands, shapes, hover);
@@ -812,6 +842,7 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
         postcard.draw(commands, shapes, hover);
         note.draw(commands, shapes, hover);
         tag.draw(commands, shapes);
+        tips.draw(commands, shapes);
     }
 
     /**
@@ -830,6 +861,7 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
         pages.close();
         postcard.close();
         note.close();
+        tips.close();
         for (final PanelSign sign : posts)
         {
             sign.close();
