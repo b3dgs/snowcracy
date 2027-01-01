@@ -179,13 +179,13 @@ final class TipText
         return strings.get(switch (command)
         {
             case REMOVE -> selected ? "status.kept" : "tip.off.nothing";
-            case UNDO, PAY_LESS, PAY_MORE, BORROW, REPAY, SHUTTLES_MORE, MERGE, GROOMER_SELL, CLOSER, FARTHER -> getOff(
-                                                                                                               command);
+            case UNDO, PAY_LESS, PAY_MORE, BORROW, REPAY, SHUTTLES_MORE, MERGE, GROOMER_SELL, CLOSER,
+                 FARTHER -> getOff(command);
             case STAFF_BEFORE, STAFF_NEXT -> "tip.off.list";
             case SHUTTLES_LESS, VALLEY_LESS, VALLEY_MORE, HEIGHTS_LESS, HEIGHTS_MORE -> RoadText.getProblem(command,
                                                                                                            season);
             case BUY, OPEN_AREA, LINK, EVENT_ACT -> MONEY;
-            case GROOMER_BUY -> season.getFleet().hasPlace() ? MONEY : "town.groomers_full";
+            case GROOMER_BUY -> TownText.getProblem(season);
             case MUSIC_LOWER, SOUNDS_LOWER -> "tip.off.quietest";
             case MUSIC_HIGHER, SOUNDS_HIGHER -> "tip.off.loudest";
             default -> "tip.off.built";

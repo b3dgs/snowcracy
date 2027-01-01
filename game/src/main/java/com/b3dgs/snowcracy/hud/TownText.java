@@ -48,6 +48,17 @@ final class TownText
     }
 
     /**
+     * Get why no groomer can be bought.
+     * 
+     * @param season The days.
+     * @return The name of the text.
+     */
+    static String getProblem(Season season)
+    {
+        return season.getFleet().hasPlace() ? "problem.money" : "town.groomers_full";
+    }
+
+    /**
      * Get the lines of the panel.
      * 
      * @param planning What the player does in the town.
