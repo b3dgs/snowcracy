@@ -19,7 +19,6 @@ package com.b3dgs.snowcracy.audio;
 import java.util.function.Consumer;
 
 import com.b3dgs.snowcracy.calendar.DayHours;
-import com.b3dgs.snowcracy.calendar.Rhythm;
 import com.b3dgs.snowcracy.events.EventType;
 import com.b3dgs.snowcracy.events.Events;
 import com.b3dgs.snowcracy.events.Phase;
@@ -145,17 +144,17 @@ final class DayWatch
     }
 
     /**
-     * Ring the bell at its hours, where the hours are lived one by one.
+     * Ring the bell at its hours, at the normal speed only: it would ring all the time at a faster one.
      */
     private void ring()
     {
         final int now = season.getMinute();
+        final double closing = season.getRules().calendar().closing();
         if (now != minute)
         {
-            if (season.getRhythm() == Rhythm.DAY
-                && (isPassed(DayHours.OPENING, now)
-                    || isPassed(NOON, now)
-                    || isPassed(season.getRules().calendar().closing(), now)))
+            // Nothing rings when the days that flew by, without any hour, are lived again.
+            final boolean heard = minute >= 0 && !season.isFlying() && season.getHaste() <= 1;
+            if (heard && (isPassed(DayHours.OPENING, now) || isPassed(NOON, now) || isPassed(closing, now)))
             {
                 board.accept(Effect.BELL);
             }

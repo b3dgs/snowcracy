@@ -49,86 +49,52 @@ final class DayClockTest
      * 
      * @param pace The days in a second.
      * @param seconds The seconds.
-     * @return The largest move of the sky in a step, in days.
+     * @param flying Whether they fly by.
      */
-    private double pass(double pace, double seconds)
+    private void pass(double pace, double seconds, boolean flying)
     {
-        double most = 0;
         for (int i = 0; i < seconds / STEP; i++)
         {
-            final double before = clock.getTime();
             days += pace * STEP;
-            clock.update(STEP, days);
-            final double move = clock.getTime() - before;
-            assertTrue(move >= 0, "It never goes back");
-            most = Math.max(most, move - Math.floor(move));
+            clock.update(STEP, days, flying);
         }
-        return most;
     }
 
     /**
-     * Test that a day starts at nine in the morning, and that more of it passes in the day than in the night.
+     * Test that a day starts at nine in the morning, and that the sky follows the hours with whole nights.
      */
     @Test
     void testHours()
     {
         clock.set(days);
-        assertEquals(days + 9 / HOURS, clock.getTime(), 0.01);
-        clock.set(days + 0.9999);
-        assertEquals(days + 1 + 9 / HOURS, clock.getTime(), 0.01);
-        double light = 0;
-        for (int i = 0; i < 100; i++)
-        {
-            clock.set(days + i / 100.0);
-            final double hour = clock.getTime() * HOURS % HOURS;
-            if (hour > 8 && hour < 17)
-            {
-                light += 1;
-            }
-        }
-        assertEquals(56, light, 3);
-    }
-
-    /**
-     * Test that the sky follows the days at each speed, and that the night fades when they pass fast.
-     */
-    @Test
-    void testSpeeds()
-    {
-        clock.set(days);
+        assertEquals(days + 9 / HOURS, clock.getTime(), 0.0001);
+        pass(1 / HOURS, 15, false);
+        assertEquals(Math.floor(days) + 1, clock.getTime(), 0.001, "Midnight");
         assertEquals(1, clock.getDepth());
-        double before = 1.01;
-        for (final double pace : new double[]
-        {
-            1 / 8.5, 3 / 8.5, 10 / 8.5
-        })
-        {
-            pass(pace, 5);
-            assertTrue(clock.getDepth() < before);
-            before = clock.getDepth();
-            final DayClock exact = new DayClock();
-            exact.set(days);
-            assertEquals(exact.getTime(), clock.getTime(), 0.001);
-        }
-        assertEquals(0.11, clock.getDepth(), 0.01);
-        pass(0, 3);
-        assertEquals(1, clock.getDepth(), 0.001, "The night comes back when the time stops");
     }
 
     /**
-     * Test that the sky never turns too fast to be followed, and joins the days again.
+     * Test that nothing blinks when the days fly by: the sky stands still while the light goes to the middle of the day
+     * once, then comes back to the hour.
      */
     @Test
-    void testQuiet()
+    void testFlying()
     {
-        clock.set(days);
-        pass(5, 1);
-        // The night of the clock is faster than its mean.
-        assertTrue(pass(5, 4) < DayClock.FASTEST * STEP * 1.7);
-        assertEquals(days, clock.getTime(), 2.5);
-        pass(1 / 8.5, 4);
-        final DayClock exact = new DayClock();
-        exact.set(days);
-        assertEquals(exact.getTime(), clock.getTime(), 0.001);
+        clock.set(days + 0.6);
+        days += 0.6;
+        final double before = clock.getTime();
+        double depth = clock.getDepth();
+        for (int i = 0; i < 120; i++)
+        {
+            pass(30, STEP, true);
+            assertEquals(before, clock.getTime());
+            assertTrue(clock.getDepth() <= depth);
+            depth = clock.getDepth();
+        }
+        assertEquals(0, depth);
+        days = Math.floor(days);
+        pass(0, 2, false);
+        assertEquals(days + 9 / HOURS, clock.getTime(), 0.0001);
+        assertEquals(1, clock.getDepth());
     }
 }

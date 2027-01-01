@@ -17,7 +17,6 @@
 package com.b3dgs.snowcracy.season;
 
 import com.b3dgs.snowcracy.calendar.GameDate;
-import com.b3dgs.snowcracy.calendar.Rhythm;
 import com.b3dgs.snowcracy.economy.Budget;
 import com.b3dgs.snowcracy.evening.Evening;
 import com.b3dgs.snowcracy.events.Events;
@@ -239,29 +238,9 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
     }
 
     /**
-     * Live the season or the day, from its first speed. The time stays stopped if it was.
-     * 
-     * @param next What the player lives.
-     */
-    public void setRhythm(Rhythm next)
-    {
-        country.setRhythm(next);
-    }
-
-    /**
-     * Get what the player lives.
-     * 
-     * @return The rhythm.
-     */
-    public Rhythm getRhythm()
-    {
-        return country.getRhythm();
-    }
-
-    /**
      * Let the time run at a speed.
      * 
-     * @param index The index of the speed, brought back in the ones of the rhythm.
+     * @param index The index of the speed, brought back in the ones there are.
      */
     public void setSpeed(int index)
     {
@@ -289,13 +268,24 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
     }
 
     /**
-     * Tell whether the time runs fast by itself, with nothing to do.
+     * Tell whether the days fly by, too fast to live their hours. They do not while the player places something, nor
+     * while an evening is shown.
      * 
-     * @return <code>true</code> if it does.
+     * @return <code>true</code> if they do.
      */
-    public boolean isQuiet()
+    public boolean isFlying()
     {
-        return country.isQuiet();
+        return country.isFlying();
+    }
+
+    /**
+     * Get how fast people are seen moving, which follows the speed of the clock.
+     * 
+     * @return How many times faster than at the normal speed, 0 when the days fly by.
+     */
+    public double getHaste()
+    {
+        return country.getHaste();
     }
 
     /**
@@ -371,9 +361,9 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
     }
 
     /**
-     * Get the minute the clock shows. When the days fly by only the hours can be read.
+     * Get the minute the clock shows.
      * 
-     * @return The minutes since midnight.
+     * @return The minutes since midnight, under 0 while the days fly by.
      */
     public int getMinute()
     {
@@ -381,13 +371,23 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
     }
 
     /**
-     * Tell whether the lifts are closed until the morning. It is only so while the player lives the day.
+     * Tell whether the lifts are closed until the morning. When the days fly by, the hours are not lived.
      * 
      * @return <code>true</code> if they are.
      */
     public boolean isNight()
     {
         return country.isNight();
+    }
+
+    /**
+     * Tell whether the last skiers are down too, some time after the lifts close.
+     * 
+     * @return <code>true</code> if nobody is left on the runs.
+     */
+    public boolean isDeserted()
+    {
+        return country.isDeserted();
     }
 
     /**

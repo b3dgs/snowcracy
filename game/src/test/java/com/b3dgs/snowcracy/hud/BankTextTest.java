@@ -43,8 +43,6 @@ import com.b3dgs.snowcracy.strings.Strings;
  */
 final class BankTextTest
 {
-    /** A part of a day at the highest speed, in seconds. */
-    private static final double STEP = 0.4;
     /** The size of the letters. */
     private static final int SIZE = 16;
 
@@ -69,7 +67,7 @@ final class BankTextTest
         season.setSpeed(2);
         while (!season.isPaused())
         {
-            season.update(STEP, true);
+            TestArea.pass(season);
         }
     }
 

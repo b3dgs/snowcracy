@@ -28,7 +28,7 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.snowcracy.calendar.GameDate;
-import com.b3dgs.snowcracy.calendar.Rhythm;
+import com.b3dgs.snowcracy.calendar.Pace;
 import com.b3dgs.snowcracy.economy.Budget;
 import com.b3dgs.snowcracy.economy.Entry;
 import com.b3dgs.snowcracy.economy.Ledger;
@@ -85,7 +85,7 @@ final class SeasonTest
         int steps = 0;
         while (!days.isPaused() && steps < LIMIT)
         {
-            days.update(STEP, false);
+            TestArea.pass(days);
             steps++;
         }
         assertTrue(steps < LIMIT, "The time never stops");
@@ -107,32 +107,112 @@ final class SeasonTest
 
         season.togglePause();
         assertNull(season.getNotice());
-        final double day = season.getRules().calendar().pace().daySeconds();
-        season.update(day * 1.01, true);
+        assertEquals(Pace.NORMAL, season.getSpeed());
+        season.update(60, false);
+        assertEquals(10 * 60.0, season.getMinute(), 1.0, "An hour in a minute");
+        season.setSpeed(Pace.FAST);
+        season.update(24, false);
         assertEquals(first.plus(1), season.getDate());
-        season.setSpeed(1);
-        assertEquals(1, season.getSpeed());
-        season.update(day, true);
-        assertEquals(first.plus(4), season.getDate());
         season.setSpeed(99);
-        assertEquals(2, season.getSpeed());
+        assertEquals(Pace.COUNT - 1, season.getSpeed());
         season.togglePause();
-        season.update(day, true);
-        assertEquals(first.plus(4), season.getDate());
+        season.update(10, false);
+        assertEquals(first.plus(1), season.getDate());
     }
 
     /**
-     * Test that days with nothing to do run fast, unless the player places something.
+     * Test that the days fly by at the two last speeds, without any hour nor night, and that their hours are lived again
+     * from a morning.
      */
     @Test
-    void testQuiet()
+    void testFlying()
     {
+        final GameDate first = season.getDate();
+        season.setSpeed(Pace.FLYING);
+        pass(1);
+        assertTrue(season.isFlying());
+        assertEquals(7.0, season.getTime() - first.number(), 0.2, "A week in a second");
+        assertTrue(season.getMinute() < 0, "No hour can be read");
+        assertEquals(0, season.getHaste(), "Nobody can be seen");
+        final int revision = season.getRevision();
+        pass(1);
+        assertTrue(season.getRevision() - revision <= 5, "The figures do not flicker");
+
+        final GameDate date = season.getDate();
+        season.update(0.5 / 7, false);
         season.togglePause();
+        assertFalse(season.isFlying());
+        assertEquals(9 * 60, season.getMinute());
+        assertTrue(season.getDate().number() - date.number() <= 1);
+        season.togglePause();
+        season.update(STEP, false);
+        season.setSpeed(Pace.NORMAL);
+        assertFalse(season.isFlying());
+        assertEquals(9 * 60.0, season.getMinute(), 200.0, "The same morning");
+
+        season.setSpeed(Pace.COUNT - 1);
+        final double before = season.getTime();
         season.update(STEP, true);
-        assertFalse(season.isQuiet());
-        season.update(1, false);
-        assertTrue(season.isQuiet());
-        assertEquals(5, season.getDate().number() - season.getRules().calendar().start().number());
+        assertFalse(season.isFlying(), "The player needs time to place something");
+        assertEquals(1.0 / 24 / 60 * STEP, season.getTime() - before, 1e-6);
+    }
+
+    /**
+     * Let time pass in steps, until it stops by itself.
+     * 
+     * @param seconds The time, in seconds.
+     */
+    private void pass(double seconds)
+    {
+        for (int i = 0; i < seconds / STEP && !season.isPaused(); i++)
+        {
+            season.update(STEP, false);
+        }
+    }
+
+    /**
+     * Test that a month passes in a second at the last speed, and that the time stops when the first runs of a winter
+     * open, once, but not when the hours are lived.
+     */
+    @Test
+    void testFirstRuns()
+    {
+        season.setSpeed(Pace.COUNT - 1);
+        pass(1);
+        assertEquals(Notice.WINTER_STARTS, season.getNotice(), "Less than a month after the start");
+        boolean told = season.getOperation().countRuns() > 0;
+        int count = 0;
+        season.togglePause();
+        while (season.isWinter())
+        {
+            pass(10);
+            if (season.getNotice() == Notice.FIRST_RUNS)
+            {
+                assertTrue(season.getOperation().countRuns() > 0);
+                assertFalse(told);
+                told = true;
+                count++;
+            }
+            if (season.isWinter())
+            {
+                season.togglePause();
+            }
+        }
+        assertTrue(told);
+        assertTrue(count <= 1);
+
+        final Season slow = TestArea.createSeason(TestArea.create(Start.DEVELOPED), true);
+        slow.setSpeed(Pace.FLYING);
+        while (!slow.isWinter())
+        {
+            slow.update(STEP, false);
+        }
+        slow.setSpeed(Pace.FAST);
+        while (slow.getOperation().countRuns() == 0)
+        {
+            slow.update(0.5, false);
+            assertFalse(slow.isPaused());
+        }
     }
 
     /**
@@ -153,7 +233,7 @@ final class SeasonTest
         assertEquals(146, report.getDays());
         assertTrue(report.getOpenDays() > 30, () -> report.getOpenDays() + " open days");
         assertTrue(report.getTopDepth() > report.getTownDepth());
-        assertTrue(winter < 130, () -> winter + " s at the highest speed");
+        assertTrue(winter < 30, () -> winter + " s at a week in a second");
         assertEquals(Status.SEASON, season.getOperation().getLift(0));
 
         final int year = season.getDate().getYear();
@@ -213,30 +293,26 @@ final class SeasonTest
     }
 
     /**
-     * Test a day lived from hour to hour: its own speeds, never faster by itself, the lifts closed in the night, the
-     * next date after midnight, and the weather that stays until the morning.
+     * Test a day lived from hour to hour: as long by night as by day, the lifts closed in the night then nobody left on the
+     * runs, the next date after midnight, and the weather that stays until the morning.
      */
     @Test
     void testDay()
     {
         final GameDate first = season.getDate();
-        season.setRhythm(Rhythm.DAY);
-        assertTrue(season.isPaused(), "The time stays stopped");
         assertEquals(9 * 60, season.getMinute());
-        season.setSpeed(99);
-        assertEquals(3, season.getSpeed());
+        season.setSpeed(Pace.FAST);
         assertFalse(season.isNight());
-
-        // Three minutes for a day.
-        season.update(60, false);
-        assertFalse(season.isQuiet());
-        assertEquals(first, season.getDate());
         int revision = season.getRevision();
+        double seconds = 0;
         while (!season.isNight())
         {
             season.update(STEP, false);
+            seconds += STEP;
         }
-        assertEquals(17 * 60.0, season.getMinute(), 10.0);
+        assertEquals(8, seconds, 0.1);
+        assertEquals(17 * 60.0, season.getMinute(), 2.0);
+        assertFalse(season.isDeserted(), "The last skiers go down");
         assertTrue(season.getRevision() > revision, "It is shown");
         assertEquals(first, season.getClockDate());
 
@@ -244,22 +320,21 @@ final class SeasonTest
         while (season.getClockDate().equals(first))
         {
             season.update(STEP, false);
+            seconds += STEP;
         }
-        assertEquals(0.0, season.getMinute(), 10.0);
+        assertEquals(15, seconds, 0.1);
+        assertEquals(0.0, season.getMinute(), 2.0);
         assertTrue(season.getRevision() > revision);
         assertTrue(season.isNight());
+        assertTrue(season.isDeserted());
         assertEquals(first, season.getDate(), "The weather and the visitors wait for the morning");
 
-        season.setRhythm(Rhythm.SEASON);
-        assertFalse(season.isNight());
-        assertEquals(0, season.getSpeed());
-        assertEquals(0, season.getMinute() % 60, "Only the hours are told when the days fly by");
-        season.setRhythm(Rhythm.DAY);
-        season.setSpeed(3);
         while (season.isNight())
         {
             season.update(STEP, false);
+            seconds += STEP;
         }
+        assertEquals(24, seconds, 0.1, "The night is not skipped");
         assertEquals(first.plus(1), season.getDate());
         assertEquals(first.plus(1), season.getClockDate());
     }
@@ -449,7 +524,7 @@ final class SeasonTest
         season.setSpeed(2);
         while (!season.isPaused())
         {
-            season.update(STEP, false);
+            TestArea.pass(season);
             if (link.isRunning())
             {
                 running++;
@@ -494,19 +569,20 @@ final class SeasonTest
         assertEquals(before + price, season.getBudget().getPlanned(editor.getResort()));
         assertEquals(ParkStatus.PLANNED, season.getPark().getToday().getStatus());
         final long cash = season.getBudget().getCash();
-        season.togglePause();
-        season.update(season.getRules().calendar().pace().daySeconds() * 1.01, true);
+        season.setSpeed(Pace.FAST);
+        season.update(season.getRules().calendar().pace().fastSeconds() * 1.01, false);
         assertEquals(0, season.getPark().getEditor().getPlanned());
         assertTrue(season.getPark().getEditor().isShaped());
         assertTrue(season.getBudget().getCash() <= cash - price);
 
+        season.setSpeed(Pace.FLYING);
         while (!season.isWinter())
         {
             if (season.isPaused())
             {
                 season.togglePause();
             }
-            season.update(STEP, true);
+            TestArea.pass(season);
         }
         final Fixture box = new Fixture(Feature.BOX, 33, 8);
         assertTrue(season.getPark().getEditor().add(box));
@@ -519,7 +595,7 @@ final class SeasonTest
             {
                 season.togglePause();
             }
-            season.update(STEP, true);
+            TestArea.pass(season);
         }
         assertTrue(season.getPark().getEditor().isBuilt(box));
     }
