@@ -241,7 +241,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
             if (viewer.isOpen())
             {
                 surroundings.turn(viewer.isTurned());
-                surroundings.update(stepSeconds, getSeason(), isPlacing());
+                surroundings.update(stepSeconds, getSeason(), isPlacing(), places.getAltitude(getSeason()));
                 final double nearness = places.park().isOpen() ? 1 : viewer.getCamera().getNearness();
                 answers.getSounds()
                        .update(stepSeconds, getSeason(), places.town().isOpen(), nearness, isPlacing());
@@ -322,6 +322,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
             {
                 crowd.draw(commands, shapes, viewer.getCamera(getUsed()));
             }
+            surroundings.drawVeil(commands);
             surroundings.drawFront(commands, alpha);
         }
         if (loader.isPending())

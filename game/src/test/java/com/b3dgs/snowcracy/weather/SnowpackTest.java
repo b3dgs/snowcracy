@@ -172,4 +172,19 @@ final class SnowpackTest
         pass(Sky.CLEAR, 14, 0, 40);
         assertEquals(0, snowpack.getDepth(MIDDLE, Exposure.NORTH));
     }
+
+    /**
+     * Test the altitude from which the ground is white: none before the snow, then over the rain.
+     */
+    @Test
+    void testLine()
+    {
+        final Snowpack ground = new Snowpack(1000, 3000);
+        assertEquals(Double.POSITIVE_INFINITY, ground.getLine(Exposure.NORTH));
+        ground.update(new Weather(Sky.WET, 12, 6, 30, 0.35, 20));
+        final double line = ground.getLine(Exposure.NORTH);
+        assertTrue(line > 1000 && line < 3000, () -> "White from " + line + " m");
+        assertTrue(ground.getDepth(line, Exposure.NORTH) >= 5);
+        assertTrue(ground.getDepth(line - 50, Exposure.NORTH) < 5);
+    }
 }
