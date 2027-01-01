@@ -29,6 +29,7 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.snowcracy.calendar.GameDate;
 import com.b3dgs.snowcracy.calendar.Rhythm;
+import com.b3dgs.snowcracy.construction.Progress;
 import com.b3dgs.snowcracy.economy.Budget;
 import com.b3dgs.snowcracy.economy.Entry;
 import com.b3dgs.snowcracy.economy.Ledger;
@@ -39,6 +40,7 @@ import com.b3dgs.snowcracy.map.PisteMap;
 import com.b3dgs.snowcracy.map.Start;
 import com.b3dgs.snowcracy.map.TestArea;
 import com.b3dgs.snowcracy.operation.Status;
+import com.b3dgs.snowcracy.operation.Works;
 import com.b3dgs.snowcracy.resort.GroundPoint;
 import com.b3dgs.snowcracy.resort.LiftType;
 import com.b3dgs.snowcracy.resort.ResortEditor;
@@ -194,6 +196,63 @@ final class SeasonTest
 
         run(days);
         assertTrue(days.isLiftRemovable(0));
+    }
+
+    /**
+     * Test that a lift takes days to build, is paid once it is finished, and that the works go on in winter.
+     */
+    @Test
+    void testWorks()
+    {
+        final PisteMap area = TestArea.create(Start.EMPTY);
+        final Season days = TestArea.createSeason(area, false);
+        final ResortEditor editor = area.getEditor();
+        final GroundPoint town = editor.getResort().stations().get(0).getPoint();
+        days.togglePause();
+        while (days.getRules().calendar().works().contains(days.getDate().plus(3)))
+        {
+            pass(days);
+        }
+        editor.add(editor.draftLift(List.of(town, new GroundPoint(town.x(), town.y() + 1000)), LiftType.CHAIR_2));
+        days.refresh();
+        final Works works = days.getOperation().getWorks();
+        final int needed = works.getProgress(editor.getResort(), editor.getResort().lifts().get(0)).days();
+        assertTrue(needed > 3);
+        final long cost = days.getBudget().getWorks(editor.getResort());
+        pass(days);
+        assertEquals(new Progress(1, needed),
+                     works.getProgress(editor.getResort(), editor.getResort().lifts().get(0)));
+        assertFalse(days.isQuiet());
+        assertTrue(editor.isUndoable(), "The works can be given up until they are finished");
+        assertEquals(0, days.getBudget().getCurrent().get(Entry.WORKS));
+        for (int i = 1; i < needed; i++)
+        {
+            assertEquals(Status.PLANNED, days.getOperation().getLift(0));
+            pass(days);
+        }
+        assertTrue(days.isWinter());
+        assertNotEquals(Status.PLANNED, days.getOperation().getLift(0));
+        assertEquals(cost, days.getBudget().getCurrent().get(Entry.WORKS));
+        assertFalse(editor.isUndoable());
+        assertFalse(days.isLiftRemovable(0));
+    }
+
+    /**
+     * Let a day pass.
+     * 
+     * @param days The days.
+     */
+    private static void pass(Season days)
+    {
+        final GameDate date = days.getDate();
+        if (days.isPaused())
+        {
+            days.togglePause();
+        }
+        while (days.getDate().equals(date))
+        {
+            days.update(STEP, true);
+        }
     }
 
     /**
@@ -375,6 +434,12 @@ final class SeasonTest
         run(season);
         assertEquals(price, link.getValue());
         assertEquals(0, link.getPlanned());
+        while (!season.isWinter())
+        {
+            // The bank tells that the money is short once the works are paid.
+            run(season);
+            season.togglePause();
+        }
 
         final int running = countLinked(link, other);
         assertTrue(running > 0);

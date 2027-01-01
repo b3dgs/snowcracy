@@ -16,19 +16,21 @@
  */
 package com.b3dgs.snowcracy.season;
 
+import com.b3dgs.snowcracy.construction.Progress;
 import com.b3dgs.snowcracy.economy.LinkAccount;
 import com.b3dgs.snowcracy.economy.Prices;
 import com.b3dgs.snowcracy.link.Border;
 import com.b3dgs.snowcracy.link.LinkFinder;
 import com.b3dgs.snowcracy.link.LinkPlan;
+import com.b3dgs.snowcracy.operation.WorkRules;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.resort.Text;
 import com.b3dgs.snowcracy.save.StateReader;
 import com.b3dgs.snowcracy.save.StateWriter;
 
 /**
- * The cable car that links a neighbor to the first resort: the player asks for it, it is built with the works of the
- * next winter, and it runs on the days skiers can reach it on both sides and come back.
+ * The cable car that links a neighbor to the first resort: the player asks for it, its works last some days of the
+ * works season, and it runs on the days skiers can reach it on both sides and come back.
  */
 public final class ResortLink implements LinkAccount
 {
@@ -36,6 +38,8 @@ public final class ResortLink implements LinkAccount
     private static final String PLAN_KEY = "plan";
     /** Saved works. */
     private static final String BUILT_KEY = "built";
+    /** Saved days of works. */
+    private static final String DAYS_KEY = "days";
 
     /** The first resort. */
     private final ResortDays first;
@@ -53,6 +57,8 @@ public final class ResortLink implements LinkAccount
     private LinkPlan plan;
     /** Whether it is built. */
     private boolean built;
+    /** The days of works done. */
+    private int done;
     /** What it does today. */
     private LinkStatus status = LinkStatus.NONE;
 
@@ -192,16 +198,54 @@ public final class ResortLink implements LinkAccount
         {
             plan = isPlanned() ? null : getOffer();
             built = false;
+            done = 0;
             other.refresh();
         }
     }
 
     /**
-     * Build the cable car that is planned.
+     * Work for a day on the cable car that is planned.
+     * 
+     * @param open Whether new works can start.
      */
-    void build()
+    void build(boolean open)
     {
-        built = plan != null;
+        if (plan != null && !built && (open || done > 0))
+        {
+            done++;
+            built = done >= getDays();
+        }
+    }
+
+    /**
+     * Get how long the works last.
+     * 
+     * @return The days.
+     */
+    private int getDays()
+    {
+        final WorkRules rules = other.getOperation().getWorks().getRules();
+        return plan.isPath() ? rules.path() : rules.getDays(plan.type(), plan.getLength());
+    }
+
+    /**
+     * Tell whether the works are in progress.
+     * 
+     * @return <code>true</code> if they are.
+     */
+    boolean isWorking()
+    {
+        return plan != null && !built && done > 0;
+    }
+
+    /**
+     * Get how far the works are.
+     * 
+     * @return The progress, <code>null</code> if nothing is planned.
+     */
+    public Progress getProgress()
+    {
+        return plan == null || built ? null : new Progress(done, getDays());
     }
 
     /**
@@ -213,6 +257,7 @@ public final class ResortLink implements LinkAccount
         {
             // A station it needs is not planned any more.
             plan = null;
+            done = 0;
         }
         if (plan == null)
         {
@@ -243,6 +288,7 @@ public final class ResortLink implements LinkAccount
         {
             file.putPart(PLAN_KEY, plan::write);
             file.put(BUILT_KEY, built);
+            file.put(DAYS_KEY, done);
         }
     }
 
@@ -255,6 +301,7 @@ public final class ResortLink implements LinkAccount
     {
         plan = file.has(PLAN_KEY) ? LinkPlan.read(file.getPart(PLAN_KEY)) : null;
         built = file.getBoolean(BUILT_KEY, false);
+        done = file.getInt(DAYS_KEY, 0);
     }
 
     @Override

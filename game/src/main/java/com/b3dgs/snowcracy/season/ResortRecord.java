@@ -212,7 +212,7 @@ final class ResortRecord
         {
             for (final Run run : resort.getResort().runs())
             {
-                length += resort.isBuilt(run) ? run.profile().length() : 0;
+                length += resort.getOperation().getWorks().isBuilt(run) ? run.profile().length() : 0;
             }
         }
         return length / KILOMETER;
@@ -232,7 +232,7 @@ final class ResortRecord
             final double town = resort.stations().get(0).altitude();
             for (final Lift lift : resort.lifts())
             {
-                if (days.isBuilt(lift))
+                if (days.getOperation().getWorks().isBuilt(resort, lift))
                 {
                     drop = Math.max(drop, resort.stations().get(lift.to()).altitude() - town);
                 }
@@ -255,7 +255,7 @@ final class ResortRecord
             resort.getResort()
                   .runs()
                   .stream()
-                  .filter(run -> !run.grade().isRoute() && resort.isBuilt(run))
+                  .filter(run -> !run.grade().isRoute() && resort.getOperation().getWorks().isBuilt(run))
                   .forEach(run -> grades.add(run.grade()));
         }
         return grades.size();
@@ -269,9 +269,13 @@ final class ResortRecord
     private int countTypes()
     {
         final Set<LiftType> types = EnumSet.noneOf(LiftType.class);
-        for (final ResortDays resort : resorts)
+        for (final ResortDays days : resorts)
         {
-            resort.getResort().lifts().stream().filter(resort::isBuilt).forEach(lift -> types.add(lift.type()));
+            final Resort resort = days.getResort();
+            resort.lifts()
+                  .stream()
+                  .filter(lift -> days.getOperation().getWorks().isBuilt(resort, lift))
+                  .forEach(lift -> types.add(lift.type()));
         }
         return types.size();
     }

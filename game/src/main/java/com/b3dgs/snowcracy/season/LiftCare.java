@@ -16,7 +16,10 @@
  */
 package com.b3dgs.snowcracy.season;
 
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Set;
 
 import com.b3dgs.snowcracy.calendar.GameDate;
 import com.b3dgs.snowcracy.economy.Budget;
@@ -87,15 +90,34 @@ final class LiftCare
     }
 
     /**
-     * Do what was planned, when the winter starts.
+     * Work for a day on what is planned on the mountain. A lift that is finished is new, and nothing before it can be
+     * undone.
+     * 
+     * @param open Whether new works can start.
      */
-    void build()
+    void build(boolean open)
     {
         final Resort resort = editor.getResort();
-        budget.build(resort);
+        final Set<Lift> old = Collections.newSetFromMap(new IdentityHashMap<>());
+        resort.lifts().stream().filter(lift -> works.isBuilt(resort, lift)).forEach(old::add);
+        if (works.pass(resort, open))
+        {
+            maintenance.build(resort, old::contains);
+            works.clean(resort);
+            editor.settle();
+        }
+    }
+
+    /**
+     * Do the overhauls, when the winter starts, and keep the changes of the works season for good.
+     */
+    void overhaul()
+    {
+        final Resort resort = editor.getResort();
+        budget.repair(getOverhaulCost(resort));
         maintenance.build(resort, lift -> works.isBuilt(resort, lift) && !operation.isOverhauled(resort, lift));
         operation.getOrders().endOverhauls();
-        works.build(resort);
+        works.clean(resort);
         editor.settle();
     }
 

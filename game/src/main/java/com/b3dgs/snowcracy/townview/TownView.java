@@ -31,6 +31,7 @@ import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.tilemap.IsometricLayout;
 import com.b3dgs.lionengine.tilemap.TileLayoutView;
 import com.b3dgs.lionengine.tilemap.TileMap;
+import com.b3dgs.snowcracy.construction.WorkBar;
 import com.b3dgs.snowcracy.daylight.Light;
 import com.b3dgs.snowcracy.isometric.Atlas;
 import com.b3dgs.snowcracy.isometric.IsometricLight;
@@ -38,6 +39,7 @@ import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.numeric.Pause;
 import com.b3dgs.snowcracy.town.Cell;
 import com.b3dgs.snowcracy.town.Structure;
+import com.b3dgs.snowcracy.town.StructureType;
 import com.b3dgs.snowcracy.town.TownEditor;
 import com.b3dgs.snowcracy.town.TownGround;
 import com.b3dgs.snowcracy.town.TownPlan;
@@ -76,7 +78,9 @@ public final class TownView // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
     /** The depth of the snow that covers all, in centimeters. */
     private static final double DEEP = 30;
     /** The opacity of what is only planned. */
-    private static final float PLANNED = 0.6F;
+    private static final float PLANNED = 0.35F;
+    /** The size of a unit of the bar of the works, in cells. */
+    private static final double BAR = 0.025;
     /** The opacity of what is at the pointer. */
     private static final float GHOST = 0.8F;
     /** The color of what cannot be placed. */
@@ -306,6 +310,7 @@ public final class TownView // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
             draw(commands, items.get(i));
         }
         life.drawAir(commands, town);
+        drawWorks(commands, shapes);
         drawSelected(commands, shapes, planning);
         drawGhost(commands, planning);
     }
@@ -334,11 +339,19 @@ public final class TownView // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
      */
     private void draw(CommandBuffer commands, TownScenery.Item item)
     {
-        if (draw(commands, item, sheet.getThing(item.thing())))
+        final Atlas.Region region = sheet.getThing(item.thing());
+        if (item.share() < 1)
         {
-            commands.tint(hour.getTint()).alpha(item.planned() ? PLANNED : 1);
+            // It grows from the ground.
+            final int walls = (int) Math.round(region.height() * item.share());
+            drawPart(commands, item, region, 0, region.height() - walls, PLANNED);
+            drawPart(commands, item, region, region.height() - walls, walls, 1);
+        }
+        else if (draw(commands, item, region))
+        {
+            commands.tint(hour.getTint()).alpha(1);
             final Atlas.Region lights = sheet.getLights(item.thing());
-            if (hour.getLamps() > 0 && !item.planned() && lights != null && draw(commands, item, lights))
+            if (hour.getLamps() > 0 && lights != null && draw(commands, item, lights))
             {
                 commands.alpha((float) life.getLamps(item));
             }
@@ -346,7 +359,30 @@ public final class TownView // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
     }
 
     /**
-     * Draw a part of the picture at the place of a thing.
+     * Draw some lines of the picture of a building.
+     * 
+     * @param commands The frame.
+     * @param item The building, or a part of it.
+     * @param region Its picture.
+     * @param from The first line.
+     * @param lines The count of lines.
+     * @param alpha How much it hides what is behind, from 0 to 1.
+     */
+    private void drawPart(CommandBuffer commands,
+                          TownScenery.Item item,
+                          Atlas.Region region,
+                          int from,
+                          int lines,
+                          float alpha)
+    {
+        if (lines > 0 && draw(commands, item, region, from, lines))
+        {
+            commands.tint(hour.getTint()).alpha(alpha);
+        }
+    }
+
+    /**
+     * Draw a picture at the place of a thing.
      * 
      * @param commands The frame.
      * @param item The thing.
@@ -355,16 +391,31 @@ public final class TownView // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
      */
     private boolean draw(CommandBuffer commands, TownScenery.Item item, Atlas.Region region)
     {
+        return draw(commands, item, region, 0, region.height());
+    }
+
+    /**
+     * Draw some lines of a picture at the place of a thing.
+     * 
+     * @param commands The frame.
+     * @param item The thing.
+     * @param region Its picture.
+     * @param from The first line.
+     * @param lines The count of lines.
+     * @return <code>true</code> if it is in the frame.
+     */
+    private boolean draw(CommandBuffer commands, TownScenery.Item item, Atlas.Region region, int from, int lines)
+    {
         final boolean whole = item.strip() == TownScenery.WHOLE;
         final int half = sheet.getCell() / 2;
         final int width = whole ? region.width() : half;
         final int x = camera.getX(item.across());
-        final int y = camera.getY(item.down()) - region.height();
+        final int y = camera.getY(item.down()) - region.height() + from;
         final boolean seen = x + width > 0 && x < camera.getFrameWidth()
-                             && y + region.height() > 0 && y < camera.getFrameHeight();
+                             && y + lines > 0 && y < camera.getFrameHeight();
         if (seen)
         {
-            commands.add(texture, region.x() + (whole ? 0 : item.strip() * half), region.y(), width, region.height())
+            commands.add(texture, region.x() + (whole ? 0 : item.strip() * half), region.y() + from, width, lines)
                     .position((float) x, (float) y);
         }
         return seen;
@@ -390,6 +441,34 @@ public final class TownView // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
         for (int i = 0; i < roads.size(); i++)
         {
             fill(commands, shapes, roads.get(i), PLANNED_GROUND);
+        }
+    }
+
+    /**
+     * Draw the bars of the works over the buildings that are not finished.
+     * 
+     * @param commands The frame.
+     * @param shapes Draws the bars.
+     */
+    private void drawWorks(CommandBuffer commands, Shapes shapes)
+    {
+        final double unit = Math.max(1, BAR * camera.getCell());
+        final List<Structure> structures = town.getPlan().getStructures();
+        for (int i = 0; i < structures.size(); i++)
+        {
+            final Structure structure = structures.get(i);
+            if (!town.isBuilt(structure))
+            {
+                final int across = structure.tx() + structure.ty();
+                final StructureType type = structure.type();
+                final int height = sheet.getThing(type.ordinal()).height();
+                WorkBar.draw(commands,
+                             shapes,
+                             (camera.getX(across) + camera.getX(across + type.getWidth() + type.getHeight())) / 2.0,
+                             camera.getY(structure.tx() + type.getWidth() - structure.ty()) - (double) height,
+                             unit,
+                             town.getProgress(structure).getShare());
+            }
         }
     }
 
