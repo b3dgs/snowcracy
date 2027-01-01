@@ -39,7 +39,7 @@ final class Conditions
     /** The space between a name and its value, in letters. */
     private static final double AFTER = 0.5;
     /** The least space between two figures, in letters. */
-    private static final double SPACE = 1.4;
+    private static final double SPACE = 1;
     /** The strongest wind shown, in kilometers per hour. */
     private static final int MOST_WIND = 199;
     /** The most skiers shown. */
@@ -59,6 +59,8 @@ final class Conditions
     private final List<Label> values = new ArrayList<>();
     /** The room of each figure, in pixels. */
     private final List<Double> rooms = new ArrayList<>();
+    /** The least width, in pixels. */
+    private double least;
     /** The size of the letters, in pixels. */
     private int letter = 1;
 
@@ -154,21 +156,29 @@ final class Conditions
      * Take the room for the widest values, so that nothing moves when one changes.
      * 
      * @param size The size of the letters, in pixels.
-     * @return The least width of the line, in pixels.
      */
-    double measure(int size)
+    void measure(int size)
     {
         letter = size;
         rooms.clear();
         final List<String> widest = getValues(MOST_WIND, PERCENT, PERCENT, MOST_SKIERS);
-        double width = (widest.size() - 1) * SPACE * size;
+        least = (widest.size() - 1) * SPACE * size;
         for (int i = 0; i < widest.size(); i++)
         {
             final double room = getWidth(getNames().get(i)) + AFTER * size + getWidth(widest.get(i));
             rooms.add(Double.valueOf(room));
-            width += room;
+            least += room;
         }
-        return width;
+    }
+
+    /**
+     * Get the least width of the line.
+     * 
+     * @return The width, in pixels.
+     */
+    double getWidth()
+    {
+        return least;
     }
 
     /**

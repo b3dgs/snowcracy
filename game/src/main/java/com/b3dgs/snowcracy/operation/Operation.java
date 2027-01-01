@@ -24,6 +24,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.IntStream;
 
+import com.b3dgs.snowcracy.avalanche.DangerLevel;
 import com.b3dgs.snowcracy.maintenance.Maintenance;
 import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.resort.Access;
@@ -83,6 +84,8 @@ public final class Operation
     private boolean dark;
     /** Whether avalanches threaten the steep runs. */
     private boolean unstable;
+    /** The danger of avalanches. */
+    private DangerLevel danger = DangerLevel.LOW;
     /** The slope of the steep runs, in percent. */
     private double steepest = Double.MAX_VALUE;
     /** The people at work. */
@@ -129,6 +132,26 @@ public final class Operation
         dark = powerCut;
         unstable = avalanches;
         steepest = slope;
+    }
+
+    /**
+     * Set the danger of avalanches on the mountain.
+     * 
+     * @param level The level of the day.
+     */
+    public void setDanger(DangerLevel level)
+    {
+        danger = level;
+    }
+
+    /**
+     * Get the danger of avalanches on the mountain.
+     * 
+     * @return The level of the day.
+     */
+    public DangerLevel getDanger()
+    {
+        return danger;
     }
 
     /**

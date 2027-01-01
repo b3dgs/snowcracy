@@ -68,12 +68,7 @@ final class HudTest
     /** The textures. */
     private final RecordingBackend renderer = new RecordingBackend();
     /** The buttons and the panel. */
-    private final Hud hud = new Hud(Game.createResources(),
-                                    renderer.getTextureStore(),
-                                    Fonts.load(Game.createResources()),
-                                    strings,
-                                    new Volumes(),
-                                    true);
+    private final Hud hud = create(Strings.REFERENCE);
     /** The area. */
     private final PisteMap map = TestArea.create(Start.EMPTY);
     /** Its view. */
@@ -91,6 +86,22 @@ final class HudTest
         super();
         hud.setPlace(WIDTH, HEIGHT, PANEL, PANEL);
         hud.setDayPlace(0, false, HEIGHT, HEIGHT);
+    }
+
+    /**
+     * Create the buttons and the panel.
+     * 
+     * @param language The language.
+     * @return What is over the map.
+     */
+    private Hud create(String language)
+    {
+        return new Hud(Game.createResources(),
+                       renderer.getTextureStore(),
+                       Fonts.load(Game.createResources()),
+                       Strings.load(Game.createResources(), language),
+                       new Volumes(),
+                       true);
     }
 
     /**
@@ -286,7 +297,8 @@ final class HudTest
     }
 
     /**
-     * Test that the day hides no button of the tools nor of the zoom, on both sides, from a phone to a large display.
+     * Test that the day hides no button of the tools nor of the zoom, on both sides, from a phone to a large display,
+     * in each language.
      * 
      * @param frameWidth The width of the frame.
      * @param frameHeight The height of the frame.
@@ -298,7 +310,25 @@ final class HudTest
     })
     void testDayAndButtons(int frameWidth, int frameHeight)
     {
-        hud.setPlace(frameWidth, frameHeight, PANEL, PANEL);
+        for (final String language : Strings.LANGUAGES)
+        {
+            final Hud shown = create(language);
+            checkButtons(shown, frameWidth, frameHeight, language);
+            shown.close();
+        }
+    }
+
+    /**
+     * Check that the day hides no button.
+     * 
+     * @param shown The buttons and the panel.
+     * @param frameWidth The width of the frame.
+     * @param frameHeight The height of the frame.
+     * @param language The language.
+     */
+    private void checkButtons(Hud shown, int frameWidth, int frameHeight, String language)
+    {
+        shown.setPlace(frameWidth, frameHeight, PANEL, PANEL);
         final Set<Command> expected = EnumSet.copyOf(Command.TOOLS);
         expected.addAll(EnumSet.of(Command.CLOSER, Command.FARTHER));
         for (final boolean right : new boolean[]
@@ -306,24 +336,23 @@ final class HudTest
             false, true
         })
         {
-            hud.setDayPlace(right ? frameWidth - 10.0 : 10, right, frameHeight * 0.88, frameHeight);
-            hud.show(planning, season, null, null);
+            shown.setDayPlace(right ? frameWidth - 10.0 : 10, right, frameHeight * 0.88, frameHeight);
+            shown.show(planning, season, null, null);
             final Set<Command> found = EnumSet.noneOf(Command.class);
             for (int y = 0; y < frameHeight; y += 5)
             {
                 for (int x = 0; x < frameWidth; x += 5)
                 {
-                    final Command command = hud.find(x, y);
+                    final Command command = shown.find(x, y);
                     if (expected.contains(command))
                     {
                         found.add(command);
-                        assertFalse(hud.isOnDay(x, y), command + " at " + frameWidth + " x " + frameHeight);
+                        assertFalse(shown.isOnDay(x, y), command + " in " + language + " at " + frameWidth + " x " + frameHeight);
                     }
                 }
             }
             assertEquals(expected, found);
         }
-        hud.close();
     }
 
     /**

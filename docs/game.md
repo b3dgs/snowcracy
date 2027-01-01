@@ -431,6 +431,7 @@ values are data, in the folder `season/` of the resources, which the editor chec
 |---|---|
 | `calendar.json` | First day, winter season (1 December to 25 April), works season (the rest of the year), school holidays, closing hour of the lifts, speeds |
 | `climate.json` | Temperatures, snow and rain, dry spells, storms |
+| `avalanche.json` | How long the fresh snow stays unstable, what the wind, the thaw and the steep slopes add, and the levels of the danger of avalanches |
 | `operation.json` | Snow a run and a drag lift need, wind each type of lift runs in |
 | `snowmaking.json` | Season and depths of the snow cannons, width and density of their snow, humidity of the air |
 | `maintenance.json` | Life of each type of lift between two overhauls, breakdowns and their repairs ([Wear and breakdowns](#wear-and-breakdowns)) |
@@ -471,6 +472,16 @@ values are data, in the folder `season/` of the resources, which the editor chec
   - A selected open run tells the side it mostly faces, then the hours its snow changes in the middle of this side, as
     "9:00 hard · 10:00 packed · 13:00 soft". In the season the text stays the same for the whole day. In a day lived
     hour by hour it leaves out what is passed. The snow report has the snow of most of the day in the season, and the one of the hour in a day.
+- **Danger of avalanches.** `Avalanches` gives the level of each day on the European scale: 1 low, 2 moderate, 3 considerable,
+  4 high, 5 very high (REQ-55, P-90). It is one level for the whole area, the one of its most dangerous slopes, read on every
+  side at 60 and 90 % of the height of the mountain.
+  - It counts the snow that is not settled yet: the one of the day, and the one of the days before, of which 70 % is still
+    unstable a day later, or half when it does not freeze. Gusts from 30 to 90 km/h add up to 35 % to it. Each millimeter of
+    thawed water or of rain counts for 1 cm. The share of the high ground over 58 % (30°) then multiplies it by 0.7 to 1.3.
+  - From 10 cm the level is 2, from 34 cm it is 3, from 76 cm it is 4 and from 130 cm it is 5. Under 30 cm of snow on the ground
+    nothing slides. Simulated over ten winters on four areas, the levels hold for 23, 41, 29, 6 and 0.5 % of the days.
+  - The level closes nothing by itself: the steep runs close with the [event](#events) of the same name, which needs level 3. The
+    level is never told under 3 while it closes them.
 - **Works.** What is planned is built all at once when the winter starts. What is planned in winter waits for the
   next one. What is built can be removed in the works season only, and can no longer be undone.
 - **Opening.** Lifts and runs open and close by themselves each day (REQ-60), in winter only, unless the player takes it
@@ -481,12 +492,14 @@ values are data, in the folder `season/` of the resources, which the editor chec
 
 `SeasonPanel` shows the day at the bottom of the map, on the side away from the town, as the snow report at the entrance
 of a resort: the date, the season or the holidays, the money and the visitors, then in large figures the snow at the
-highest station and in the town, the runs and the lifts open, and the weather of four days with the temperature half way
-up. Under them,
+highest station and in the town, the runs and the lifts open, the weather of four days with the temperature half way
+up, and beside it the danger of avalanches (`DangerSign`): a mountain in the color of the level on the European scale, from green
+yellow to red, black with red checks for the highest, with its number in it and its name under it. Under them,
 one line has the gusts at the highest station, the share of the sky under clouds, how thick the fog of the valley is, and
 the skiers on the mountain now, each with a ski pass: 0 at night and when no run is open. A figure that is not needed at a glance goes to a card instead. The board has one size for a language, that of its
 longest texts and largest values, and stands over the legend, which it leaves visible. On a small display it goes to the
-other side of the map rather than over the buttons of the tools. A red
+other side of the map rather than over the buttons of the tools. Where it stays
+beside them, the forecast keeps as many days as there is room for, two at least. A red
 no-entry sign marks what is built and closed in winter, and the panel under the title says why once it is selected.
 
 The map shows the snow of the day (REQ-27), from the depth at each altitude and on each exposure:
@@ -613,7 +626,7 @@ and without the engine renderer, and `ResortPlace` tells what is possible in the
 | Event | When it can happen | Left alone | With an answer |
 |---|---|---|---|
 | Rocks on the road | Thaw in town | 3 to 5 days with half of the day visitors, 7 in 10 of those who stay, and half of the [road](#road-access) closed | 8 in 10 come, and the road is clear the next day |
-| Danger of avalanches | A lot of snow in a day, a run of 45 % or more could open | These runs are closed for 2 to 4 days | They open the next day |
+| Danger of avalanches | Snow on a day of [level 3](#calendar-snow-and-opening) or more, a run of 45 % or more could open | These runs are closed for 2 to 4 days | They open the next day |
 | Power cut | Storm | All the lifts and cables stop for 1 to 3 days | Generators run them |
 | Strike | School holidays, 4 lifts or more | 4 to 8 days with fewer and less satisfied visitors | Over the next day |
 | Winter flu | January and February, many visitors | 6 to 10 days with fewer and less satisfied visitors | Almost nothing is felt, 3 days at most |
@@ -1141,7 +1154,7 @@ the class it tests. The shared logic of the `game` module:
 |---|---|---|
 | `com.b3dgs.snowcracy` | `Game`, what the launchers and the editor call: update rate, resources, launch options, first scene. It holds no rule of the game | All the packages below |
 | `com.b3dgs.snowcracy.scene` | The scenes: their state and the frame they draw. `MapScene`, `TownScreen`, `ParkScreen`, `SetupScreen` | `evening`, `eveningview`, `snowpark`, `parkview`, `parklife`, `isometric`, `audio`, `atmosphere`, `daylight`, `hud`, `guide`, `setup`, `difficulty`, `planning`, `town`, `townview`, `crowd`, `traffic`, `road`, `visitors`, `season`, `staff`, `viewer`, `map`, `overlay`, `painting`, `link`, `resort`, `save`, `strings`, `terrain`, `numeric`, the engine |
-| `com.b3dgs.snowcracy.hud` | The buttons, the panel, the cards of a lift, of snow cannons, of the visitors, of the budget, of the staff, of the road, of the stamps, of the ski school and of what happens, the day over the map, those of the town and of the snowpark, and the panel of a new game: `Hud`, `TownHud`, `ParkHud`, `SeasonPanel`, `PriceTag`, `DataCard`, `VisitorCard`, `PageCards`, `BudgetCard`, `StaffCard`, `RoadCard`, `StampCard`, `SchoolCard`, `Postcard`, `FigureCard`, `SoundPage`, `SetupPanel`, `GuideNote` | `evening`, `snowpark`, `audio`, `guide`, `setup`, `difficulty`, `planning`, `town`, `season`, `goals`, `road`, `traffic`, `events`, `visitors`, `school`, `crowd`, `economy`, `snowmaking`, `operation`, `maintenance`, `staff`, `weather`, `calendar`, `map`, `terrain`, `overlay`, `painting`, `link`, `resort`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.hud` | The buttons, the panel, the cards of a lift, of snow cannons, of the visitors, of the budget, of the staff, of the road, of the stamps, of the ski school and of what happens, the day over the map, those of the town and of the snowpark, and the panel of a new game: `Hud`, `TownHud`, `ParkHud`, `SeasonPanel`, `PriceTag`, `DataCard`, `VisitorCard`, `PageCards`, `BudgetCard`, `StaffCard`, `RoadCard`, `StampCard`, `SchoolCard`, `Postcard`, `FigureCard`, `SoundPage`, `SetupPanel`, `GuideNote` | `avalanche`, `evening`, `snowpark`, `audio`, `guide`, `setup`, `difficulty`, `planning`, `town`, `season`, `goals`, `road`, `traffic`, `events`, `visitors`, `school`, `crowd`, `economy`, `snowmaking`, `operation`, `maintenance`, `staff`, `weather`, `calendar`, `map`, `terrain`, `overlay`, `painting`, `link`, `resort`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.guide` | What a new player should do next, and its marks on the map: `Guide`, `Advice`, `LiftIdea`, `GuideMarks` | `planning`, `season`, `resort`, `viewer`, `map`, `overlay`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.audio` | What is heard: `Soundscape`, `Effect`, `Ambience`, `Tune`, `Volumes` | `townlife`, `season`, `events`, `calendar`, `weather`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.setup` | The settings the player chooses for a new game: `NewGame`, `Setting`, `Section` | `difficulty`, `map`, `terrain`, `numeric` |
@@ -1155,18 +1168,19 @@ the class it tests. The shared logic of the `game` module:
 | `com.b3dgs.snowcracy.evening` | The torchlight descent and the fireworks of the holidays, when they are held and their way: `Evening`, `Descent`, `EveningRules` | `difficulty`, `visitors`, `calendar`, `resort`, the engine |
 | `com.b3dgs.snowcracy.eveningview` | The torches and the fireworks on the display: `EveningEffects`, `TorchLine`, `Fireworks` | `evening`, `season`, `visitors`, `audio`, `crowd`, `viewer`, `map`, `resort`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.crowd` | The skiers who move on the map: `Crowd`, `CrowdPainter` | `visitors`, `school`, `viewer`, `map`, `overlay`, `resort`, `numeric`, the engine |
-| `com.b3dgs.snowcracy.season` | The days of a resort, and what they change: `Season`, `SeasonRules`. What the resorts of the player share, the time, the weather and the snow, is in `Country`, and what the days change in one of them in `ResortDays` | `evening`, `snowpark`, `goals`, `events`, `difficulty`, `town`, `economy`, `visitors`, `calendar`, `weather`, `operation`, `maintenance`, `staff`, `road`, `snowmaking`, `link`, `resort`, `terrain`, `save`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.season` | The days of a resort, and what they change: `Season`, `SeasonRules`. What the resorts of the player share, the time, the weather and the snow, is in `Country`, and what the days change in one of them in `ResortDays` | `avalanche`, `evening`, `snowpark`, `goals`, `events`, `difficulty`, `town`, `economy`, `visitors`, `calendar`, `weather`, `operation`, `maintenance`, `staff`, `road`, `snowmaking`, `link`, `resort`, `terrain`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.road` | How the visitors reach the resort, its car parks away from the town and its shuttles: `RoadAccess`, `RoadMap`, `Marshal`, `RoadRules` | `difficulty`, `weather`, `resort`, `terrain`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.traffic` | The vehicles and the car parks on the map: `RoadTraffic`, `TrafficPainter`, `ParkSign` | `road`, `season`, `town`, `crowd`, `calendar`, `viewer`, `map`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.events` | What happens by chance, and the answers of the player: `Events`, `EventType`, `EventRules` | `difficulty`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.visitors` | Who comes, where they ski and what they think: `Visitors`, `Traffic`, `DayJudge`, `VisitorRules` | `snowpark`, `school`, `difficulty`, `town`, `operation`, `weather`, `calendar`, `resort`, `terrain`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.school` | What the ski school teaches, and its badges: `Course`, `Lessons`, `SchoolDay`, `BadgeBook`, `SchoolRules` | `resort`, `save`, the engine |
 | `com.b3dgs.snowcracy.town` | The town, its buildings, roads and services, and what the player does there: `TownEditor`, `TownPlanning`, `TownRules`, `Amenities` | `difficulty`, `save`, `numeric`, the engine |
-| `com.b3dgs.snowcracy.operation` | What is built, what is open and what the player asks: `Works`, `Operation`, `Orders`, `OperationRules` | `maintenance`, `staff`, `snowmaking`, `weather`, `resort`, `terrain`, `save`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.operation` | What is built, what is open and what the player asks: `Works`, `Operation`, `Orders`, `OperationRules` | `avalanche`, `maintenance`, `staff`, `snowmaking`, `weather`, `resort`, `terrain`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.maintenance` | How the lifts wear, break down and are repaired: `Maintenance`, `MaintenanceRules` | `difficulty`, `resort`, `save`, the engine |
 | `com.b3dgs.snowcracy.staff` | Who works in the resort in winter, how many can be hired and their pay, and how each one lives the winter: `Staff`, `Worker`, `Labor`, `StaffRules` | `difficulty`, `calendar`, `resort`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.snowmaking` | The snow cannons at work and their snow: `Snowmaking`, `SnowmakingRules` | `weather`, `calendar`, `resort`, `terrain`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.economy` | What things cost, and the money of the resorts: `Prices`, `Budget`, `Treasury`, `Loan`, `Solvency`, `BudgetRules` | `difficulty`, `visitors`, `school`, `operation`, `maintenance`, `calendar`, `resort`, `save`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.avalanche` | The danger of avalanches of each day: `Avalanches`, `DangerLevel`, `AvalancheRules` | `weather`, `terrain`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.weather` | The weather and the snow: `WeatherSource`, `Snowpack`, `Climate` | `difficulty`, `calendar`, `terrain`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.difficulty` | How heavily each thing weighs on the game: `Difficulty`, `Weight`, `Preset` | `save` |
 | `com.b3dgs.snowcracy.goals` | What the player aims for, and the levels reached: `Goal`, `Goals`, `GoalRules` | `save`, the engine |

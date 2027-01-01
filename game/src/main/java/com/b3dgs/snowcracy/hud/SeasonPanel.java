@@ -30,8 +30,8 @@ import com.b3dgs.snowcracy.season.Season;
 
 /**
  * Shows the day as the snow report at the entrance of a resort: the date with the money and the visitors, then the snow
- * and what is open in large figures, beside the forecast in signs. The buttons of the time are over it. Its size only
- * follows the language and the size of the letters.
+ * and what is open in large figures, beside the forecast in signs and the danger of avalanches. The buttons of the time
+ * are over it. Its size only follows the language and the size of the letters.
  */
 final class SeasonPanel
 {
@@ -81,7 +81,7 @@ final class SeasonPanel
     private final ReportFigure visitors;
     /** The snow and what is open. */
     private final List<ReportFigure> figures = new ArrayList<>();
-    /** The forecast. */
+    /** The forecast and the danger of avalanches. */
     private final Forecast forecast;
     /** The wind, the clouds, the fog and the skiers. */
     private final Conditions conditions;
@@ -99,6 +99,8 @@ final class SeasonPanel
     private double frame;
     /** The line under the buttons of the tools, in pixels. */
     private double tools;
+    /** The column the panel stays before when it is beside these buttons, in pixels. */
+    private double limit;
     /** Whether the panel is at the right of the frame. */
     private boolean right;
     /** The width, in pixels. */
@@ -131,7 +133,7 @@ final class SeasonPanel
         money = new ReportFigure(textures, fonts, false);
         visitors = new ReportFigure(textures, fonts, false);
         lines.getWidestFigures().forEach(figure -> figures.add(new ReportFigure(textures, fonts, true)));
-        forecast = new Forecast(textures, fonts);
+        forecast = new Forecast(textures, fonts, strings);
         conditions = new Conditions(textures, fonts, strings);
         time = new TimeBar(textures, fonts, strings);
     }
@@ -160,10 +162,12 @@ final class SeasonPanel
      * Give the place of the buttons of the tools, that the panel does not cover.
      * 
      * @param frameWidth The width of the frame, in pixels.
+     * @param before The column before these buttons and their space, in pixels.
      * @param bottom The line under the buttons, in pixels.
      */
-    void setTools(double frameWidth, double bottom)
+    void setTools(double frameWidth, double before, double bottom)
     {
+        limit = before;
         frame = frameWidth;
         tools = bottom;
     }
@@ -202,13 +206,15 @@ final class SeasonPanel
         {
             figures.get(i).show(shown.get(i), BOARD_COLOR, Hud.PLATE, BOARD_FAINT);
         }
-        forecast.show(season, lines, size);
         conditions.show(season);
         time.show(season, size);
         y = Math.floor(getBottom(height + time.getHeight()) - height);
         // The buttons come before the town.
         right = place.right() && getTop() >= tools;
         final double left = place.right() ? frame - place.edge() : place.edge();
+        // Beside the buttons, the last days of the forecast leave their room.
+        fit(getTop() >= tools ? frame : limit - left);
+        forecast.show(season, lines);
         x = Math.floor(right ? place.edge() - width : left);
         time.setPlace(right ? x + width : x, right, y);
     }
@@ -247,20 +253,35 @@ final class SeasonPanel
             money.measure(lines.getWidestMoney(), size);
             visitors.measure(List.of(lines.getWidestVisitors()), size);
             final List<List<SeasonText.Figure>> widest = lines.getWidestFigures();
-            double room = 0;
             for (int i = 0; i < figures.size(); i++)
             {
                 figures.get(i).measure(widest.get(i), size);
-                room += figures.get(i).getWidth();
             }
-            final double head = dates + money.getWidth() + visitors.getWidth() + (INDENT + 2 * SPACE) * size;
-            final double least = room + (figures.size() - 1) * SPACE * size;
-            final double body = Math.max(least + Forecast.WIDTH * size, conditions.measure(size));
-            width = Math.ceil(Math.max(head, body) + 2 * MARGIN * size);
-            board = Math.floor(width - Forecast.WIDTH * size);
-            gap = (board - 2 * MARGIN * size - room) / (figures.size() - 1);
+            conditions.measure(size);
+            forecast.measure(size);
             height = Math.ceil((HEAD + BODY + Conditions.HEIGHT) * size);
         }
+    }
+
+    /**
+     * Take the width, with as many days of the forecast as there is room for.
+     * 
+     * @param most The most width, in pixels.
+     */
+    private void fit(double most)
+    {
+        final double margins = 2 * MARGIN * letter;
+        final double head = dates + money.getWidth() + visitors.getWidth() + (INDENT + 2 * SPACE) * letter;
+        double room = 0;
+        for (final ReportFigure figure : figures)
+        {
+            room += figure.getWidth();
+        }
+        final double least = room + (figures.size() - 1) * SPACE * letter;
+        final double body = Math.max(least + forecast.fit(most - margins - least), conditions.getWidth());
+        width = Math.ceil(Math.max(head, body) + margins);
+        board = Math.floor(width - forecast.getWidth());
+        gap = (board - margins - room) / (figures.size() - 1);
     }
 
     /**
@@ -271,16 +292,16 @@ final class SeasonPanel
      */
     private double getBottom(double needed)
     {
-        final double line;
+        final double under;
         if (display - place.map() >= needed)
         {
-            line = place.map() + needed;
+            under = place.map() + needed;
         }
         else
         {
-            line = place.legend() - needed < HIGHEST * display ? place.map() : place.legend();
+            under = place.legend() - needed < HIGHEST * display ? place.map() : place.legend();
         }
-        return line;
+        return under;
     }
 
     /**

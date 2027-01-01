@@ -19,9 +19,11 @@ package com.b3dgs.snowcracy.hud;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.b3dgs.lionengine.StringTable;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.render.TextureStore;
+import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.overlay.Fonts;
 import com.b3dgs.snowcracy.season.Season;
 import com.b3dgs.snowcracy.weather.Sky;
@@ -29,7 +31,8 @@ import com.b3dgs.snowcracy.weather.Weather;
 import com.b3dgs.snowcracy.weather.WeatherSource;
 
 /**
- * The weather of the day and of the next ones: a sign, the day and its temperature.
+ * The weather of the day and of the next ones, a sign, the day and its temperature, and beside them the danger of
+ * avalanches.
  */
 final class Forecast
 {
@@ -37,8 +40,8 @@ final class Forecast
     private static final int DAYS = WeatherSource.FORECAST + 1;
     /** The width of a day, in letters. */
     private static final double DAY_WIDTH = 3.6;
-    /** The width of all the days, in letters. */
-    static final double WIDTH = DAYS * DAY_WIDTH;
+    /** The least days shown where there is little room. */
+    private static final int LEAST = 2;
     /** The size of a sign, in letters. */
     private static final double ICON_SIZE = 2.5;
     /** The middle of the signs, in letters from the top. */
@@ -54,6 +57,8 @@ final class Forecast
     private final List<Label> weekdays = new ArrayList<>();
     /** The temperatures. */
     private final List<Label> degrees = new ArrayList<>();
+    /** The danger of avalanches. */
+    private final DangerSign danger;
     /** Draws the signs. */
     private final WeatherIcon icon = new WeatherIcon();
     /** Draws the shapes of the signs. */
@@ -62,6 +67,10 @@ final class Forecast
     private final Sky[] skies = new Sky[DAYS];
     /** Whether snow falls on each day, rather than rain. */
     private final boolean[] snows = new boolean[DAYS];
+    /** The days shown. */
+    private int count = DAYS;
+    /** The room for the danger of avalanches, in pixels. */
+    private double signs;
     /** The size of the letters, in pixels. */
     private int letter = 1;
 
@@ -70,10 +79,12 @@ final class Forecast
      * 
      * @param textures The textures of the renderer.
      * @param fonts The fonts.
+     * @param strings The texts.
      */
-    Forecast(TextureStore textures, Fonts fonts)
+    Forecast(TextureStore textures, Fonts fonts, StringTable strings)
     {
         super();
+        danger = new DangerSign(textures, fonts, strings);
         for (int i = 0; i < DAYS; i++)
         {
             weekdays.add(new Label(textures, fonts));
@@ -83,24 +94,56 @@ final class Forecast
     }
 
     /**
-     * Show the days.
+     * Take the room for the longest name of a level, so that nothing moves when it changes.
+     * 
+     * @param size The size of the letters, in pixels.
+     */
+    void measure(int size)
+    {
+        letter = size;
+        signs = danger.measure(size);
+    }
+
+    /**
+     * Keep the days there is room for, after {@link #measure(int)}.
+     * 
+     * @param room The room, in pixels.
+     * @return The width of these days and of the danger of avalanches, in pixels.
+     */
+    double fit(double room)
+    {
+        count = Maths.clamp((int) ((room - signs) / (DAY_WIDTH * letter)), LEAST, DAYS);
+        return getWidth();
+    }
+
+    /**
+     * Get the width of the days.
+     * 
+     * @return The width with the danger of avalanches, in pixels.
+     */
+    double getWidth()
+    {
+        return count * DAY_WIDTH * letter + signs;
+    }
+
+    /**
+     * Show the days, after {@link #fit(double)}.
      * 
      * @param season The days.
      * @param lines The texts.
-     * @param size The size of the letters, in pixels.
      */
-    void show(Season season, SeasonText lines, int size)
+    void show(Season season, SeasonText lines)
     {
-        letter = size;
+        danger.show(season.getOperation().getDanger());
         final double middle = SeasonText.getMiddle(season);
-        for (int i = 0; i < DAYS; i++)
+        for (int i = 0; i < count; i++)
         {
             final Weather weather = season.getWeather(i);
             skies[i] = weather.sky();
             snows[i] = weather.isSnow(middle);
             final List<String> texts = lines.getForecast(season, i);
-            weekdays.get(i).show(List.of(texts.get(0)), size, Hud.PLATE, FAINT);
-            degrees.get(i).show(List.of(texts.get(1)), size, Hud.PLATE, Hud.TEXT);
+            weekdays.get(i).show(List.of(texts.get(0)), letter, Hud.PLATE, FAINT);
+            degrees.get(i).show(List.of(texts.get(1)), letter, Hud.PLATE, Hud.TEXT);
         }
     }
 
@@ -115,7 +158,7 @@ final class Forecast
     void draw(CommandBuffer commands, Shapes shapes, double x, double y)
     {
         sign.open(commands, shapes);
-        for (int i = 0; i < DAYS; i++)
+        for (int i = 0; i < count; i++)
         {
             final double middle = x + (i + 1.0 / 2) * DAY_WIDTH * letter;
             final Label weekday = weekdays.get(i);
@@ -125,6 +168,7 @@ final class Forecast
             sign.start(middle, y + MIDDLE * letter, ICON_SIZE * letter);
             icon.draw(sign, skies[i], snows[i]);
         }
+        danger.draw(commands, shapes, x + count * DAY_WIDTH * letter, y);
     }
 
     /**
@@ -134,5 +178,6 @@ final class Forecast
     {
         weekdays.forEach(Label::close);
         degrees.forEach(Label::close);
+        danger.close();
     }
 }

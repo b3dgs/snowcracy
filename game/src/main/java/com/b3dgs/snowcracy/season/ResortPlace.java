@@ -18,6 +18,7 @@ package com.b3dgs.snowcracy.season;
 
 import java.util.List;
 
+import com.b3dgs.snowcracy.avalanche.DangerLevel;
 import com.b3dgs.snowcracy.calendar.Calendar;
 import com.b3dgs.snowcracy.calendar.GameDate;
 import com.b3dgs.snowcracy.events.EventPlace;
@@ -26,7 +27,6 @@ import com.b3dgs.snowcracy.visitors.Summary;
 import com.b3dgs.snowcracy.visitors.Visitors;
 import com.b3dgs.snowcracy.weather.Sky;
 import com.b3dgs.snowcracy.weather.SnowQuality;
-import com.b3dgs.snowcracy.weather.Weather;
 
 /**
  * The resorts of the player, where the events happen: all of them live the same one, and the first one pays.
@@ -35,8 +35,6 @@ final class ResortPlace implements EventPlace
 {
     /** The temperature in town from which the rocks come off, in degrees. */
     private static final double THAW = 2;
-    /** The snow of a day that slides, in millimeters of water at the highest station. */
-    private static final double HEAVY = 12;
     /** The temperature in town under which the electricity is short, in degrees. */
     private static final double FROST = -5;
     /** The lifts from which there is a staff to stop working. */
@@ -201,9 +199,8 @@ final class ResortPlace implements EventPlace
      */
     private boolean isSliding()
     {
-        final Weather weather = country.getWeather(0);
-        final double top = resorts.get(0).getTop().altitude();
-        return weather.isSnow(top) && weather.getWater(top) > HEAVY && isSteep();
+        return country.getWeather(0).isSnow(resorts.get(0).getTop().altitude()) && isSteep()
+               && country.getDanger().isAtLeast(DangerLevel.CONSIDERABLE);
     }
 
     /**

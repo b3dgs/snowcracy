@@ -281,7 +281,7 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
             button.setLook(ground, command == getUsed(planning.getTool()));
         }
         place(tools);
-        day.setTools(width, toolsY);
+        day.setTools(width, toolsX - getSpace(), toolsY);
         day.show(season, planning.getEditor().getResort(), size);
         final double limit = placeZoom();
         final boolean idle = isIdle(planning);
