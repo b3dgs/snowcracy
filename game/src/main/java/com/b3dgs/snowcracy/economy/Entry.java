@@ -53,7 +53,7 @@ public enum Entry
     OFFICES("budget.offices", false),
     /** What the player pays for the events. */
     EVENTS("budget.events", false),
-    /** The new lifts, runs, snow cannons and buildings. */
+    /** The new lifts, runs, snow cannons, buildings and groomers. */
     WORKS("budget.works", false),
     /** The resorts bought. */
     RESORTS("budget.resorts", false),

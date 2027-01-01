@@ -88,6 +88,8 @@ public final class Operation
     private double steepest = Double.MAX_VALUE;
     /** The people at work. */
     private Team team = Team.WHOLE;
+    /** The work the groomers could do in the last night, in kilometers of a usual one. */
+    private double groomers = Double.MAX_VALUE;
     /** The steep runs that could open. */
     private int steep;
     /** The snow of the runs, in centimeters. */
@@ -214,6 +216,16 @@ public final class Operation
     }
 
     /**
+     * Set what the groomers could do in the last night. Without it, they are never missing.
+     * 
+     * @param reach The work, in kilometers of a usual night.
+     */
+    public void setGroomers(double reach)
+    {
+        groomers = reach;
+    }
+
+    /**
      * Get the steep runs that could open.
      * 
      * @return The count of runs with enough snow and no order against it, avalanches aside.
@@ -265,7 +277,7 @@ public final class Operation
         }
         link();
         rest();
-        care.groom(resort, runs, orders, team.reach());
+        care.groom(resort, runs, orders, Math.min(team.reach(), groomers));
     }
 
     /**

@@ -19,25 +19,30 @@ package com.b3dgs.snowcracy.season;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 
 import com.b3dgs.snowcracy.calendar.Calendar;
 import com.b3dgs.snowcracy.economy.Budget;
 import com.b3dgs.snowcracy.evening.Evening;
 import com.b3dgs.snowcracy.events.EventType;
 import com.b3dgs.snowcracy.events.Events;
+import com.b3dgs.snowcracy.fleet.Fleet;
 import com.b3dgs.snowcracy.link.LinkPlan;
 import com.b3dgs.snowcracy.maintenance.Maintenance;
 import com.b3dgs.snowcracy.operation.Automation;
 import com.b3dgs.snowcracy.operation.Operation;
+import com.b3dgs.snowcracy.operation.Shift;
 import com.b3dgs.snowcracy.operation.Works;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.resort.ResortEditor;
+import com.b3dgs.snowcracy.resort.Run;
 import com.b3dgs.snowcracy.road.RoadAccess;
 import com.b3dgs.snowcracy.save.StateReader;
 import com.b3dgs.snowcracy.save.StateWriter;
 import com.b3dgs.snowcracy.snowmaking.Snowmaking;
 import com.b3dgs.snowcracy.staff.Staff;
 import com.b3dgs.snowcracy.terrain.Terrain;
+import com.b3dgs.snowcracy.town.Service;
 import com.b3dgs.snowcracy.town.TownEditor;
 import com.b3dgs.snowcracy.visitors.Offer;
 import com.b3dgs.snowcracy.visitors.Party;
@@ -76,6 +81,10 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
     private static final String NORDIC_KEY = "nordic";
     /** The name of the visitors in a saved game. */
     private static final String VISITORS_KEY = "visitors";
+    /** The name of the snow groomers in a saved game. */
+    private static final String FLEET_KEY = "groomers";
+    /** The meters of a kilometer. */
+    private static final double KILOMETER = 1000;
     /** Saved cable car to the first resort. */
     private static final String LINK_KEY = "link";
 
@@ -107,6 +116,8 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
     private final Budget budget;
     /** The town. */
     private final TownEditor town;
+    /** The snow groomers. */
+    private final Fleet fleet;
     /** The snowpark. */
     private final SnowparkDays park;
     /** The cross-country ski trails. */
@@ -163,6 +174,10 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
         editor.setPurse(budget::isAffordable);
         town = new TownEditor(terrain.getSettings().getGroundSeed(), rules.town(), development);
         town.setPurse(cost -> budget.isPayable(editor.getResort(), cost));
+        fleet = new Fleet(rules.fleet(),
+                          () -> town.getAmenities().getCapacity(Service.GROOMERS),
+                          cost -> budget.isPayable(editor.getResort(), cost),
+                          budget::equip);
         park = new SnowparkDays(terrain,
                                 rules.park(),
                                 editor::getResort,
@@ -176,13 +191,12 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
         prepare(road);
         sites = new Sites(editor, works, budget, lifts, town, road);
         editor.setEntrance(approach::findPlannedEntrance);
-        budget.setTown(new TownBooks(town, road, park.getEditor(), visitors));
         report = new WinterReport(visitors.getAttendance());
         develop(development);
     }
 
     /**
-     * Give a road what it asks for.
+     * Give a road what it asks for, and the town, which the budget counts with it.
      * 
      * @param road The road.
      */
@@ -192,6 +206,8 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
         road.setPurse(cost -> budget.isPayable(editor.getResort(), cost));
         road.setWorks(() -> calendar.works().contains(country.getDate()));
         road.setListener(this::changeRoad);
+        town.setGroomers(fleet::getCount);
+        budget.setTown(new TownBooks(town, road, park.getEditor(), visitors, fleet));
     }
 
     /**
@@ -206,6 +222,57 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
             works.build(editor.getResort());
             maintenance.age(editor.getResort());
         }
+        equip();
+    }
+
+    /**
+     * Have the groomers the runs that are built need, and one more for the nights after a snowfall, with their garages.
+     */
+    private void equip()
+    {
+        final int groomers = fleet.getRules().getNeeded(getRuns(works::isBuilt)) + 1;
+        fleet.start(groomers);
+        town.house(groomers);
+    }
+
+    /**
+     * Measure the runs to groom. Nobody grooms the ski routes, nor what the player does not want groomed.
+     * 
+     * @param runs Tells which runs to count.
+     * @return Their length, in kilometers.
+     */
+    private double getRuns(Predicate<Run> runs)
+    {
+        return editor.getResort()
+                     .runs()
+                     .stream()
+                     .filter(run -> !run.grade().isRoute() && operation.getOrders().isGroomed(run) && runs.test(run))
+                     .mapToDouble(run -> run.profile().length() / KILOMETER)
+                     .sum();
+    }
+
+    /**
+     * Get the snow groomers.
+     * 
+     * @return The groomers.
+     */
+    Fleet getFleet()
+    {
+        return fleet;
+    }
+
+    /**
+     * Get what the groomers do in the night after the current day.
+     * 
+     * @return What each groomer that goes out does, none out of the winter.
+     */
+    List<Shift> getShifts()
+    {
+        return isWinter() ? operation.getCare()
+                                     .share(snowDay,
+                                            Math.min(staff.getTeam().reach(), fleet.getReach()),
+                                            fleet.getCount())
+                          : List.of();
     }
 
     /**
@@ -458,6 +525,7 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
         file.putPart(SNOWMAKING_KEY, part -> snowmaking.write(resort, part));
         file.putPart(BUDGET_KEY, budget::write);
         file.putPart(TOWN_KEY, town::write);
+        file.putPart(FLEET_KEY, fleet::write);
         file.putPart(PARK_KEY, park.getEditor()::write);
         file.putPart(NORDIC_KEY, nordic::write);
         file.putPart(VISITORS_KEY, visitors::write);
@@ -498,6 +566,15 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
         {
             // A game saved before the town could be changed: its visitors need a town.
             town.found(works.isEmpty() ? 0 : 1);
+        }
+        if (file.has(FLEET_KEY))
+        {
+            fleet.read(file.getPart(FLEET_KEY));
+        }
+        else
+        {
+            // A game saved before there were any: its runs were groomed.
+            equip();
         }
         park.getEditor().read(file.getPart(PARK_KEY));
         nordic.read(file.getPart(NORDIC_KEY));
@@ -639,6 +716,7 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
             staff.pass(operation.countCrew(), operation.getCare().getGroomed(), country.getDate().number());
         }
         operation.getCare().endDay(snowDay);
+        fleet.pass();
         sites.pass(calendar.works().contains(country.getDate()), link);
     }
 
@@ -765,7 +843,9 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
         // Before the winter, what is planned is counted too, and in winter what is being built.
         staff.count(resort,
                     lift -> !isWinter() || Sites.isTended(works.getProgress(resort, lift)),
-                    run -> !isWinter() || Sites.isTended(works.getProgress(run)));
+                    fleet.getDrivers());
+        fleet.setRuns(getRuns(run -> !isWinter() || Sites.isTended(works.getProgress(run))));
+        operation.setGroomers(fleet.getLastReach());
         operation.setTeam(staff.getTeam());
         approach.open(resort);
         operation.update(editor.getResort(), isWinter(), country.getWeather(0), country.getSnowpack());

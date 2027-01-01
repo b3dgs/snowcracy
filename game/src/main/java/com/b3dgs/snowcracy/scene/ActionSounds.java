@@ -168,6 +168,7 @@ final class ActionSounds
         {
             case REMOVE, UNDO -> after == changes ? Effect.REFUSE : Effect.ERASE;
             case TOWN, SNOWPARK, PARK_MOVE, NEW, SETUP_START, LEFTWARD, RIGHTWARD, ACROSS -> Effect.UNFOLD;
+            case GROOMER_BUY, GROOMER_SELL -> after == changes ? Effect.REFUSE : Effect.COINS;
             case BORROW, REPAY, EVENT_ACT -> Effect.COINS;
             // The wheel would repeat it.
             case CLOSER, FARTHER -> null;

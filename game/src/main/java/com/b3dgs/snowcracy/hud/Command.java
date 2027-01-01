@@ -256,6 +256,12 @@ public enum Command
     ICE_RINK(StructureType.ICE_RINK),
     /** Builds a swimming pool. */
     POOL(StructureType.POOL),
+    /** Builds a garage for the snow groomers. */
+    GROOMER_GARAGE(StructureType.GROOMER_GARAGE),
+    /** Buys a snow groomer. */
+    GROOMER_BUY("groomer.buy"),
+    /** Sells a snow groomer. */
+    GROOMER_SELL("groomer.sell"),
     /** Chooses a box to slide on. */
     PARK_BOX(Feature.BOX),
     /** Chooses a rail like a rainbow. */
@@ -323,7 +329,7 @@ public enum Command
                                                   PARK_JUMP_MEDIUM,
                                                   PARK_JUMP_BIG,
                                                   PARK_PIPE);
-    /** The buttons of the buildings, from left to right. */
+    /** The buttons of the buildings and of the snow groomers, from left to right. */
     static final List<Command> BUILDINGS = List.of(CHALETS,
                                                    RESIDENCE,
                                                    HOTEL,
@@ -336,7 +342,10 @@ public enum Command
                                                    GARAGE,
                                                    BUS_STATION,
                                                    ICE_RINK,
-                                                   POOL);
+                                                   POOL,
+                                                   GROOMER_GARAGE,
+                                                   GROOMER_BUY,
+                                                   GROOMER_SELL);
     /** The buttons under the settings of a new game, from left to right. */
     static final List<Command> SETUP = List.of(SETUP_START,
                                                SETUP_RANDOM,
@@ -724,7 +733,7 @@ public enum Command
     public boolean isButtonOnly()
     {
         final boolean built = getLiftType() != null || getStructure() != null || getFeature() != null;
-        return built || UNTAUGHT.contains(this)
+        return built || UNTAUGHT.contains(this) || BUILDINGS.contains(this)
                || Stream.of(SNOW,
                             ORDERS,
                             AUTOMATIONS,
@@ -755,7 +764,7 @@ public enum Command
     public boolean isOfTown()
     {
         final boolean shared = this == RUN || this == EVENT_FOLD || VOLUMES.contains(this);
-        return shared || getStructure() != null || TOWN_TOOLS.contains(this);
+        return shared || BUILDINGS.contains(this) || TOWN_TOOLS.contains(this);
     }
 
     /**

@@ -137,6 +137,10 @@ holidays and attendance, what is open or closed, available workers, the layout a
 - **REQ-61 Manual control on request.** The player can untick each automation later, to control it by hand.
 - **REQ-62 Growing beyond the resort.** Depending on the map, the resort grows by linking to another existing resort,
   bought or merged, or into a free area.
+- **REQ-73 Snow groomers.** The resort owns snow groomers, kept in garages built in the town, 3 machines at most in each. A machine grooms 10 km of
+  slopes in a usual night and about 6 km after a big snowfall, less on steep slopes. The machines needed are the kilometers of slopes divided by 10, rounded up. Each one has 2
+  drivers, one for each half of the night ([Snow groomers](game.md#snow-groomers)).
+- **REQ-74 Groomers at work on the map.** At night the map shows the groomers moving on the runs, as many as the player bought to cover the needs.
 - **REQ-65 The map unfolds.** The piste map unfolds on the neighboring resorts, with a nice fit: the two sides of a pass
   in one continuous landscape, or a far valley linked by a cable car.
 - **REQ-66 The opposite valley.** The player can cross the range to the resort of the adjacent valley: the map then shows
@@ -254,7 +258,7 @@ holidays and attendance, what is open or closed, available workers, the layout a
   It is only seen, and changes no figure. The weather and the visitors change at 9:00.
 - **P-40 Look of the town** for REQ-30: seen from above at an angle (isometric), apart from the piste map, with the snow,
   the weather and the light of the same day. The player opens it with a button, and the time goes on.
-- **P-41 What the town gives** for REQ-30, REQ-42 and REQ-60: 13 buildings with seven services. Beds and places to park
+- **P-41 What the town gives** for REQ-30, REQ-42 and REQ-60: 14 buildings with eight services. Beds and places to park
   limit how many visitors come, the others change their satisfaction and what they spend. Buildings are planned at any
   time and built in some days of works, as lifts are, beside a road. Nothing has to be managed after that.
 - **P-42 Town at the start** for REQ-11: a village of about 1100 beds on an empty mountain, a town of about 4100 beds
@@ -372,10 +376,15 @@ holidays and attendance, what is open or closed, available workers, the layout a
 - **P-90 Danger of avalanches** for REQ-55: the European scale from 1 to 5 with its colors. One level a day for the whole area, from the
   fresh snow, the wind, the thaw, the rain and the steepness of the mountain. It makes the event that closes the steep
   runs possible, and closes the ski routes only ([Calendar, snow and opening](game.md#calendar-snow-and-opening)).
-- **P-99 Grooming need** for REQ-59: a need from 0 to 100 % for each run, groomed away in the night. The drivers go by themselves where it is the
+- **P-99 Grooming need** for REQ-59: a need from 0 to 100 % for each run, groomed away in the night. The groomers go by themselves where it is the
   highest (REQ-60), and a run is rough from 50 % in the morning only. A badge on each open run shows its snow and its need. Simulated
-  over five winters on six ready-made resorts, 0 to 7 % of the open runs are rough, and satisfaction and visitors stay as without this
+  over five winters on six ready-made resorts, 2 to 9 % of the open runs are rough, with a spare groomer or without (P-96), and satisfaction and visitors stay as without this
   rule ([Calendar, snow and opening](game.md#calendar-snow-and-opening)).
+- **P-96 Price and start of the groomers** for REQ-73 and REQ-60: a machine costs 350 000 Flakes and gives back half of it, a garage 600 000 Flakes and 8 days of
+  works. They go out by themselves. An empty mountain starts with one machine and its garage, a resort that is built with those it needs and a spare one,
+  and so does a game saved before. A run steeper than 40 % takes 30 % more work. Simulated over five winters on six ready-made resorts, they cost 0.6 to 1.1 million Flakes, 7 to 9 % of the open runs are rough with the exact number of machines and 2 to 4 % with a spare one ([Snow groomers](game.md#snow-groomers)).
+- **P-97 Groomers seen at night** for REQ-74: from 18:00, or 22:00 after the torches and the fireworks, for 4 to 8 hours, from the town and back. They are only seen,
+  in winter, and not when the days fly by.
 - **P-91 Ski routes** for REQ-34 and REQ-55: a run of its own kind, drawn as the others, for 10 Flakes a meter, without grooming, snow
   cannons or snowpark. It needs 30 cm of snow, and closes from level 4 of the danger of avalanches, or from level 3 when it is steeper than 58 % (30°),
   as the scale advises against steep slopes at this level. About half of the ready-made resorts have one or two, as their ground decides ([Ski routes](game.md#ski-routes)).

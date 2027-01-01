@@ -198,6 +198,17 @@ public abstract class InnerHud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCo
     abstract boolean isOn(Command command);
 
     /**
+     * Tell whether a button of what can be built is there.
+     * 
+     * @param command What it asks.
+     * @return <code>true</code> if it is.
+     */
+    boolean isPresent(Command command)
+    {
+        return true;
+    }
+
+    /**
      * Read what the card of the place tells.
      * 
      * @param season The days.
@@ -229,9 +240,14 @@ public abstract class InnerHud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCo
         sound.show(heard, size);
         for (final Button button : choices.getButtons())
         {
-            final String key = button.getCommand().getKey();
-            button.getLabel().show(icons.get(key, true), List.of(strings.get(key)), size, Hud.PLATE, Hud.TEXT);
-            button.setLook(Hud.PLATE, isHeld(button.getCommand()));
+            final Command command = button.getCommand();
+            final String key = command.getKey();
+            final boolean on = isOn(command);
+            button.setPresent(isPresent(command));
+            button.getLabel()
+                  .show(icons.get(key, on), List.of(strings.get(key)), size, Hud.PLATE, on ? Hud.TEXT : Hud.OFF);
+            button.setLook(Hud.PLATE, isHeld(command));
+            button.setOn(on);
         }
         final double margin = getMargin();
         tallest = Math.max(tallest, panel.getHeight());

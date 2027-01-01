@@ -15,8 +15,10 @@
     "sun": 0.5,
     "heat": 0.05,
     "rough": 0.5,
-    "least": 0.7,
-    "work": 0.6
+    "least": 0.5,
+    "work": 1.15,
+    "sheer": 40.0,
+    "slower": 0.3
   },
   "gusts": {
     "carpet": 100.0,

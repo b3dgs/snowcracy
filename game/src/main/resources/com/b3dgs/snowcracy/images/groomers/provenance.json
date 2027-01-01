@@ -1,0 +1,28 @@
+{
+  "format": "game.provenance",
+  "version": 1,
+  "files": {
+    "groomer.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "A snow groomer seen from a little above, red with black tracks, a blade, a tiller and an amber beacon: 8 headings in columns, 45 degrees apart clockwise from the right, two pictures of the running tracks in rows, cells of 96 by 96 pixels, the ground under the machine at (48, 64), drawn by scripts/generate-groomer-pictures.py"
+    },
+    "beam.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "The cone of light of the lamps of a groomer on the snow, white with alpha, from the middle of the left edge toward the right, 128 by 64 pixels, drawn by scripts/generate-groomer-pictures.py"
+    }
+  }
+}

@@ -174,6 +174,35 @@ final class TownFounder
     }
 
     /**
+     * Find the place of a garage for groomers: along a street, as near as possible to the lifts.
+     * 
+     * @param plan The town as it will be.
+     * @param built The town as it is.
+     * @return The garage, <code>null</code> without any room.
+     */
+    Structure findGarage(TownPlan plan, TownPlan built)
+    {
+        final int lifts = ground.getRoad() - LIFTS;
+        Structure best = null;
+        int least = Integer.MAX_VALUE;
+        for (int i = 0; i < TownGround.SIZE * TownGround.SIZE; i++)
+        {
+            final Structure lot = new Structure(StructureType.GROOMER_GARAGE,
+                                                i % TownGround.SIZE,
+                                                i / TownGround.SIZE);
+            final int far = Math.abs(lot.tx() - lifts) + Math.abs(lot.ty() - LIFTS_TOP);
+            if (far < least
+                && TownEditor.findProblem(ground, plan, lot) == TownProblem.NONE
+                && TownEditor.findProblem(ground, built, lot) == TownProblem.NONE)
+            {
+                least = far;
+                best = lot;
+            }
+        }
+        return best;
+    }
+
+    /**
      * Some buildings of a type.
      * 
      * @param type The type.

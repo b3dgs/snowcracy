@@ -21,6 +21,7 @@ import java.util.List;
 
 import com.b3dgs.lionengine.StringTable;
 import com.b3dgs.snowcracy.construction.Progress;
+import com.b3dgs.snowcracy.fleet.Fleet;
 import com.b3dgs.snowcracy.season.Season;
 import com.b3dgs.snowcracy.town.Amenities;
 import com.b3dgs.snowcracy.town.Service;
@@ -66,6 +67,12 @@ final class TownCardText extends FigureText
     private static final String RENT = "town.rent";
     /** The title of the day. */
     private static final String HEADING = "town.title";
+    /** The price of a groomer. */
+    private static final String GROOMER = "groomer.price";
+    /** The groomers the runs need. */
+    private static final String NEEDED = "groomer.needed";
+    /** Those there are. */
+    private static final String OWNED = "groomer.owned";
     /** The sentences there can be under the figures. */
     private static final List<String> NOTES = List.of(RULE, LANDMARK, REMOVABLE, BUILT, NOBODY, FINE);
 
@@ -94,12 +101,12 @@ final class TownCardText extends FigureText
         final Structure selected = planning.getSelectedStructure();
         if (planning.getType() != null)
         {
-            read(planning.getType(), planning.getTown().getRules());
+            read(planning.getType(), planning.getTown().getRules(), season.getFleet());
             end(get(RULE));
         }
         else if (selected != null)
         {
-            read(selected.type(), planning.getTown().getRules());
+            read(selected.type(), planning.getTown().getRules(), season.getFleet());
             final Progress progress = selected.type().isLandmark() ? null : planning.getTown().getProgress(selected);
             end(progress == null ? get(getState(selected, season)) : works.get(progress, season.isWinter()));
         }
@@ -135,8 +142,9 @@ final class TownCardText extends FigureText
      * 
      * @param type The type of the building.
      * @param rules What it costs and offers.
+     * @param fleet The snow groomers.
      */
-    private void read(StructureType type, TownRules rules)
+    private void read(StructureType type, TownRules rules, Fleet fleet)
     {
         start(type.getKey());
         if (!type.isLandmark())
@@ -148,6 +156,12 @@ final class TownCardText extends FigureText
             {
                 add(RENT, CardText.group(Math.round(building.rent() * building.capacity())));
             }
+        }
+        if (type == StructureType.GROOMER_GARAGE)
+        {
+            add(GROOMER, CardText.group(fleet.getRules().price()));
+            add(NEEDED, CardText.group(fleet.getNeeded()));
+            add(OWNED, CardText.group(fleet.getCount()));
         }
     }
 
@@ -170,11 +184,13 @@ final class TownCardText extends FigureText
             {
                 case BEDS -> summary.getPeople() - summary.getDayVisitors();
                 case PLACES -> season.getRoad().getDay().town() + season.getRoad().getDay().coaches();
+                case GROOMERS -> season.getFleet().getCount();
                 default -> day.getNeed(service);
             };
             final int most = amenities.getCapacity(service);
             add(service.getKey(), write(USE, CardText.group(used), CardText.group(most)));
-            final double cover = getCover(service, used, most);
+            // The visitors miss groomed runs, not the garages.
+            final double cover = service == Service.GROOMERS ? 1 : getCover(service, used, most);
             if (cover < least)
             {
                 least = cover;
@@ -221,7 +237,7 @@ final class TownCardText extends FigureText
     @Override
     List<String> getAllNames()
     {
-        final List<String> all = new ArrayList<>(List.of(get(PRICE), get(RENT)));
+        final List<String> all = new ArrayList<>(List.of(get(PRICE), get(RENT), get(GROOMER), get(NEEDED), get(OWNED)));
         for (final Service service : SERVICES)
         {
             all.add(get(service.getKey()));

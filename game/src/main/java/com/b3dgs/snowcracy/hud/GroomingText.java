@@ -50,8 +50,8 @@ final class GroomingText
     }
 
     /**
-     * Tell how much an open run needs the groomers, how many drivers it takes for a night, and when they had no time
-     * for it. Nobody grooms the ski routes.
+     * Tell how much an open run needs the groomers, how much of the night of a groomer it takes, and why nobody had
+     * time for it. Nobody grooms the ski routes.
      * 
      * @param lines The lines, completed.
      * @param season The days.
@@ -65,8 +65,8 @@ final class GroomingText
             final SnowDay snow = season.getSnowDay();
             final int hour = season.isFlying() ? snow.getClosing() : DayHours.getHour(season.getTime());
             final double need = care.getNeed(index, snow, hour);
-            final double drivers = care.getWork(index, need) / season.getRules().staff().reach();
-            final long tenths = Math.max(1, Math.round(drivers * TENTHS));
+            final double groomers = care.getWork(index, need) / season.getFleet().getRules().reach();
+            final long tenths = Math.max(1, Math.round(groomers * TENTHS));
             lines.add(strings.append(new StringBuilder(),
                                      "status.grooming",
                                      Long.toString(Math.round(need * PERCENT)),
@@ -76,7 +76,8 @@ final class GroomingText
         }
         if (care.isForgotten(index))
         {
-            lines.add(strings.get("status.forgotten"));
+            final boolean machines = season.getFleet().getLastReach() < season.getStaff().getTeam().reach();
+            lines.add(strings.get(machines ? "status.no_groomer" : "status.forgotten"));
         }
     }
 }

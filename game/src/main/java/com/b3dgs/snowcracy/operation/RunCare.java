@@ -17,17 +17,20 @@
 package com.b3dgs.snowcracy.operation;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
+import java.util.function.IntToDoubleFunction;
 import java.util.stream.IntStream;
 
 import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.resort.Path;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.resort.Run;
+import com.b3dgs.snowcracy.resort.RunProfile;
 import com.b3dgs.snowcracy.save.StateReader;
 import com.b3dgs.snowcracy.save.StateWriter;
 import com.b3dgs.snowcracy.weather.SnowDay;
@@ -198,7 +201,8 @@ public final class RunCare
      */
     public double getWork(int index, double need)
     {
-        return resort.runs().get(index).profile().length() / KILOMETER * rules.getWork(need);
+        final RunProfile profile = resort.runs().get(index).profile();
+        return profile.length() / KILOMETER * rules.getWork(need, profile.steepestSlope());
     }
 
     /**
@@ -245,7 +249,7 @@ public final class RunCare
     }
 
     /**
-     * Tell whether a run is not groomed because there are too few drivers.
+     * Tell whether a run is not groomed because there are too few groomers or drivers.
      * 
      * @param index The index of the run.
      * @return <code>true</code> if so.
@@ -256,13 +260,12 @@ public final class RunCare
     }
 
     /**
-     * Share the open runs between the drivers: those that need it most first, then the easiest, as good skiers
-     * mind rough snow the least.
+     * Groom the open runs: those that need it most first, then the easiest, as good skiers mind rough snow the least.
      * 
      * @param current The resort.
      * @param statuses The status of each run.
      * @param asked What the player asks.
-     * @param reach The work all the drivers can do in a night, in kilometers of a usual one.
+     * @param reach The work the groomers and their drivers can do in a night, in kilometers of a usual one.
      */
     void groom(Resort current, Status[] statuses, Orders asked, double reach)
     {
@@ -270,6 +273,23 @@ public final class RunCare
         runs = statuses;
         orders = asked;
         forgotten = new boolean[runs.length];
+        double left = reach;
+        for (final Integer index : sort(this::getNightNeed))
+        {
+            final double work = getWork(index.intValue(), getNightNeed(index.intValue()));
+            forgotten[index.intValue()] = work > left;
+            left -= work > left ? 0 : work;
+        }
+    }
+
+    /**
+     * Get the runs to groom in their order.
+     * 
+     * @param need Gives the need of each run.
+     * @return The index of each open run the player wants groomed.
+     */
+    private List<Integer> sort(IntToDoubleFunction need)
+    {
         final List<Integer> open = new ArrayList<>();
         for (int i = 0; i < runs.length; i++)
         {
@@ -278,16 +298,41 @@ public final class RunCare
                 open.add(Integer.valueOf(i));
             }
         }
-        open.sort(Comparator.comparing((Integer i) -> Need.of(getNightNeed(i.intValue())))
+        open.sort(Comparator.comparing((Integer i) -> Need.of(need.applyAsDouble(i.intValue())))
                             .reversed()
                             .thenComparing(i -> resort.runs().get(i.intValue()).grade()));
-        double left = reach;
-        for (final Integer index : open)
+        return open;
+    }
+
+    /**
+     * Share the runs of the coming night between the groomers, as {@link #groom} will do in the morning: each run goes
+     * to the one that has the least to do.
+     * 
+     * @param snow The snow of the day.
+     * @param reach The work the groomers and their drivers can do in a night, in kilometers of a usual one.
+     * @param groomers The count of groomers.
+     * @return What each groomer that goes out does.
+     */
+    public List<Shift> share(SnowDay snow, double reach, int groomers)
+    {
+        final IntToDoubleFunction need = i -> getNeed(i, snow, snow.getClosing());
+        final List<Shift> shifts = new ArrayList<>();
+        for (int i = 0; i < groomers; i++)
         {
-            final double work = getWork(index.intValue(), getNightNeed(index.intValue()));
-            forgotten[index.intValue()] = work > left;
-            left -= work > left ? 0 : work;
+            shifts.add(new Shift());
         }
+        double left = groomers > 0 ? reach : 0;
+        for (final Integer index : sort(need))
+        {
+            final double work = getWork(index.intValue(), need.applyAsDouble(index.intValue()));
+            if (work <= left)
+            {
+                left -= work;
+                Collections.min(shifts, Comparator.comparingDouble(Shift::getWork)).add(index.intValue(), work);
+            }
+        }
+        shifts.removeIf(shift -> shift.getRuns().isEmpty());
+        return shifts;
     }
 
     /**

@@ -45,7 +45,7 @@ import com.b3dgs.snowcracy.viewer.MapCamera;
  * a mark on what is not linked with the town. The shapes are made when something changes, and only drawn where the
  * camera looks at each frame.
  */
-public final class PlanningMarks
+public final class PlanningMarks // CHECKSTYLE IGNORE LINE: ClassFanOut|TrailingComment
 {
     /** The color of the edge of a line. */
     private static final int EDGE = 0xFFFFFFFF;

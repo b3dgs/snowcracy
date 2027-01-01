@@ -17,7 +17,7 @@
 package com.b3dgs.snowcracy.town;
 
 /**
- * What a building offers to the visitors.
+ * What a building offers to the visitors, or to the resort.
  */
 public enum Service
 {
@@ -34,7 +34,9 @@ public enum Service
     /** People who learn to ski. */
     SCHOOL("service.school"),
     /** People who have fun after the ski, or without it. */
-    LEISURE("service.leisure");
+    LEISURE("service.leisure"),
+    /** Places for the snow groomers. */
+    GROOMERS("service.groomers");
 
     /** The key of its text in the strings files. */
     private final String key;
@@ -47,6 +49,16 @@ public enum Service
     Service(String key)
     {
         this.key = key;
+    }
+
+    /**
+     * Tell whether the people in the town use it, more or less as the needs tell.
+     * 
+     * @return <code>false</code> for the beds and the places, which bring them, and for the groomers.
+     */
+    public boolean isUsed()
+    {
+        return this != BEDS && this != PLACES && this != GROOMERS;
     }
 
     /**

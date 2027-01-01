@@ -332,6 +332,39 @@
       ],
       "comment": "A car park of four open decks, its lights of the night, on a footprint of 2 by 2 cells in isometric view, drawn by scripts/generate-town-pictures.py"
     },
+    "groomer-garage.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "The shed of the snow groomers, three roll-up doors, one open on a red machine and its blade, a fuel tank, on a footprint of 2 by 1 cells in isometric view, drawn by scripts/generate-town-pictures.py"
+    },
+    "groomer-garage-snow.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "The shed of the snow groomers, three roll-up doors, one open on a red machine and its blade, a fuel tank under fresh snow, on a footprint of 2 by 1 cells in isometric view, drawn by scripts/generate-town-pictures.py"
+    },
+    "groomer-garage-night.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "The shed of the snow groomers, three roll-up doors, one open on a red machine and its blade, a fuel tank, its lights of the night, on a footprint of 2 by 1 cells in isometric view, drawn by scripts/generate-town-pictures.py"
+    },
     "bus-station.png": {
       "author": "Byron 3D Games Studio",
       "source": "generated",
