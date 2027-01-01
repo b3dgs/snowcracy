@@ -141,6 +141,17 @@ public record Prices(LiftCosts lifts, CannonCosts cannons, BudgetRules budget)
     }
 
     /**
+     * Get what a cross-country ski trail costs.
+     * 
+     * @param length Its length, in meters.
+     * @return The price, in Flakes.
+     */
+    public long getTrailCost(double length)
+    {
+        return Math.round(budget.trailMeter() * length / ROUND) * (long) ROUND;
+    }
+
+    /**
      * Get what the overhaul of a lift costs.
      * 
      * @param lift The lift.

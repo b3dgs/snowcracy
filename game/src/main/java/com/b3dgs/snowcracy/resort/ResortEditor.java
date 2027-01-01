@@ -36,10 +36,8 @@ public final class ResortEditor
     /** The name in a saved game of: changed. */
     private static final String CHANGED_KEY = "changed";
 
-    /** Measures the lifts. */
-    private final LiftSurveyor lifts;
-    /** Finds the runs. */
-    private final RunSurveyor runs;
+    /** Find the lifts, the runs and the trails. */
+    private final Surveyors surveyors;
     /** Gives the names. */
     private final Names names;
     /** The resorts before each change, the last one first. */
@@ -65,8 +63,7 @@ public final class ResortEditor
     ResortEditor(Survey survey, Names names, Resort resort)
     {
         super();
-        lifts = new LiftSurveyor(survey);
-        runs = new RunSurveyor(survey);
+        surveyors = new Surveyors(survey);
         this.names = names;
         show(resort);
     }
@@ -121,7 +118,7 @@ public final class ResortEditor
      */
     public LiftDraft draftLift(List<GroundPoint> points, LiftType wished)
     {
-        final LiftDraft draft = lifts.measure(points, wished, resort.lifts(), resort);
+        final LiftDraft draft = surveyors.lifts().measure(points, wished, resort.lifts(), resort);
         final boolean paid = draft.problem() != Problem.NONE
                              || isAffordable(builder -> builder.addLift(resort.name(), draft));
         return paid ? draft : draft.refuseMoney();
@@ -136,7 +133,8 @@ public final class ResortEditor
      */
     public LiftDraft redraftLift(int index, LiftType wished)
     {
-        final LiftDraft draft = lifts.measure(resort.getLine(resort.lifts().get(index)), wished, List.of(), resort);
+        final LiftDraft draft = surveyors.lifts()
+                                         .measure(resort.getLine(resort.lifts().get(index)), wished, List.of(), resort);
         final boolean paid = draft.problem() != Problem.NONE
                              || isAffordable(builder -> builder.setLift(index, draft));
         return paid ? draft : draft.refuseMoney();
@@ -166,7 +164,7 @@ public final class ResortEditor
      */
     public RunDraft draftRun(List<GroundPoint> points, Grade wished)
     {
-        final RunDraft draft = runs.find(points, wished, resort);
+        final RunDraft draft = surveyors.runs().find(points, wished, resort);
         final boolean paid = draft.problem() != Problem.NONE
                              || isAffordable(builder -> builder.addRun(resort.name(), draft));
         return paid ? draft : draft.refuseMoney();
@@ -247,7 +245,8 @@ public final class ResortEditor
                               resort.services(),
                               resort.town(),
                               resort.peaks(),
-                              cannons));
+                              cannons,
+                              resort.trails()));
         }
     }
 
@@ -350,6 +349,46 @@ public final class ResortEditor
     }
 
     /**
+     * Find a cross-country ski trail, without planning it.
+     * 
+     * @param points Where it starts, then the points it goes through, one at least.
+     * @param closed Whether it then comes back where it starts, as it must to be planned.
+     * @return The trail.
+     */
+    public NordicDraft draftTrail(List<GroundPoint> points, boolean closed)
+    {
+        final NordicDraft draft = surveyors.trails().find(points, closed, resort);
+        final boolean paid = draft.problem() != Problem.NONE || draft.path() == null
+                             || purse.test(resort, resort.with(draft.create(resort.name())));
+        return paid ? draft : draft.refuseMoney();
+    }
+
+    /**
+     * Plan a cross-country ski trail.
+     * 
+     * @param draft The trail.
+     * @throws IllegalArgumentException If it has a problem or is not a loop.
+     */
+    public void add(NordicDraft draft)
+    {
+        if (!draft.closed() || draft.problem() != Problem.NONE)
+        {
+            throw new IllegalArgumentException("The trail is not a loop that can be built: " + draft.problem());
+        }
+        change(resort.with(draft.create(names.drawRun())));
+    }
+
+    /**
+     * Remove a cross-country ski trail.
+     * 
+     * @param index The index of the trail.
+     */
+    public void removeTrail(int index)
+    {
+        change(resort.withoutTrail(index));
+    }
+
+    /**
      * Tell whether there is a change to undo.
      * 
      * @return <code>true</code> if there is one.
@@ -389,7 +428,7 @@ public final class ResortEditor
     public void read(StateReader file)
     {
         final Resort read = ResortFile.read(resort, file);
-        if (!lifts.isGround(read.stations()) || !isTown(read.stations().get(0)))
+        if (!surveyors.lifts().isGround(read.stations()) || !isTown(read.stations().get(0)))
         {
             throw new IllegalArgumentException("The saved resort is on another ground");
         }

@@ -20,6 +20,7 @@ import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.IntPredicate;
 import java.util.function.Predicate;
 
 import com.b3dgs.snowcracy.calendar.GameDate;
@@ -76,6 +77,8 @@ public final class Snowmaking
     private double water;
     /** The electricity used since the last report, in kilowatt hours. */
     private double energy;
+    /** Tells whether cannons can be removed. */
+    private IntPredicate removable = index -> true;
 
     /**
      * Create the snow making of an area, without any snow.
@@ -131,6 +134,27 @@ public final class Snowmaking
             lines.add(line);
             works.add(plan(line, built.test(line), day));
         }
+    }
+
+    /**
+     * Set what tells whether cannons can be removed.
+     * 
+     * @param rule Tells it, from their index in the resort.
+     */
+    public void setRemovable(IntPredicate rule)
+    {
+        removable = rule;
+    }
+
+    /**
+     * Tell whether cannons can be removed or replaced: in the works season, or as long as they are only planned.
+     * 
+     * @param index The index of the cannons in the resort.
+     * @return <code>true</code> if they can.
+     */
+    public boolean isRemovable(int index)
+    {
+        return removable.test(index);
     }
 
     /**

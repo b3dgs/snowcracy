@@ -23,6 +23,7 @@ import java.util.stream.Stream;
 import com.b3dgs.snowcracy.difficulty.Preset;
 import com.b3dgs.snowcracy.operation.Automation;
 import com.b3dgs.snowcracy.operation.Order;
+import com.b3dgs.snowcracy.planning.Tool;
 import com.b3dgs.snowcracy.resort.CannonMode;
 import com.b3dgs.snowcracy.resort.CannonType;
 import com.b3dgs.snowcracy.resort.Grade;
@@ -41,6 +42,8 @@ public enum Command
     RUN("tool.run"),
     /** Places snow cannons. */
     CANNONS("tool.cannons"),
+    /** Draws a cross-country ski trail. */
+    NORDIC("tool.nordic"),
     /** Shows the town, or the mountain again. */
     TOWN("tool.town"),
     /** Shows the snowpark or the map again, or places it on a run the first time. */
@@ -298,6 +301,7 @@ public enum Command
     static final List<Command> TOOLS = List.of(LIFT,
                                                RUN,
                                                CANNONS,
+                                               NORDIC,
                                                REMOVE,
                                                UNDO,
                                                TOWN,
@@ -577,6 +581,24 @@ public enum Command
     static List<Command> getParkTools(boolean exit)
     {
         return exit ? PARK_TOOLS : PARK_TOOLS.subList(0, PARK_TOOLS.indexOf(EXIT));
+    }
+
+    /**
+     * Get the tool of its button.
+     * 
+     * @return The tool, {@link Tool#SELECT} if it has none.
+     */
+    public Tool getTool()
+    {
+        return switch (this)
+        {
+            case LIFT -> Tool.LIFT;
+            case RUN -> Tool.RUN;
+            case CANNONS -> Tool.CANNONS;
+            case NORDIC -> Tool.NORDIC;
+            case SNOWPARK -> Tool.SNOWPARK;
+            default -> Tool.SELECT;
+        };
     }
 
     /**

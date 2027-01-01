@@ -58,15 +58,16 @@ final class Button
      * 
      * @param buttons The buttons.
      * @param right The width of the frame, in pixels.
-     * @param size The size of the letters, which is the space around the buttons, in pixels.
+     * @param size The size of the letters, which is the space at the right of the buttons, in pixels.
+     * @param first The line of the first button, in pixels.
      * @param space The space between two buttons, in pixels.
      * @return The first column of the buttons, in pixels.
      */
-    static double stack(List<Button> buttons, int right, int size, double space)
+    static double stack(List<Button> buttons, int right, int size, double first, double space)
     {
         final int widest = buttons.stream().mapToInt(button -> button.getLabel().getWidth()).max().orElse(0);
         final double left = (double) right - widest - size;
-        double top = size;
+        double top = first;
         for (final Button button : buttons)
         {
             button.setPlace(left, top, widest);
@@ -76,17 +77,30 @@ final class Button
     }
 
     /**
+     * Get the line of the first of the buttons one under the other: nearer to the edge where the frame is too low.
+     * 
+     * @param buttons The buttons.
+     * @param size The size of the letters, which is the space wanted over the buttons, in pixels.
+     * @param height The height of the frame, in pixels.
+     * @return The line, in pixels.
+     */
+    static double getTop(List<Button> buttons, int size, int height)
+    {
+        return Maths.clamp(height - getBottom(buttons, 0, 0), 0, size);
+    }
+
+    /**
      * Get the space between buttons one under the other: less than wanted where the frame is too low for it.
      * 
      * @param buttons The buttons.
-     * @param size The size of the letters, which is the space over the buttons, in pixels.
+     * @param first The line of the first button, in pixels.
      * @param space The space wanted between two buttons, in pixels.
      * @param height The height of the frame, in pixels.
      * @return The space, in pixels.
      */
-    static double getGap(List<Button> buttons, int size, double space, int height)
+    static double getGap(List<Button> buttons, double first, double space, int height)
     {
-        final double left = height - getBottom(buttons, size, 0);
+        final double left = height - getBottom(buttons, first, 0);
         return Maths.clamp(left / buttons.size(), 0, space);
     }
 
@@ -94,13 +108,13 @@ final class Button
      * Get the line under buttons one under the other.
      * 
      * @param buttons The buttons.
-     * @param size The size of the letters, which is the space over the buttons, in pixels.
+     * @param first The line of the first button, in pixels.
      * @param space The space under each button, in pixels.
      * @return The line, in pixels.
      */
-    static double getBottom(List<Button> buttons, int size, double space)
+    static double getBottom(List<Button> buttons, double first, double space)
     {
-        double bottom = size;
+        double bottom = first;
         for (final Button button : buttons)
         {
             bottom += button.getLabel().getHeight() + space;

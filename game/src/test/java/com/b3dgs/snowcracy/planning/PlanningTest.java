@@ -43,6 +43,7 @@ import com.b3dgs.snowcracy.resort.Path;
 import com.b3dgs.snowcracy.resort.Problem;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.resort.Run;
+import com.b3dgs.snowcracy.resort.TestTrail;
 import com.b3dgs.snowcracy.snowpark.ParkEditor;
 import com.b3dgs.snowcracy.snowpark.TestPark;
 
@@ -327,9 +328,9 @@ final class PlanningTest
         planning.setCannonMode(CannonMode.STOPPED);
         assertEquals(CannonMode.STOPPED, planning.getSelectedCannons().mode());
 
-        planning.remove(i -> true, i -> true, i -> false);
+        planning.remove(i -> true, i -> true, i -> false, i -> false);
         assertEquals(1, getResort().cannons().size());
-        planning.remove(i -> false, i -> false, i -> true);
+        planning.remove(i -> false, i -> false, i -> true, i -> false);
         assertTrue(getResort().cannons().isEmpty());
         planning.undo();
         assertEquals(1, getResort().cannons().size());
@@ -379,9 +380,9 @@ final class PlanningTest
         planning.setGrade(null, i -> false);
         assertEquals(run.grade(), planning.getSelectedRun().grade());
 
-        planning.remove(i -> true, i -> false, i -> false);
+        planning.remove(i -> true, i -> false, i -> false, i -> false);
         assertEquals(1, getResort().runs().size());
-        planning.remove(i -> false, i -> true, i -> false);
+        planning.remove(i -> false, i -> true, i -> false, i -> false);
         assertTrue(getResort().runs().isEmpty());
         assertNull(planning.getSelection());
 
@@ -629,5 +630,44 @@ final class PlanningTest
         assertEquals(Grade.RED, planning.getSelectedRun().grade());
         planning.setGrade(Grade.BLUE, i -> false);
         assertEquals(Grade.BLUE, planning.getSelectedRun().grade(), "Another level is no work");
+    }
+
+    /**
+     * Test that a click on the first point closes the loop of a cross-country ski trail, and that it is then selected and
+     * removed.
+     */
+    @Test
+    void testTrail()
+    {
+        final List<GroundPoint> points = TestTrail.findPoints(map.getEditor());
+        planning.choose(Tool.NORDIC);
+        click(points.get(0));
+        assertNull(planning.getEnd(), "There is no loop with a single point");
+        click(points.get(1));
+        click(points.get(2));
+        assertEquals(3, planning.getPoints().size());
+        assertFalse(planning.getTrail().closed());
+        planning.cancel();
+        assertEquals(2, planning.getPoints().size());
+        click(points.get(2));
+
+        move(points.get(0));
+        assertTrue(planning.isCaught());
+        assertTrue(planning.getTrail().closed());
+        assertTrue(getResort().trails().isEmpty());
+        planning.click();
+        assertEquals(1, getResort().trails().size());
+        assertTrue(planning.getPoints().isEmpty());
+
+        planning.choose(Tool.SELECT);
+        final Path path = getResort().trails().get(0).path();
+        click(path.getPoint(path.size() / 2));
+        assertEquals(new Selection(Selection.Kind.TRAIL, 0), planning.getSelection());
+        planning.remove(i -> true, i -> true, i -> true, i -> false);
+        assertEquals(1, getResort().trails().size());
+        planning.remove(i -> false, i -> false, i -> false, i -> true);
+        assertTrue(getResort().trails().isEmpty());
+        planning.undo();
+        assertEquals(1, getResort().trails().size());
     }
 }

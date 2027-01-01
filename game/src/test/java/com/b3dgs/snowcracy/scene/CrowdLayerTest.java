@@ -64,11 +64,12 @@ final class CrowdLayerTest
     /**
      * Count what is drawn by a new layer, as when a saved game is continued.
      * 
+     * @param map The area.
      * @param season The days.
      * @param view The view of the area.
      * @return The number of draws.
      */
-    private int count(Season season, MapView view)
+    private int count(PisteMap map, Season season, MapView view)
     {
         final CrowdLayer layer = new CrowdLayer(new Estate(), renderer, Game.createResources(), sound ->
         {
@@ -77,7 +78,7 @@ final class CrowdLayerTest
         final Shapes shapes = new Shapes(renderer.getTextureStore());
         final MapCamera camera = new MapCamera();
         camera.setFrame(PictureFrame.of(WIDTH, HEIGHT), WIDTH, HEIGHT);
-        layer.show(season, view, false);
+        layer.show(season, map.getEditor().getResort(), view, false);
         for (int i = 0; i < 10; i++)
         {
             layer.update(STEP);
@@ -115,13 +116,13 @@ final class CrowdLayerTest
         {
             season.update(STEP, false);
         }
-        final int day = count(season, view);
+        final int day = count(map, season, view);
         while (!season.isNight())
         {
             season.update(STEP, false);
         }
         season.togglePause();
-        assertTrue(count(season, view) <= CARS, "Only a car now and then");
+        assertTrue(count(map, season, view) <= CARS, "Only a car now and then");
         assertTrue(day > CARS);
     }
 
@@ -142,12 +143,12 @@ final class CrowdLayerTest
         }
         season.setSpeed(0);
         season.update(1, false);
-        final int day = count(season, view);
+        final int day = count(map, season, view);
         while (season.getEvening().getAct() == null)
         {
             season.update(STEP, false);
         }
-        final int evening = count(season, view);
+        final int evening = count(map, season, view);
         // Only the cars of the evening are left.
         assertTrue(evening < day / 10, evening + " marks instead of " + day);
     }

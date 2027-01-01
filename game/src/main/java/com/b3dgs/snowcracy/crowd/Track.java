@@ -57,9 +57,33 @@ final class Track
      */
     Track(MapView view, Resort resort, Leg leg)
     {
+        this(view,
+             leg.isRun() ? getPoints(leg) : getPoints(resort, leg),
+             leg.isRun() ? null : resort.lifts().get(leg.index()).type().getFamily());
+    }
+
+    /**
+     * Create the line of a cross-country ski trail.
+     * 
+     * @param view The view of the area.
+     * @param path The line.
+     */
+    Track(MapView view, Path path)
+    {
+        this(view, getPoints(path, 0, path.size() - 1), null);
+    }
+
+    /**
+     * Create the line.
+     * 
+     * @param view The view of the area.
+     * @param points Its points.
+     * @param family The family of the lift, <code>null</code> on the snow.
+     */
+    private Track(MapView view, GroundPoint[] points, LiftFamily family)
+    {
         super();
-        final GroundPoint[] points = leg.isRun() ? getPoints(leg) : getPoints(resort, leg);
-        family = leg.isRun() ? null : resort.lifts().get(leg.index()).type().getFamily();
+        this.family = family;
         xs = new double[points.length];
         ys = new double[points.length];
         distances = new double[points.length];
@@ -68,7 +92,7 @@ final class Track
         {
             xs[i] = view.getX(points[i]);
             ys[i] = view.getY(points[i]);
-            seen[i] = !leg.isRun() || view.isVisible(points[i]);
+            seen[i] = family != null || view.isVisible(points[i]);
             distances[i] = i == 0 ? 0 : distances[i - 1] + points[i].getDistance(points[i - 1]);
         }
     }
@@ -81,11 +105,24 @@ final class Track
      */
     private static GroundPoint[] getPoints(Leg leg)
     {
-        final Path bent = leg.path().bend(BENDS);
-        final GroundPoint[] points = new GroundPoint[(leg.last() - leg.first()) * BENDS + 1];
+        return getPoints(leg.path(), leg.first(), leg.last());
+    }
+
+    /**
+     * Get the points of a part of a line, rounder.
+     * 
+     * @param path The line.
+     * @param first The first point.
+     * @param last The last point.
+     * @return The points.
+     */
+    private static GroundPoint[] getPoints(Path path, int first, int last)
+    {
+        final Path bent = path.bend(BENDS);
+        final GroundPoint[] points = new GroundPoint[(last - first) * BENDS + 1];
         for (int i = 0; i < points.length; i++)
         {
-            points[i] = bent.getPoint(leg.first() * BENDS + i);
+            points[i] = bent.getPoint(first * BENDS + i);
         }
         return points;
     }

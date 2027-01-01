@@ -177,7 +177,7 @@ there, with the time stopped. The changes made before cannot be undone any more.
   how much was built at the start, the difficulty, the resort of the player, its town and the days. The mountain and the
   summits are not in
   the file: they are generated again. Each class that keeps a state writes it and reads it back beside its fields, with
-  `StateWriter` and `StateReader`: the date and the hour, the works, the snowpark, the orders of the player, the weather, the snow, the snow
+  `StateWriter` and `StateReader`: the date and the hour, the works, the snowpark, the cross-country skiers, the orders of the player, the weather, the snow, the snow
   made, the money and the visitors. What follows from these (what is open, the queues, the opinions of the day) is computed again.
 - A continued game goes on exactly as one that never stopped: the chances of each day are drawn from the seed and the
   date, so there is no state of a generator to keep. `SavedGameTest` compares both, day after day.
@@ -276,7 +276,8 @@ What the player places is a plan (REQ-21, REQ-25). It is built when the winter s
 | Choose the level: suggested, one of the four, or a [ski route](#ski-routes) | Buttons of the levels | 0, 1 to 4, I |
 | Place snow cannons: one end on a run, then the other along the same run; one click for a snow factory | Button `tool.cannons`, clicks | C |
 | Choose the model of snow cannons, before or after they are placed, and how much snow they make | Buttons of the models and of the modes | |
-| Select a lift, a run or snow cannons | A click on it without a tool | |
+| Place a [cross-country ski trail](#cross-country-ski-trails): its start near a road, the points it goes through, then its start again | Button `tool.nordic`, clicks | G |
+| Select a lift, a run, snow cannons or a cross-country ski trail | A click on it without a tool | |
 | Remove what is selected; what is built, only in the works season | Button `tool.remove` | Delete, Backspace |
 | Undo the last change, back to what is built | Button `tool.undo` | U |
 | One step back: the last point, the tool, the selection, the party followed | Right button | Escape |
@@ -342,6 +343,31 @@ the grades (`Grade.ROUTE`), and the game never suggests it nor makes one in a re
   paid and built as anything else.
 
 The values are in `operation.json` (`routeDepth`, `routeSteep`) and `budget.json` (`routeMeter`).
+
+## Cross-country ski trails
+
+A cross-country ski trail is a groomed loop on gentle ground, for visitors of its own who need no lift (REQ-35, P-92). The rules are in the
+package `nordic` and their values in `season/nordic.json`; `NordicSurveyor` finds the way and `NordicDays` has the days.
+
+- **Placing it.** The button `tool.nordic` asks for a start, then for the points the trail goes through, and a click on the start closes
+  the loop. The start is at most 400 m from a road or from the town, as people come by car. Between two points the
+  game takes the flattest way, of about 15 % at most, which avoids the runs, the river and the trail itself. A loop has
+  1 km at least. The panel tells its length and what a lap climbs.
+- **On the map.** A dark green line with the white of the snow between its two tracks, under the runs. Its sign is a white
+  skier on a green plate, and the legend has it once there is one.
+- **Opening.** It opens by itself in winter with 15 cm of snow on 90 % of it, the same snow as the slopes around. The
+  wind, the danger of avalanches and the missing staff close no trail. It is groomed each day.
+- **Who comes.** Some people come for the day only to ski there: at most 20 % of those who would come for the runs, half of
+  that with 5 km open, and fewer with a bad sky or a bad reputation. They share the road and the car parks with the others. A
+  kilometer has room for 120 people a day.
+- **Without any lift.** They come on a day when no run is open too. The guests of the town then use the room that is
+  left, pay for it, and such a day is no longer a lost one for them. The time does not run fast while a trail is open.
+- **Money.** It costs 30 Flakes a meter, paid at the start of the winter as the other works. A day costs 10 Flakes to each skier, who
+  leaves 5 in the shops, and each open kilometer costs 30 Flakes a day to groom. It is removed in the works season only.
+
+The card of the visitors has the cross-country skiers of the day, and the report of the winter all of them. They are not in the number of
+visitors nor in the satisfaction of the others. `Gliders` shows at most 60 of them on the map, one for five people. The ready-made resorts and the
+hand-made mountains have no trail, and the guide gives no advice about them.
 
 ## Types of lifts
 
@@ -456,6 +482,7 @@ values are data, in the folder `season/` of the resources, which the editor chec
 | `climate.json` | Temperatures, snow and rain, dry spells, storms |
 | `avalanche.json` | How long the fresh snow stays unstable, what the wind, the thaw and the steep slopes add, and the levels of the danger of avalanches |
 | `operation.json` | Snow a run, a ski route and a drag lift need, slope of the ski routes that close first, wind each type of lift runs in |
+| `nordic.json` | Snow a cross-country ski trail needs, who comes for it, its room, its prices ([Cross-country ski trails](#cross-country-ski-trails)) |
 | `snowmaking.json` | Season and depths of the snow cannons, width and density of their snow, humidity of the air |
 | `maintenance.json` | Life of each type of lift between two overhauls, breakdowns and their repairs ([Wear and breakdowns](#wear-and-breakdowns)) |
 | `staff.json` | People each type of lift needs, winters with few workers, pay, how the workers live, their first names ([Staff](#staff)) |
@@ -466,7 +493,7 @@ values are data, in the folder `season/` of the resources, which the editor chec
 
 - **Time.** A year has 365 days. At the first speed a day lasts 8.5 s, so a week lasts about a minute; the two others
   are 3 and 10 times faster. When there is nothing to do, five days pass each second, whatever the speed: no run is
-  open and, in winter with something built, no snow or rain comes today or tomorrow. The time never does so while the
+  open nor any cross-country ski trail and, in winter with something built, no snow or rain comes today or tomorrow. The time never does so while the
   player places something. It stops by itself when the winter starts and when it ends, with a report.
 - **Living a day.** The player can live the days hour by hour instead of the season (`Rhythm`), and go back at any time.
   A day then lasts 24, 12, 6 or 3 minutes, and never runs faster by itself. The lifts close at 17:00: the skiers end their
@@ -758,7 +785,7 @@ rented. The rules are in
 
 - **Who comes.** Some come for the day, mostly on Saturday, on Sunday and in the holidays, and fewer when the sky is
   bad. The others stay, most of them for a week from Saturday to Saturday. The [road](#road-access), the places to park and the beds of the
-  [town](#town) limit both. Nobody new comes on a day when no run is open. More kilometers of open runs draw more
+  [town](#town) limit both. Nobody new comes for the runs on a day when none is open. More kilometers of open runs draw more
   people. Each level counts the runs it likes, so a resort of black runs draws few beginners.
 - **Where they ski.** `Trails` is the network of what is open and `Traffic` sends each level on it. Skiers choose what
   fits them and avoid the long queues. A lift never carries more than its skiers an hour: beyond, the queue grows, up
@@ -766,7 +793,7 @@ rented. The rules are in
 - **What they think.** `DayJudge` gives each party an opinion of its day, from nine things: the level of the runs,
   their variety, the queues, the snow, the weather, the price of the lifts, the services of the town, the way to come and the
   room in the [snowpark](#snowpark). One bad thing
-  is enough to spoil a day, and a day when all is closed is a very bad one. The satisfaction of a party is the mean of
+  is enough to spoil a day, and a day when all is closed is a very bad one, unless there are [cross-country ski trails](#cross-country-ski-trails). The satisfaction of a party is the mean of
   its days.
 - **Skis and snowboards** (P-84). About one visitor in five is on a snowboard, more among friends and fewer in families, and one party can
   have both. In this document, to ski is to go down on either. On a snowboard the lifts that pull people on the snow are
@@ -885,7 +912,7 @@ A resort costs a share of what its lifts, its runs, its snow cannons and its tow
 `economy/` of the resources, which the editor checks: `lift-costs.json`, `cannon-costs.json`, and `budget.json` for the
 rest (P-17 to P-19).
 
-- **Plan.** Each lift, run, line of snow cannons, building and road has a price. What is planned is not paid yet, but its cost is set
+- **Plan.** Each lift, run, line of snow cannons, cross-country ski trail, building and road has a price. What is planned is not paid yet, but its cost is set
   aside: what costs more than the money left cannot be planned, and the panel says so. Removing it or undoing it gives the
   cost back. A change that makes the plan cheaper is always allowed.
 - **Works.** The plan is paid when it is built, at the start of the winter, and the [snowpark](#snowpark) in the next night. What is built and then removed gives nothing.
@@ -894,8 +921,8 @@ rest (P-17 to P-19).
   lessons costs 38 Flakes for a child and 45 for an adult, half of what is left at most, and the resort gets 25 % of it (`LessonRules`). All leave a part of the rest
   of the budget in the shops, less when the town lacks services. Those who stay pay a rent for their bed. The price of
   the lifts follows the kilometers of open runs, unless the player chooses it ([Automatic rules](#automatic-rules)), and
-  nobody pays with all closed.
-- **Costs.** Each day has the power of the open lifts, the machines that groom the open runs and shape the snowpark, in winter the pay of
+  nobody pays with all closed. The [cross-country ski trails](#cross-country-ski-trails) have a price of their own.
+- **Costs.** Each day has the power of the open lifts, the machines that groom the open runs and trails and shape the snowpark, in winter the pay of
   the [staff](#staff) and the [shuttles](#road-access), the water and the
   electricity of the snow cannons, the upkeep of all that is built, and the offices, in summer too. The repairs and the
   overhauls of the lifts come when they are needed ([Wear and breakdowns](#wear-and-breakdowns)), and so do the answers to
@@ -1177,21 +1204,22 @@ the class it tests. The shared logic of the `game` module:
 |---|---|---|
 | `com.b3dgs.snowcracy` | `Game`, what the launchers and the editor call: update rate, resources, launch options, first scene. It holds no rule of the game | All the packages below |
 | `com.b3dgs.snowcracy.scene` | The scenes: their state and the frame they draw. `MapScene`, `TownScreen`, `ParkScreen`, `SetupScreen` | `evening`, `eveningview`, `snowpark`, `parkview`, `parklife`, `isometric`, `audio`, `atmosphere`, `daylight`, `hud`, `guide`, `setup`, `difficulty`, `planning`, `town`, `townview`, `crowd`, `traffic`, `road`, `visitors`, `season`, `staff`, `viewer`, `map`, `overlay`, `painting`, `link`, `resort`, `save`, `strings`, `terrain`, `numeric`, the engine |
-| `com.b3dgs.snowcracy.hud` | The buttons, the panel, the cards of a lift, of snow cannons, of the visitors, of the budget, of the staff, of the road, of the stamps, of the ski school and of what happens, the day over the map, those of the town and of the snowpark, and the panel of a new game: `Hud`, `TownHud`, `ParkHud`, `SeasonPanel`, `PriceTag`, `DataCard`, `VisitorCard`, `PageCards`, `BudgetCard`, `StaffCard`, `RoadCard`, `StampCard`, `SchoolCard`, `Postcard`, `FigureCard`, `SoundPage`, `SetupPanel`, `GuideNote` | `avalanche`, `evening`, `snowpark`, `audio`, `guide`, `setup`, `difficulty`, `planning`, `town`, `season`, `goals`, `road`, `traffic`, `events`, `visitors`, `school`, `crowd`, `economy`, `snowmaking`, `operation`, `maintenance`, `staff`, `weather`, `calendar`, `map`, `terrain`, `overlay`, `painting`, `link`, `resort`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.hud` | The buttons, the panel, the cards of a lift, of snow cannons, of the visitors, of the budget, of the staff, of the road, of the stamps, of the ski school and of what happens, the day over the map, those of the town and of the snowpark, and the panel of a new game: `Hud`, `TownHud`, `ParkHud`, `SeasonPanel`, `PriceTag`, `DataCard`, `VisitorCard`, `PageCards`, `BudgetCard`, `StaffCard`, `RoadCard`, `StampCard`, `SchoolCard`, `Postcard`, `FigureCard`, `SoundPage`, `SetupPanel`, `GuideNote` | `avalanche`, `evening`, `snowpark`, `nordic`, `audio`, `guide`, `setup`, `difficulty`, `planning`, `town`, `season`, `goals`, `road`, `traffic`, `events`, `visitors`, `school`, `crowd`, `economy`, `snowmaking`, `operation`, `maintenance`, `staff`, `weather`, `calendar`, `map`, `terrain`, `overlay`, `painting`, `link`, `resort`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.guide` | What a new player should do next, and its marks on the map: `Guide`, `Advice`, `LiftIdea`, `GuideMarks` | `planning`, `season`, `resort`, `viewer`, `map`, `overlay`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.audio` | What is heard: `Soundscape`, `Effect`, `Ambience`, `Tune`, `Volumes` | `townlife`, `season`, `events`, `calendar`, `weather`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.setup` | The settings the player chooses for a new game: `NewGame`, `Setting`, `Section` | `difficulty`, `map`, `terrain`, `numeric` |
-| `com.b3dgs.snowcracy.planning` | What the player does on the map, and its marks: `Planning`, `PlanningMarks`, `ParkTool` | `snowpark`, `viewer`, `map`, `overlay`, `operation`, `maintenance`, `resort`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.planning` | What the player does on the map, and its marks: `Planning`, `PlanningMarks`, `ParkTool` | `snowpark`, `nordic`, `viewer`, `map`, `overlay`, `operation`, `maintenance`, `resort`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.townlife` | Who goes through the streets of the town, why and when: `TownLife`, `Moment`, `Errand` | `season`, `town`, `calendar`, `weather`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.townview` | The picture of the town and how close it is seen: `TownView`, `TownCamera`, `TownSheet`, `LifePainter` | `isometric`, `town`, `townlife`, `viewer`, `daylight`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.isometric` | What the views from above at an angle share: `IsometricCamera`, `IsometricLight`, `Atlas`, `Bitmap` | `viewer`, `daylight`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.snowpark` | The snowpark, its features, what opens and what the player does there: `ParkEditor`, `ParkPlanning`, `ParkDay`, `ParkRules`, `Feature` | `difficulty`, `resort`, `terrain`, `save`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.nordic` | The cross-country ski trails of a day, and what they follow: `NordicDay`, `NordicRules` | `difficulty`, `operation`, the engine |
 | `com.b3dgs.snowcracy.parklife` | Those who ride in the snowpark: `ParkLife`, `Rider`, `Trick`, `Profile` | `snowpark`, `visitors`, `townlife`, `resort`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.parkview` | The picture of the snowpark: `ParkView`, `ParkCamera`, `ParkSheet`, `RiderPainter` | `snowpark`, `parklife`, `isometric`, `town`, `viewer`, `daylight`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.evening` | The torchlight descent and the fireworks of the holidays, when they are held and their way: `Evening`, `Descent`, `EveningRules` | `difficulty`, `visitors`, `calendar`, `resort`, the engine |
 | `com.b3dgs.snowcracy.eveningview` | The torches and the fireworks on the display: `EveningEffects`, `TorchLine`, `Fireworks` | `evening`, `season`, `visitors`, `audio`, `crowd`, `viewer`, `map`, `resort`, `numeric`, the engine |
-| `com.b3dgs.snowcracy.crowd` | The skiers who move on the map: `Crowd`, `CrowdPainter` | `visitors`, `school`, `viewer`, `map`, `overlay`, `resort`, `numeric`, the engine |
-| `com.b3dgs.snowcracy.season` | The days of a resort, and what they change: `Season`, `SeasonRules`. What the resorts of the player share, the time, the weather and the snow, is in `Country`, and what the days change in one of them in `ResortDays` | `avalanche`, `evening`, `snowpark`, `goals`, `events`, `difficulty`, `town`, `economy`, `visitors`, `calendar`, `weather`, `operation`, `maintenance`, `staff`, `road`, `snowmaking`, `link`, `resort`, `terrain`, `save`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.crowd` | The skiers who move on the map: `Crowd`, `CrowdPainter`, `Gliders` | `season`, `nordic`, `visitors`, `school`, `viewer`, `map`, `overlay`, `resort`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.season` | The days of a resort, and what they change: `Season`, `SeasonRules`. What the resorts of the player share, the time, the weather and the snow, is in `Country`, and what the days change in one of them in `ResortDays` | `avalanche`, `evening`, `snowpark`, `nordic`, `goals`, `events`, `difficulty`, `town`, `economy`, `visitors`, `calendar`, `weather`, `operation`, `maintenance`, `staff`, `road`, `snowmaking`, `link`, `resort`, `terrain`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.road` | How the visitors reach the resort, its car parks away from the town and its shuttles: `RoadAccess`, `RoadMap`, `Marshal`, `RoadRules` | `difficulty`, `weather`, `resort`, `terrain`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.traffic` | The vehicles and the car parks on the map: `RoadTraffic`, `TrafficPainter`, `ParkSign` | `road`, `season`, `town`, `crowd`, `calendar`, `viewer`, `map`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.events` | What happens by chance, and the answers of the player: `Events`, `EventType`, `EventRules` | `difficulty`, `save`, `numeric`, the engine |
@@ -1212,9 +1240,9 @@ the class it tests. The shared logic of the `game` module:
 | `com.b3dgs.snowcracy.daylight` | The sun, the moon and the light of the hour over the map: `DayEffects`, `Heavens`, `Light` | `calendar`, `viewer`, `map`, `terrain`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.viewer` | The map on the display: how close it is seen, and its tiles: `MapViewer`, `MapCamera`, `MapFinder` | `map`, `overlay`, `painting`, `resort`, `terrain`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.map` | An area, from its settings to its picture, and its neighbors: `PisteMap`, `MapView`, `Neighbor` | The packages below but `strings` |
-| `com.b3dgs.snowcracy.overlay` | Runs, lifts, snow cannons, names, symbols and legend over the picture: `MapOverlay`, and the outline fonts | `resort`, `panorama`, `terrain`, `numeric` |
+| `com.b3dgs.snowcracy.overlay` | Runs, lifts, snow cannons, cross-country ski trails, names, symbols and legend over the picture: `MapOverlay`, and the outline fonts | `resort`, `panorama`, `terrain`, `numeric` |
 | `com.b3dgs.snowcracy.painting` | The picture of the mountain, the forest and the town: `MapPainter`, and the small one of a mountain to choose: `Miniature` | `resort`, `panorama`, `terrain`, `numeric` |
-| `com.b3dgs.snowcracy.resort` | The lifts, runs, snow cannons, town, services and names of an area, generated or placed by the player: `ResortPlanner`, `ResortEditor`, `Resort`, `Access` | `panorama`, `terrain`, `save`, `numeric` |
+| `com.b3dgs.snowcracy.resort` | The lifts, runs, snow cannons, cross-country ski trails, town, services and names of an area, generated or placed by the player: `ResortPlanner`, `ResortEditor`, `Resort`, `Access` | `panorama`, `terrain`, `save`, `numeric` |
 | `com.b3dgs.snowcracy.link` | Where a cable can link two resorts: `LinkFinder`, `LinkPlan`, `Border` | `resort`, `terrain`, `save`, `numeric` |
 | `com.b3dgs.snowcracy.panorama` | The view of the area from the front: `Panorama` | `terrain`, `numeric` |
 | `com.b3dgs.snowcracy.terrain` | The ground of an area, random or made by hand: `MapSettings`, `Area`, `Terrain` | `save`, `numeric` |

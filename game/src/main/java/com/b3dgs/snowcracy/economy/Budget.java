@@ -28,6 +28,7 @@ import com.b3dgs.snowcracy.operation.Status;
 import com.b3dgs.snowcracy.operation.Works;
 import com.b3dgs.snowcracy.resort.CannonLine;
 import com.b3dgs.snowcracy.resort.Lift;
+import com.b3dgs.snowcracy.resort.NordicTrail;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.resort.Run;
 import com.b3dgs.snowcracy.save.StateReader;
@@ -302,6 +303,24 @@ public final class Budget
     public void shape(long works, long care)
     {
         spend(Entry.WORKS, works);
+        spend(Entry.RUNS, care);
+    }
+
+    /**
+     * Count the day of the cross-country ski trails.
+     * 
+     * @param passes What the skiers pay to use them, in Flakes.
+     * @param shops What they leave in the shops, in Flakes.
+     * @param care What the grooming costs, in Flakes.
+     */
+    public void glide(long passes, long shops, long care)
+    {
+        if (merged)
+        {
+            spend(Entry.PARTNERS, Math.round(prices.budget().merger().share() * (passes + shops)));
+        }
+        earn(Entry.TRAILS, passes);
+        earn(Entry.SHOPS, shops);
         spend(Entry.RUNS, care);
     }
 
@@ -693,6 +712,10 @@ public final class Budget
         for (final CannonLine line : plan.cannons())
         {
             cost += works.isBuilt(line) == built ? prices.cannons().getCost(line) : 0;
+        }
+        for (final NordicTrail trail : plan.trails())
+        {
+            cost += works.isBuilt(trail) == built ? prices.getTrailCost(trail.length()) : 0;
         }
         return cost;
     }

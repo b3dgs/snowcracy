@@ -143,7 +143,8 @@ final class ResortBuilder
                           Service.create(stations, lifts),
                           origin.town(),
                           origin.peaks(),
-                          getCannons());
+                          getCannons(),
+                          origin.trails());
     }
 
     /**

@@ -58,6 +58,14 @@
         "text editor"
       ]
     },
+    "nordic.json": {
+      "author": "Byron 3D Games Studio",
+      "source": "hand-made",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "text editor"
+      ]
+    },
     "operation.json": {
       "author": "Byron 3D Games Studio",
       "source": "hand-made",

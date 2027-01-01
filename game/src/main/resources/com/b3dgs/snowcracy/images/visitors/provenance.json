@@ -71,6 +71,16 @@
         "Pillow 13.0.0"
       ],
       "comment": "Sprite sheet of the skiers and snowboarders who move on the piste map, cells of 64 by 64 pixels, 8 columns of poses by 9 rows of outfits, the last row the instructor of the school in a turquoise jacket with a yellow band, drawn by scripts/generate-visitor-pictures.py"
+    },
+    "nordic.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0"
+      ],
+      "comment": "Sprite sheet of the cross-country skiers who move on the piste map, cells of 64 by 64 pixels, 4 columns, the two halves of the diagonal stride going right then the same two going left, by 8 rows of outfits, the last two children, drawn by scripts/generate-visitor-pictures.py"
     }
   }
 }

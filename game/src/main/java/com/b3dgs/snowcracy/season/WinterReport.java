@@ -52,6 +52,8 @@ public final class WinterReport
     /** The name of those without a place. */
     private static final String REFUSED_KEY = "refused";
 
+    /** The name of the cross-country skiers. */
+    private static final String GLIDERS_KEY = "gliders";
     /** The visitors. */
     private final Attendance attendance;
     /** The money of the season, <code>null</code> before its end. */
@@ -78,6 +80,8 @@ public final class WinterReport
     private int turned;
     /** Those who found no place to park. */
     private int refused;
+    /** The days of cross-country skiing, added over the skiers. */
+    private int gliders;
 
     /**
      * Create the report of a winter that starts.
@@ -139,6 +143,7 @@ public final class WinterReport
         file.put(UNSTAFFED_KEY, unstaffedDays);
         file.put(TURNED_KEY, turned);
         file.put(REFUSED_KEY, refused);
+        file.put(GLIDERS_KEY, gliders);
         if (accounts != null)
         {
             file.putPart(ACCOUNTS_KEY, accounts::write);
@@ -164,6 +169,7 @@ public final class WinterReport
         unstaffedDays = file.getInt(UNSTAFFED_KEY, 0);
         turned = file.getInt(TURNED_KEY, 0);
         refused = file.getInt(REFUSED_KEY, 0);
+        gliders = file.getInt(GLIDERS_KEY, 0);
         accounts = file.has(ACCOUNTS_KEY) ? Ledger.read(file.getPart(ACCOUNTS_KEY)) : null;
     }
 
@@ -300,6 +306,26 @@ public final class WinterReport
     {
         turned += day.turned();
         refused += day.refused();
+    }
+
+    /**
+     * Count the cross-country skiers of a day.
+     * 
+     * @param people The people.
+     */
+    void addGliders(int people)
+    {
+        gliders += people;
+    }
+
+    /**
+     * Get the days of cross-country skiing, added over the skiers.
+     * 
+     * @return The days.
+     */
+    public int getGliders()
+    {
+        return gliders;
     }
 
     /**

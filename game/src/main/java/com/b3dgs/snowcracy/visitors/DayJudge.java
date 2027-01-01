@@ -84,6 +84,8 @@ final class DayJudge
     private ParkDay park = ParkDay.NONE;
     /** How much the evening pleases those who stay. */
     private double evening;
+    /** What the cross-country ski trails add to a day without any lift, from 0 to 1. */
+    private double gliding;
 
     /**
      * Judge a day.
@@ -143,6 +145,16 @@ final class DayJudge
     void setEvening(double pleasure)
     {
         evening = pleasure;
+    }
+
+    /**
+     * Take in the cross-country ski trails, for a day without any lift.
+     * 
+     * @param pleasure What they add to the opinion of the day, from 0 to 1.
+     */
+    void setGliding(double pleasure)
+    {
+        gliding = pleasure;
     }
 
     /**
@@ -322,7 +334,7 @@ final class DayJudge
     {
         if (closed)
         {
-            party.setToday(rules.closed(), Reason.CLOSED);
+            party.setToday(rules.closed() + gliding, Reason.CLOSED);
             return;
         }
         final Verdict verdict = new Verdict();

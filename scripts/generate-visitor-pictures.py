@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Generates the pictures of the visitors of the resort: one for each kind of group, and the skiers and snowboarders of
-the piste map.
+"""Generates the pictures of the visitors of the resort: one for each kind of group, and the skiers, snowboarders and
+cross-country skiers of the piste map.
 
 Usage (from the repository root, Python 3 with Pillow 13.0.0):
     python3 -I scripts/generate-visitor-pictures.py [--only name[,name]] [--sheet contact-sheet.png] [--jobs n]
@@ -9,8 +9,9 @@ Usage (from the repository root, Python 3 with Pillow 13.0.0):
 Writes into game/src/main/resources/com/b3dgs/snowcracy/images/visitors/ one opaque picture of 640 by 360 pixels for
 each kind of group (family, couple, friends, alone, everyone) and alone-board.png, the visitor alone who rides a
 snowboard, shown above the data of the visitors, the sheet skiers.png of the small skiers and snowboarders who move on
-the piste map, and the provenance.json of the folder. --out writes them into another folder, --sheet also writes a
-contact sheet of the pictures, outside the resources. A portrait weighs 150000 bytes at most, the sheet 200000.
+the piste map, the sheet nordic.png of the small cross-country skiers who move on its trails, and the provenance.json
+of the folder. --out writes them into another folder, --sheet also writes a contact sheet of the pictures, outside the
+resources. A portrait weighs 150000 bytes at most, a sheet 200000.
 
 The pictures belong to the series of the lift pictures and are drawn with the same tools: this script loads
 generate-lift-pictures.py, which stands beside it, as a library, and uses its general parts only (the colors, the
@@ -33,6 +34,15 @@ a yellow helmet and dark trousers. The board has the color of the skis of its ro
 a ski. The figure is centered in its cell, its lowest point 4 pixels above the bottom of the cell, a
 standing adult 56 pixels tall, a thin navy line around the whole silhouette. The shapes are bold and flat, to still
 read as a skier or as a snowboarder in a cell shrunk to 10 pixels.
+
+nordic.png is a sheet of the same cells, 4 columns by 8 rows, of cross-country skiers in the diagonal stride, on the
+flat. A column is a picture of the stride: 0 going right, the near leg gliding ahead and the far arm ahead, 1 going
+right, the far leg and the near arm ahead, 2 and 3 the same two going left. Shown in turn, the two pictures of a way
+make the stride. A row is an outfit, the same as the row of skiers.png: the rows 0 to 5 are adults, the rows 6 and 7
+children, and the instructor has none. The clothes are slim, under a bobble hat in place of the helmet,
+the skis long and thin, the poles long: the one of the arm ahead is planted, the other trails behind. The scale, the
+light and the line are those of skiers.png, and so is the place of the figure, 4 pixels above the bottom of the cell
+and centered, the two pictures of a way as one figure, so that the feet do not move from one to the other.
 
 Everything is drawn here, without third-party material and without generative image model. Two runs give the same
 bytes: every random choice comes from a fixed seed and nothing reads a clock.
@@ -1021,14 +1031,24 @@ class Sprite:
             self.limb([(x - 3.6 * k, cy + 1.0 * k), (x - 2.0 * k, cy + 1.0 * k)], [0.8 * k, 0.8 * k], (255, 255, 255),
                       shade=False)
 
-    def result(self):
-        """Returns the cell: the outline under the colors, centered, the lowest point 4 pixels above the bottom."""
+    def figure(self):
+        """Returns the drawing at the size of the sheet, the outline under the colors, and the box of the figure."""
         size = ROOM * FINE
         large = Image.new("RGBA", (size, size), OUTLINE + (0,))
         large.paste(Image.new("RGBA", (size, size), OUTLINE + (255,)), (0, 0), self.ink)
         large.alpha_composite(self.color)
         small = large.resize((ROOM, ROOM), Image.BOX)
-        box = small.getchannel("A").point(lambda v: 255 if v > 24 else 0).getbbox()
+        return small, small.getchannel("A").point(lambda v: 255 if v > 24 else 0).getbbox()
+
+    def result(self, span=None):
+        """Returns the cell: the outline under the colors, centered, the lowest point 4 pixels above the bottom.
+
+        A span, the left and the right of a box, is centered in place of the figure: the one shared by the pictures
+        of a movement, which then keep the feet at the same place.
+        """
+        small, box = self.figure()
+        if span:
+            box = (span[0], box[1], span[1], box[3])
         cell = Image.new("RGBA", (CELL, CELL), (0, 0, 0, 0))
         left = (CELL - (box[2] - box[0])) // 2 - box[0]
         top = CELL - 4 - box[3]
@@ -1209,6 +1229,82 @@ def picture_skiers(name, seed):
     return board
 
 
+def sprite_stride(sprite, near):
+    """A cross-country skier in the diagonal stride, going right on the flat: a leg glides ahead, the other has kicked.
+
+    The arm opposite to the leading leg is ahead, its pole planted, and the other arm has pushed, its pole trailing.
+    The near leg leads, or the far one: the two halves of the stride. The clothes are slim, the skis long and thin,
+    the poles long, and a bobble hat takes the place of the helmet.
+    """
+    sleeve = tone(sprite.jacket, -0.22)
+    boot = (44, 52, 78)
+    hip, chest, neck = (-1.0, 26.6), (6.4, 37.6), (8.8, 40.2)
+    # The leg which glides with its ski flat, and the leg which has kicked, the heel up and the tail of the ski off
+    # the snow: knee, ankle, boot, ski.
+    ahead = ((8.6, 17.0), (7.2, 6.6), ((7.2, 6.4), (7.4, 4.4), (10.2, 3.8)),
+             ((-13.0, 1.2), (25.6, 1.2), (28.2, 2.6)))
+    behind = ((-7.4, 16.6), (-15.0, 9.6), ((-15.0, 9.4), (-14.2, 6.6), (-11.8, 4.8)),
+              ((-29.0, 5.8), (5.0, 1.3), (7.4, 2.2)))
+    # The arm ahead and the arm which has pushed: elbow, hand, tip of the pole.
+    reach = ((13.6, 32.6), (20.0, 35.0), (13.6, 0.6))
+    push = ((-2.6, 32.2), (-10.4, 28.8), (-28.6, 14.4))
+
+    def shift(part):
+        """Moves a point, or each point of a part, to the far side of the figure."""
+        return (part[0] + 2.0, part[1] + 1.2) if isinstance(part[0], float) else tuple(shift(point) for point in part)
+
+    legs = (ahead, behind) if near else (behind, ahead)
+    arms = (push, reach) if near else (reach, push)
+    # The far side, a little further and darker: pole, ski, leg, arm.
+    knee, ankle, shoe, ski_far = [shift(part) for part in legs[1]]
+    elbow, hand, tip = [shift(part) for part in arms[1]]
+    sprite.limb([hand, tip], [0.6, 0.6], OUTLINE, shade=False, grow=0.35)
+    sprite.limb(ski_far, [0.95, 0.95, 0.8], tone(sprite.skis, -0.25), shade=False)
+    sprite.limb([shift(hip), knee, ankle], [2.9, 2.5, 2.2], tone(sprite.pants, -0.38))
+    sprite.limb(shoe, [2.2, 2.2, 1.7], OUTLINE, shade=False)
+    sprite.limb([(chest[0] + 1.0, chest[1] - 0.4), elbow, hand], [2.4, 2.2, 2.0], tone(sprite.jacket, -0.4))
+    sprite.limb([hand], [2.2], OUTLINE, shade=False)
+    # The near ski, the near leg and its boot.
+    knee, ankle, shoe, ski_near = legs[0]
+    sprite.limb(ski_near, [1.0, 1.0, 0.85], sprite.skis, shade=False)
+    sprite.limb([hip, knee, ankle], [3.1, 2.7, 2.3], sprite.pants)
+    sprite.limb(shoe, [2.4, 2.4, 1.9], boot, shade=False)
+    # The jacket, the head under its bobble, the near arm and its pole.
+    sprite.limb([(hip[0], hip[1] + 1.0), chest], [3.9, 4.2], sprite.jacket, wrap=True)
+    sprite.across((hip[0], hip[1] + 1.0), chest, half=2.0)
+    sprite.head(neck[0], neck[1], 1)
+    sprite.limb([(neck[0] - 2.2 * sprite.big, neck[1] + 14.4 * sprite.big)], [2.5 * sprite.big],
+                tone(sprite.jacket, 0.12), glint=True)
+    elbow, hand, tip = arms[0]
+    sprite.limb([hand, tip], [0.6, 0.6], OUTLINE, shade=False, grow=0.35)
+    sprite.limb([(chest[0] - 1.0, chest[1] - 0.4), elbow, hand], [2.6, 2.4, 2.1], sleeve)
+    sprite.cuff((chest[0] - 1.0, chest[1] - 0.4), elbow)
+    sprite.limb([hand], [2.3], OUTLINE, shade=False)
+
+
+# The pictures of the stride of the sheet of the cross-country skiers: its two halves to the right, then to the left.
+STRIDES = 4
+
+
+def picture_nordic(name, seed):
+    """The sheet of the cross-country skiers of the piste map: the two halves of the stride, each way, by outfit."""
+    del name, seed
+    board = Image.new("RGBA", (CELL * STRIDES, CELL * len(OUTFITS)), (0, 0, 0, 0))
+    for row, outfit in enumerate(OUTFITS):
+        for way in range(2):
+            sprites = []
+            for half in range(2):
+                sprite = Sprite(outfit, row in CHILDREN, way == 1)
+                sprite_stride(sprite, half == 0)
+                sprites.append(sprite)
+            # Both halves are placed as one figure, so that the feet stay where they are from one to the other.
+            boxes = [sprite.figure()[1] for sprite in sprites]
+            span = (min(box[0] for box in boxes), max(box[2] for box in boxes))
+            for half, sprite in enumerate(sprites):
+                board.alpha_composite(sprite.result(span), ((way * 2 + half) * CELL, row * CELL))
+    return board
+
+
 PICTURES = (
     ("family", picture_family, 2101),
     ("couple", picture_couple, 2207),
@@ -1217,6 +1313,7 @@ PICTURES = (
     ("alone-board", picture_alone_board, 2713),
     ("everyone", picture_everyone, 2511),
     ("skiers", picture_skiers, 2617),
+    ("nordic", picture_nordic, 2819),
 )
 
 
@@ -1238,6 +1335,10 @@ def provenance(folder, names):
             comment = ("Sprite sheet of the skiers and snowboarders who move on the piste map, cells of 64 by 64 "
                        "pixels, 8 columns of poses by 9 rows of outfits, the last row the instructor of the school in "
                        "a turquoise jacket with a yellow band, drawn by ")
+        elif name == "nordic":
+            comment = ("Sprite sheet of the cross-country skiers who move on the piste map, cells of 64 by 64 pixels, "
+                       "4 columns, the two halves of the diagonal stride going right then the same two going left, "
+                       "by 8 rows of outfits, the last two children, drawn by ")
         elif name == "alone-board":
             comment = ("Picture of the visitors of the kind alone who ride a snowboard, shown above their data, "
                        "drawn by ")

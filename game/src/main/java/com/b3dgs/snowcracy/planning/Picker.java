@@ -54,6 +54,8 @@ final class Picker
     private final List<Trace> lifts = new ArrayList<>();
     /** The runs, from the top to the bottom. */
     private final List<Trace> runs = new ArrayList<>();
+    /** The cross-country ski trails. */
+    private final List<Trace> trails = new ArrayList<>();
     /** The snow cannons, one by one. */
     private final List<Trace> cannons = new ArrayList<>();
 
@@ -77,15 +79,26 @@ final class Picker
         }
         for (final Run run : resort.runs())
         {
-            final Path path = run.path();
-            final GroundPoint[] points = new GroundPoint[path.size()];
-            for (int i = 0; i < points.length; i++)
-            {
-                points[i] = path.getPoint(i);
-            }
-            runs.add(new Trace(view, points));
+            runs.add(trace(run.path()));
         }
+        resort.trails().forEach(trail -> trails.add(trace(trail.path())));
         resort.cannons().forEach(line -> cannons.add(new Trace(view, line.getPlaces().toArray(new GroundPoint[0]))));
+    }
+
+    /**
+     * Place a line on the picture.
+     * 
+     * @param path The line.
+     * @return Its points.
+     */
+    private Trace trace(Path path)
+    {
+        final GroundPoint[] points = new GroundPoint[path.size()];
+        for (int i = 0; i < points.length; i++)
+        {
+            points[i] = path.getPoint(i);
+        }
+        return new Trace(view, points);
     }
 
     /**
@@ -223,6 +236,15 @@ final class Picker
             {
                 best = distance;
                 found = new Selection(false, i);
+            }
+        }
+        for (int i = 0; i < trails.size(); i++)
+        {
+            final double distance = trails.get(i).getLineDistance(x, y);
+            if (distance < best)
+            {
+                best = distance;
+                found = new Selection(Selection.Kind.TRAIL, i);
             }
         }
         for (int i = 0; i < cannons.size(); i++)

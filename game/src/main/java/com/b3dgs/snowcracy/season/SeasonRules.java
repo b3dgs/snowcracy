@@ -27,6 +27,7 @@ import com.b3dgs.snowcracy.evening.EveningRules;
 import com.b3dgs.snowcracy.events.EventRules;
 import com.b3dgs.snowcracy.goals.GoalRules;
 import com.b3dgs.snowcracy.maintenance.MaintenanceRules;
+import com.b3dgs.snowcracy.nordic.NordicRules;
 import com.b3dgs.snowcracy.operation.OperationRules;
 import com.b3dgs.snowcracy.road.RoadRules;
 import com.b3dgs.snowcracy.snowmaking.SnowmakingRules;
@@ -51,6 +52,7 @@ import com.b3dgs.snowcracy.weather.Climate;
  * @param prices What things cost, and what the money follows.
  * @param town What the buildings of the town cost and offer.
  * @param park What the snowpark follows.
+ * @param nordic What the cross-country ski trails follow.
  * @param evening What the torchlight descent follows.
  * @param events What happens by chance.
  * @param goals What the player can aim for.
@@ -68,6 +70,7 @@ public record SeasonRules(Calendar calendar,
                           Prices prices,
                           TownRules town,
                           ParkRules park,
+                          NordicRules nordic,
                           EveningRules evening,
                           EventRules events,
                           GoalRules goals,
@@ -100,6 +103,7 @@ public record SeasonRules(Calendar calendar,
                                Prices.load(resources),
                                TownRules.load(resources),
                                ParkRules.read(resources.readJson(new ResourceKey("season/snowpark.json"), reader)),
+                               NordicRules.read(resources.readJson(new ResourceKey("season/nordic.json"), reader)),
                                EveningRules.read(resources.readJson(new ResourceKey("season/evening.json"), reader)),
                                EventRules.read(resources.readJson(new ResourceKey("season/events.json"), reader)),
                                GoalRules.read(resources.readJson(new ResourceKey("season/goals.json"), reader)),
@@ -126,6 +130,7 @@ public record SeasonRules(Calendar calendar,
                                prices.weigh(weights),
                                town.weigh(weights),
                                park.weigh(weights),
+                               nordic.weigh(weights),
                                evening.weigh(weights),
                                events.weigh(weights),
                                goals,

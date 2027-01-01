@@ -257,6 +257,23 @@ def icon_tool_run(canvas):
     canvas.disc(104, 80, 17.0, GOLD)
 
 
+def icon_tool_nordic(canvas):
+    """Draws a cross-country skier in full stride: a leg and the opposite arm forward, two poles, long gold skis."""
+    # The pole planted ahead, and the one which trails behind the hand that has pushed.
+    canvas.line(((110, 46), (94, 106)), 6.0, SNOW)
+    canvas.line(((32, 50), (6, 84)), 6.0, SNOW)
+    # The ski which glides, and the one which has kicked, its tail off the snow.
+    canvas.line(((50, 118), (116, 118), (123, 113)), 8.0, GOLD)
+    canvas.line(((4, 104), (54, 115)), 8.0, GOLD)
+    # The leg which has kicked, the arm behind, the body leaning forward, the leg which glides and the arm ahead.
+    canvas.line(((56, 71), (38, 90), (20, 100)), 12.0, WHITE, 3.0)
+    canvas.line(((68, 40), (32, 50)), 10.0, WHITE, 3.0)
+    canvas.line(((57, 69), (74, 39)), 17.0, WHITE, 3.0)
+    canvas.line(((58, 71), (82, 87), (74, 111)), 12.0, WHITE, 3.0)
+    canvas.line(((76, 40), (96, 56), (110, 46)), 10.0, WHITE, 3.0)
+    canvas.disc(91, 18, 13.0, WHITE)
+
+
 def icon_tool_cannons(canvas):
     """Draws a snow cannon on its stand, blowing snow."""
     canvas.line(((44, 74), (22, 117)), 10.0, WHITE)
@@ -1350,6 +1367,7 @@ def icon_feature_halfpipe(canvas):
 ICONS = (
     ("tool-lift", icon_tool_lift, NAVY, "a chair hanging from its cable"),
     ("tool-run", icon_tool_run, NAVY, "a winding run and a piste marker"),
+    ("tool-nordic", icon_tool_nordic, NAVY, "a cross-country skier in full stride on long gold skis, with two poles"),
     ("tool-cannons", icon_tool_cannons, NAVY, "a snow cannon blowing snow"),
     ("tool-visitors", icon_tool_visitors, NAVY, "two visitors"),
     ("tool-budget", icon_tool_budget, NAVY, "the gold snowflake of the currency"),

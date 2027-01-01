@@ -16,7 +16,7 @@
  */
 package com.b3dgs.snowcracy.season;
 
-import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -41,7 +41,6 @@ import com.b3dgs.snowcracy.snowmaking.Snowmaking;
 import com.b3dgs.snowcracy.staff.Staff;
 import com.b3dgs.snowcracy.terrain.Terrain;
 import com.b3dgs.snowcracy.town.TownEditor;
-import com.b3dgs.snowcracy.visitors.Beside;
 import com.b3dgs.snowcracy.visitors.Offer;
 import com.b3dgs.snowcracy.visitors.Party;
 import com.b3dgs.snowcracy.visitors.Visitors;
@@ -73,6 +72,8 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
     private static final String TOWN_KEY = "town";
     /** The name of the snowpark in a saved game. */
     private static final String PARK_KEY = "snowpark";
+    /** The name of the cross-country ski trails in a saved game. */
+    private static final String NORDIC_KEY = "nordic";
     /** The name of the visitors in a saved game. */
     private static final String VISITORS_KEY = "visitors";
     /** Saved cable car to the first resort. */
@@ -106,6 +107,8 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
     private final TownEditor town;
     /** The snowpark. */
     private final SnowparkDays park;
+    /** The cross-country ski trails. */
+    private final NordicDays nordic;
     /** The evening of the day. */
     private final Evening evening;
     /** The visitors. */
@@ -142,6 +145,7 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
         this.country = country;
         calendar = rules.calendar();
         snowmaking = rules.snowmaking().create(terrain);
+        snowmaking.setRemovable(this::isCannonRemovable);
         maintenance = new Maintenance(rules.maintenance(),
                                       terrain.getSettings().seed(),
                                       calendar.winter().getLength());
@@ -160,18 +164,39 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
                                 rules.park(),
                                 editor::getResort,
                                 cost -> budget.isPayable(editor.getResort(), cost));
+        nordic = new NordicDays(rules.nordic(), terrain, works);
         evening = new Evening(rules.evening());
         lifts = new LiftCare(editor, works, operation, budget, rules.prices());
         budget.setOverhauls(lifts::getOverhaulCost);
         approach = new Approach(rules.road(), terrain, editor, country, town, operation);
         final RoadAccess road = approach.getRoad();
-        road.setPurse(cost -> budget.isPayable(editor.getResort(), cost));
-        road.setWorks(() -> calendar.works().contains(country.getDate()));
-        road.setListener(this::changeRoad);
+        prepare(road);
         editor.setEntrance(approach::findPlannedEntrance);
         visitors.setWay(approach::bring);
         budget.setTown(new TownBooks(town, road, park.getEditor(), visitors));
         report = new WinterReport(visitors.getAttendance());
+        develop(development);
+    }
+
+    /**
+     * Give a road what it asks for.
+     * 
+     * @param road The road.
+     */
+    private void prepare(RoadAccess road)
+    {
+        road.setPurse(cost -> budget.isPayable(editor.getResort(), cost));
+        road.setWorks(() -> calendar.works().contains(country.getDate()));
+        road.setListener(this::changeRoad);
+    }
+
+    /**
+     * Start with everything built, and not all new, unless nothing is developed.
+     * 
+     * @param development How much is developed, from 0 to 1.
+     */
+    private void develop(double development)
+    {
         if (development > 0)
         {
             works.build(editor.getResort());
@@ -236,12 +261,12 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
      */
     void setBeside(Map<ResortDays, Double> linked)
     {
-        final List<Beside> others = new ArrayList<>();
+        final Map<Visitors, Double> others = new LinkedHashMap<>();
         double kilometers = 0;
         for (final Map.Entry<ResortDays, Double> other : linked.entrySet())
         {
             final ResortDays resort = other.getKey();
-            others.add(new Beside(resort.visitors, other.getValue().doubleValue()));
+            others.put(resort.visitors, other.getValue());
             kilometers += resort.budget.getOpen(resort.operation);
         }
         visitors.setBeside(others);
@@ -380,6 +405,16 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
     }
 
     /**
+     * Get the cross-country ski trails.
+     * 
+     * @return Their days.
+     */
+    NordicDays getNordic()
+    {
+        return nordic;
+    }
+
+    /**
      * Get the evening of the day.
      * 
      * @return What is planned for it.
@@ -441,6 +476,7 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
         file.putPart(BUDGET_KEY, budget::write);
         file.putPart(TOWN_KEY, town::write);
         file.putPart(PARK_KEY, park.getEditor()::write);
+        file.putPart(NORDIC_KEY, nordic::write);
         file.putPart(VISITORS_KEY, visitors::write);
         if (link != null)
         {
@@ -480,6 +516,7 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
             town.found(works.isEmpty() ? 0 : 1);
         }
         park.getEditor().read(file.getPart(PARK_KEY));
+        nordic.read(file.getPart(NORDIC_KEY));
         visitors.read(file.getPart(VISITORS_KEY));
         report = new WinterReport(visitors.getAttendance());
         report.read(file.getPart(REPORT_KEY));
@@ -544,7 +581,7 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
      * @param index The index of the cannons.
      * @return <code>true</code> if they can.
      */
-    boolean isCannonRemovable(int index)
+    private boolean isCannonRemovable(int index)
     {
         return calendar.works().contains(country.getDate()) || !works.isBuilt(editor.getResort().cannons().get(index));
     }
@@ -608,6 +645,8 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
                     snowmaking.getWater() - water,
                     snowmaking.getEnergy() - energy);
         park.settle(budget, isWinter());
+        report.addGliders(nordic.countSkiers());
+        nordic.settle(budget);
         if (isWinter())
         {
             budget.happen(-evening.getCost());
@@ -680,12 +719,16 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
         {
             visitors.setCrowds(country.getEvents().getEffect().day(), country.getEvents().getEffect().stay());
             approach.rest();
+            final boolean holidays = calendar.getHoliday(country.getDate()) != null;
+            final double wishes = visitors.getWishes(country.getDate(), holidays, country.getWeather(0).sky());
+            approach.setGliding(nordic.getToday().getWishes(wishes));
             visitors.come(editor.getResort(),
                           operation,
                           country.getDate(),
-                          calendar.getHoliday(country.getDate()) != null,
+                          holidays,
                           country.getWeather(0),
                           budget.getDearness(operation, editor.getResort()));
+            nordic.welcome(approach.findGliders(visitors.countPeople()));
             report.addAway(getRoad().getDay());
         }
     }
@@ -725,7 +768,7 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
     {
         final boolean waiting = isWinter() && !works.isEmpty()
                                 && (country.getWeather(0).sky().isWet() || country.getWeather(1).sky().isWet());
-        return operation.countRuns() == 0 && !waiting;
+        return operation.countRuns() == 0 && nordic.getToday().getRoom() == 0 && !waiting;
     }
 
     /**
@@ -759,6 +802,7 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
         operation.update(editor.getResort(), isWinter(), country.getWeather(0), country.getSnowpack());
         snowmaking.plan(editor.getResort().cannons(), works::isBuilt, getDay());
         park.open(country, operation, snowmaking);
+        nordic.open(resort, isWinter(), country.getSnowpack());
         visitors.setPark(park.getToday());
         visitors.setAmenities(town.getAmenities());
         visitors.open(editor.getResort(), operation);
@@ -770,11 +814,13 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
     void ski()
     {
         planEvening();
+        final boolean closed = operation.countRuns() == 0;
+        visitors.setGliding(nordic.receive(closed ? visitors.countPeople() : 0));
         visitors.ski(snowDay,
                      Offer.of(operation,
                               budget.getDearness(operation, editor.getResort()),
                               country.getEvents().getEffect().mood() * staff.getMood(),
-                              approach.getArrival(visitors.countSkiers())));
+                              approach.getArrival(visitors.countSkiers() + nordic.getSkiers())));
     }
 
     /**

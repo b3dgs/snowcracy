@@ -16,6 +16,7 @@
  */
 package com.b3dgs.snowcracy.resort;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -29,6 +30,7 @@ import java.util.List;
  * @param town Its town and hamlets.
  * @param peaks The summits around it, the highest first.
  * @param cannons Its snow cannons.
+ * @param trails Its cross-country ski trails.
  */
 public record Resort(Text name,
                      List<Station> stations,
@@ -37,7 +39,8 @@ public record Resort(Text name,
                      List<Service> services,
                      Town town,
                      List<Peak> peaks,
-                     List<CannonLine> cannons)
+                     List<CannonLine> cannons,
+                     List<NordicTrail> trails)
 {
     /**
      * Create a resort.
@@ -50,10 +53,35 @@ public record Resort(Text name,
         services = List.copyOf(services);
         peaks = List.copyOf(peaks);
         cannons = List.copyOf(cannons);
+        trails = List.copyOf(trails);
     }
 
     /**
-     * Create a resort without snow cannons.
+     * Create a resort without cross-country ski trails.
+     * 
+     * @param name The name of its town.
+     * @param stations Its stations, the one of the town first.
+     * @param lifts Its lifts.
+     * @param runs Its runs.
+     * @param services Its services.
+     * @param town Its town and hamlets.
+     * @param peaks The summits around it, the highest first.
+     * @param cannons Its snow cannons.
+     */
+    public Resort(Text name,
+                  List<Station> stations,
+                  List<Lift> lifts,
+                  List<Run> runs,
+                  List<Service> services,
+                  Town town,
+                  List<Peak> peaks,
+                  List<CannonLine> cannons)
+    {
+        this(name, stations, lifts, runs, services, town, peaks, cannons, List.of());
+    }
+
+    /**
+     * Create a resort with lifts and runs only.
      * 
      * @param name The name of its town.
      * @param stations Its stations, the one of the town first.
@@ -100,7 +128,33 @@ public record Resort(Text name,
      */
     Resort with(List<CannonLine> others)
     {
-        return new Resort(name, stations, lifts, runs, services, town, peaks, others);
+        return new Resort(name, stations, lifts, runs, services, town, peaks, others, trails);
+    }
+
+    /**
+     * Get the same resort with one more cross-country ski trail.
+     * 
+     * @param trail The trail.
+     * @return The resort.
+     */
+    Resort with(NordicTrail trail)
+    {
+        final List<NordicTrail> others = new ArrayList<>(trails);
+        others.add(trail);
+        return new Resort(name, stations, lifts, runs, services, town, peaks, cannons, others);
+    }
+
+    /**
+     * Get the same resort without a cross-country ski trail.
+     * 
+     * @param index The index of the trail.
+     * @return The resort.
+     */
+    Resort withoutTrail(int index)
+    {
+        final List<NordicTrail> others = new ArrayList<>(trails);
+        others.remove(index);
+        return new Resort(name, stations, lifts, runs, services, town, peaks, cannons, others);
     }
 
     /**

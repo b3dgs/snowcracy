@@ -1,0 +1,13 @@
+{
+  "format": "game.nordic",
+  "version": 1,
+  "depth": 15.0,
+  "covered": 0.9,
+  "share": 0.2,
+  "kilometers": 5.0,
+  "room": 120.0,
+  "pass": 10.0,
+  "shops": 5.0,
+  "care": 30.0,
+  "pleasure": 0.4
+}

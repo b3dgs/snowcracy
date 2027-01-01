@@ -32,6 +32,7 @@ import com.b3dgs.snowcracy.numeric.Maths;
  * @param developed The money at the start with a resort already built.
  * @param runMeter The price of a meter of run.
  * @param routeMeter The price of a meter of ski route, for its signs.
+ * @param trailMeter The price of a meter of cross-country ski trail.
  * @param resort The price of a resort for another one, in shares of what it cost to build.
  * @param concession The price of the right to build on a free mountain, in Flakes.
  * @param merger What a resort asks to merge instead.
@@ -47,6 +48,7 @@ public record BudgetRules(double empty,
                           double developed,
                           double runMeter,
                           double routeMeter,
+                          double trailMeter,
                           double resort,
                           double concession,
                           MergerRules merger,
@@ -82,6 +84,11 @@ public record BudgetRules(double empty,
     /** Price of a meter of ski route. */
     private static final Parameter<Double> ROUTE_KEY = SCHEMA.real("routeMeter")
                                                              .description("Price of a meter of ski route.")
+                                                             .min(0.0)
+                                                             .required();
+    /** Price of a meter of cross-country ski trail. */
+    private static final Parameter<Double> TRAIL_KEY = SCHEMA.real("trailMeter")
+                                                             .description("Price of a meter of cross-country trail.")
                                                              .min(0.0)
                                                              .required();
     /** Price of a resort. */
@@ -142,6 +149,7 @@ public record BudgetRules(double empty,
                                                   DEVELOPED_KEY.readDouble(file),
                                                   RUN_KEY.readDouble(file),
                                                   ROUTE_KEY.readDouble(file),
+                                                  TRAIL_KEY.readDouble(file),
                                                   RESORT_KEY.readDouble(file),
                                                   CONCESSION_KEY.readDouble(file),
                                                   MergerRules.read(MERGER_KEY.read(file)),
@@ -169,6 +177,7 @@ public record BudgetRules(double empty,
                                developed * cash,
                                runMeter * difficulty.getFactor(Weight.BUILDING),
                                routeMeter * difficulty.getFactor(Weight.BUILDING),
+                               trailMeter * difficulty.getFactor(Weight.BUILDING),
                                resort,
                                concession * difficulty.getFactor(Weight.BUILDING),
                                merger,

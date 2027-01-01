@@ -27,8 +27,10 @@ import com.b3dgs.snowcracy.audio.Effect;
 import com.b3dgs.snowcracy.calendar.Rhythm;
 import com.b3dgs.snowcracy.crowd.Crowd;
 import com.b3dgs.snowcracy.crowd.CrowdPainter;
+import com.b3dgs.snowcracy.crowd.GliderPainter;
 import com.b3dgs.snowcracy.eveningview.EveningEffects;
 import com.b3dgs.snowcracy.map.MapView;
+import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.season.Season;
 import com.b3dgs.snowcracy.traffic.RoadTraffic;
 import com.b3dgs.snowcracy.traffic.TrafficPainter;
@@ -53,6 +55,8 @@ final class CrowdLayer
     private final Crowd crowd = new Crowd();
     /** Draws them. */
     private final CrowdPainter painter;
+    /** The cross-country skiers. */
+    private final GliderPainter gliders;
     /** The cable cars that take them from a resort to another. */
     private final LinkLayer links;
     /** The cars on the road. */
@@ -83,6 +87,7 @@ final class CrowdLayer
         super();
         final TextureStore textures = renderer.getTextureStore();
         painter = new CrowdPainter(crowd, resources, textures);
+        gliders = new GliderPainter(resources, textures);
         links = new LinkLayer(estate);
         roads = new TrafficPainter(traffic, resources, textures);
         evening = new EveningEffects(renderer, resources, sounds);
@@ -92,10 +97,11 @@ final class CrowdLayer
      * Take the visitors of a day.
      * 
      * @param days The days.
+     * @param resort The resort.
      * @param shown The view of the area.
      * @param signs Whether all the places for a car park have a sign.
      */
-    void show(Season days, MapView shown, boolean signs)
+    void show(Season days, Resort resort, MapView shown, boolean signs)
     {
         if (days != season)
         {
@@ -106,6 +112,8 @@ final class CrowdLayer
         // A game may go on in the middle of a night.
         crowd.setNight(days.isNight());
         crowd.show(shown, days.getVisitors());
+        gliders.getSkiers().setNight(days.isNight());
+        gliders.getSkiers().show(shown, resort, days.getNordic());
         roads.show(days, shown, signs);
         evening.show(days, shown);
     }
@@ -124,6 +132,8 @@ final class CrowdLayer
         // No skier is left on the runs when the torches come down.
         final boolean closed = season.getRhythm() == Rhythm.SEASON && season.getEvening().getAct() != null;
         crowd.update(stepSeconds, closed ? 0 : haste, season.isPaused());
+        gliders.getSkiers().setNight(season.isNight());
+        gliders.getSkiers().update(stepSeconds, closed ? 0 : haste, season.isPaused());
         driven = haste > 0 || season.isPaused();
         if (!season.isPaused())
         {
@@ -190,6 +200,7 @@ final class CrowdLayer
     void draw(CommandBuffer commands, Shapes shapes, MapCamera camera)
     {
         roads.draw(commands, shapes, camera, driven);
+        gliders.draw(commands, camera, view);
         painter.draw(commands, shapes, camera, view);
         evening.draw(commands, shapes, camera);
     }
@@ -267,6 +278,7 @@ final class CrowdLayer
     void close()
     {
         painter.close();
+        gliders.close();
         roads.close();
         evening.close();
     }

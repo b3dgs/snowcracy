@@ -24,6 +24,17 @@
       ],
       "comment": "Icon of a button, a winding run and a piste marker, drawn by scripts/generate-button-icons.py"
     },
+    "tool-nordic.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a cross-country skier in full stride on long gold skis, with two poles, drawn by scripts/generate-button-icons.py"
+    },
     "tool-cannons.png": {
       "author": "Byron 3D Games Studio",
       "source": "generated",

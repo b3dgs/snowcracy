@@ -394,6 +394,10 @@ final class SeasonText
         {
             addWork(lines, season, selection.index());
         }
+        else if (selection.kind() == Selection.Kind.TRAIL)
+        {
+            new NordicText(strings).addStatus(lines, season, selection.index());
+        }
         else
         {
             addOpening(lines, season, selection);
@@ -512,6 +516,7 @@ final class SeasonText
         {
             case LIFT -> season.getOperation().getLift(selection.index()) != Status.PLANNED;
             case RUN -> season.getOperation().getRun(selection.index()) != Status.PLANNED;
+            case TRAIL -> season.getNordic().getToday().getTrail(selection.index()).status() != Status.PLANNED;
             case CANNONS -> false;
         };
     }
@@ -529,7 +534,8 @@ final class SeasonText
         {
             case LIFT -> season.isLiftRemovable(selection.index());
             case RUN -> season.isRunRemovable(selection.index());
-            case CANNONS -> season.isCannonRemovable(selection.index());
+            case CANNONS -> season.getSnowmaking().isRemovable(selection.index());
+            case TRAIL -> season.getNordic().isRemovable(selection.index());
         };
     }
 
@@ -600,6 +606,10 @@ final class SeasonText
                              CardText.group(report.getRefused())));
         }
         addVisitors(lines, report.getAttendance());
+        if (report.getGliders() > 0)
+        {
+            lines.add(format("notice.gliders", CardText.group(report.getGliders())));
+        }
         lines.add(format("notice.money",
                          CardText.group(report.getAccounts().getIncome()),
                          CardText.group(report.getAccounts().getCosts()),
@@ -687,7 +697,7 @@ final class SeasonText
      * 
      * @return The text.
      */
-    private String getNight()
+    String getNight()
     {
         return format("time.night", Integer.toString(DayHours.OPENING));
     }

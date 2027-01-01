@@ -16,6 +16,7 @@
  */
 package com.b3dgs.snowcracy.operation;
 
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.Map;
@@ -27,6 +28,7 @@ import com.b3dgs.snowcracy.resort.Cable;
 import com.b3dgs.snowcracy.resort.CannonLine;
 import com.b3dgs.snowcracy.resort.CannonMode;
 import com.b3dgs.snowcracy.resort.Lift;
+import com.b3dgs.snowcracy.resort.NordicTrail;
 import com.b3dgs.snowcracy.resort.Path;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.resort.Run;
@@ -46,6 +48,8 @@ public final class Works
     private static final String RUNS_KEY = "runs";
     /** The name of the snow cannons in a saved game. */
     private static final String CANNONS_KEY = "cannons";
+    /** The name of the cross-country ski trails in a saved game. */
+    private static final String TRAILS_KEY = "trails";
 
     /** The lifts built. */
     private final Set<Cable> lifts = new HashSet<>();
@@ -53,6 +57,8 @@ public final class Works
     private final Map<Path, Boolean> runs = new IdentityHashMap<>();
     /** The snow cannons built, all in the same mode. */
     private final Set<CannonLine> cannons = new HashSet<>();
+    /** The lines of the cross-country ski trails built. */
+    private final Set<Path> trails = Collections.newSetFromMap(new IdentityHashMap<>());
 
     /**
      * Create the works, with nothing built.
@@ -73,6 +79,7 @@ public final class Works
         resort.lifts().forEach(lift -> lifts.add(Cable.of(resort, lift)));
         resort.runs().forEach(this::build);
         resort.cannons().forEach(line -> cannons.add(line.with(CannonMode.AUTOMATIC)));
+        resort.trails().forEach(trail -> trails.add(trail.path()));
     }
 
     /**
@@ -86,6 +93,7 @@ public final class Works
         file.put(LIFTS_KEY, find(resort.lifts().size(), i -> isBuilt(resort, resort.lifts().get(i))));
         file.put(RUNS_KEY, find(resort.runs().size(), i -> isBuilt(resort.runs().get(i))));
         file.put(CANNONS_KEY, find(resort.cannons().size(), i -> isBuilt(resort.cannons().get(i))));
+        file.put(TRAILS_KEY, find(resort.trails().size(), i -> isBuilt(resort.trails().get(i))));
     }
 
     /**
@@ -109,6 +117,10 @@ public final class Works
         for (final int index : file.getInts(CANNONS_KEY))
         {
             cannons.add(resort.cannons().get(index).with(CannonMode.AUTOMATIC));
+        }
+        for (final int index : file.getInts(TRAILS_KEY))
+        {
+            trails.add(resort.trails().get(index).path());
         }
     }
 
@@ -142,6 +154,7 @@ public final class Works
         lifts.clear();
         runs.clear();
         cannons.clear();
+        trails.clear();
     }
 
     /**
@@ -176,6 +189,17 @@ public final class Works
     public boolean isBuilt(CannonLine line)
     {
         return cannons.contains(line.with(CannonMode.AUTOMATIC));
+    }
+
+    /**
+     * Tell whether a cross-country ski trail is built.
+     * 
+     * @param trail The trail.
+     * @return <code>true</code> if it is.
+     */
+    public boolean isBuilt(NordicTrail trail)
+    {
+        return trails.contains(trail.path());
     }
 
     /**

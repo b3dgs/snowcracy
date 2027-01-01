@@ -21,6 +21,7 @@ import java.util.List;
 import com.b3dgs.snowcracy.panorama.Panorama;
 import com.b3dgs.snowcracy.resort.GroundPoint;
 import com.b3dgs.snowcracy.resort.Lift;
+import com.b3dgs.snowcracy.resort.Path;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.terrain.Terrain;
 
@@ -53,6 +54,8 @@ record Sheet(Sketch pen,
     static final int WHITE = 0xFFFFFFFF;
     /** The color around the names. */
     static final int HALO = 0xEBFFFFFF;
+    /** The points of a bend between two points of a run, where it is seen closer. */
+    private static final int BENDS = 4;
     /** The width of the line around the letters, in units. */
     private static final double EDGE = 2.8;
 
@@ -90,6 +93,27 @@ record Sheet(Sketch pen,
     double getY(double x, double y)
     {
         return panorama.getY(x / Terrain.SIZE, y / Terrain.SIZE);
+    }
+
+    /**
+     * Get the line of a run or of a trail on the map, rounder where it is seen closer.
+     * 
+     * @param path The line.
+     * @return The line, in pixels.
+     */
+    Route getRoute(Path path)
+    {
+        final Path line = panorama.getZoom() > 1 ? path.bend(BENDS) : path;
+        final double[] xs = new double[line.size()];
+        final double[] ys = new double[xs.length];
+        final boolean[] visible = new boolean[xs.length];
+        for (int i = 0; i < xs.length; i++)
+        {
+            xs[i] = getX(line.getX(i), line.getY(i));
+            ys[i] = getY(line.getX(i), line.getY(i));
+            visible[i] = panorama.isVisible(line.getX(i) / Terrain.SIZE, line.getY(i) / Terrain.SIZE);
+        }
+        return new Route(xs, ys, visible);
     }
 
     /**

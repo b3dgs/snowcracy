@@ -22,6 +22,7 @@ import java.util.List;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.snowcracy.map.MapView;
+import com.b3dgs.snowcracy.nordic.NordicDay;
 import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.operation.Operation;
 import com.b3dgs.snowcracy.operation.Status;
@@ -32,14 +33,12 @@ import com.b3dgs.snowcracy.resort.CannonLine;
 import com.b3dgs.snowcracy.resort.Grade;
 import com.b3dgs.snowcracy.resort.GroundPoint;
 import com.b3dgs.snowcracy.resort.LiftDraft;
+import com.b3dgs.snowcracy.resort.NordicTrail;
 import com.b3dgs.snowcracy.resort.Path;
 import com.b3dgs.snowcracy.resort.Problem;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.resort.Run;
 import com.b3dgs.snowcracy.resort.RunDraft;
-import com.b3dgs.snowcracy.snowpark.ParkEditor;
-import com.b3dgs.snowcracy.snowpark.ParkProblem;
-import com.b3dgs.snowcracy.snowpark.ParkSite;
 import com.b3dgs.snowcracy.viewer.MapCamera;
 
 /**
@@ -75,6 +74,10 @@ public final class PlanningMarks
     private static final double EDGE_WIDTH = 6;
     /** The width of a line. */
     private static final double WIDTH = 3;
+    /** The width of a cross-country ski trail. */
+    private static final double TRAIL_WIDTH = 4;
+    /** The width of the white between its two tracks. */
+    private static final double TRACKS = 1.2;
     /** The width of the line around what is selected. */
     private static final double CHOSEN_WIDTH = 7;
     /** The width of the snowpark. */
@@ -122,14 +125,16 @@ public final class PlanningMarks
      * 
      * @param planning What the player is doing.
      * @param operation What is open today.
+     * @param trails The cross-country ski trails today.
      */
-    public void show(Planning planning, Operation operation)
+    public void show(Planning planning, Operation operation, NordicDay trails)
     {
         clear();
         view = planning.getView();
         final Resort resort = planning.getEditor().getResort();
         gauges.show(resort, operation, view);
         addMarks(resort, planning.getEditor().getAccess(), operation);
+        addMarks(resort, trails);
         addPark(planning);
         if (planning.getTool() == Tool.LIFT || planning.getTool() == Tool.RUN)
         {
@@ -140,7 +145,14 @@ public final class PlanningMarks
         {
             addSelected(resort, planning.getSelection());
         }
-        addDraft(planning);
+        if (planning.getTool() == Tool.NORDIC)
+        {
+            addTrailDraft(planning);
+        }
+        else
+        {
+            addDraft(planning);
+        }
         final CannonDraft cannons = planning.getCannons();
         if (cannons != null)
         {
@@ -317,10 +329,10 @@ public final class PlanningMarks
         {
             addLine(List.of(points.get(points.size() - 1), planning.getTarget()), REFUSED, WIDTH);
         }
-        if (planning.getLiftEnd() != null)
+        if (planning.getEnd() != null)
         {
             // Where a second click plans the lift.
-            addPoint(planning.getLiftEnd(), CHOSEN, CAUGHT);
+            addPoint(planning.getEnd(), CHOSEN, CAUGHT);
         }
         points.forEach(point -> addPoint(point, LIFT, POINT));
     }
@@ -353,31 +365,25 @@ public final class PlanningMarks
      */
     private void addPark(Planning planning)
     {
-        final ParkEditor editor = planning.getParkTool().getPark();
-        final ParkSite placed = editor == null ? null : editor.getSite();
-        if (placed != null)
-        {
-            addPark(placed, ParkMark.COLOR);
-            park = placed.getPlace();
-        }
-        final ParkSite draft = planning.getParkTool().getSite();
-        if (draft != null)
-        {
-            addPark(draft, planning.getParkTool().getProblem() == ParkProblem.NONE ? ParkMark.COLOR : REFUSED);
-        }
+        final ParkTool tool = planning.getParkTool();
+        park = tool.getPlace();
+        addPark(tool.getPlacedLine(), ParkMark.COLOR);
+        addPark(tool.getDraftLine(), tool.isRefused() ? REFUSED : ParkMark.COLOR);
     }
 
     /**
      * Add the line of a snowpark.
      * 
-     * @param site Where it is.
+     * @param line Its line, empty for none.
      * @param color Its color.
      */
-    private void addPark(ParkSite site, int color)
+    private void addPark(List<GroundPoint> line, int color)
     {
-        final List<GroundPoint> line = site.getLine();
-        addLine(line, EDGE, PARK_WIDTH + EDGE_WIDTH - WIDTH);
-        addLine(line, color, PARK_WIDTH);
+        if (!line.isEmpty())
+        {
+            addLine(line, EDGE, PARK_WIDTH + EDGE_WIDTH - WIDTH);
+            addLine(line, color, PARK_WIDTH);
+        }
     }
 
     /**
@@ -402,6 +408,7 @@ public final class PlanningMarks
                 addPath(run.path(), CHOSEN, CHOSEN_WIDTH);
                 addRun(run.path(), run.grade());
             }
+            case TRAIL -> addTrail(resort.trails().get(selection.index()).path(), CHOSEN, CHOSEN_WIDTH + 1);
             default -> addCannons(resort.cannons().get(selection.index()), CHOSEN, CHOSEN_WIDTH, SNOW);
         }
     }
@@ -438,6 +445,72 @@ public final class PlanningMarks
                 addPoint(path.getPoint(path.size() / 2), color, MARK);
             }
         }
+    }
+
+    /**
+     * Mark the cross-country ski trails that are closed today.
+     * 
+     * @param resort The resort.
+     * @param today The trails today.
+     */
+    private void addMarks(Resort resort, NordicDay today)
+    {
+        for (int i = 0; i < resort.trails().size(); i++)
+        {
+            final int color = getMark(today.getTrail(i).status(), Access.Link.LINKED);
+            if (color != 0)
+            {
+                final Path path = resort.trails().get(i).path();
+                addPoint(path.getPoint(path.size() / 2), color, MARK);
+            }
+        }
+    }
+
+    /**
+     * Add the cross-country ski trail that is drawn.
+     * 
+     * @param planning What the player is doing.
+     */
+    private void addTrailDraft(Planning planning)
+    {
+        final Path path = planning.getTrail() == null ? null : planning.getTrail().path();
+        if (path != null)
+        {
+            if (planning.getTrail().isRefused())
+            {
+                addPath(path, EDGE, EDGE_WIDTH + 1);
+                addPath(path, REFUSED, TRAIL_WIDTH);
+            }
+            else
+            {
+                addTrail(path, EDGE, EDGE_WIDTH + 1);
+            }
+        }
+        final List<GroundPoint> points = planning.getPoints();
+        if (planning.isStopped())
+        {
+            addLine(List.of(points.get(points.size() - 1), planning.getTarget()), REFUSED, WIDTH);
+        }
+        points.forEach(point -> addPoint(point, NordicTrail.COLOR, POINT));
+        if (planning.getEnd() != null)
+        {
+            // Where a click closes the loop.
+            addPoint(planning.getEnd(), CHOSEN, CAUGHT);
+        }
+    }
+
+    /**
+     * Add a cross-country ski trail.
+     * 
+     * @param path Its line.
+     * @param edge The color around it.
+     * @param width The width of this color, in units.
+     */
+    private void addTrail(Path path, int edge, double width)
+    {
+        addPath(path, edge, width);
+        addPath(path, NordicTrail.COLOR, TRAIL_WIDTH);
+        addPath(path, EDGE, TRACKS);
     }
 
     /**

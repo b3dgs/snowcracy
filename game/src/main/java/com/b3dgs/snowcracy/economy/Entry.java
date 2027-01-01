@@ -23,6 +23,8 @@ public enum Entry
 {
     /** The lift passes the visitors buy. */
     PASSES("budget.passes", true),
+    /** What the cross-country skiers pay to use the trails. */
+    TRAILS("budget.trails", true),
     /** What the visitors spend in the shops. */
     SHOPS("budget.shops", true),
     /** What they pay to rent skis and snowboards. */

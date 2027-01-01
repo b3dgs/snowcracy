@@ -932,11 +932,11 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     private void show()
     {
         shown.set(planning, getSeason());
-        marks.show(planning, getSeason().getOperation());
+        marks.show(planning, getSeason().getOperation(), getSeason().getNordic().getToday());
         hud.setSale(loader.getEstate().getSale());
         guide.show(hud, planning, getSeason());
         hud.show(planning, getSeason(), confirmation.getCommand(), save.getWarning());
-        crowd.show(getSeason(), planning.getView(), Pages.isRoad(hud));
+        crowd.show(getSeason(), planning.getEditor().getResort(), planning.getView(), Pages.isRoad(hud));
         hud.showVisitors(getSeason(), crowd.isAsked(), crowd.getFollowed());
         hud.showPageCard(getSeason(), planning.getEditor().getResort());
         guide.place(hud, viewer.getCamera(getUsed()));
@@ -963,12 +963,11 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     {
         switch (command)
         {
-            case LIFT -> planning.choose(Tool.LIFT);
-            case RUN -> planning.choose(Tool.RUN);
-            case CANNONS -> planning.choose(Tool.CANNONS);
+            case LIFT, RUN, CANNONS, NORDIC -> planning.choose(command.getTool());
             case REMOVE -> planning.remove(getSeason()::isLiftRemovable,
                                             getSeason()::isRunRemovable,
-                                            getSeason()::isCannonRemovable);
+                                            getSeason().getSnowmaking()::isRemovable,
+                                            getSeason().getNordic()::isRemovable);
             case UNDO -> planning.undo();
             case NEW -> setup.open(loader.getRequest(), RandomSource.mix64(elapsed.getSteps()));
             case PAUSE -> getSeason().togglePause();
@@ -1021,7 +1020,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     {
         if (command.getCannonType() != null)
         {
-            planning.setCannonType(command.getCannonType(), getSeason()::isCannonRemovable);
+            planning.setCannonType(command.getCannonType(), getSeason().getSnowmaking()::isRemovable);
         }
         else if (command.getCannonMode() != null)
         {

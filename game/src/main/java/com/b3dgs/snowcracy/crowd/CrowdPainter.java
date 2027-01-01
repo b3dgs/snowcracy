@@ -206,7 +206,7 @@ public final class CrowdPainter
      * @param unit The unit of the marks, in pixels.
      * @return The side, in pixels.
      */
-    private static int getSide(double unit)
+    static int getSide(double unit)
     {
         return Math.max(SMALLEST, (int) Math.round(SIDE * unit));
     }
