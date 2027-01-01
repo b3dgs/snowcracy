@@ -47,8 +47,6 @@ import com.b3dgs.snowcracy.weather.Weather;
  */
 public final class Operation
 {
-    /** The meters in a kilometer. */
-    private static final double KILOMETER = 1000;
     /** The points read under a lift. */
     private static final int LIFT_POINTS = 16;
     /** More skiers an hour than any lift carries. */

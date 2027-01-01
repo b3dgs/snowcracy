@@ -125,18 +125,6 @@ public final class SnowDay
     }
 
     /**
-     * Get the hour whose snow is shown.
-     * 
-     * @param time The time of the day.
-     * @param flying Whether the days fly by.
-     * @return The hour of the time, the one after the last of skiing when the days fly by.
-     */
-    public int getHour(double time, boolean flying)
-    {
-        return flying ? closing : DayHours.getHour(time);
-    }
-
-    /**
      * Get the sun on a side while the lifts run.
      * 
      * @param exposure The exposure.

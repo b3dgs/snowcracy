@@ -30,6 +30,7 @@ import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.runtime.Scene;
 import com.b3dgs.snowcracy.audio.Soundscape;
+import com.b3dgs.snowcracy.calendar.DayHours;
 import com.b3dgs.snowcracy.evening.Act;
 import com.b3dgs.snowcracy.hud.Command;
 import com.b3dgs.snowcracy.hud.Hud;
@@ -44,6 +45,7 @@ import com.b3dgs.snowcracy.setup.NewGame;
 import com.b3dgs.snowcracy.strings.Strings;
 import com.b3dgs.snowcracy.viewer.MapViewer;
 import com.b3dgs.snowcracy.viewer.Workers;
+import com.b3dgs.snowcracy.weather.SnowDay;
 
 /**
  * The initial scene: the piste map of a random ski area, on which the player places lifts and runs. The map is painted
@@ -945,7 +947,8 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     {
         shown.set(planning, getSeason());
         final Season days = getSeason();
-        marks.getGauges().setSnow(days.getSnowDay(), days.getSnowDay().getHour(days.getTime(), days.isFlying()));
+        final SnowDay snow = days.getSnowDay();
+        marks.getGauges().setSnow(snow, days.isFlying() ? snow.getClosing() : DayHours.getHour(days.getTime()));
         marks.show(planning, getSeason().getOperation(), getSeason().getNordic().getToday());
         hud.setSale(loader.getEstate().getSale());
         guide.show(hud, planning, getSeason());
