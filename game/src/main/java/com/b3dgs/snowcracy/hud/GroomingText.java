@@ -19,10 +19,10 @@ package com.b3dgs.snowcracy.hud;
 import java.util.List;
 
 import com.b3dgs.lionengine.StringTable;
-import com.b3dgs.snowcracy.calendar.DayHours;
 import com.b3dgs.snowcracy.operation.Need;
 import com.b3dgs.snowcracy.operation.RunCare;
 import com.b3dgs.snowcracy.season.Season;
+import com.b3dgs.snowcracy.season.SnowHour;
 import com.b3dgs.snowcracy.weather.SnowDay;
 
 /**
@@ -63,7 +63,7 @@ final class GroomingText
         if (!care.isRoute(index))
         {
             final SnowDay snow = season.getSnowDay();
-            final int hour = season.isFlying() ? snow.getClosing() : DayHours.getHour(season.getTime());
+            final int hour = SnowHour.of(season);
             final double need = care.getNeed(index, snow, hour);
             final double groomers = care.getWork(index, need) / season.getOperation().getFleet().getRules().reach();
             final long tenths = Math.max(1, Math.round(groomers * TENTHS));
