@@ -23,6 +23,8 @@ public enum Automation
 {
     /** Lifts and runs open as soon as they can. */
     OPENING("rule.opening"),
+    /** The runs too dangerous for the skiers of their level close. */
+    SAFETY("rule.safety"),
     /** All the open runs are groomed. */
     GROOMING("rule.grooming"),
     /** The price of the lifts follows what is open. */
@@ -36,7 +38,9 @@ public enum Automation
     /** Torches and fireworks are offered in the evenings of the holidays. */
     EVENING("rule.evening"),
     /** The time goes on when something happens. */
-    EVENTS("rule.events");
+    EVENTS("rule.events"),
+    /** Blasting the slopes when avalanches threaten. */
+    BLASTING("rule.blasting");
 
     /** The key of its text. */
     private final String key;

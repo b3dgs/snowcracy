@@ -29,6 +29,7 @@ import com.b3dgs.snowcracy.goals.GoalRules;
 import com.b3dgs.snowcracy.maintenance.MaintenanceRules;
 import com.b3dgs.snowcracy.nordic.NordicRules;
 import com.b3dgs.snowcracy.operation.OperationRules;
+import com.b3dgs.snowcracy.operation.WorkRules;
 import com.b3dgs.snowcracy.road.RoadRules;
 import com.b3dgs.snowcracy.snowmaking.SnowmakingRules;
 import com.b3dgs.snowcracy.snowpark.ParkRules;
@@ -44,6 +45,7 @@ import com.b3dgs.snowcracy.weather.Climate;
  * @param climate The climate.
  * @param avalanche What the danger of avalanches follows.
  * @param operation When lifts and runs open.
+ * @param works How long the works on the mountain last.
  * @param maintenance How the lifts wear and break down.
  * @param staff Who can be hired for the winter.
  * @param road The road from the valley, the car parks away from the town and the shuttles.
@@ -53,6 +55,7 @@ import com.b3dgs.snowcracy.weather.Climate;
  * @param town What the buildings of the town cost and offer.
  * @param park What the snowpark follows.
  * @param nordic What the cross-country ski trails follow.
+ * @param blasting What the blasting lines follow.
  * @param evening What the torchlight descent follows.
  * @param events What happens by chance.
  * @param goals What the player can aim for.
@@ -62,6 +65,7 @@ public record SeasonRules(Calendar calendar,
                           Climate climate,
                           AvalancheRules avalanche,
                           OperationRules operation,
+                          WorkRules works,
                           MaintenanceRules maintenance,
                           StaffRules staff,
                           RoadRules road,
@@ -71,6 +75,7 @@ public record SeasonRules(Calendar calendar,
                           TownRules town,
                           ParkRules park,
                           NordicRules nordic,
+                          BlastRules blasting,
                           EveningRules evening,
                           EventRules events,
                           GoalRules goals,
@@ -93,6 +98,7 @@ public record SeasonRules(Calendar calendar,
                                                                       reader)),
                                OperationRules.read(resources.readJson(new ResourceKey("season/operation.json"),
                                                                       reader)),
+                               WorkRules.read(resources.readJson(new ResourceKey("season/works.json"), reader)),
                                MaintenanceRules.read(resources.readJson(new ResourceKey("season/maintenance.json"),
                                                                         reader)),
                                StaffRules.read(resources.readJson(new ResourceKey("season/staff.json"), reader)),
@@ -104,6 +110,7 @@ public record SeasonRules(Calendar calendar,
                                TownRules.load(resources),
                                ParkRules.read(resources.readJson(new ResourceKey("season/snowpark.json"), reader)),
                                NordicRules.read(resources.readJson(new ResourceKey("season/nordic.json"), reader)),
+                               BlastRules.read(resources.readJson(new ResourceKey("season/blasting.json"), reader)),
                                EveningRules.read(resources.readJson(new ResourceKey("season/evening.json"), reader)),
                                EventRules.read(resources.readJson(new ResourceKey("season/events.json"), reader)),
                                GoalRules.read(resources.readJson(new ResourceKey("season/goals.json"), reader)),
@@ -122,6 +129,7 @@ public record SeasonRules(Calendar calendar,
                                climate.weigh(weights),
                                avalanche,
                                operation,
+                               works,
                                maintenance.weigh(weights),
                                staff.weigh(weights),
                                road.weigh(weights),
@@ -131,6 +139,7 @@ public record SeasonRules(Calendar calendar,
                                town.weigh(weights),
                                park.weigh(weights),
                                nordic.weigh(weights),
+                               blasting.weigh(weights),
                                evening.weigh(weights),
                                events.weigh(weights),
                                goals,

@@ -127,5 +127,17 @@
     "missing": 0.88,
     "risk": 2.0,
     "draw": 0.08
+  },
+  "crowding": {
+    "width": 30.0,
+    "comfort": {
+      "green": 70.0,
+      "blue": 45.0,
+      "red": 30.0,
+      "black": 15.0,
+      "route": 8.0
+    },
+    "risk": 1.0,
+    "most": 3.0
   }
 }

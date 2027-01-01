@@ -22,6 +22,7 @@ import java.util.List;
 
 import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.resort.Grade;
+import com.b3dgs.snowcracy.resort.Path;
 import com.b3dgs.snowcracy.resort.Run;
 
 /**
@@ -45,6 +46,10 @@ final class RunLayer
         0.5, 0.3, 0.7, 0.2, 0.8
     };
 
+    /** Half of the width of the room in the middle of a run for its badge, in units. */
+    private static final double BADGE = 20;
+    /** Half of the height of this room. */
+    private static final double BADGE_HEIGHT = 10;
     /** The length of a yellow dash of a ski route, in units. */
     private static final double DASH = 8;
     /** The length of the black between two of them. */
@@ -105,6 +110,24 @@ final class RunLayer
             {
                 drawArrow(item, 0.8 * length);
             }
+        }
+    }
+
+    /**
+     * Keep the room of the badges of the runs, or of the signs of those that are closed, which are drawn over the map.
+     */
+    void keepBadges()
+    {
+        final double across = BADGE * sheet.unit();
+        final double reach = BADGE_HEIGHT * sheet.unit();
+        for (final Item item : items)
+        {
+            final Path path = item.run.path();
+            final int middle = path.size() / 2;
+            sheet.room().take(Box.around(sheet.getX(path.getX(middle), path.getY(middle)),
+                                         sheet.getY(path.getX(middle), path.getY(middle)),
+                                         across,
+                                         reach));
         }
     }
 

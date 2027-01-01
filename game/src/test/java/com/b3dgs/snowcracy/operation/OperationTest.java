@@ -23,11 +23,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.snowcracy.Game;
 import com.b3dgs.snowcracy.avalanche.DangerLevel;
+import com.b3dgs.snowcracy.calendar.GameDate;
 import com.b3dgs.snowcracy.maintenance.Maintenance;
 import com.b3dgs.snowcracy.map.Start;
 import com.b3dgs.snowcracy.map.TestArea;
@@ -37,10 +40,14 @@ import com.b3dgs.snowcracy.resort.LiftType;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.resort.Run;
 import com.b3dgs.snowcracy.resort.RunProfile;
+import com.b3dgs.snowcracy.save.StateReader;
+import com.b3dgs.snowcracy.save.StateWriter;
 import com.b3dgs.snowcracy.season.SeasonRules;
 import com.b3dgs.snowcracy.staff.Team;
 import com.b3dgs.snowcracy.terrain.Terrain;
 import com.b3dgs.snowcracy.weather.Sky;
+import com.b3dgs.snowcracy.weather.SnowDay;
+import com.b3dgs.snowcracy.weather.SnowQuality;
 import com.b3dgs.snowcracy.weather.Snowpack;
 import com.b3dgs.snowcracy.weather.Weather;
 
@@ -59,7 +66,7 @@ final class OperationTest
     /** The resort. */
     private final Resort resort = TestArea.create(Start.DEVELOPED).getEditor().getResort();
     /** What is built. */
-    private final Works works = new Works();
+    private final Works works = new Works(SeasonRules.load(Game.createResources()).works());
     /** What is open. */
     private final Operation operation = new Operation(terrain,
                                                       RULES.operation(),
@@ -172,7 +179,7 @@ final class OperationTest
     }
 
     /**
-     * Test that the orders are followed only once the player opens the lifts and runs, and that they are kept.
+     * Test that a lift or a run is kept closed whoever opens the others, and opens again once asked.
      */
     @Test
     void testOrders()
@@ -186,11 +193,10 @@ final class OperationTest
         }
         orders.setRun(resort.runs().get(0), Order.CLOSED);
         operation.update(resort, true, FINE, snowpack);
-        assertEquals(Status.OPEN, operation.getRun(0));
-
-        orders.toggle(Automation.OPENING);
-        operation.update(resort, true, FINE, snowpack);
         assertEquals(Status.ORDER, operation.getRun(0));
+        orders.setRun(resort.runs().get(0), Order.AUTOMATIC);
+        operation.update(resort, true, FINE, snowpack);
+        assertEquals(Status.OPEN, operation.getRun(0));
         assertEquals(Status.OPEN, operation.getLift(0));
         for (final Lift lift : resort.lifts())
         {
@@ -203,9 +209,108 @@ final class OperationTest
         orders.setLift(resort, resort.lifts().get(0), Order.AUTOMATIC);
         assertEquals(Order.AUTOMATIC, orders.getLift(resort, resort.lifts().get(0)));
 
-        orders.toggle(Automation.OPENING);
+        resort.lifts().forEach(lift -> orders.setLift(resort, lift, Order.AUTOMATIC));
         operation.update(resort, true, FINE, snowpack);
         assertEquals(resort.lifts().size(), operation.countLifts());
+    }
+
+    /**
+     * Test that ice closes the runs too steep for the skiers of their level and only these, unless the player says no.
+     */
+    @Test
+    void testDanger()
+    {
+        works.build(resort);
+        snow(0);
+        snow(0);
+        final OperationRules rules = operation.getRules();
+        final SnowDay ice = freeze();
+        operation.setSnowDay(ice);
+        operation.update(resort, true, FINE, snowpack);
+        int closed = 0;
+        for (int i = 0; i < resort.runs().size(); i++)
+        {
+            final Run run = resort.runs().get(i);
+            final boolean steep = run.profile().steepestSlope() > rules.getIcySlope(run.grade());
+            final boolean icy = countIce(i, ice) >= rules.icyShare() * (ice.getClosing() - SnowDay.FIRST);
+            assertEquals(steep && icy, operation.isDangerous(i));
+            assertEquals(steep && icy, operation.getRun(i) == Status.DANGER);
+            closed += steep && icy ? 1 : 0;
+        }
+        assertTrue(closed > 0);
+        assertTrue(operation.countRuns() > 0);
+
+        final Orders orders = operation.getOrders();
+        orders.toggle(Automation.SAFETY);
+        operation.update(resort, true, FINE, snowpack);
+        assertEquals(resort.runs().size(), operation.countRuns());
+        assertTrue(IntStream.range(0, resort.runs().size()).filter(operation::isDangerous).allMatch(operation::isRough));
+
+        orders.toggle(Automation.SAFETY);
+        orders.toggle(Automation.OPENING);
+        resort.runs().forEach(run -> orders.setRun(run, Order.OPEN));
+        operation.update(resort, true, FINE, snowpack);
+        assertEquals(resort.runs().size(), operation.countRuns(), "The player opens them anyway");
+    }
+
+    /**
+     * Test that frozen ruts close the steep runs the player does not groom, as ice does, on a day without sun.
+     */
+    @Test
+    void testRuts()
+    {
+        works.build(resort);
+        snow(0);
+        for (int i = 0; i < 12; i++)
+        {
+            snowpack.update(new Weather(Sky.CLEAR, -8, 6, 0, 0.35, 10));
+        }
+        operation.setSnowDay(new SnowDay(snowpack,
+                                         new Weather(Sky.WET, -8, 6, 0, 0.35, 10),
+                                         new GameDate(75),
+                                         17));
+        operation.update(resort, true, FINE, snowpack);
+        assertEquals(resort.runs().size(), operation.countRuns());
+
+        final Orders orders = operation.getOrders();
+        orders.toggle(Automation.GROOMING);
+        resort.runs().forEach(orders::toggleGrooming);
+        operation.update(resort, true, FINE, snowpack);
+        assertTrue(operation.countRuns() < resort.runs().size());
+        for (int i = 0; i < resort.runs().size(); i++)
+        {
+            final boolean route = resort.runs().get(i).grade().isRoute();
+            assertFalse(route && operation.getRun(i) == Status.DANGER, "Nobody grooms a ski route");
+        }
+    }
+
+    /**
+     * Thaw the snow, then let it freeze.
+     * 
+     * @return The cold day after.
+     */
+    private SnowDay freeze()
+    {
+        for (int i = 0; i < 4; i++)
+        {
+            snowpack.update(new Weather(Sky.CLEAR, 16, 6, 0, 0.35, 10));
+        }
+        final Weather cold = new Weather(Sky.CLEAR, 5, 6, 0, 0.35, 10);
+        return new SnowDay(snowpack, cold, new GameDate(75), 17);
+    }
+
+    /**
+     * Count the hours of ice on a run.
+     * 
+     * @param index The index of the run.
+     * @param snow The snow.
+     * @return The hours.
+     */
+    private long countIce(int index, SnowDay snow)
+    {
+        return IntStream.range(SnowDay.FIRST, snow.getClosing())
+                        .filter(hour -> operation.getQuality(index, snow, hour) == SnowQuality.ICY)
+                        .count();
     }
 
     /**
@@ -322,9 +427,9 @@ final class OperationTest
         {
             final Run run = resort.runs().get(i);
             final boolean route = run.grade().isRoute();
-            assertEquals(operation.isForgotten(i), operation.isRough(i));
-            assertEquals(route || operation.isForgotten(i), !operation.isGroomed(i));
-            if (operation.isForgotten(i))
+            assertEquals(operation.getCare().isForgotten(i), operation.isRough(i));
+            assertEquals(route || operation.getCare().isForgotten(i), !operation.getCare().isGroomed(i));
+            if (operation.getCare().isForgotten(i))
             {
                 hardest = run.grade().compareTo(hardest) > 0 ? run.grade() : hardest;
             }
@@ -339,7 +444,7 @@ final class OperationTest
 
         operation.setTeam(new Team(RULES.staff(), 1000, 0));
         operation.update(resort, true, FINE, snowpack);
-        assertTrue(operation.isForgotten(0));
+        assertTrue(operation.getCare().isForgotten(0));
         assertEquals(resort.runs().size(), operation.countRuns(), "A rough run is open");
     }
 
@@ -388,7 +493,7 @@ final class OperationTest
         marked.runs().forEach(run -> operation.getOrders().setRun(run, Order.OPEN));
         for (final DangerLevel level : DangerLevel.values())
         {
-            operation.setDanger(level);
+            operation.setDanger(level, run -> false);
             operation.update(marked, true, FINE, snowpack);
             assertEquals(level.isAtLeast(DangerLevel.HIGH) ? Status.AVALANCHE : Status.OPEN,
                          operation.getRun(0),
@@ -398,6 +503,33 @@ final class OperationTest
                          level.name());
             assertNotEquals(Status.AVALANCHE, operation.getRun(2), "The groomed runs are secured");
         }
+    }
+
+    /**
+     * Test that a ski route kept safe by a blasting line stays open whatever the danger, and not the others.
+     */
+    @Test
+    void testShield()
+    {
+        final double steep = RULES.operation().routeSteep();
+        final Resort marked = route(steep, steep);
+        works.build(marked);
+        snow(0);
+        final Run safe = marked.runs().get(0);
+        final DangerLevel highest = DangerLevel.values()[DangerLevel.values().length - 1];
+        operation.setDanger(highest, safe::equals);
+        operation.update(marked, true, FINE, snowpack);
+        assertEquals(Status.OPEN, operation.getRun(0));
+        assertEquals(Status.AVALANCHE, operation.getRun(1));
+
+        operation.getOrders().setRun(safe, Order.CLOSED);
+        operation.update(marked, true, FINE, snowpack);
+        assertEquals(Status.ORDER, operation.getRun(0), "The player keeps it closed");
+        operation.getOrders().setRun(safe, Order.AUTOMATIC);
+
+        operation.setDanger(highest, run -> false);
+        operation.update(marked, true, FINE, snowpack);
+        assertEquals(Status.AVALANCHE, operation.getRun(0));
     }
 
     /**
@@ -420,14 +552,110 @@ final class OperationTest
         snow(0);
         operation.update(marked, true, FINE, snowpack);
         assertEquals(Status.OPEN, operation.getRun(0));
-        assertFalse(operation.isGroomed(0));
-        assertFalse(operation.isForgotten(0), "It misses no driver");
+        assertFalse(operation.getCare().isGroomed(0));
+        assertFalse(operation.getCare().isForgotten(0), "It misses no driver");
         assertFalse(operation.isRough(0), "Its skiers look for this snow");
-        final double groomed = operation.getGroomed();
+        final double groomed = operation.getCare().getGroomed();
         operation.update(resort, true, FINE, snowpack);
         assertEquals(Status.PLANNED, operation.getRun(0), "To make a run of it is one more work");
         works.build(resort);
         operation.update(resort, true, FINE, snowpack);
-        assertEquals(groomed + resort.runs().get(0).profile().length() / 1000, operation.getGroomed(), 1.0E-6);
+        assertEquals(groomed + resort.runs().get(0).profile().length() / 1000, operation.getCare().getGroomed(), 1.0E-6);
+    }
+
+    /**
+     * Get what a whole day without any groomer makes of the first run.
+     * 
+     * @param weather The weather of the day.
+     * @param dayOfYear The day of the year.
+     * @return Its need at the end of the day, from a smooth run.
+     */
+    private double spoil(Weather weather, int dayOfYear)
+    {
+        final SnowDay day = new SnowDay(snowpack, weather, new GameDate(dayOfYear), 17);
+        assertEquals(0, operation.getCare().getNeed(0, day, SnowDay.FIRST), "Groomed in the night");
+        final double noon = operation.getCare().getNeed(0, day, 13);
+        final double end = operation.getCare().getNeed(0, day, 17);
+        assertTrue(noon > 0 && noon < end, "It comes little by little");
+        assertEquals(end, operation.getCare().getNeed(0, day, 22));
+        return end;
+    }
+
+    /**
+     * Test that snow, rain, sun and heat make a run need the groomers a lot more than a cold grey day.
+     */
+    @Test
+    void testNeed()
+    {
+        works.build(resort);
+        snow(0);
+        operation.update(resort, true, FINE, snowpack);
+        final double quiet = spoil(new Weather(Sky.CLOUDY, 0, 6, 0, 0.35, 10), 15);
+        assertEquals(Need.LOW, Need.of(quiet));
+        assertEquals(Need.URGENT, Need.of(spoil(new Weather(Sky.WET, 0, 6, 12, 0.35, 10), 15)), "Snow");
+        assertEquals(Need.URGENT, Need.of(spoil(new Weather(Sky.WET, 20, 6, 8, 0.35, 10), 15)), "Rain");
+        assertTrue(spoil(new Weather(Sky.CLOUDY, 18, 6, 0, 0.35, 10), 15) > quiet + 0.2, "Heat");
+        final double spring = spoil(new Weather(Sky.CLEAR, 0, 6, 0, 0.35, 10), 80);
+        assertTrue(spring > quiet, "Sun");
+        assertTrue(spring > spoil(new Weather(Sky.CLEAR, 0, 6, 0, 0.35, 10), 1), "The sun of March is stronger");
+    }
+
+    /**
+     * Test that a run nobody grooms gets rough after some days, that the drivers then go there first, and that the needs
+     * are in the saved game.
+     */
+    @Test
+    void testCare()
+    {
+        works.build(resort);
+        snow(0);
+        operation.update(resort, true, FINE, snowpack);
+        final SnowDay quiet = new SnowDay(snowpack, new Weather(Sky.CLOUDY, 0, 6, 0, 0.35, 10), new GameDate(15), 17);
+        operation.getCare().endDay(quiet);
+        operation.setTeam(new Team(RULES.staff(), 1000, 0));
+        operation.update(resort, true, FINE, snowpack);
+        assertTrue(operation.getCare().isForgotten(0));
+        assertFalse(operation.isRough(0), "Still good after one day");
+        final double once = operation.getCare().getNightNeed(0);
+        operation.getCare().endDay(quiet);
+        operation.getCare().endDay(quiet);
+        operation.update(resort, true, FINE, snowpack);
+        assertTrue(operation.getCare().getNightNeed(0) > once);
+        assertTrue(operation.isRough(0));
+
+        final StateWriter file = new StateWriter();
+        operation.getCare().write(resort, file);
+        final double kept = operation.getCare().getNightNeed(0);
+        operation.getCare().endDay(quiet);
+        operation.getCare()
+                 .read(resort, new StateReader(new JsonReader().read(file.end(), "test").asObject()));
+        assertEquals(kept, operation.getCare().getNightNeed(0), 1.0E-3);
+
+        operation.setTeam(Team.WHOLE);
+        operation.update(resort, true, FINE, snowpack);
+        operation.getCare().endDay(quiet);
+        int last = resort.runs().size() - 1;
+        while (resort.runs().get(last).grade() != Grade.RED && resort.runs().get(last).grade() != Grade.BLACK)
+        {
+            last--;
+        }
+        operation.getOrders().toggle(Automation.GROOMING);
+        operation.getOrders().toggleGrooming(resort.runs().get(last));
+        for (int i = 0; i < 3; i++)
+        {
+            operation.update(resort, true, FINE, snowpack);
+            operation.getCare().endDay(quiet);
+        }
+        operation.getOrders().toggle(Automation.GROOMING);
+        final double work = operation.getCare().getWork(last, operation.getCare().getNightNeed(last));
+        assertTrue(work > operation.getCare().getWork(last, 0));
+        operation.setTeam(new Team(RULES.staff(), 1000, work));
+        operation.update(resort, true, FINE, snowpack);
+        assertTrue(operation.getCare().isGroomed(last), "Hard, but it needs it most");
+        assertEquals(work, operation.getCare().getGroomed(), 1.0E-9);
+
+        operation.update(resort, false, FINE, snowpack);
+        operation.getCare().endDay(quiet);
+        assertEquals(RULES.operation().grooming().start(), operation.getCare().getNightNeed(last), "Forgotten in summer");
     }
 }

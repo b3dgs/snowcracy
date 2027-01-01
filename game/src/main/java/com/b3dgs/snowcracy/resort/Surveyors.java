@@ -24,8 +24,9 @@ import com.b3dgs.snowcracy.numeric.Pause;
  * @param lifts Measures the lifts.
  * @param runs Finds the runs.
  * @param trails Finds the cross-country ski trails.
+ * @param blasts Measures the blasting lines.
  */
-record Surveyors(LiftSurveyor lifts, RunSurveyor runs, NordicSurveyor trails)
+record Surveyors(LiftSurveyor lifts, RunSurveyor runs, NordicSurveyor trails, BlastSurveyor blasts)
 {
     /**
      * Create what finds the ways.
@@ -34,6 +35,9 @@ record Surveyors(LiftSurveyor lifts, RunSurveyor runs, NordicSurveyor trails)
      */
     Surveyors(Survey survey)
     {
-        this(new LiftSurveyor(survey), new RunSurveyor(survey, Pause.NONE), new NordicSurveyor(survey, Pause.NONE));
+        this(new LiftSurveyor(survey),
+             new RunSurveyor(survey, Pause.NONE),
+             new NordicSurveyor(survey, Pause.NONE),
+             new BlastSurveyor(survey));
     }
 }

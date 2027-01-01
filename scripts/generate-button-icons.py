@@ -625,6 +625,34 @@ def icon_type_cable_car(canvas):
         canvas.box(15 + 26 * index, 63, 35 + 26 * index, 90, 4.0, None)
 
 
+def icon_type_blast(canvas):
+    """Draws the cable of an avalanche blasting line on its slim pylon, a round gold charge hanging from its carrier."""
+    cable(canvas)
+    canvas.line(((12, 119), (52, 119)), 10.0, WHITE)
+    canvas.poly(((23, 116), (29, 20), (35, 20), (41, 116)), WHITE, 0.0, 3.0)
+    canvas.line(((17, 11), (47, 11)), 14.0, WHITE, 4.0)
+    canvas.line(((88, 14), (88, 70)), 7.0, WHITE)
+    canvas.box(74, 3, 102, 21, 6.0, WHITE, 4.0)
+    canvas.disc(88, 92, 25.0, GOLD, 4.0)
+
+
+def burst(x, y, reaches, turn):
+    """Points of the star of a burst: its centre, the reach of each ray and of the hollow after it, its turn."""
+    count = len(reaches)
+    return [polar(x, y, reach, turn + 360.0 * index / count) for index, reach in enumerate(reaches)]
+
+
+def icon_blast_fire(canvas):
+    """Draws the burst of a charge in gold over a snowy slope, snow thrown around it: blast now."""
+    canvas.poly(burst(62.0, 62.0, (58, 26, 44, 24, 52, 27, 40, 26, 40, 26, 40, 26, 50, 26, 42, 24), -90.0), GOLD,
+                0.0, 2.5)
+    canvas.poly(burst(62.0, 62.0, (25, 12, 21, 12, 24, 12, 20, 12, 20, 12, 20, 12, 24, 12, 21, 12), -90.0), WHITE,
+                0.0, 2.0)
+    canvas.poly(((-8, 86), (136, 110), (136, 136), (-8, 136)), WHITE, 5.0, 4.0)
+    spray(canvas, ((108, 22, 7.5), (118, 52, 6.0), (14, 24, 6.5), (8, 56, 5.5), (96, 8, 4.5)))
+    canvas.clip(0, 0, 124, 123)
+
+
 # --- Cannons --------------------------------------------------------------------------------------------------------
 
 def icon_cannon_air_water_gun(canvas):
@@ -1402,6 +1430,8 @@ ICONS = (
     ("type-egg", icon_type_egg, NAVY, "the round cabin of an egg lift"),
     ("type-gondola", icon_type_gondola, NAVY, "the square cabin of a gondola"),
     ("type-cable-car", icon_type_cable_car, NAVY, "the large cabin of a cable car on two cables"),
+    ("type-blast", icon_type_blast, NAVY, "the cable of an avalanche blasting line on a slim pylon, a round charge hanging"),
+    ("blast-fire", icon_blast_fire, NAVY, "the burst of a charge over a snowy slope, blast now"),
     ("cannon-air-water-gun", icon_cannon_air_water_gun, NAVY, "an air and water gun on its tripod"),
     ("cannon-lance", icon_cannon_lance, NAVY, "a snow lance"),
     ("cannon-fan-gun", icon_cannon_fan_gun, NAVY, "a fan gun on its trailer"),

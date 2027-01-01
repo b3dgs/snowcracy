@@ -68,7 +68,7 @@ final class LiftGaugesTest
      */
     private int draw(Operation operation)
     {
-        gauges.show(resort, operation, view);
+        gauges.show(resort, operation, null, view);
         final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 64);
         gauges.draw(commands, new Shapes(new RecordingBackend().getTextureStore()), 0, 0, 1, 1);
         return commands.size();

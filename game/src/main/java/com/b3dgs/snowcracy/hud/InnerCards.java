@@ -27,12 +27,17 @@ import com.b3dgs.snowcracy.season.Season;
 
 /**
  * The cards of the town or of the snowpark, one at a time: the one of the place, unless the budget or the ski school is
- * asked.
+ * asked. The one of the place can be hidden.
  */
 final class InnerCards
 {
+    /** The space between the card and the button that hides it, in pixels. */
+    private static final double GAP = 4;
+
     /** The card of the place. */
     private final FigureCard place;
+    /** Hides the card of the place. */
+    private final Fold fold = new Fold(Command.FOLD_CARD);
     /** The card of the budget. */
     private final BudgetCard budget;
     /** The board of the ski school. */
@@ -67,13 +72,54 @@ final class InnerCards
     }
 
     /**
+     * Take whether the card of the place is hidden.
+     * 
+     * @param folded <code>true</code> if it is.
+     */
+    void setFolded(boolean folded)
+    {
+        fold.setFolded(folded);
+    }
+
+    /**
+     * Show the card of the place again.
+     */
+    void leave()
+    {
+        budget.ask(false);
+        school.ask(false);
+    }
+
+    /**
+     * Tell whether the budget or the ski school is asked.
+     * 
+     * @return <code>true</code> if one of them is.
+     */
+    boolean isAsked()
+    {
+        return budget.isAsked() || school.isAsked();
+    }
+
+    /**
      * Tell whether the card of the place is the one shown.
      * 
-     * @return <code>true</code> if no other is asked.
+     * @return <code>true</code> if no other is asked and it is not hidden.
      */
     private boolean isPlace()
     {
-        return !budget.isAsked() && !school.isAsked();
+        return !isAsked() && !fold.isFolded();
+    }
+
+    /**
+     * Find the button that hides the card of the place.
+     * 
+     * @param x The column, in pixels.
+     * @param y The line, in pixels.
+     * @return What it asks, <code>null</code> if it is elsewhere.
+     */
+    Command find(double x, double y)
+    {
+        return fold.find(x, y);
     }
 
     /**
@@ -108,12 +154,20 @@ final class InnerCards
      * @param top The top under the tools, in pixels.
      * @param tools The right beside the tools, in pixels.
      * @param bottom The bottom of the frame, in pixels.
+     * @param side The side of the button that hides the card, in pixels.
      */
-    void setPlace(double right, double top, double tools, double bottom)
+    void setPlace(double right, double top, double tools, double bottom, double side)
     {
+        fold.setPresent(!isAsked());
         if (isPlace())
         {
             place.setPlace(right, top, tools, bottom);
+            fold.setPlace(Math.max(0, place.getLeft() - side - GAP), place.getTop(), side);
+        }
+        else if (fold.isFolded() && !isAsked())
+        {
+            final boolean under = top + side <= bottom;
+            fold.setPlace((under ? right : tools) - side, under ? top : bottom - side, side);
         }
         else
         {
@@ -139,8 +193,9 @@ final class InnerCards
      * 
      * @param commands Where to draw.
      * @param shapes The shapes.
+     * @param hover The light under the pointer.
      */
-    void draw(CommandBuffer commands, Shapes shapes)
+    void draw(CommandBuffer commands, Shapes shapes, Hover hover)
     {
         budget.draw(commands, shapes);
         school.draw(commands, shapes);
@@ -148,6 +203,7 @@ final class InnerCards
         {
             place.draw(commands, shapes);
         }
+        fold.draw(commands, shapes, hover);
     }
 
     /**

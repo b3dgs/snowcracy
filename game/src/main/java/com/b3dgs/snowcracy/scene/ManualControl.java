@@ -16,9 +16,13 @@
  */
 package com.b3dgs.snowcracy.scene;
 
+import java.util.EnumSet;
+import java.util.Set;
+
 import com.b3dgs.snowcracy.economy.Budget;
 import com.b3dgs.snowcracy.hud.Command;
 import com.b3dgs.snowcracy.operation.Orders;
+import com.b3dgs.snowcracy.planning.BlastTool;
 import com.b3dgs.snowcracy.planning.Planning;
 import com.b3dgs.snowcracy.resort.Lift;
 import com.b3dgs.snowcracy.resort.Run;
@@ -30,6 +34,9 @@ import com.b3dgs.snowcracy.season.Season;
  */
 final class ManualControl
 {
+    /** What is asked for what is selected. */
+    private static final Set<Command> ASKED = EnumSet.of(Command.GROOMED, Command.OVERHAULED, Command.BLAST_FIRE);
+
     /**
      * Do a command, if it is about this.
      * 
@@ -40,8 +47,7 @@ final class ManualControl
      */
     static boolean execute(Command command, Planning planning, Season season)
     {
-        final boolean asking = command == Command.GROOMED || command == Command.OVERHAULED
-                               || command.getOrder() != null;
+        final boolean asking = ASKED.contains(command) || command.getOrder() != null;
         final boolean given = command.getAutomation() != null;
         final boolean done = asking || given || command.isMoney() || command.isAnswer();
         if (given)
@@ -55,6 +61,7 @@ final class ManualControl
         else if (asking)
         {
             order(command, planning, season.getOperation().getOrders());
+            fire(command, planning, season);
             season.refresh();
         }
         else if (done)
@@ -121,6 +128,21 @@ final class ManualControl
             case VALLEY_MORE -> season.getRoad().change(CarPark.VALLEY, 1);
             case HEIGHTS_LESS -> season.getRoad().change(CarPark.HEIGHTS, -1);
             default -> season.getRoad().change(CarPark.HEIGHTS, 1);
+        }
+    }
+
+    /**
+     * Have the selected blasting line drop its charges.
+     * 
+     * @param command What the player asked.
+     * @param planning What is selected.
+     * @param season The season.
+     */
+    private static void fire(Command command, Planning planning, Season season)
+    {
+        if (command == Command.BLAST_FIRE && BlastTool.getSelected(planning) != null)
+        {
+            season.getBlasts().fire(planning.getSelection().index());
         }
     }
 

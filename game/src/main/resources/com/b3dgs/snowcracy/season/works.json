@@ -1,0 +1,41 @@
+{
+  "format": "game.works",
+  "version": 1,
+  "longest": 14,
+  "cable": 1.5,
+  "path": 2,
+  "lifts": {
+    "carpet": 2.0,
+    "rope_tow": 2.0,
+    "platter": 4.0,
+    "t_bar": 4.0,
+    "chair_2": 5.0,
+    "chair_3": 6.0,
+    "chair_4": 6.0,
+    "express_4": 7.0,
+    "express_6": 8.0,
+    "egg": 8.0,
+    "gondola": 9.0,
+    "cable_car": 10.0
+  },
+  "run": {
+    "start": 2.0,
+    "more": 2.0
+  },
+  "route": {
+    "start": 1.0,
+    "more": 0.5
+  },
+  "trail": {
+    "start": 1.0,
+    "more": 0.5
+  },
+  "cannons": {
+    "start": 1.0,
+    "more": 0.25
+  },
+  "blast": {
+    "start": 2.0,
+    "more": 2.0
+  }
+}

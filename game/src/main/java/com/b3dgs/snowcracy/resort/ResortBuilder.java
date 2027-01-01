@@ -144,7 +144,8 @@ final class ResortBuilder
                           origin.town(),
                           origin.peaks(),
                           getCannons(),
-                          origin.trails());
+                          origin.trails(),
+                          origin.blasts());
     }
 
     /**

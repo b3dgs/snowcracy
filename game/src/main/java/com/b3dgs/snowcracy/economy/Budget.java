@@ -17,7 +17,6 @@
 package com.b3dgs.snowcracy.economy;
 
 import java.util.List;
-import java.util.function.IntPredicate;
 import java.util.function.Supplier;
 import java.util.function.ToLongFunction;
 
@@ -261,7 +260,7 @@ public final class Budget
      */
     public double getOpen(Operation operation)
     {
-        return getOpen(operation, plan.get(), run -> true);
+        return getOpen(operation, plan.get());
     }
 
     /**
@@ -295,10 +294,10 @@ public final class Budget
     }
 
     /**
-     * Pay the shapers of the snowpark, after their night.
+     * Pay what is finished, and the shapers who keep the snowpark as it is.
      * 
-     * @param works What they shaped for the first time, in Flakes.
-     * @param care What the park costs each day, in Flakes.
+     * @param works What was built for the first time, in Flakes.
+     * @param care What the snowpark costs each day, in Flakes.
      */
     public void shape(long works, long care)
     {
@@ -405,18 +404,18 @@ public final class Budget
      */
     private long getOwn(Resort plan)
     {
-        return getCost(plan, false) + town.getPlanned() + link.getPlanned() + overhauls.applyAsLong(plan);
+        return getWorks(plan) + overhauls.applyAsLong(plan);
     }
 
     /**
-     * Pay the works, just before they are done.
+     * Get what the works that are not finished cost.
      * 
      * @param plan The plan.
+     * @return The cost, in Flakes, without the overhauls.
      */
-    public void build(Resort plan)
+    public long getWorks(Resort plan)
     {
-        spend(Entry.WORKS, getCost(plan, false) + town.getPlanned() + link.getPlanned());
-        spend(Entry.REPAIRS, overhauls.applyAsLong(plan));
+        return getCost(plan, false) + town.getPlanned() + link.getPlanned();
     }
 
     /**
@@ -445,7 +444,7 @@ public final class Budget
             lifts += running.lift() + energyPrice * running.power() * link.getValue();
         }
         spend(Entry.LIFTS, Math.round(lifts));
-        spend(Entry.RUNS, Math.round(running.run() * getOpen(operation, resort, operation::isGroomed)));
+        spend(Entry.RUNS, Math.round(running.run() * operation.getCare().getGroomed()));
         spend(Entry.SNOW, Math.round(running.water() * water + energyPrice * running.energy() * energy));
         final long built = getCost(resort, true) + town.getValue() + link.getValue();
         spend(Entry.UPKEEP, Math.round(running.upkeep() * built / GameDate.YEAR));
@@ -471,7 +470,7 @@ public final class Budget
      */
     public void startFare(Operation operation, Resort resort)
     {
-        final double open = getOpen(operation, resort, run -> true);
+        final double open = getOpen(operation, resort);
         double length = 0;
         for (final Run run : resort.runs())
         {
@@ -523,7 +522,7 @@ public final class Budget
      */
     public int getUsualPass(Operation operation, Resort resort)
     {
-        final double open = getOpen(operation, resort, run -> true);
+        final double open = getOpen(operation, resort);
         return prices.budget().income().getPass(open > 0 ? open + beside : 0);
     }
 
@@ -686,7 +685,7 @@ public final class Budget
      * @param entry Why.
      * @param amount The amount, in Flakes.
      */
-    private void spend(Entry entry, long amount)
+    public void spend(Entry entry, long amount)
     {
         treasury.spend(entry, amount);
     }
@@ -717,7 +716,12 @@ public final class Budget
         {
             cost += works.isBuilt(trail) == built ? prices.getTrailCost(trail.length()) : 0;
         }
-        return cost;
+        return cost
+               + plan.blasts()
+                     .stream()
+                     .filter(line -> works.isBuilt(line) == built)
+                     .mapToLong(line -> prices.getBlastCost(line.length()))
+                     .sum();
     }
 
     /**
@@ -725,15 +729,14 @@ public final class Budget
      * 
      * @param operation What is open.
      * @param resort The resort.
-     * @param counted Tells which ones to count.
      * @return The length, in kilometers.
      */
-    private static double getOpen(Operation operation, Resort resort, IntPredicate counted)
+    private static double getOpen(Operation operation, Resort resort)
     {
         double open = 0;
         for (int i = 0; i < resort.runs().size(); i++)
         {
-            if (operation.getRun(i) == Status.OPEN && counted.test(i))
+            if (operation.getRun(i) == Status.OPEN)
             {
                 open += resort.runs().get(i).profile().length() / KILOMETER;
             }

@@ -348,27 +348,59 @@ final class CrowdTest
     }
 
     /**
-     * Test that the skiers go as far in the same time of the resort at the normal speed and at the fast one, that only
-     * the fast ones leave a trail, and that it is drawn.
+     * Test that the skiers go as far in the same time of the resort at the normal speed and at the fast one.
      */
     @Test
     void testFast()
     {
         run(60, 0, false);
         final long[] slow = count(0);
-        assertTrue(crowd.getWalkers().stream().allMatch(walker -> walker.getTrail().getCount() == 0));
-        final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 64);
-        final Shapes shapes = new Shapes(renderer.getTextureStore());
-        painter.draw(commands, shapes, camera, view);
-        final int drawn = commands.size();
-
         final long[] fast = count(1);
         assertEquals(1, (double) fast[0] / slow[0], 0.1, "Rides: " + fast[0] + " instead of " + slow[0]);
-        assertTrue(crowd.getWalkers().stream().anyMatch(walker -> walker.getTrail().getCount() == Trail.MOST));
+    }
+
+    /**
+     * Test that only the fast skiers leave trails, all in one piece of the frame, which take the place of those who ski
+     * down, and give it back when the time stops.
+     */
+    @Test
+    void testTrails()
+    {
+        run(60, 0, false);
+        assertEquals(0, crowd.getStreaks().getStrength());
+        final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 64);
+        final Shapes shapes = new Shapes(renderer.getTextureStore());
+        assertEquals(0, countMeshes(commands, shapes));
+
+        run(1, 1, false);
+        assertEquals(1, crowd.getStreaks().getStrength());
+        assertEquals(1, countMeshes(commands, shapes));
+
+        run(1, 1, true);
+        assertEquals(0, crowd.getStreaks().getStrength());
+        assertEquals(0, countMeshes(commands, shapes));
+        shapes.close();
+    }
+
+    /**
+     * Count the meshes of a frame.
+     * 
+     * @param commands The frame, drawn again.
+     * @param shapes Draws shapes.
+     * @return The meshes.
+     */
+    private int countMeshes(CommandBuffer commands, Shapes shapes)
+    {
         commands.clear();
         painter.draw(commands, shapes, camera, view);
-        assertTrue(commands.size() > 2 * drawn, drawn + " without the trails, " + commands.size() + " with them");
-        shapes.close();
+        final RenderCommand entry = new RenderCommand();
+        int meshes = 0;
+        for (int i = 0; i < commands.size(); i++)
+        {
+            commands.readEntry(i, entry);
+            meshes += entry.getMesh() == null ? 0 : 1;
+        }
+        return meshes;
     }
 
     /**

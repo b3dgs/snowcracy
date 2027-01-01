@@ -24,6 +24,7 @@ import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.snowcracy.audio.Soundscape;
 import com.b3dgs.snowcracy.daylight.Light;
 import com.b3dgs.snowcracy.hud.Command;
+import com.b3dgs.snowcracy.hud.Folds;
 import com.b3dgs.snowcracy.hud.InnerHud;
 import com.b3dgs.snowcracy.isometric.IsometricCamera;
 import com.b3dgs.snowcracy.resort.Resort;
@@ -209,6 +210,36 @@ abstract class InnerScreen
     }
 
     /**
+     * Set the keys told by the explanations of the buttons.
+     * 
+     * @param keys Gives the name of the key of a button, <code>null</code> for none.
+     */
+    final void setKeys(KeyNames keys)
+    {
+        hud.setKeys(keys);
+    }
+
+    /**
+     * Set the parts of the interface that the player hides.
+     * 
+     * @param folds The parts.
+     */
+    final void setFolds(Folds folds)
+    {
+        hud.setFolds(folds);
+    }
+
+    /**
+     * Get the buttons and the panels.
+     * 
+     * @return What is over the place.
+     */
+    final InnerHud getHud()
+    {
+        return hud;
+    }
+
+    /**
      * Give the screen the size of the frame.
      */
     final void fit()
@@ -276,7 +307,7 @@ abstract class InnerScreen
             hud.unlight();
         }
         final Command pointed = point(x, y);
-        if (input.wasPressed(Controls.CANCEL))
+        if (input.wasPressed(Controls.CANCEL) && !dismiss())
         {
             cancel();
         }
@@ -292,7 +323,11 @@ abstract class InnerScreen
      */
     private Command point(double x, double y)
     {
-        if (hand.wasClicked())
+        if (hand.wasClicked() && hud.hasPopup())
+        {
+            press(hand.getX(), hand.getY());
+        }
+        else if (hand.wasClicked())
         {
             aim(hand.getX(), hand.getY());
             click(sounds);
@@ -300,13 +335,46 @@ abstract class InnerScreen
         else if (hud.contains(x, y))
         {
             release();
-            return input.wasPressed(Controls.CLICK) ? hud.find(x, y) : null;
+            return input.wasPressed(Controls.CLICK) ? press(x, y) : null;
         }
         else if (!hand.isMoving())
         {
             aim(x, y);
         }
         return null;
+    }
+
+    /**
+     * Press the interface: a button, or beside what is open, which closes it.
+     * 
+     * @param x The column, in pixels.
+     * @param y The line, in pixels.
+     * @return The command of the button, <code>null</code> for none.
+     */
+    private Command press(double x, double y)
+    {
+        final Command found = hud.find(x, y);
+        if (found == null && !hud.isOnPopup(x, y))
+        {
+            dismiss();
+        }
+        return found;
+    }
+
+    /**
+     * Close what is open over the place.
+     * 
+     * @return <code>true</code> if something was.
+     */
+    private boolean dismiss()
+    {
+        final boolean open = hud.hasPopup();
+        if (open)
+        {
+            hud.closePopup();
+            shown = STALE;
+        }
+        return open;
     }
 
     /**
@@ -356,7 +424,7 @@ abstract class InnerScreen
             case CLOSER -> hand.zoom(1);
             case FARTHER -> hand.zoom(-1);
             case TOWN, SNOWPARK, PARK_MOVE, EXIT, PAUSE, SLOW, MEDIUM, FAST, FASTEST, EVENT_ACT,
-                 EVENT_LEAVE -> left = command;
+                 EVENT_LEAVE, FOLD_MENU, FOLD_PANEL, FOLD_REPORT, FOLD_CARD -> left = command;
             default -> change(command);
         }
         return left;

@@ -33,8 +33,10 @@ import com.b3dgs.snowcracy.terrain.Terrain;
  * @param opinion What they think of their days.
  * @param school How long they learn at the ski school.
  * @param riding What they do with a snowpark.
+ * @param crowding How many of them the runs suit.
  */
-public record VisitorRules(Market market, People people, Opinion opinion, SchoolRules school, Riding riding)
+public record VisitorRules(Market market, People people, Opinion opinion, SchoolRules school, Riding riding,
+                           CrowdingRules crowding)
 {
     /** The format of the file. */
     public static final String FORMAT = "game.visitors";
@@ -64,6 +66,11 @@ public record VisitorRules(Market market, People people, Opinion opinion, School
                                                                      .description("What they do with a snowpark.")
                                                                      .required();
 
+    /** The crowd. */
+    private static final Parameter<Configuration> CROWDING_KEY = SCHEMA.object("crowding", CrowdingRules.SCHEMA)
+                                                                       .description("How many skiers the runs suit.")
+                                                                       .required();
+
     /**
      * Read the rules.
      * 
@@ -79,7 +86,8 @@ public record VisitorRules(Market market, People people, Opinion opinion, School
                                                     People.read(PEOPLE_KEY.read(file)),
                                                     Opinion.read(OPINION_KEY.read(file)),
                                                     SchoolRules.read(SCHOOL_KEY.read(file)),
-                                                    Riding.read(RIDING_KEY.read(file)));
+                                                    Riding.read(RIDING_KEY.read(file)),
+                                                    CrowdingRules.read(CROWDING_KEY.read(file)));
         file.checkAllRead();
         return rules;
     }
@@ -107,6 +115,7 @@ public record VisitorRules(Market market, People people, Opinion opinion, School
                                 people.weigh(difficulty),
                                 opinion.weigh(difficulty),
                                 school,
-                                riding);
+                                riding,
+                                crowding);
     }
 }

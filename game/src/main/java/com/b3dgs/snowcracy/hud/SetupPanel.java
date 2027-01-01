@@ -18,6 +18,7 @@ package com.b3dgs.snowcracy.hud;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Function;
 
 import com.b3dgs.lionengine.StringTable;
 import com.b3dgs.lionengine.render.CommandBuffer;
@@ -89,8 +90,8 @@ public final class SetupPanel
     private final AreaCards cards;
     /** The buttons. */
     private final ButtonRow buttons;
-    /** Lights the button under the pointer. */
-    private final Hover hover = new Hover();
+    /** Lights and explains what is under the pointer. */
+    private final SetupTips tips;
     /** The size of the letters asked, in pixels. */
     private int wished;
     /** The size of the letters that fits, in pixels. */
@@ -126,6 +127,7 @@ public final class SetupPanel
         super();
         this.fonts = fonts;
         text = new SetupText(strings);
+        tips = new SetupTips(textures, fonts, strings, text, this::getExplained);
         icons = new Icons(resources);
         heading = new Label(textures, fonts);
         help = new Label(textures, fonts);
@@ -139,6 +141,16 @@ public final class SetupPanel
         cards = new AreaCards(textures, fonts);
         buttons = new ButtonRow(textures, fonts, Command.SETUP);
         buttons.setShown(true);
+    }
+
+    /**
+     * Set the keys told by the explanations of the buttons.
+     * 
+     * @param names Gives the name of the key of a button, <code>null</code> for none.
+     */
+    public void setKeys(Function<Command, String> names)
+    {
+        tips.setKeys(names);
     }
 
     /**
@@ -250,6 +262,7 @@ public final class SetupPanel
             letter = Math.max(1, (int) (letter * Math.min(frameWidth / width, frameHeight / height)));
             layout(confirmed);
         }
+        tips.setFrame(frameWidth, frameHeight, letter);
     }
 
     /**
@@ -274,7 +287,7 @@ public final class SetupPanel
      */
     public void light(double pointX, double pointY, double seconds)
     {
-        hover.update(getButton(pointX, pointY), pointX, pointY, seconds);
+        tips.update(getButton(pointX, pointY), pointX, pointY, seconds);
     }
 
     /**
@@ -282,7 +295,7 @@ public final class SetupPanel
      */
     public void unlight()
     {
-        hover.clear();
+        tips.clear();
     }
 
     /**
@@ -355,6 +368,18 @@ public final class SetupPanel
     }
 
     /**
+     * Tell whether a point is on the panel.
+     * 
+     * @param pointX The column, in pixels.
+     * @param pointY The line, in pixels.
+     * @return <code>true</code> if it is.
+     */
+    public boolean contains(double pointX, double pointY)
+    {
+        return pointX >= x && pointX < x + width && pointY >= y && pointY < y + height;
+    }
+
+    /**
      * Draw the panel.
      * 
      * @param commands The frame.
@@ -371,6 +396,7 @@ public final class SetupPanel
                              (float) (width + 2 * edge),
                              (float) (height + 2 * edge));
         shapes.color(Hud.PLATE).fillRectangle(commands, (float) x, (float) y, (float) width, (float) height);
+        final Hover hover = tips.getHover();
         final float left = (float) (x + getSpace());
         heading.draw(commands, left, (float) (y + getSpace()));
         choices.draw(commands, shapes, hover);
@@ -382,6 +408,7 @@ public final class SetupPanel
         }
         help.draw(commands, left, (float) helpY);
         buttons.draw(commands, shapes, hover);
+        tips.draw(commands, shapes);
     }
 
     /**
@@ -412,6 +439,7 @@ public final class SetupPanel
         all.close();
         choices.close();
         buttons.close();
+        tips.close();
     }
 
     /**
@@ -555,6 +583,24 @@ public final class SetupPanel
             show(button, asked ? "tool.confirm" : command.getKey(), ground);
             button.setLook(ground, command == Command.SETUP_START);
         }
+    }
+
+    /**
+     * Find what is explained at a point: a button, a mountain or the control of a setting.
+     * 
+     * @param pointX The column, in pixels.
+     * @param pointY The line, in pixels.
+     * @return A {@link Command}, an {@link Area} or a {@link Setting}, <code>null</code> for none.
+     */
+    private Object getExplained(double pointX, double pointY)
+    {
+        final int row = findRow(pointX, pointY);
+        if (row != NONE && isControl(row, pointX))
+        {
+            return getSetting(row);
+        }
+        final Area area = findArea(pointX, pointY);
+        return area == null ? find(pointX, pointY) : area;
     }
 
     /**

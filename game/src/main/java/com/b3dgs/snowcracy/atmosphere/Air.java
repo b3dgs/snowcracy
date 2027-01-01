@@ -33,6 +33,16 @@ final class Air
     private static final double MOST_FALL = 1.5;
     /** How fast the air follows the weather, in shares of what is left per second. */
     private static final double SPEED = 1.6;
+    /** How long a weather is shown before the next one, in seconds: the days may pass faster, and the air be slower. */
+    private static final double SHOWN = 2;
+    /** The gusts from which the wind is seen, in kilometers per hour. */
+    private static final double BREEZE = 30;
+    /** The gusts of the strongest wind shown, in kilometers per hour. */
+    private static final double GALE = 90;
+    /** The share of the strongest wind from which it is seen, as in the shader of the fog. */
+    private static final double FIRST = 0.05;
+    /** The share from which it is seen whole: the heights where it blows stand out. */
+    private static final double WHOLE = 0.5;
     // CHECKSTYLE OFF: MagicNumber (a table)
     /**
      * How each sky looks: the first values of {@link AirValue}, in this order. The clouds and the fog of the valley are
@@ -63,6 +73,8 @@ final class Air
     private final double[] targets = new double[COUNT];
     /** The weather of the day, <code>null</code> before the first one. */
     private Weather weather;
+    /** How long it has been shown, in seconds. */
+    private double age;
 
     /**
      * Create the air, without weather.
@@ -73,17 +85,19 @@ final class Air
     }
 
     /**
-     * Take the weather of the day.
+     * Take the weather of the day. When the days pass too fast to be seen, one is shown for a while, then the one of
+     * that moment.
      * 
      * @param today The weather.
      */
     void setWeather(Weather today)
     {
-        if (today.equals(weather))
+        final boolean first = weather == null;
+        if (today.equals(weather) || !first && age < SHOWN)
         {
             return;
         }
-        final boolean first = weather == null;
+        age = first ? SHOWN : 0;
         weather = today;
         final double[] look = LOOKS[today.sky().ordinal()];
         System.arraycopy(look, 0, targets, 0, look.length);
@@ -96,6 +110,14 @@ final class Air
         {
             System.arraycopy(targets, 0, values, 0, COUNT);
         }
+    }
+
+    /**
+     * Follow the next weather without waiting: the days can be seen again.
+     */
+    void hurry()
+    {
+        age = SHOWN;
     }
 
     /**
@@ -113,6 +135,7 @@ final class Air
      */
     void update(double seconds)
     {
+        age += seconds;
         final double share = Math.min(1, SPEED * seconds);
         for (int i = 0; i < COUNT; i++)
         {
@@ -140,6 +163,28 @@ final class Air
     double getSnowShare(double altitude)
     {
         return weather.getSnowShare(altitude, get(AirValue.SEA));
+    }
+
+    /**
+     * Get how much of the wind is seen at an altitude: nothing in a breeze, all in a gale.
+     * 
+     * @param altitude The altitude, in meters.
+     * @return The share, under 0 where the wind is not seen, over 1 in the strongest gales.
+     */
+    double getWind(double altitude)
+    {
+        return (Weather.getGusts(altitude, get(AirValue.GUSTS)) - BREEZE) / (GALE - BREEZE);
+    }
+
+    /**
+     * Get how much of the wind is seen at an altitude.
+     * 
+     * @param altitude The altitude, in meters.
+     * @return The share, from 0 to 1.
+     */
+    double seeWind(double altitude)
+    {
+        return Maths.smooth(FIRST, WHOLE, getWind(altitude));
     }
 
     /**

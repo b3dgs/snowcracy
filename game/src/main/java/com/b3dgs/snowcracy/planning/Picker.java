@@ -56,6 +56,8 @@ final class Picker
     private final List<Trace> runs = new ArrayList<>();
     /** The cross-country ski trails. */
     private final List<Trace> trails = new ArrayList<>();
+    /** The blasting lines. */
+    private final List<Trace> blasts = new ArrayList<>();
     /** The snow cannons, one by one. */
     private final List<Trace> cannons = new ArrayList<>();
 
@@ -82,6 +84,7 @@ final class Picker
             runs.add(trace(run.path()));
         }
         resort.trails().forEach(trail -> trails.add(trace(trail.path())));
+        resort.blasts().forEach(line -> blasts.add(new Trace(view, line.getPylons().toArray(new GroundPoint[0]))));
         resort.cannons().forEach(line -> cannons.add(new Trace(view, line.getPlaces().toArray(new GroundPoint[0]))));
     }
 
@@ -218,45 +221,77 @@ final class Picker
      */
     Selection find(double x, double y)
     {
-        Selection found = null;
-        double best = thingReach;
-        for (int i = 0; i < lifts.size(); i++)
-        {
-            final double distance = lifts.get(i).getLineDistance(x, y);
-            if (distance <= best)
-            {
-                best = distance;
-                found = new Selection(true, i);
-            }
-        }
-        for (int i = 0; i < runs.size(); i++)
-        {
-            final double distance = runs.get(i).getLineDistance(x, y);
-            if (distance <= best)
-            {
-                best = distance;
-                found = new Selection(false, i);
-            }
-        }
-        for (int i = 0; i < trails.size(); i++)
-        {
-            final double distance = trails.get(i).getLineDistance(x, y);
-            if (distance < best)
-            {
-                best = distance;
-                found = new Selection(Selection.Kind.TRAIL, i);
-            }
-        }
+        final Search search = new Search(x, y, thingReach);
+        // What is as close is taken over what comes before.
+        search.look(Selection.Kind.TRAIL, trails);
+        search.look(Selection.Kind.BLAST, blasts);
+        search.look(Selection.Kind.LIFT, lifts);
+        search.look(Selection.Kind.RUN, runs);
         for (int i = 0; i < cannons.size(); i++)
         {
             final Trace line = cannons.get(i);
-            final double distance = line.getDistance(line.getNearest(x, y), x, y);
+            search.keep(Selection.Kind.CANNONS, i, line.getDistance(line.getNearest(x, y), x, y));
+        }
+        return search.found;
+    }
+
+    /**
+     * Keeps the closest thing to the pointer.
+     */
+    private static final class Search
+    {
+        /** The column of the pointer, in pixels. */
+        private final double x;
+        /** The line of the pointer, in pixels. */
+        private final double y;
+        /** The distance of the closest thing, in pixels. */
+        private double best;
+        /** The closest thing, <code>null</code> for none. */
+        private Selection found;
+
+        /**
+         * Create the search.
+         * 
+         * @param x The column of the pointer, in pixels.
+         * @param y The line of the pointer, in pixels.
+         * @param reach How far a thing can be, in pixels.
+         */
+        private Search(double x, double y, double reach)
+        {
+            super();
+            this.x = x;
+            this.y = y;
+            best = reach;
+        }
+
+        /**
+         * Look at lines of a kind.
+         * 
+         * @param kind The kind.
+         * @param lines The lines.
+         */
+        private void look(Selection.Kind kind, List<Trace> lines)
+        {
+            for (int i = 0; i < lines.size(); i++)
+            {
+                keep(kind, i, lines.get(i).getLineDistance(x, y));
+            }
+        }
+
+        /**
+         * Keep a thing if it is the closest one.
+         * 
+         * @param kind Its kind.
+         * @param index Its index.
+         * @param distance Its distance, in pixels.
+         */
+        private void keep(Selection.Kind kind, int index, double distance)
+        {
             if (distance <= best)
             {
                 best = distance;
-                found = new Selection(Selection.Kind.CANNONS, i);
+                found = new Selection(kind, index);
             }
         }
-        return found;
     }
 }

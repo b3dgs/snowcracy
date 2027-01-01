@@ -31,7 +31,8 @@ import com.b3dgs.snowcracy.season.Season;
 /**
  * Shows the day as the snow report at the entrance of a resort: the date with the money and the visitors, then the snow
  * and what is open in large figures, beside the forecast in signs and the danger of avalanches. The buttons of the time
- * are over it. Its size only follows the language and the size of the letters.
+ * are over it. Its size only follows the language and the size of the letters. Once folded, only the date, the money
+ * and the visitors are left.
  */
 final class SeasonPanel
 {
@@ -113,6 +114,8 @@ final class SeasonPanel
     private double gap;
     /** The height, in pixels. */
     private double height;
+    /** Whether only the first lines are shown. */
+    private boolean folded;
     /** The size of the letters, in pixels. */
     private int letter;
 
@@ -184,6 +187,17 @@ final class SeasonPanel
     }
 
     /**
+     * Take whether only the first lines are shown, before {@link #show(Season, Resort, int)}.
+     * 
+     * @param hidden <code>true</code> if the rest is hidden.
+     */
+    void setFolded(boolean hidden)
+    {
+        folded = hidden;
+        time.setFolded(hidden);
+    }
+
+    /**
      * Show the day.
      * 
      * @param season The days.
@@ -208,6 +222,7 @@ final class SeasonPanel
         }
         conditions.show(season);
         time.show(season, size);
+        height = Math.ceil((folded ? HEAD : HEAD + BODY + Conditions.HEIGHT) * size);
         y = Math.floor(getBottom(height + time.getHeight()) - height);
         // The buttons come before the town.
         right = place.right() && getTop() >= tools;
@@ -259,7 +274,6 @@ final class SeasonPanel
             }
             conditions.measure(size);
             forecast.measure(size);
-            height = Math.ceil((HEAD + BODY + Conditions.HEIGHT) * size);
         }
     }
 
@@ -279,13 +293,14 @@ final class SeasonPanel
         }
         final double least = room + (figures.size() - 1) * SPACE * letter;
         final double body = Math.max(least + forecast.fit(most - margins - least), conditions.getWidth());
-        width = Math.ceil(Math.max(head, body) + margins);
+        width = Math.ceil((folded ? head : Math.max(head, body)) + margins);
         board = Math.floor(width - forecast.getWidth());
         gap = (board - margins - room) / (figures.size() - 1);
     }
 
     /**
      * Get the line under the panel: under the map if there is room, else over its legend, or on it on a small display.
+     * Once folded, the legend is hidden as well: it goes there.
      * 
      * @param needed The height of the panel, of its buttons and of the space around them, in pixels.
      * @return The line, in pixels.
@@ -296,6 +311,10 @@ final class SeasonPanel
         if (display - place.map() >= needed)
         {
             under = place.map() + needed;
+        }
+        else if (folded)
+        {
+            under = Math.max(place.legend(), place.map() - letter);
         }
         else
         {
@@ -315,13 +334,14 @@ final class SeasonPanel
     }
 
     /**
-     * Get the place of the board that tells the snow and what is open.
+     * Get the place of the board that tells the snow and what is open, or of the button that shows it.
      * 
      * @return The place.
      */
     Spot getBoard()
     {
-        return Spot.of(x, Math.floor(y + HEAD * letter), board, Math.floor((BODY - EDGE) * letter));
+        return folded ? time.getFold()
+                      : Spot.of(x, Math.floor(y + HEAD * letter), board, Math.floor((BODY - EDGE) * letter));
     }
 
     /**
@@ -360,7 +380,6 @@ final class SeasonPanel
     {
         time.draw(commands, shapes, hover);
         shapes.color(Hud.PLATE).fillRectangle(commands, (float) x, (float) y, (float) width, (float) height);
-        final double top = Math.floor(y + HEAD * letter);
         final double left = x + MARGIN * letter;
         date.drawLine(commands, left, y + DATE_LINE * letter);
         period.drawLine(commands, left, y + PERIOD_LINE * letter);
@@ -368,6 +387,22 @@ final class SeasonPanel
         money.draw(commands, purse + INDENT * letter, y);
         Flake.draw(commands, shapes, purse + FLAKE_X * letter, y + FLAKE_Y * letter, FLAKE * letter);
         visitors.draw(commands, purse + (INDENT + SPACE) * letter + money.getWidth(), y);
+        if (!folded)
+        {
+            drawReport(commands, shapes, left);
+        }
+    }
+
+    /**
+     * Draw the snow, what is open, the forecast and the conditions.
+     * 
+     * @param commands The frame.
+     * @param shapes Draws the shapes.
+     * @param left The first column of the texts, in pixels.
+     */
+    private void drawReport(CommandBuffer commands, Shapes shapes, double left)
+    {
+        final double top = Math.floor(y + HEAD * letter);
         forecast.draw(commands, shapes, x + board, top);
         final double edge = Math.ceil(EDGE * letter);
         final double boardWidth = board - edge;

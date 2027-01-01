@@ -16,8 +16,6 @@
  */
 package com.b3dgs.snowcracy.hud;
 
-import java.util.List;
-
 import com.b3dgs.lionengine.StringTable;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
@@ -101,13 +99,11 @@ public final class GuideNote
     private static final int COLOR = 0x00FFFFFF;
 
     /** The buttons of the tools. */
-    private final List<Button> tools;
+    private final ToolStack tools;
     /** The day, with its buttons. */
     private final SeasonPanel panel;
     /** The texts. */
     private final StringTable strings;
-    /** The texts about the days. */
-    private final SeasonText days;
     /** The fonts. */
     private final Fonts fonts;
     /** The text on the paper. */
@@ -148,14 +144,13 @@ public final class GuideNote
      * @param tools The buttons of the tools.
      * @param panel The day, with its buttons.
      */
-    GuideNote(TextureStore textures, Fonts fonts, StringTable strings, List<Button> tools, SeasonPanel panel)
+    GuideNote(TextureStore textures, Fonts fonts, StringTable strings, ToolStack tools, SeasonPanel panel)
     {
         super();
         this.tools = tools;
         this.panel = panel;
         this.fonts = fonts;
         this.strings = strings;
-        days = new SeasonText(strings);
         text = new Label(textures, fonts);
     }
 
@@ -191,7 +186,6 @@ public final class GuideNote
     {
         return switch (advice)
         {
-            case TIME -> days.getEndOfWorks(season);
             case SNOW -> Long.toString(Math.round(season.getOperation().getRules().runDepth()));
             default -> getCommand(advice) == null ? "" : strings.get(getCommand(advice).getKey());
         };
@@ -299,13 +293,10 @@ public final class GuideNote
      */
     private Spot find()
     {
-        final Command command = getCommand(advice);
-        for (final Button button : tools)
+        final Spot tool = tools.getSpot(getCommand(advice));
+        if (tool != null)
         {
-            if (button.getCommand() == command)
-            {
-                return button.getSpot();
-            }
+            return tool;
         }
         return switch (advice)
         {

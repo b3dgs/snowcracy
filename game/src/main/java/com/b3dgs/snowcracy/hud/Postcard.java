@@ -294,6 +294,24 @@ final class Postcard
     }
 
     /**
+     * Fold the card without an answer.
+     */
+    void fold()
+    {
+        wish = Boolean.FALSE;
+    }
+
+    /**
+     * Tell whether the card is open, and not its strip.
+     * 
+     * @return <code>true</code> if it is.
+     */
+    boolean isOpen()
+    {
+        return shown && open;
+    }
+
+    /**
      * Get the line under it.
      * 
      * @return The line, in pixels, 0 when nothing under the buttons is covered.
@@ -353,6 +371,17 @@ final class Postcard
             }
         }
         return found;
+    }
+
+    /**
+     * Tell whether a button is there and does nothing now.
+     * 
+     * @param command Its command.
+     * @return <code>true</code> if so.
+     */
+    boolean isOff(Command command)
+    {
+        return Button.isOff(buttons, command);
     }
 
     /**

@@ -64,6 +64,8 @@ public enum Effect
     CHEERS(false),
     /** An avalanche comes down far away. */
     AVALANCHE(false),
+    /** A charge of a blasting line goes off. */
+    BLAST(false),
     /** The winter starts. */
     SEASON_OPENS(false),
     /** The winter ends. */

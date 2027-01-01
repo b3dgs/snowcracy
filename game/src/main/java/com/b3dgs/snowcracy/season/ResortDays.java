@@ -30,10 +30,8 @@ import com.b3dgs.snowcracy.maintenance.Maintenance;
 import com.b3dgs.snowcracy.operation.Automation;
 import com.b3dgs.snowcracy.operation.Operation;
 import com.b3dgs.snowcracy.operation.Works;
-import com.b3dgs.snowcracy.resort.Lift;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.resort.ResortEditor;
-import com.b3dgs.snowcracy.resort.Run;
 import com.b3dgs.snowcracy.road.RoadAccess;
 import com.b3dgs.snowcracy.save.StateReader;
 import com.b3dgs.snowcracy.save.StateWriter;
@@ -56,6 +54,8 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
     private static final String REPORT_KEY = "report";
     /** The name of what is built in a saved game. */
     private static final String WORKS_KEY = "works";
+    /** The name of the grooming in a saved game. */
+    private static final String GROOMING_KEY = "grooming";
     /** The name of the snow made in a saved game. */
     private static final String SNOWMAKING_KEY = "snowmaking";
     /** The name of the money in a saved game. */
@@ -74,6 +74,8 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
     private static final String PARK_KEY = "snowpark";
     /** The name of the cross-country ski trails in a saved game. */
     private static final String NORDIC_KEY = "nordic";
+    /** The name of the blasting lines in a saved game. */
+    private static final String BLASTS_KEY = "blasts";
     /** The name of the visitors in a saved game. */
     private static final String VISITORS_KEY = "visitors";
     /** Saved cable car to the first resort. */
@@ -92,7 +94,7 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
     /** The snow made by the cannons. */
     private final Snowmaking snowmaking;
     /** What is built. */
-    private final Works works = new Works();
+    private final Works works;
     /** The state of the lifts. */
     private final Maintenance maintenance;
     /** What is open. */
@@ -101,6 +103,8 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
     private final Staff staff;
     /** The wear, the repairs and the works of the lifts. */
     private final LiftCare lifts;
+    /** What is being built. */
+    private final Sites sites;
     /** The money. */
     private final Budget budget;
     /** The town. */
@@ -109,6 +113,8 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
     private final SnowparkDays park;
     /** The cross-country ski trails. */
     private final NordicDays nordic;
+    /** The blasting lines. */
+    private final BlastDays blasts;
     /** The evening of the day. */
     private final Evening evening;
     /** The visitors. */
@@ -149,6 +155,7 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
         maintenance = new Maintenance(rules.maintenance(),
                                       terrain.getSettings().seed(),
                                       calendar.winter().getLength());
+        works = new Works(rules.works());
         operation = new Operation(terrain, rules.operation(), works, snowmaking, maintenance);
         staff = new Staff(rules.staff(),
                           terrain.getSettings().seed(),
@@ -165,14 +172,14 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
                                 editor::getResort,
                                 cost -> budget.isPayable(editor.getResort(), cost));
         nordic = new NordicDays(rules.nordic(), terrain, works);
+        blasts = new BlastDays(rules.blasting(), terrain, works, rules.events().steep());
         evening = new Evening(rules.evening());
         lifts = new LiftCare(editor, works, operation, budget, rules.prices());
         budget.setOverhauls(lifts::getOverhaulCost);
         approach = new Approach(rules.road(), terrain, editor, country, town, operation);
         final RoadAccess road = approach.getRoad();
         prepare(road);
-        editor.setEntrance(approach::findPlannedEntrance);
-        visitors.setWay(approach::bring);
+        sites = new Sites(editor, budget, lifts, town, road);
         budget.setTown(new TownBooks(town, road, park.getEditor(), visitors));
         report = new WinterReport(visitors.getAttendance());
         develop(development);
@@ -185,9 +192,11 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
      */
     private void prepare(RoadAccess road)
     {
+        visitors.setWay(approach::bring);
         road.setPurse(cost -> budget.isPayable(editor.getResort(), cost));
         road.setWorks(() -> calendar.works().contains(country.getDate()));
         road.setListener(this::changeRoad);
+        editor.setEntrance(approach::findPlannedEntrance);
     }
 
     /**
@@ -294,28 +303,6 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
     }
 
     /**
-     * Tell whether a run is built.
-     * 
-     * @param run The run.
-     * @return <code>true</code> if it is.
-     */
-    boolean isBuilt(Run run)
-    {
-        return works.isBuilt(run);
-    }
-
-    /**
-     * Tell whether a lift is built.
-     * 
-     * @param lift The lift.
-     * @return <code>true</code> if it is.
-     */
-    boolean isBuilt(Lift lift)
-    {
-        return works.isBuilt(editor.getResort(), lift);
-    }
-
-    /**
      * Get what is open.
      * 
      * @return What is open.
@@ -415,6 +402,16 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
     }
 
     /**
+     * Get the blasting lines.
+     * 
+     * @return The blasting lines.
+     */
+    BlastDays getBlasts()
+    {
+        return blasts;
+    }
+
+    /**
      * Get the evening of the day.
      * 
      * @return What is planned for it.
@@ -472,11 +469,13 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
         file.putPart(STAFF_KEY, staff::write);
         file.putPart(ROAD_KEY, getRoad()::write);
         file.putPart(ORDERS_KEY, part -> operation.getOrders().write(resort, part));
+        file.putPart(GROOMING_KEY, part -> operation.getCare().write(resort, part));
         file.putPart(SNOWMAKING_KEY, part -> snowmaking.write(resort, part));
         file.putPart(BUDGET_KEY, budget::write);
         file.putPart(TOWN_KEY, town::write);
         file.putPart(PARK_KEY, park.getEditor()::write);
         file.putPart(NORDIC_KEY, nordic::write);
+        file.putPart(BLASTS_KEY, part -> blasts.write(resort, part));
         file.putPart(VISITORS_KEY, visitors::write);
         if (link != null)
         {
@@ -504,6 +503,7 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
         getRoad().read(file.getPart(ROAD_KEY));
         editor.setEntrance(approach::findPlannedEntrance);
         operation.getOrders().read(resort, file.getPart(ORDERS_KEY));
+        operation.getCare().read(resort, file.getPart(GROOMING_KEY));
         snowmaking.read(resort, file.getPart(SNOWMAKING_KEY));
         budget.read(file.getPart(BUDGET_KEY));
         if (file.has(TOWN_KEY))
@@ -517,6 +517,7 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
         }
         park.getEditor().read(file.getPart(PARK_KEY));
         nordic.read(file.getPart(NORDIC_KEY));
+        blasts.read(resort, file.getPart(BLASTS_KEY));
         visitors.read(file.getPart(VISITORS_KEY));
         report = new WinterReport(visitors.getAttendance());
         report.read(file.getPart(REPORT_KEY));
@@ -647,27 +648,25 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
         park.settle(budget, isWinter());
         report.addGliders(nordic.countSkiers());
         nordic.settle(budget);
+        blasts.settle(budget);
         if (isWinter())
         {
             budget.happen(-evening.getCost());
             budget.hire(staff.getWages());
             budget.drive(getRoad().getCost());
-            staff.pass(operation.countCrew(), operation.getGroomed(), country.getDate().number());
+            staff.pass(operation.countCrew(), operation.getCare().getGroomed(), country.getDate().number());
         }
+        operation.getCare().endDay(snowDay);
+        sites.pass(calendar.works().contains(country.getDate()), link);
     }
 
     /**
-     * Start the winter: what was planned is built.
+     * Start the winter: the lifts are overhauled, and the people come to work.
      */
     void startWinter()
     {
-        lifts.build();
-        town.build();
-        getRoad().build();
-        if (link != null)
-        {
-            link.build();
-        }
+        lifts.overhaul();
+        town.settle();
         visitors.setAmenities(town.getAmenities());
         visitors.start();
         staff.start();
@@ -779,14 +778,20 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
         operation.setTroubles(events.isActive(EventType.POWER_CUT),
                               events.isActive(EventType.AVALANCHE),
                               events.getRules().steep());
-        operation.setDanger(country.getDanger());
+        operation.setDanger(country.getDanger(), blasts::isSafe);
+        operation.setSnowDay(snowDay);
         final Resort resort = editor.getResort();
-        // Before the winter, what is planned is counted too: it is built when the people come.
+        // Before the winter, what is planned is counted too, and in winter what is being built.
         staff.count(resort,
-                    lift -> !isWinter() || works.isBuilt(resort, lift),
-                    run -> !isWinter() || works.isBuilt(run));
+                    lift -> !isWinter() || Sites.isTended(works.getProgress(resort, lift)),
+                    run -> !isWinter() || Sites.isTended(works.getProgress(run)));
         operation.setTeam(staff.getTeam());
         approach.open(resort);
+        blasts.open(resort,
+                    isWinter(),
+                    country.getWeather(0),
+                    country.getDanger(),
+                    operation.getOrders().isAutomatic(Automation.BLASTING));
         operation.update(editor.getResort(), isWinter(), country.getWeather(0), country.getSnowpack());
         snowmaking.plan(editor.getResort().cannons(), works::isBuilt, getDay());
         park.open(country, operation, snowmaking);

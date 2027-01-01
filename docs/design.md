@@ -87,6 +87,8 @@ holidays and attendance, what is open or closed, available workers, the layout a
   maintained nor patrolled, for experienced skiers and snowboarders.
 - **REQ-35 Cross-country ski trails.** The map has cross-country ski trails, drawn in green. Some of the ready-made resorts have ski routes and
   cross-country ski trails, not all.
+- **REQ-36 Blasting lines.** Light cable lines with few pylons drop small charges over the slopes, to set off the avalanches when the risk is
+  too high.
 - **REQ-39 Life in the town.** Cars, buses, people and all kinds of activities bring the town to life, by day and by night.
 
 ### Time and seasons
@@ -122,6 +124,10 @@ holidays and attendance, what is open or closed, available workers, the layout a
   beautiful to look at, and fireworks after it.
 - **REQ-55 Danger of avalanches.** The risk level of the day is shown close to the weather, as on the international scale.
 - **REQ-57 Avalanches on the map.** The player sees avalanches come down the mountain, as an effect.
+- **REQ-58 Crowding.** The map shows over each run how dense its skiers are, over each lift how full it is, and how crowded the snowpark is.
+  Too many skiers raise the risk of accidents.
+- **REQ-59 Snow and grooming of each run.** The map shows the quality of the snow of each run and how much it needs the groomers. The
+  need rises a lot with the snowfall, the rain, the sun and the heat.
 
 ### Skiers
 
@@ -138,6 +144,8 @@ holidays and attendance, what is open or closed, available workers, the layout a
 - **REQ-60 No micromanagement.** Work follows rules by default. For example, slope maintenance is automatic: the player
   never has to send a worker.
 - **REQ-61 Manual control on request.** The player can untick each automation later, to control it by hand.
+- **REQ-87 Closing by hand.** The player can close any lift or run. By itself, the game closes a run that is too dangerous for
+  the skiers of its level.
 - **REQ-62 Growing beyond the resort.** Depending on the map, the resort grows by linking to another existing resort,
   bought or merged, or into a free area. A resort that joins is run like the player's own: lifts and runs are built there too, with one budget for all.
 - **REQ-65 The map unfolds.** The piste map unfolds on the neighboring resorts, with a nice fit: the two sides of a pass
@@ -198,10 +206,11 @@ holidays and attendance, what is open or closed, available workers, the layout a
 - **P-04 First calendar** for REQ-40: an invented northern one, in a data file. The game starts on 15 November, the
   winter season goes from 1 December to 25 April, and the works take the rest of the year. School holidays: Christmas,
   winter, spring and summer.
-- **P-05 Works.** Everything planned is built at once when the winter starts, and what is built is removed only in the
-  works season. The time stops at the start and at the end of the winter.
+- **P-05 Works.** Everything planned takes 1 to 14 days, all at the same time, and is paid when finished. The works start in the works season
+  only and those started go on in winter. What is built is removed only in the works season. The map and the town show
+  how far each one is ([Works](game.md#works)). The time stops at the start and at the end of the winter.
 - **P-06 Automatic opening** for REQ-60: a run opens with 20 cm of snow, a drag lift with 10 cm, and each type of lift
-  stops in its own wind, from 55 to 100 km/h. Simulated, runs are open on 90 to 140 of the 146 days of most winters, and 23 to 60 in a bad one.
+  stops in its own wind, from 55 to 100 km/h. Simulated, runs are open on 100 to 142 of the 146 days of most winters, and on 1 to 78 in a bad one, about one in four.
 - **P-07 Forecast.** The player knows the weather of the three next days, and it is always right.
 - **P-08 Figures of the lifts** for REQ-28: the slopes and the capacities of
   [the game](game.md#types-of-lifts), and the longest section of the types REQ-28 does not give, are orders of magnitude
@@ -217,11 +226,11 @@ holidays and attendance, what is open or closed, available workers, the layout a
 - **P-11 First costs of the snow cannons**: orders of magnitude of real ones, from about
   6 000 Flakes for an old gun to 650 000 for a snow factory, with 250 to 300 for each meter of run with pipes.
 - **P-12 First market** for REQ-50: at most about 3 000 people think of coming for a day and
-  6 000 of staying, within the beds of the town (P-42). A developed resort gets 20 000 to 170 000 people a winter. The reputation starts at
+  6 000 of staying, within the beds of the town (P-42). A developed resort gets 55 000 to 145 000 people in most winters. The reputation starts at
   50 % and follows the satisfaction of those who go home.
 - **P-13 Skiers on the map** for REQ-51: at most 160 parties are drawn, 30 times faster than real ones at the normal
-  speed and 60 times faster still at the fast one, with a trail behind them. They are hidden when the days fly by, and
-  the player follows one with a click, only from close enough.
+  speed and 60 times faster still at the fast one, where those who ski down become smooth colored trails. They are
+  hidden when the days fly by, and the player follows one with a click, only from close enough.
 - **P-14 Satisfaction** for REQ-26 and REQ-50: the price weighs 0.25, the level of the runs and the queues 0.22 each, the weather 0.16, the services of the
   town and the way to come 0.15 each, the variety 0.13 and the snow 0.12. The marks are multiplied and not added, so that one very bad thing is enough to spoil a day
   ([Visitors](game.md#visitors)). There are about 1.2 accidents for 1 000 skiers a day on runs of their level, more on harder ones and on ice.
@@ -240,8 +249,8 @@ holidays and attendance, what is open or closed, available workers, the layout a
   long as the player does not choose it (P-23).
 - **P-19 First running costs**: the staff of the winter (P-74), the power of the open lifts, grooming, the water and the electricity of the
   snow cannons, 3 % of the price of all that is built each year, and offices. A first resort of 15 million earns up to a
-  third of its price in a good winter, and loses money in one without snow. Simulated, a whole ready-made resort earns -2 to +13 million a winter, a half built
-  one -1 to +7, and one built to 20 % -1 to +3.
+  third of its price in a good winter, and loses money in one without snow. Simulated, a whole ready-made resort earns 2 to 11 million in most winters, a half built
+  one 2 to 8, and one built to 20 % -1 to +4. Without snow they lose up to 7, 5 and 2.5 million.
 
 - **P-20 How the hours are shown** for REQ-47: they are only seen, and change no rule. A day goes from nine in the morning to
   the next one, and all its hours last the same. When the days fly by the light does not change (P-01).
@@ -256,12 +265,12 @@ holidays and attendance, what is open or closed, available workers, the layout a
   grows with it, from the village to the whole town (P-42).
 
 - **P-22 Manual control** for REQ-61: boxes, all ticked at the start, among them opening, grooming and the price of the lifts.
-  A run can be opened by hand from 5 cm of snow. A run opened early or not groomed keeps 60 % of the opinion of its snow
-  and has 1.5 times as many accidents. Simulated, grooming nothing saves about 200 000 Flakes a winter, for 6 points of satisfaction less and 45 % more
-  accidents, so that it is a real choice.
+  A run can be opened by hand from 5 cm of snow. A run opened early, or that needs the groomers by 50 % or more, keeps 60 % of the opinion of its snow
+  and has 1.5 times as many accidents. Simulated, grooming nothing costs more than it saves: 0.7 million Flakes less a winter, 4 points of satisfaction less and
+  40 % more accidents. To leave only some runs to the snow is the real choice.
 - **P-23 Price chosen by the player** for REQ-61: against the price the game would set, a price 10 % higher brings about
   7 % fewer people. A dearer price also costs satisfaction, and a cheaper one never brings more than 1.5 times the people. Simulated, the price of the game is close to the best one: 40 % less earns
-  the same with a third more visitors, and twice as much earns half or less. Who leaves it automatic loses nothing.
+  about the same with a quarter more visitors, and twice as much earns about a fifth of it. Who leaves it automatic loses nothing.
 - **P-24 Loans** for REQ-14: 1 million at a time, up to 5 million and 30 % of what is built on the mountain, at 5 % a year over 10 years.
 - **P-25 Night at the resort** for REQ-56: the lifts run from 9:00 to 17:00. The queues then leave, the skiers go down, and nobody is left at 17:30.
   It is only seen, and changes no figure. The weather and the visitors change at 9:00.
@@ -269,7 +278,7 @@ holidays and attendance, what is open or closed, available workers, the layout a
   the weather and the light of the same day. The player opens it with a button, and the time goes on.
 - **P-41 What the town gives** for REQ-30, REQ-42 and REQ-60: 13 buildings with seven services. Beds and places to park
   limit how many visitors come, the others change their satisfaction and what they spend. Buildings are planned at any
-  time and built when the winter starts, as lifts are, beside a road. Nothing has to be managed after that.
+  time and built in some days of works, as lifts are, beside a road. Nothing has to be managed after that.
 - **P-42 Town at the start** for REQ-11: a village of about 1100 beds on an empty mountain, a town of about 4100 beds
   with a whole resort, and in between for the shares in between (P-31). With the village only, a large mountain has about half of the visitors it could have.
 - **P-43 Town on the piste map** for REQ-22 and REQ-30: the town painted at the bottom of the map has more or fewer
@@ -339,7 +348,7 @@ holidays and attendance, what is open or closed, available workers, the layout a
 - **P-74 Staff of the winter** for REQ-14, REQ-60 and REQ-67: lift crews and groomer drivers sign for the whole winter and are
   paid whatever is open, so a winter without snow costs more. Four winters in ten have too few workers, never the first one. The game raises
   the pay by up to 15 % by itself, which is not enough in the worst winters. The player can take the pay over, from 80 to 150 %.
-- **P-75 Too few people** for REQ-67: the lifts that matter least close and the hardest runs are not groomed, chosen by the game each day.
+- **P-75 Too few people** for REQ-67: the lifts that matter least close and the runs that need it least are not groomed, chosen by the game each day.
   Visitors also find the welcome worse. A small resort never lacks anybody: some people live there
   ([Staff](game.md#staff)).
 - **P-76 Life of the workers** for REQ-67: they live by themselves: the player only chooses the pay for all, and looks at them on a card. Tired people do less and are off more
@@ -384,6 +393,14 @@ holidays and attendance, what is open or closed, available workers, the layout a
 - **P-90 Danger of avalanches** for REQ-55: the European scale from 1 to 5 with its colors. One level a day for the whole area, from the
   fresh snow, the wind, the thaw, the rain and the steepness of the mountain. It makes the event that closes the steep
   runs possible, and closes the ski routes only ([Calendar, snow and opening](game.md#calendar-snow-and-opening)).
+- **P-99 Grooming need** for REQ-59: a need from 0 to 100 % for each run, groomed away in the night. The drivers go by themselves where it is the
+  highest (REQ-60), and a run is rough from 50 % in the morning only. A badge on each open run shows its snow and its need. Simulated
+  over five winters on six ready-made resorts, 0 to 7 % of the open runs are rough, and satisfaction and visitors stay as without this
+  rule ([Calendar, snow and opening](game.md#calendar-snow-and-opening)).
+- **P-100 Crowding** for REQ-58: five levels, nobody, quiet, moderate, busy and too crowded, as dots on the badges of the runs and of the lifts. A run
+  suits 70 skiers by hectare when it is green, 45 blue, 30 red and 15 black, the order of magnitude of ski area planners, on a width of 30 m. Beyond, accidents rise up to 3 times.
+  Simulated over the first winter of six ready-made resorts, 1 to 10 % of the open runs are too crowded on a day, and there are 1 to 12 % more
+  accidents ([Visitors](game.md#visitors)).
 - **P-91 Ski routes** for REQ-34 and REQ-55: a run of its own kind, drawn as the others, for 10 Flakes a meter, without grooming, snow
   cannons or snowpark. It needs 30 cm of snow, and closes from level 4 of the danger of avalanches, or from level 3 when it is steeper than 58 % (30°),
   as the scale advises against steep slopes at this level. About half of the ready-made resorts have one or two, as their ground decides ([Ski routes](game.md#ski-routes)).
@@ -393,6 +410,12 @@ holidays and attendance, what is open or closed, available workers, the layout a
   half of the ready-made resorts have one or two, as their ground decides ([Cross-country ski trails](game.md#cross-country-ski-trails)).
 - **P-94 Avalanches on the map** for REQ-57: they are only seen, and change no rule. They come with the danger of the day, by day,
   away from all that the player built, and are left out at the speeds where nobody could follow them ([Avalanches on the map](game.md#avalanches-on-the-map)).
+- **P-95 Blasting lines** for REQ-36: the player draws a cable of 100 m to 2.5 km over steep slopes, for 120 Flakes a meter and 60 a
+  charge. It works by itself on the mornings when the danger of avalanches is 3 or more, and the ski routes and steep runs within 400 m of its charges
+  stay open. The player can take it over, line by line. Ready-made resorts have none ([Blasting lines](game.md#blasting-lines)).
+- **P-101 Closing by hand and dangerous runs** for REQ-60 and REQ-87: any built lift or run can be kept closed without unticking a box. By
+  itself, a run closes for the day with two hours of ice on a slope over what the skiers of its level hold on: 12, 21, 34 and 55 %
+  from green to black. The box that turns it off leaves the run open, rough and with more accidents ([Opening](game.md#calendar-snow-and-opening)).
 
 ## Open questions
 
@@ -404,7 +427,7 @@ None of them blocks the first playable version (REQ-02).
   the town and the equipment. *Recommended:* lifts, slopes and town together, with matching running costs and debt.
   The game counts the lifts with their runs, and the town (P-31, P-42).
 - **Q-10 Which automations exist besides opening, grooming, the price of the lifts (P-22), snow making (P-10),
-  the overhauls of the lifts (P-50), the time that goes on during the events (P-69) and hiring (P-74)?** No candidate now.
+  the overhauls of the lifts (P-50), the time that goes on during the events (P-69), hiring (P-74) and blasting (P-95)?** No candidate now.
 - **Q-12 Does the player choose the calendar?** School holidays and the season depend on the country and the hemisphere.
   *Recommended:* one invented northern calendar first (P-04).
 - **Q-13 Which platform comes first?** The repository builds for desktop, Android, iOS and web. Drawing slopes with a

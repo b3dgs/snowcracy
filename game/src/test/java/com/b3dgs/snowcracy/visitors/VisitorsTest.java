@@ -85,7 +85,7 @@ final class VisitorsTest
     /** Changes the resort. */
     private final ResortEditor editor = TestArea.create(Start.DEVELOPED).getEditor();
     /** What is built. */
-    private final Works works = new Works();
+    private final Works works = new Works(SeasonRules.load(Game.createResources()).works());
     /** What is open. */
     private final Operation operation = new Operation(terrain,
                                                       RULES.operation(),
@@ -273,6 +273,65 @@ final class VisitorsTest
         assertTrue(few.getWait(few.getSlowest()) < Traffic.MINUTE);
         assertTrue(many.getWait(many.getSlowest()) > 5 * Traffic.MINUTE);
         assertTrue(many.getFlow(0) >= 0);
+    }
+
+    /**
+     * Test that the levels of a crowd fill up, and that only too many people raise the accidents.
+     */
+    @Test
+    void testCrowdingLevels()
+    {
+        assertEquals(Crowding.NONE, Crowding.of(0));
+        assertEquals(Crowding.QUIET, Crowding.of(0.01));
+        assertEquals(Crowding.MODERATE, Crowding.of(0.5));
+        assertEquals(Crowding.BUSY, Crowding.of(1));
+        assertEquals(Crowding.CROWDED, Crowding.of(1.01));
+
+        final CrowdingRules rules = RULES.visitors().crowding();
+        assertEquals(1, rules.getDanger(0), NEAR);
+        assertEquals(1, rules.getDanger(1), NEAR);
+        assertEquals(1 + rules.risk(), rules.getDanger(2), NEAR);
+        assertEquals(rules.most(), rules.getDanger(1000), NEAR);
+        assertTrue(rules.comfort().get(Grade.GREEN) > rules.comfort().get(Grade.BLACK));
+    }
+
+    /**
+     * Test that more skiers fill the runs and the lifts, and that a crowd is more dangerous.
+     */
+    @Test
+    void testCrowding()
+    {
+        final Resort resort = editor.getResort();
+        final Traffic traffic = send(3000);
+        final DayCrowding few = new DayCrowding(RULES.visitors(), send(20), ParkDay.NONE);
+        final DayCrowding many = new DayCrowding(RULES.visitors(), traffic, ParkDay.NONE);
+        int skied = 0;
+        boolean crowded = false;
+        for (int i = 0; i < resort.runs().size(); i++)
+        {
+            assertEquals(1, few.getRunDanger(i), NEAR);
+            assertEquals(traffic.getFlow(i) > 0, many.getRun(i) != Crowding.NONE);
+            assertEquals(many.getRun(i) == Crowding.CROWDED, many.getRunDanger(i) > 1);
+            assertEquals(many.getRun(i) == Crowding.CROWDED, many.getDensity(i) > many.getComfort(i));
+            skied += many.getDensity(i) > few.getDensity(i) ? 1 : 0;
+            crowded |= many.getRun(i) == Crowding.CROWDED;
+        }
+        assertTrue(skied > 0);
+        assertTrue(crowded);
+        final int slowest = traffic.getSlowest();
+        assertEquals(Crowding.CROWDED, many.getLift(slowest));
+        assertNotEquals(Crowding.CROWDED, few.getLift(slowest));
+        assertTrue(many.getUse(slowest) > few.getUse(slowest));
+        double danger = 1;
+        for (final SkiLevel level : SkiLevel.values())
+        {
+            assertEquals(1, few.getDanger(level), NEAR);
+            danger = Math.max(danger, many.getDanger(level));
+        }
+        assertTrue(danger > 1);
+        assertFalse(many.isParkOpen());
+        assertEquals(Crowding.NONE, many.getPark());
+        assertEquals(1, many.getParkDanger(), NEAR);
     }
 
     /**
@@ -748,6 +807,9 @@ final class VisitorsTest
         assertTrue(with.getSummary().getSatisfaction() > crowded.getSummary().getSatisfaction());
         assertTrue(with.getSummary().getSatisfaction() >= without.getSummary().getSatisfaction());
         assertTrue(countPark(crowded) > countPark(with));
+        assertTrue(crowded.getTraffic().getCrowding().isParkOpen());
+        assertEquals(Crowding.CROWDED, crowded.getTraffic().getCrowding().getPark());
+        assertTrue(crowded.getTraffic().getCrowding().getParkDanger() > with.getTraffic().getCrowding().getParkDanger());
         assertEquals(0, countPark(without));
     }
 

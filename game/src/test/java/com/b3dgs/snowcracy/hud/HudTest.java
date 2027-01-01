@@ -22,9 +22,12 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.function.BooleanSupplier;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -36,6 +39,7 @@ import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 import com.b3dgs.snowcracy.Game;
 import com.b3dgs.snowcracy.audio.Volumes;
+import com.b3dgs.snowcracy.calendar.Pace;
 import com.b3dgs.snowcracy.guide.Advice;
 import com.b3dgs.snowcracy.guide.GuideMarks;
 import com.b3dgs.snowcracy.map.MapView;
@@ -47,6 +51,7 @@ import com.b3dgs.snowcracy.overlay.Fonts;
 import com.b3dgs.snowcracy.planning.Planning;
 import com.b3dgs.snowcracy.planning.Tool;
 import com.b3dgs.snowcracy.resort.GroundPoint;
+import com.b3dgs.snowcracy.resort.TestBlast;
 import com.b3dgs.snowcracy.season.Season;
 import com.b3dgs.snowcracy.strings.Strings;
 
@@ -61,6 +66,9 @@ final class HudTest
     private static final int HEIGHT = 800;
     /** The place of the panel. */
     private static final int PANEL = 100;
+
+    /** The buttons that hide a part. */
+    private static final Set<Command> FOLDS = EnumSet.of(Command.FOLD_MENU, Command.FOLD_PANEL, Command.FOLD_REPORT);
 
     /** The texts. */
     private final StringTable strings = Strings.load(Game.createResources(), Strings.REFERENCE);
@@ -134,11 +142,13 @@ final class HudTest
     {
         hud.show(planning, season, null, null);
         final Set<Command> expected = EnumSet.copyOf(Command.TOOLS);
+        expected.addAll(FOLDS);
         expected.addAll(Command.SPEEDS);
         expected.addAll(EnumSet.of(Command.CLOSER, Command.FARTHER));
         assertEquals(expected, findAll());
         assertTrue(hud.contains(PANEL + 1, PANEL + 1));
-        assertNull(hud.find(PANEL + 1, PANEL + 1));
+        assertNull(hud.find(PANEL + 60, PANEL + 1));
+        assertTrue(hud.contains(PANEL + 60, PANEL + 1));
         assertFalse(hud.contains(WIDTH / 2.0, HEIGHT / 2.0));
 
         planning.choose(Tool.RUN);
@@ -177,6 +187,45 @@ final class HudTest
     }
 
     /**
+     * Test that each button but those of the time is explained once the pointer stays on it, also when it does nothing.
+     */
+    @Test
+    void testTips()
+    {
+        hud.setKeys(command -> command == Command.LIFT ? "L" : null);
+        planning.choose(Tool.LIFT);
+        hud.show(planning, season, null, null);
+        hud.setZoom(true, false);
+        final int plain = count();
+        final Set<Command> told = EnumSet.noneOf(Command.class);
+        final Set<Command> expected = findAll();
+        for (int x = 5; x < WIDTH; x += 10)
+        {
+            for (int y = 5; y < HEIGHT; y += 10)
+            {
+                final Command command = hud.find(x, y);
+                if (command != null && !told.contains(command))
+                {
+                    hud.light(x, y, 0);
+                    hud.light(x, y, Hover.DURATION);
+                    final int lit = count();
+                    hud.light(x, y, Tooltip.DELAY);
+                    if (count() > lit)
+                    {
+                        told.add(command);
+                    }
+                    hud.light(WIDTH / 2.0, HEIGHT / 2.0, 1);
+                }
+            }
+        }
+        assertEquals(expected, told);
+
+        hud.unlight();
+        assertEquals(plain, count());
+        hud.close();
+    }
+
+    /**
      * Test that each button that does something is lit under the pointer, and only then.
      */
     @Test
@@ -193,8 +242,9 @@ final class HudTest
             {
                 if (hud.find(x, y) != null)
                 {
-                    hud.light(x, y, 1);
-                    hud.light(x, y, 1);
+                    hud.unlight();
+                    hud.light(x, y, Hover.DURATION);
+                    hud.light(x, y, Hover.DURATION);
                     if (count() > plain)
                     {
                         lit.add(hud.find(x, y));
@@ -257,9 +307,34 @@ final class HudTest
             }
         }
         found.removeAll(Command.SPEEDS);
+        // The button of the day is under the tools there.
         final Set<Command> expected = EnumSet.copyOf(Command.TOOLS);
+        expected.addAll(EnumSet.of(Command.FOLD_MENU, Command.FOLD_PANEL));
         expected.addAll(EnumSet.of(Command.CLOSER, Command.FARTHER));
         assertEquals(expected, found);
+        hud.close();
+    }
+
+    /**
+     * Test that the buttons of the zoom, beside the tools in a low frame, leave the button that hides the tools whole.
+     */
+    @Test
+    void testLowFrame()
+    {
+        hud.setPlace(1024, 600, 0, 0);
+        hud.show(planning, season, null, null);
+        final Map<Command, Integer> areas = new EnumMap<>(Command.class);
+        for (int i = 0; i < 1024 * 600; i++)
+        {
+            final Command command = hud.find(i % 1024, i / 1024.0);
+            if (command != null)
+            {
+                areas.merge(command, Integer.valueOf(1), Integer::sum);
+            }
+        }
+        final double whole = areas.get(Command.FOLD_MENU).intValue();
+        assertEquals(1.0, areas.get(Command.CLOSER).intValue() / whole, 0.1);
+        assertEquals(1.0, areas.get(Command.FARTHER).intValue() / whole, 0.1);
         hud.close();
     }
 
@@ -351,6 +426,7 @@ final class HudTest
     {
         shown.setPlace(frameWidth, frameHeight, PANEL, PANEL);
         final Set<Command> expected = EnumSet.copyOf(Command.TOOLS);
+        expected.addAll(FOLDS);
         expected.addAll(EnumSet.of(Command.CLOSER, Command.FARTHER));
         for (final boolean right : new boolean[]
         {
@@ -567,7 +643,7 @@ final class HudTest
         {
             final Season days = TestArea.createSeason(map, false);
             final PlanningText text = new PlanningText(Strings.load(Game.createResources(), language));
-            assertEquals(1, text.getLines(planning, days, Page.RULES, null).size());
+            assertEquals(2, text.getLines(planning, days, Page.RULES, null).size());
             assertEquals(1, text.getLines(planning, days, Page.MONEY, null).size());
             days.getBudget().getTreasury().borrow();
             assertEquals(2, text.getLines(planning, days, Page.MONEY, null).size());
@@ -575,11 +651,62 @@ final class HudTest
             {
                 days.toggle(automation);
             }
-            assertEquals(10, text.getLines(planning, days, Page.RULES, null).size());
+            assertEquals(11, text.getLines(planning, days, Page.RULES, null).size());
             assertEquals(3, text.getLines(planning, days, Page.MONEY, null).size());
             assertTrue(text.getLines(planning, days, Page.STAFF, null).size() >= 4);
         }
         hud.close();
+    }
+
+    /**
+     * Test that a selected lift or run has the buttons to close it with all the boxes ticked, and that only a run can
+     * open anyway, once the player opens the runs.
+     */
+    @Test
+    void testOrders()
+    {
+        final PisteMap developed = TestArea.create(Start.DEVELOPED);
+        final Season built = TestArea.createSeason(developed, true);
+        final Planning plan = new Planning(developed.getEditor(), TestArea.open(developed, WIDTH, HEIGHT));
+        final Set<Command> closing = EnumSet.of(Command.ORDER_AUTOMATIC, Command.ORDER_CLOSED);
+        select(plan, () -> plan.getSelectedLift() != null);
+        assertEquals(closing, findOrders(plan, built));
+        select(plan, () -> plan.getSelectedRun() != null);
+        assertEquals(closing, findOrders(plan, built));
+        built.toggle(Automation.OPENING);
+        assertEquals(EnumSet.of(Command.ORDER_AUTOMATIC, Command.ORDER_OPEN, Command.ORDER_CLOSED),
+                     findOrders(plan, built));
+    }
+
+    /**
+     * Click on the map until something is selected.
+     * 
+     * @param plan What the player is doing.
+     * @param found Tells whether it is what is looked for.
+     */
+    private static void select(Planning plan, BooleanSupplier found)
+    {
+        for (int i = 0; i < WIDTH * HEIGHT && !found.getAsBoolean(); i += 7)
+        {
+            plan.move(i % WIDTH, i / WIDTH);
+            plan.click();
+        }
+        assertTrue(found.getAsBoolean());
+    }
+
+    /**
+     * Find the buttons of the orders.
+     * 
+     * @param plan What the player is doing.
+     * @param days The days.
+     * @return Those shown.
+     */
+    private Set<Command> findOrders(Planning plan, Season days)
+    {
+        hud.show(plan, days, null, null);
+        final Set<Command> found = findAll();
+        found.retainAll(Command.ORDERS);
+        return found;
     }
 
     /**
@@ -594,8 +721,10 @@ final class HudTest
         hud.askRules(true);
         assertTrue(hud.isAsked(Page.RULES));
         assertEquals(EnumSet.of(Command.OPENING,
+                                Command.SAFETY,
                                 Command.GROOMING,
                                 Command.OVERHAUL,
+                                Command.BLASTING,
                                 Command.EVENING,
                                 Command.EVENTS,
                                 Command.PRICE,
@@ -760,10 +889,10 @@ final class HudTest
         final Set<Command> found = EnumSet.noneOf(Command.class);
         for (int y = 0; y < HEIGHT; y += 8)
         {
-            for (int x = 0; x < WIDTH * 3 / 4; x += 8)
+            for (int x = 0; x < WIDTH * 4 / 5; x += 8)
             {
                 final Command command = hud.find(x, y);
-                if (command != null && !Command.SPEEDS.contains(command))
+                if (command != null && !Command.SPEEDS.contains(command) && !FOLDS.contains(command))
                 {
                     found.add(command);
                 }
@@ -841,5 +970,186 @@ final class HudTest
             }
         }
         return count;
+    }
+
+    /**
+     * Tell whether a button is lit under the pointer.
+     * 
+     * @param command The command of the button, shown.
+     * @return <code>true</code> if it does something.
+     */
+    private boolean isLit(Command command)
+    {
+        final int plain = count();
+        for (int x = 0; x < WIDTH; x += 10)
+        {
+            for (int y = 0; y < HEIGHT; y += 10)
+            {
+                if (hud.find(x, y) == command)
+                {
+                    hud.light(x, y, Hover.DURATION);
+                    hud.light(x, y, Hover.DURATION);
+                    final int lit = count();
+                    hud.unlight();
+                    return lit > plain;
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Test that a blasting line has a button to drop its charges, used only when the line waits for the player.
+     */
+    @Test
+    void testFire()
+    {
+        final PisteMap blasted = TestArea.create(Start.DEVELOPED);
+        final MapView shown = TestArea.open(blasted, WIDTH, HEIGHT);
+        TestBlast.add(blasted.getEditor(), TestArea.TERRAIN);
+        final Season days = TestArea.createSeason(blasted, true);
+        final Planning other = new Planning(blasted.getEditor(), shown);
+        TestBlast.select(other, shown);
+        days.toggle(Automation.BLASTING);
+        hud.show(other, days, null, null);
+        assertFalse(findAll().contains(Command.BLAST_FIRE), "Not before the winter");
+        while (!days.getBlasts().isReady(0))
+        {
+            days.setSpeed(Pace.FLYING);
+            days.update(0.1, false);
+        }
+        hud.show(other, days, null, null);
+        assertTrue(isLit(Command.BLAST_FIRE));
+        days.getBlasts().fire(0);
+        hud.show(other, days, null, null);
+        assertTrue(findAll().contains(Command.BLAST_FIRE));
+        assertFalse(isLit(Command.BLAST_FIRE), "Once a day");
+        hud.close();
+    }
+
+    /**
+     * Test that each part is hidden and comes back with the same button, which stays there, in each language and from a
+     * phone to a large display.
+     * 
+     * @param frameWidth The width of the frame.
+     * @param frameHeight The height of the frame.
+     */
+    @ParameterizedTest
+    @CsvSource(
+    {
+        "800, 480", "1280, 720", "1920, 1080"
+    })
+    void testFolds(int frameWidth, int frameHeight)
+    {
+        for (final String language : Strings.LANGUAGES)
+        {
+            final Hud shown = create(language);
+            final Folds folds = new Folds();
+            shown.setFolds(folds);
+            shown.setPlace(frameWidth, frameHeight, 10, frameHeight / 10.0);
+            shown.setDayPlace(10, false, frameHeight * 0.88, frameHeight);
+            shown.show(planning, season, null, null);
+            final Set<Command> all = findAll(shown, frameWidth, frameHeight);
+            final int covered = count(shown, frameWidth, frameHeight);
+            assertTrue(all.containsAll(FOLDS), language);
+            for (final Command part : FOLDS)
+            {
+                folds.toggle(part);
+                shown.show(planning, season, null, null);
+                assertTrue(count(shown, frameWidth, frameHeight) < covered, part + " in " + language);
+                final Set<Command> left = EnumSet.copyOf(all);
+                if (part == Command.FOLD_MENU)
+                {
+                    left.removeAll(Command.TOOLS);
+                }
+                assertEquals(left, findAll(shown, frameWidth, frameHeight), part + " in " + language);
+                folds.toggle(part);
+            }
+            shown.show(planning, season, null, null);
+            assertEquals(covered, count(shown, frameWidth, frameHeight));
+            shown.close();
+        }
+        hud.close();
+    }
+
+    /**
+     * Test that the panel comes back for a warning and for a page, and that the choices of a tool stay there.
+     */
+    @Test
+    void testFoldedPanel()
+    {
+        final Folds folds = new Folds();
+        folds.toggle(Command.FOLD_PANEL);
+        hud.setFolds(folds);
+        hud.show(planning, season, null, null);
+        assertEquals(Command.FOLD_PANEL, hud.find(PANEL + 2, PANEL + 2));
+        assertFalse(hud.contains(PANEL + 60, PANEL + 2));
+        hud.show(planning, season, null, "save.off");
+        assertTrue(hud.contains(PANEL + 60, PANEL + 2));
+        assertNull(hud.find(PANEL + 2, PANEL + 2));
+        hud.askCard(Command.STAFF);
+        hud.show(planning, season, null, null);
+        assertTrue(hud.contains(PANEL + 60, PANEL + 2));
+        hud.closePopup();
+        planning.choose(Tool.LIFT);
+        hud.show(planning, season, null, null);
+        assertEquals(Command.FOLD_PANEL, hud.find(PANEL + 2, PANEL + 2));
+        assertTrue(findAll().containsAll(Command.TYPES));
+        hud.close();
+    }
+
+    /**
+     * Test that the guide shows the button that brings the tools back once they are hidden.
+     */
+    @Test
+    void testFoldedGuide()
+    {
+        final Folds folds = new Folds();
+        folds.toggle(Command.FOLD_MENU);
+        folds.toggle(Command.FOLD_REPORT);
+        hud.setFolds(folds);
+        hud.show(planning, season, null, null);
+        for (final Advice advice : List.of(Advice.LIFT, Advice.SNOW))
+        {
+            hud.getNote().show(advice, season);
+            hud.getNote().place(hud, new GuideMarks());
+            assertTrue(hud.getNote().isShown());
+            assertTrue(findAll().containsAll(FOLDS), advice.name());
+        }
+        hud.close();
+    }
+
+    /**
+     * Test what is a page over the map, and that the space between its buttons belongs to it.
+     */
+    @Test
+    void testPopup()
+    {
+        hud.show(planning, season, null, null);
+        assertFalse(hud.hasPopup());
+        for (final Command command : List.of(Command.BUDGET, Command.STAFF, Command.ACCESS, Command.STAMPS, Command.SCHOOL))
+        {
+            hud.askCard(command);
+            hud.show(planning, season, null, null);
+            assertTrue(hud.hasPopup(), command.name());
+            assertFalse(hud.isOnPopup(WIDTH / 2.0, HEIGHT - 2.0), command.name());
+            hud.closePopup();
+            assertFalse(hud.hasPopup(), command.name());
+        }
+        hud.askRules(true);
+        hud.show(planning, season, null, null);
+        final int line = findLine(Command.OPENING);
+        for (int x = PANEL; hud.find(x, line) != Command.OVERHAUL; x++)
+        {
+            assertTrue(hud.isOnPopup(x, line), "column " + x);
+        }
+        hud.closePopup();
+        hud.askSound(true);
+        hud.show(planning, season, null, null);
+        assertTrue(hud.hasPopup());
+        assertTrue(hud.isOnPopup(PANEL + 60, PANEL + 2));
+        hud.closePopup();
+        assertFalse(hud.isAsked(Page.SOUND));
+        hud.close();
     }
 }

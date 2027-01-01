@@ -17,6 +17,7 @@
 package com.b3dgs.snowcracy.hud;
 
 import java.util.List;
+import java.util.function.Function;
 
 import com.b3dgs.lionengine.StringTable;
 import com.b3dgs.lionengine.render.CommandBuffer;
@@ -32,19 +33,17 @@ import com.b3dgs.snowcracy.season.Season;
  * The buttons and the panels over the town or the snowpark: the tools at the right, what can be built under the panel
  * at the top, the day at the bottom, and a card.
  */
-public abstract class InnerHud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|TrailingComment
+public abstract class InnerHud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanOut|TrailingComment
 {
     /** The space beside the panels, in letters. */
     private static final double MARGIN = 1;
-    /** The key of the button that goes back to the map. */
-    private static final String BACK = "tool.mountain";
 
     /** The texts. */
     private final StringTable strings;
     /** The icons of the buttons. */
     private final Icons icons;
     /** The panel. */
-    private final Label panel;
+    private final InfoPanel panel;
     /** The day. */
     private final SeasonPanel day;
     /** The card of the place, of the budget or of the ski school. */
@@ -54,13 +53,15 @@ public abstract class InnerHud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCo
     /** The buttons of the zoom. */
     private final ZoomBar zoomBar = new ZoomBar();
     /** The buttons of the tools. */
-    private final List<Button> tools;
+    private final ToolStack tools;
     /** The buttons of what can be built. */
     private final ButtonRow choices;
     /** The volumes, in place of these buttons while they are asked. */
     private final SoundPage sound;
-    /** Lights the button under the pointer. */
-    private final Hover hover = new Hover();
+    /** Lights and explains the button under the pointer. */
+    private final Tips tips;
+    /** The parts that are hidden. */
+    private Folds folds = new Folds();
     /** The width of the frame, in pixels. */
     private int width;
     /** The height of the frame, in pixels. */
@@ -90,13 +91,34 @@ public abstract class InnerHud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCo
         super();
         this.strings = strings;
         icons = new Icons(resources);
-        panel = new Label(textures, fonts);
+        panel = new InfoPanel(textures, fonts);
         day = new SeasonPanel(textures, fonts, strings);
         cards = new InnerCards(resources, textures, fonts, strings, content.card);
         postcard = new Postcard(resources, textures, fonts, strings, icons);
-        tools = ButtonRow.createButtons(textures, fonts, content.tools);
+        tools = new ToolStack(textures, fonts, content.tools, content.tools.get(0));
         choices = new ButtonRow(textures, fonts, content.choices);
         sound = new SoundPage(textures, fonts, strings, icons, volumes);
+        tips = new Tips(textures, fonts, strings, this::find, this::contains, this::isOff, content.tools.get(0));
+    }
+
+    /**
+     * Set the keys told by the explanations of the buttons.
+     * 
+     * @param names Gives the name of the key of a button, <code>null</code> for none.
+     */
+    public final void setKeys(Function<Command, String> names)
+    {
+        tips.setKeys(names);
+    }
+
+    /**
+     * Set the parts that the player hides.
+     * 
+     * @param parts The parts.
+     */
+    public final void setFolds(Folds parts)
+    {
+        folds = parts;
     }
 
     /**
@@ -112,6 +134,7 @@ public abstract class InnerHud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCo
         tallest = 0;
         size = Hud.getLetter(frameHeight);
         final double margin = getMargin();
+        tips.setFrame(frameWidth, frameHeight, size);
         day.setDisplay(frameHeight);
         day.setPlace(new SeasonPanel.Place(margin, false, frameHeight - margin, frameHeight));
     }
@@ -135,7 +158,10 @@ public abstract class InnerHud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCo
      */
     public final void setZoom(boolean nearer, boolean away)
     {
-        zoomBar.setZoom(nearer, away);
+        if (zoomBar.setZoom(nearer, away))
+        {
+            tips.refresh();
+        }
     }
 
     /**
@@ -162,6 +188,39 @@ public abstract class InnerHud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCo
     public final void foldEvent()
     {
         postcard.toggle();
+    }
+
+    /**
+     * Tell whether a card, the volumes or the card of what happens is open over the place.
+     * 
+     * @return <code>true</code> if {@link #closePopup()} closes something.
+     */
+    public final boolean hasPopup()
+    {
+        return !isPlacing() && (cards.isAsked() || sound.isAsked() || postcard.isOpen());
+    }
+
+    /**
+     * Close the card and the volumes, and fold the card of what happens without an answer.
+     */
+    public final void closePopup()
+    {
+        cards.leave();
+        sound.ask(false);
+        postcard.fold();
+    }
+
+    /**
+     * Tell whether a point is on what is open over the place, with its buttons and the space between them.
+     * 
+     * @param x The column, in pixels.
+     * @param y The line, in pixels.
+     * @return <code>true</code> if a click there closes nothing.
+     */
+    public final boolean isOnPopup(double x, double y)
+    {
+        final boolean onSound = sound.isAsked() && (panel.contains(x, y) || sound.isNear(x, y));
+        return onSound || cards.isAsked() && cards.contains(x, y) || postcard.find(x, y) != null;
     }
 
     /**
@@ -214,18 +273,53 @@ public abstract class InnerHud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCo
      */
     final void show(Season season, Resort resort, Command confirmed, String warning)
     {
-        for (final Button button : tools)
-        {
-            showTool(button, button.getCommand() == confirmed);
-        }
+        tools.show(icons, strings, size, new ToolStack.Look(confirmed, this::isOn, this::isHeld));
+        tools.place(width, height, size, folds.isFolded(Command.FOLD_MENU));
         final double space = Hud.getSpace(size);
-        final double left = Button.stack(tools, width, size, size, space);
-        final double top = Button.getBottom(tools, size, space);
-        zoomBar.setPlace((double) width - size, top + space, Hud.ZOOM * size, space);
-        final boolean placing = isPlacing();
-        final boolean heard = sound.isAsked() && !placing;
-        panel.show(heard ? sound.getLines() : getLines(season, resort, warning), size, Hud.PLATE, Hud.TEXT);
-        choices.setShown(!heard);
+        zoomBar.setPlace((double) width - size, tools.getBottom() + space, Hud.ZOOM * size, space);
+        final double under = showPanel(getLines(season, resort, warning), warning != null || isInDebt(season));
+        day.setFolded(folds.isFolded(Command.FOLD_REPORT));
+        day.show(season, resort, size);
+        final double left = tools.getLeft() - space;
+        postcard.show(season.getEvents(), size);
+        postcard.setPlace(new Postcard.Room(getMargin(), under, left, day.getTop() - space, height), !isPlacing());
+        read(season);
+        cards.setFolded(folds.isFolded(Command.FOLD_CARD));
+        cards.show(season, resort, size);
+        cards.setPlace(width - (1 + Hud.ZOOM) * size - 2 * space,
+                       tools.getBottom() + space,
+                       left,
+                       height,
+                       Fold.getSide(size));
+        tips.show(season, false);
+    }
+
+    /**
+     * Tell whether the resort owes money.
+     * 
+     * @param season The days.
+     * @return <code>true</code> if the panel warns the player.
+     */
+    private static boolean isInDebt(Season season)
+    {
+        return season.getBudget().getCash() < 0;
+    }
+
+    /**
+     * Show the panel with what can be built, or the volumes in their place.
+     * 
+     * @param lines The lines of the panel.
+     * @param warned Whether they warn the player.
+     * @return The line under it, in pixels.
+     */
+    private double showPanel(List<String> lines, boolean warned)
+    {
+        final boolean heard = sound.isAsked() && !isPlacing();
+        // What the player asked and what warns the player are never hidden.
+        panel.show(heard ? sound.getLines() : lines, size, heard || warned, folds.isFolded(Command.FOLD_PANEL));
+        final double margin = getMargin();
+        panel.setPlace(margin, margin);
+        choices.setShown(!heard && !panel.isFolded());
         sound.show(heard, size);
         for (final Button button : choices.getButtons())
         {
@@ -233,41 +327,12 @@ public abstract class InnerHud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCo
             button.getLabel().show(icons.get(key, true), List.of(strings.get(key)), size, Hud.PLATE, Hud.TEXT);
             button.setLook(Hud.PLATE, isHeld(button.getCommand()));
         }
-        final double margin = getMargin();
+        final double space = Hud.getSpace(size);
+        final double right = tools.getLeft() - size;
         tallest = Math.max(tallest, panel.getHeight());
-        choices.place(margin, margin + tallest + space, left - size, space);
-        sound.place(margin, margin + tallest + space, left - size, space);
-        day.show(season, resort, size);
-        postcard.show(season.getEvents(), size);
-        postcard.setPlace(new Postcard.Room(margin, choices.getBottom(), left - space, day.getTop() - space, height),
-                          !placing);
-        final double right = width - (1 + Hud.ZOOM) * size - 2 * space;
-        read(season);
-        cards.show(season, resort, size);
-        cards.setPlace(right, top + space, left - space, height);
-    }
-
-    /**
-     * Show the button of a tool.
-     * 
-     * @param button The button.
-     * @param asked Whether it has to be pressed again.
-     */
-    private void showTool(Button button, boolean asked)
-    {
-        final Command command = button.getCommand();
-        final int ground = asked ? Hud.WARNING : Hud.PLATE;
-        final boolean on = isOn(command);
-        // The first one goes back to the map.
-        final String key = button == tools.get(0) ? BACK : command.getKey();
-        button.getLabel()
-              .show(icons.get(key, on),
-                    List.of(strings.get(asked ? Hud.getQuestion(command) : key)),
-                    size,
-                    ground,
-                    on ? Hud.TEXT : Hud.OFF);
-        button.setLook(ground, isHeld(command));
-        button.setOn(on);
+        choices.place(margin, margin + tallest + space, right, space);
+        sound.place(margin, margin + tallest + space, right, space);
+        return panel.isFolded() ? margin + panel.getHeight() + space : choices.getBottom();
     }
 
     /**
@@ -278,6 +343,19 @@ public abstract class InnerHud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCo
     private double getMargin()
     {
         return MARGIN * size;
+    }
+
+    /**
+     * Tell whether a button is there and does nothing now.
+     * 
+     * @param command Its command.
+     * @return <code>true</code> if so.
+     */
+    private boolean isOff(Command command)
+    {
+        return tools.isOff(command) || zoomBar.isOff(command)
+               || postcard.isOff(command)
+               || sound.isOff(command);
     }
 
     /**
@@ -293,11 +371,7 @@ public abstract class InnerHud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCo
         Command found = postcard.find(x, y);
         if (found == null)
         {
-            found = Button.find(tools, x, y);
-        }
-        if (found == null)
-        {
-            found = day.find(x, y);
+            found = findPart(x, y);
         }
         if (found == null)
         {
@@ -311,6 +385,32 @@ public abstract class InnerHud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCo
     }
 
     /**
+     * Find the button of a tool, of the day, or one that hides a part, at a point.
+     * 
+     * @param x The column, in pixels.
+     * @param y The line, in pixels.
+     * @return What it asks, <code>null</code> if there is none.
+     */
+    private Command findPart(double x, double y)
+    {
+        Command found = tools.find(x, y);
+        // A card can be over the button that hides the tools.
+        if (found == null && !cards.contains(x, y))
+        {
+            found = tools.findFold(x, y);
+        }
+        if (found == null)
+        {
+            found = panel.find(x, y);
+        }
+        if (found == null)
+        {
+            found = cards.find(x, y);
+        }
+        return found == null ? day.find(x, y) : found;
+    }
+
+    /**
      * Light the button at a point.
      * 
      * @param x The column, in pixels.
@@ -319,7 +419,7 @@ public abstract class InnerHud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCo
      */
     public final void light(double x, double y, double seconds)
     {
-        hover.update(find(x, y), x, y, seconds);
+        tips.update(find(x, y), x, y, seconds);
     }
 
     /**
@@ -327,7 +427,7 @@ public abstract class InnerHud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCo
      */
     public final void unlight()
     {
-        hover.clear();
+        tips.clear();
     }
 
     /**
@@ -339,10 +439,7 @@ public abstract class InnerHud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCo
      */
     public final boolean contains(double x, double y)
     {
-        final double margin = getMargin();
-        final boolean inPanel = x >= margin && x < margin + panel.getWidth()
-                                && y >= margin && y < margin + panel.getHeight();
-        return inPanel || cards.contains(x, y) || day.contains(x, y) || find(x, y) != null;
+        return panel.contains(x, y) || cards.contains(x, y) || day.contains(x, y) || find(x, y) != null;
     }
 
     /**
@@ -353,17 +450,16 @@ public abstract class InnerHud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCo
      */
     public final void draw(CommandBuffer commands, Shapes shapes)
     {
-        for (int i = 0; i < tools.size(); i++)
-        {
-            tools.get(i).draw(commands, shapes, hover);
-        }
+        final Hover hover = tips.getHover();
+        tools.draw(commands, shapes, hover);
         day.draw(commands, shapes, hover);
         zoomBar.draw(commands, shapes, hover);
-        panel.draw(commands, (float) getMargin(), (float) getMargin());
+        panel.draw(commands, shapes, hover);
         choices.draw(commands, shapes, hover);
         sound.draw(commands, shapes, hover);
-        cards.draw(commands, shapes);
+        cards.draw(commands, shapes, hover);
         postcard.draw(commands, shapes, hover);
+        tips.draw(commands, shapes);
     }
 
     /**
@@ -373,11 +469,12 @@ public abstract class InnerHud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCo
     {
         panel.close();
         day.close();
-        tools.forEach(button -> button.getLabel().close());
+        tools.close();
         choices.close();
         sound.close();
         cards.close();
         postcard.close();
+        tips.close();
     }
 
     /**

@@ -42,6 +42,7 @@ import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.season.Notice;
 import com.b3dgs.snowcracy.season.Season;
 import com.b3dgs.snowcracy.strings.Strings;
+import com.b3dgs.snowcracy.visitors.DayCrowding;
 import com.b3dgs.snowcracy.weather.SnowDay;
 import com.b3dgs.snowcracy.weather.SnowQuality;
 
@@ -126,7 +127,13 @@ final class SeasonTextTest
         assertTrue(SeasonText.isRemovable(season, cannons));
         final StringTable strings = Strings.load(Game.createResources(), Strings.REFERENCE);
         final SeasonText text = new SeasonText(strings);
-        assertEquals(List.of(strings.get("status.planned")), text.getStatus(season, cannons));
+        assertTrue(text.getStatus(season, cannons).get(0).startsWith("Planned. Days of works: "));
+        season.setSpeed(2);
+        while (text.getStatus(season, cannons).get(0).startsWith("Planned"))
+        {
+            TestArea.pass(season);
+        }
+        assertTrue(text.getStatus(season, cannons).get(0).startsWith("Under construction: "));
 
         run(text);
         assertFalse(SeasonText.isRemovable(season, cannons));
@@ -158,7 +165,6 @@ final class SeasonTextTest
         final StringTable strings = Strings.load(Game.createResources(), Strings.REFERENCE);
         final SeasonText text = new SeasonText(strings);
         assertEquals(1, text.getNotice(season, resort).size());
-        assertTrue(text.getNotice(season, resort).get(0).contains("30 November"));
         assertTrue(text.getLines(season).get(0).contains("15 November"));
 
         run(text);
@@ -238,7 +244,20 @@ final class SeasonTextTest
             assertTrue(snow.contains(first), snow);
         }
 
-        final SeasonText text = new SeasonText(Strings.load(Game.createResources(), Strings.REFERENCE));
+        final StringTable english = Strings.load(Game.createResources(), Strings.REFERENCE);
+        final SeasonText text = new SeasonText(english);
+        final DayCrowding crowding = season.getVisitors().getTraffic().getCrowding();
+        assertTrue(text.getStatus(season, run)
+                       .get(3)
+                       .endsWith("skiers per hectare, " + english.get(crowding.getRun(run.index()).getKey())));
+        int lift = 0;
+        while (season.getOperation().getLift(lift) != Status.OPEN)
+        {
+            lift++;
+        }
+        assertTrue(text.getStatus(season, new Selection(true, lift))
+                       .contains("Seats taken: " + Math.round(crowding.getUse(lift) * 100) + " %, "
+                                 + english.get(crowding.getLift(lift).getKey())));
         season.setSpeed(Pace.FAST);
         while (DayHours.getHour(season.getTime()) < season.getSnowDay().getClosing() - 1)
         {

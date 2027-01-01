@@ -20,6 +20,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.b3dgs.lionengine.StringTable;
+import com.b3dgs.snowcracy.construction.Progress;
 import com.b3dgs.snowcracy.road.CarPark;
 import com.b3dgs.snowcracy.road.RoadAccess;
 import com.b3dgs.snowcracy.road.RoadDay;
@@ -49,6 +50,10 @@ final class RoadCardText
     private static final String ALTITUDE = "access.altitude";
     /** The text of places that are only planned. */
     private static final String PLANNED = "access.planned";
+    /** The text of their works. */
+    private static final String WORKS = "access.works";
+    /** One hundred percent. */
+    private static final double PERCENT = 100;
     /** As many people as any car park takes. */
     private static final String WIDEST = "8 888 / 8 888";
     /** As high as any place. */
@@ -90,7 +95,7 @@ final class RoadCardText
         notes.clear();
         readTitle(season, day);
         add(season, CarPark.VALLEY, 0);
-        add(TOWN, season.getTown().altitude(), town.places(), day.town(), 1);
+        add(TOWN, season.getSites().town().altitude(), town.places(), day.town(), 1);
         add(season, CarPark.HEIGHTS, 2);
         notes.add(format("access.shuttles", Integer.toString(day.shuttles()), CardText.group(day.riders())));
         notes.add(format("access.coaches", CardText.group(day.coaches())));
@@ -144,6 +149,11 @@ final class RoadCardText
         if (more > 0)
         {
             lines.add(format(PLANNED, Integer.toString(more)));
+            final Progress progress = road.getProgress(park);
+            if (progress.isStarted())
+            {
+                lines.add(format(WORKS, Long.toString(Math.round(PERCENT * progress.getShare()))));
+            }
         }
         if (park == CarPark.HEIGHTS)
         {
@@ -236,6 +246,7 @@ final class RoadCardText
                        WIDEST,
                        strings.get(EMPTY),
                        format(PLANNED, HIGHEST),
+                       format(WORKS, "99"),
                        strings.get(LIFT),
                        strings.get(NO_LIFT));
     }

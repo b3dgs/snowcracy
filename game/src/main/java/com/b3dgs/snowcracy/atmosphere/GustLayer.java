@@ -23,25 +23,20 @@ import com.b3dgs.lionengine.graphics.ParticleRange;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Material;
 import com.b3dgs.lionengine.render.TextureStore;
-import com.b3dgs.snowcracy.numeric.Maths;
 
 /**
  * The gusts of wind, drawn as long strokes that cross the map. A breeze has none.
  */
 final class GustLayer
 {
-    /** The gusts from which the wind is seen, in kilometers per hour. */
-    static final double SEEN = 30;
-    /** The gusts of the strongest wind shown, in kilometers per hour. */
-    private static final double STRONGEST = 90;
     /** The strokes that start each second in the strongest wind. */
-    private static final double RATE = 10;
+    private static final double RATE = 24;
     /** The most strokes. */
-    private static final int CAPACITY = 32;
+    private static final int CAPACITY = 64;
     /** How long a stroke lasts, in seconds. */
     private static final ParticleRange LIFE = new ParticleRange(1.4, 2.4);
     /** The length of a stroke, in units. */
-    private static final ParticleRange LENGTH = new ParticleRange(3.2, 5.6);
+    private static final ParticleRange LENGTH = new ParticleRange(4, 7);
     /** The speed of a stroke, in units per second. */
     private static final ParticleRange SPEED = new ParticleRange(2.5, 4.5);
     /** How opaque a stroke is at its middle. */
@@ -55,6 +50,8 @@ final class GustLayer
     private final Material smooth;
     /** The view. */
     private final WeatherView view;
+    /** The air. */
+    private final Air air;
     /** The particles. */
     private final ParticleEmitter emitter;
     /** The part of a stroke still to start. */
@@ -70,14 +67,16 @@ final class GustLayer
      * @param picture The picture of the strokes.
      * @param smooth Smooths them.
      * @param view The view.
+     * @param air The air.
      * @param textures The textures of the renderer.
      */
-    GustLayer(WeatherPicture picture, Material smooth, WeatherView view, TextureStore textures)
+    GustLayer(WeatherPicture picture, Material smooth, WeatherView view, Air air, TextureStore textures)
     {
         super();
         this.picture = picture;
         this.smooth = smooth;
         this.view = view;
+        this.air = air;
         emitter = new ParticleEmitter(new ParticleDefinitionBuilder().direction(0, 0)
                                                                      .speed(SPEED)
                                                                      .life(LIFE)
@@ -92,11 +91,10 @@ final class GustLayer
      * Let the wind blow.
      * 
      * @param seconds The duration of the step, in seconds.
-     * @param gusts The gusts, in kilometers per hour.
      */
-    void update(double seconds, double gusts)
+    void update(double seconds)
     {
-        owed += seconds * RATE * Maths.clamp((gusts - SEEN) / (STRONGEST - SEEN), 0, 1);
+        owed += seconds * RATE * air.seeWind(view.getHighest());
         final int count = (int) owed;
         owed -= count;
         emitter.setPosition(view.getLeft() + view.getWidth() / 2, view.getBottom() + WeatherView.HEIGHT / 2);
@@ -138,7 +136,7 @@ final class GustLayer
     }
 
     /**
-     * Draw a stroke, which comes and goes softly.
+     * Draw a stroke, which comes and goes softly, where the wind blows.
      * 
      * @param commands The frame.
      * @param source The particles.
@@ -148,6 +146,11 @@ final class GustLayer
      */
     private void paint(CommandBuffer commands, ParticleEmitter source, int index, double x, double y)
     {
+        final double wind = view.contains(x, y) ? air.seeWind(view.getAltitude(x, y)) : 0;
+        if (wind <= 0)
+        {
+            return;
+        }
         final double share = source.getParticles().getShare(index);
         final double size = source.getParticles().getSize(index);
         final float scale = (float) (size * view.getUnit() / picture.width());
@@ -159,7 +162,7 @@ final class GustLayer
                 .pivot((float) (picture.width() / 2.0), (float) (picture.height() / 2.0))
                 .position((float) x, (float) y)
                 .scale(scale, scale)
-                .alpha((float) (shown * PEAK * share * (1 - share)))
+                .alpha((float) (shown * wind * PEAK * share * (1 - share)))
                 .tint(light)
                 .material(smooth);
     }

@@ -101,14 +101,11 @@ final class Slope
     }
 
     /**
-     * Get how the snow is at an hour, on the side it mostly looks at and at the mean altitude of this side. One place
-     * is taken for all, since the most common snow of all the points would go back and forth.
+     * Get the mean altitude of the side it mostly looks at.
      * 
-     * @param snow The snow, hour by hour.
-     * @param hour The hour.
-     * @return The quality.
+     * @return The altitude, in meters.
      */
-    SnowQuality getQuality(SnowDay snow, int hour)
+    double getAltitude()
     {
         final Exposure side = getExposure();
         double sum = 0;
@@ -121,6 +118,19 @@ final class Slope
                 count++;
             }
         }
-        return snow.getRunQuality(sum / count, side, hour);
+        return sum / count;
+    }
+
+    /**
+     * Get how the snow is at an hour, on the side it mostly looks at and at the mean altitude of this side. One place
+     * is taken for all, since the most common snow of all the points would go back and forth.
+     * 
+     * @param snow The snow, hour by hour.
+     * @param hour The hour.
+     * @return The quality.
+     */
+    SnowQuality getQuality(SnowDay snow, int hour)
+    {
+        return snow.getRunQuality(getAltitude(), getExposure(), hour);
     }
 }

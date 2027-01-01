@@ -69,6 +69,12 @@ final class ResortFile // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|T
     private static final String CANNONS_KEY = "cannons";
     /** The name of the list of the cross-country ski trails. */
     private static final String TRAILS_KEY = "trails";
+    /** The name of the list of the blasting lines. */
+    private static final String BLASTS_KEY = "blasts";
+    /** The name of the places where a cable turns or ends. */
+    private static final String POINTS_KEY = "points";
+    /** The name of the places where charges are dropped. */
+    private static final String DROPS_KEY = "drops";
     /** The name of an altitude. */
     private static final String ALTITUDE_KEY = "altitude";
     /** The name of the turn of a lift. */
@@ -106,6 +112,12 @@ final class ResortFile // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|T
             part.put(TO_KEY, line.to());
         });
         file.putList(TRAILS_KEY, resort.trails(), ResortFile::write);
+        file.putList(BLASTS_KEY, resort.blasts(), (line, part) ->
+        {
+            part.putList(POINTS_KEY, line.points(), ResortFile::write);
+            part.putList(DROPS_KEY, line.drops(), ResortFile::write);
+            part.put(LENGTH_KEY, line.length());
+        });
     }
 
     /**
@@ -129,6 +141,8 @@ final class ResortFile // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|T
         file.getList(CANNONS_KEY).forEach(part -> cannons.add(readCannons(part, runs)));
         final List<NordicTrail> trails = new ArrayList<>();
         file.getList(TRAILS_KEY).forEach(part -> trails.add(readTrail(part)));
+        final List<BlastLine> blasts = new ArrayList<>();
+        file.getList(BLASTS_KEY).forEach(part -> blasts.add(readBlast(part)));
         if (stations.isEmpty())
         {
             throw new IllegalArgumentException("No station");
@@ -141,7 +155,8 @@ final class ResortFile // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|T
                           origin.town(),
                           origin.peaks(),
                           cannons,
-                          trails);
+                          trails,
+                          blasts);
     }
 
     /**
@@ -291,6 +306,26 @@ final class ResortFile // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|T
                                readPath(part),
                                part.getDouble(LENGTH_KEY, 0),
                                part.getDouble(CLIMB_KEY, 0));
+    }
+
+    /**
+     * Read a blasting line.
+     * 
+     * @param part What was written.
+     * @return The line.
+     * @throws IllegalArgumentException If it is not one.
+     */
+    private static BlastLine readBlast(StateReader part)
+    {
+        final List<Station> points = new ArrayList<>();
+        part.getList(POINTS_KEY).forEach(point -> points.add(readStation(point)));
+        final List<Station> drops = new ArrayList<>();
+        part.getList(DROPS_KEY).forEach(drop -> drops.add(readStation(drop)));
+        if (points.size() < 2)
+        {
+            throw new IllegalArgumentException("A blasting line with " + points.size() + " places");
+        }
+        return new BlastLine(points, drops, part.getDouble(LENGTH_KEY, 0));
     }
 
     /**

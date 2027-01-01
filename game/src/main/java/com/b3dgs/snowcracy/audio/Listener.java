@@ -57,7 +57,7 @@ final class Listener
         moment.read(season);
         final Weather weather = season.getWeather(0);
         final boolean skiing = isSkiing(season);
-        final double gusts = town ? weather.getGusts(season.getTown().altitude()) : weather.gusts();
+        final double gusts = town ? weather.getGusts(season.getSites().town().altitude()) : weather.gusts();
         final int skiers = skiing ? moment.getVisitors() : 0;
         final int lifts = skiing ? season.getOperation().countLifts() : 0;
         final int people = isAwake() ? moment.getVisitors() : 0;
