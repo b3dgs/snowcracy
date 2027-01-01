@@ -761,6 +761,7 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
                               events.isActive(EventType.AVALANCHE),
                               events.getRules().steep());
         operation.setDanger(country.getDanger());
+        operation.setSnowDay(snowDay);
         final Resort resort = editor.getResort();
         // Before the winter, what is planned is counted too, and in winter what is being built.
         staff.count(resort,

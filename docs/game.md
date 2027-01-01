@@ -588,6 +588,11 @@ values are data, in the folder `season/` of the resources, which the editor chec
   on nine tenths of its length. A drag lift needs 10 cm on its way. Each type of lift stops in its own strong wind. An
   open run is reached from the town by open lifts and runs and leads back to it, or to a gondola, which brings skiers
   down too. A lift that leads to no open run is closed.
+- **Dangerous runs.** A run also closes by itself for the day when it is too dangerous for the skiers of the level it is given
+  (REQ-87, P-101): it is icy for a quarter of the hours the lifts run, and its steepest part is over what its skiers hold on
+  ice, 12 % for green, 21 % for blue, 34 % for red, 55 % for black and for the ski routes (`RunSafety`). On a run the player does
+  not groom, with a grooming need of 50 % or more, the ruts that froze in the night count as ice. So a run given a level too easy for its slope closes more often.
+  Left open, it is as rough as a run that needs the groomers: more people get hurt there and its snow pleases less.
 
 `SeasonPanel` shows the day at the bottom of the map, on the side away from the town, as the snow report at the entrance
 of a resort: the date, the season or the holidays, the money and the visitors, then in large figures the snow at the
@@ -650,7 +655,8 @@ ticked again, and followed again once it is not.
 
 | Box | Ticked | Empty |
 |---|---|---|
-| Open lifts and runs | [Opening](#calendar-snow-and-opening) | A selected lift or run, once built, opens by itself or stays closed. A run can also open early, with 5 cm of snow |
+| Open lifts and runs | [Opening](#calendar-snow-and-opening) | A selected run, once built, can also open anyway: with 5 cm of snow, or when it is dangerous |
+| Close dangerous runs | A run [too icy for the skiers of its level](#calendar-snow-and-opening) closes for the day | It stays open, and more people get hurt |
 | Groom the runs | All the open runs are groomed | A selected run, once built, is groomed or not |
 | Overhaul the lifts | Each lift that could not run the whole next winter is overhauled in summer ([Wear and breakdowns](#wear-and-breakdowns)) | A selected lift, once built, is overhauled before the next winter or not |
 | Hire for the winter | The pay goes up by itself when few people look for work, up to 115 % ([Staff](#staff)) | The player raises or lowers the pay, by 5 % from 80 to 150 % |
@@ -660,6 +666,8 @@ ticked again, and followed again once it is not.
 | Set the lift price | The price follows the open runs | The player raises or lowers the price, by 2 Flakes up to 200 |
 | Guide on the map | The [guide](#first-minutes) tells what to do next, until it is over | No guide. The box is the one of the device, not of the saved game |
 
+- **Closing by hand.** Whatever is ticked, a selected lift or run, once built, has two buttons: it opens by itself, or it is kept
+  closed until the player says otherwise. It closes at once, and what only it leads to closes with it.
 - The wind and the snow under a drag lift are never for the player to judge, and a run still has to be linked with the
   town.
 - A run opened with less than 20 cm of snow, or that needed the groomers by 50 % and did not have them, is rough: visitors like

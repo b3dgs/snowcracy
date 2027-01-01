@@ -375,8 +375,7 @@ final class ChoiceRows
         else
         {
             // A lift cannot open early: the wind and the snow under it are not for the player to judge.
-            button.setPresent(command.getOrder() != null && command != Command.ORDER_OPEN
-                              && !asked.isAutomatic(Automation.OPENING));
+            button.setPresent(command.getOrder() != null && command != Command.ORDER_OPEN);
             showOrder(button, asked.getLift(resort, lift));
         }
     }
@@ -397,7 +396,8 @@ final class ChoiceRows
         }
         else
         {
-            button.setPresent(button.getCommand().getOrder() != null && !asked.isAutomatic(Automation.OPENING));
+            final Order order = button.getCommand().getOrder();
+            button.setPresent(order != null && (order != Order.OPEN || !asked.isAutomatic(Automation.OPENING)));
             showOrder(button, asked.getRun(run));
         }
     }

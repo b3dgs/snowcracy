@@ -135,6 +135,8 @@ holidays and attendance, what is open or closed, available workers, the layout a
 - **REQ-60 No micromanagement.** Work follows rules by default. For example, slope maintenance is automatic: the player
   never has to send a worker.
 - **REQ-61 Manual control on request.** The player can untick each automation later, to control it by hand.
+- **REQ-87 Closing by hand.** The player can close any lift or run. By itself, the game closes a run that is too dangerous for
+  the skiers of its level.
 - **REQ-62 Growing beyond the resort.** Depending on the map, the resort grows by linking to another existing resort,
   bought or merged, or into a free area.
 - **REQ-65 The map unfolds.** The piste map unfolds on the neighboring resorts, with a nice fit: the two sides of a pass
@@ -385,6 +387,9 @@ holidays and attendance, what is open or closed, available workers, the layout a
   half of the ready-made resorts have one or two, as their ground decides ([Cross-country ski trails](game.md#cross-country-ski-trails)).
 - **P-94 Avalanches on the map** for REQ-57: they are only seen, and change no rule. They come with the danger of the day, by day,
   away from all that the player built, and are left out at the speeds where nobody could follow them ([Avalanches on the map](game.md#avalanches-on-the-map)).
+- **P-101 Closing by hand and dangerous runs** for REQ-60 and REQ-87: any built lift or run can be kept closed without unticking a box. By
+  itself, a run closes for the day with two hours of ice on a slope over what the skiers of its level hold on: 12, 21, 34 and 55 %
+  from green to black. The box that turns it off leaves the run open, rough and with more accidents ([Opening](game.md#calendar-snow-and-opening)).
 
 ## Open questions
 
