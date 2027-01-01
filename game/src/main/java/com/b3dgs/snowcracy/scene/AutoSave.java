@@ -27,6 +27,7 @@ import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.SaveStore;
+import com.b3dgs.snowcracy.season.Season;
 
 /**
  * Saves the game by itself: when an area opens, from time to time while something happens, when the application goes to
@@ -220,8 +221,19 @@ final class AutoSave implements LifecycleListener
         }
         else
         {
-            text = refused && !loader.getSeason().isStarted() ? REFUSED_TEXT : null;
+            text = refused && !isStarted() ? REFUSED_TEXT : null;
         }
         return text;
+    }
+
+    /**
+     * Check if the time of the resort went on since the first day.
+     * 
+     * @return <code>true</code> if it did.
+     */
+    private boolean isStarted()
+    {
+        final Season season = loader.getSeason();
+        return season.getRules().calendar().isStarted(season.getTime());
     }
 }

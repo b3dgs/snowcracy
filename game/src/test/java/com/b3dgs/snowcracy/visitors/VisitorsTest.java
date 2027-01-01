@@ -750,4 +750,26 @@ final class VisitorsTest
         assertTrue(countPark(crowded) > countPark(with));
         assertEquals(0, countPark(without));
     }
+
+    /**
+     * Test that the torches please those who sleep in the town only.
+     */
+    @Test
+    void testEvening()
+    {
+        final Opinion opinion = RULES.visitors().opinion();
+        final double[] satisfactions = new double[4];
+        for (int i = 0; i < satisfactions.length; i++)
+        {
+            final int days = i < 2 ? 1 : 5;
+            final Party party = new Party(1, PartyKind.ALONE, 0, SkiLevel.BEGINNER, 1, new Gear(false, 0), 100, days);
+            final SnowDay thaw = getSnow(new Weather(Sky.CLEAR, 18, 6, 0, 0.35, 10));
+            final DayJudge judge = new DayJudge(opinion, send(100), terrain, thaw, Offer.USUAL, FULL);
+            judge.setEvening(i % 2 == 0 ? 0 : 0.25);
+            judge.judge(party);
+            satisfactions[i] = party.getSatisfaction();
+        }
+        assertEquals(satisfactions[0], satisfactions[1]);
+        assertTrue(satisfactions[2] < satisfactions[3]);
+    }
 }

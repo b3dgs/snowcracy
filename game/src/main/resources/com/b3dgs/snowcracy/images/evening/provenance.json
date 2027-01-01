@@ -1,0 +1,39 @@
+{
+  "format": "game.provenance",
+  "version": 1,
+  "files": {
+    "glow.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Soft round white light of 128 pixels, a small bright core and a long gentle tail whose alpha is 0 before the edge, tinted and added by the game for the torches, the fireworks and their light on the snow, drawn by scripts/generate-evening-pictures.py"
+    },
+    "star.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "White spark of a firework of 32 pixels, a small bright core in a tight halo, tinted and added by the game, drawn by scripts/generate-evening-pictures.py"
+    },
+    "torch.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Hand torch of the torchlight descent on a transparent ground, a row of 6 cells of 48 by 64 pixels, its foot at the bottom centre of a cell: a stick of pale wood, a dark bound wick and a flame from orange to pale yellow which leans back and flickers, a loop of 6 frames, drawn by scripts/generate-evening-pictures.py"
+    }
+  }
+}

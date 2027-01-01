@@ -638,7 +638,7 @@ final class MapSceneTest
         press(scene, Key.SPACE);
         iterate(200);
         final double hour = scene.getSeason().getTime();
-        assertTrue(scene.getSeason().isStarted());
+        assertTrue(scene.getSeason().getTime() > scene.getSeason().getRules().calendar().start().number());
         launch.close();
 
         final MapScene again = start(open(store));
@@ -979,6 +979,8 @@ final class MapSceneTest
         assertTrue(renderer.getLastFrame().size() > rules, "The price can be changed");
         assertEquals(cash, budget.getCash());
 
+        // The pointer is no longer on what was behind the box.
+        scene.getInput().setPointer(0, WIDTH / 2.0, HEIGHT / 2.0, true);
         press(scene, Key.B);
         assertNotEquals(rules, renderer.getLastFrame().size());
         press(scene, Key.A);

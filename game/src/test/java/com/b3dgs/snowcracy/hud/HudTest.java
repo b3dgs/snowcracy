@@ -526,7 +526,7 @@ final class HudTest
             {
                 days.toggle(automation);
             }
-            assertEquals(9, text.getLines(planning, days, Page.RULES, null).size());
+            assertEquals(10, text.getLines(planning, days, Page.RULES, null).size());
             assertEquals(3, text.getLines(planning, days, Page.MONEY, null).size());
             assertTrue(text.getLines(planning, days, Page.STAFF, null).size() >= 4);
         }
@@ -547,6 +547,7 @@ final class HudTest
         assertEquals(EnumSet.of(Command.OPENING,
                                 Command.GROOMING,
                                 Command.OVERHAUL,
+                                Command.EVENING,
                                 Command.EVENTS,
                                 Command.PRICE,
                                 Command.HIRING,

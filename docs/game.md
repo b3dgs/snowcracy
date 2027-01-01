@@ -437,6 +437,7 @@ values are data, in the folder `season/` of the resources, which the editor chec
 | `staff.json` | People each type of lift needs, winters with few workers, pay, how the workers live, their first names ([Staff](#staff)) |
 | `road.json` | Cars the road takes, what the snow does to it, car parks away from the town, shuttles ([Road access](#road-access)) |
 | `events.json` | What can happen by chance, how often, how long, at what price and with what effect ([Events](#events)) |
+| `evening.json` | Day, hours, price and wind of the torchlight descent, how long it is seen, how much it pleases ([Torchlight evenings](#torchlight-evenings)) |
 | `visitors.json` | People who may come, beds, levels, budgets, what makes visitors happy, accidents |
 
 - **Time.** A year has 365 days. At the first speed a day lasts 8.5 s, so a week lasts about a minute; the two others
@@ -513,6 +514,7 @@ ticked again, and followed again once it is not.
 | Overhaul the lifts | Each lift that could not run the whole next winter is overhauled in summer ([Wear and breakdowns](#wear-and-breakdowns)) | A selected lift, once built, is overhauled before the next winter or not |
 | Hire for the winter | The pay goes up by itself when few people look for work, up to 115 % ([Staff](#staff)) | The player raises or lowers the pay, by 5 % from 80 to 150 % |
 | Send the shuttles needed | As many shuttles as the people who need one ([Road access](#road-access)) | The player adds or takes away a shuttle, up to 20 |
+| Torches on holiday Fridays | A torchlight descent and fireworks each Friday of the school holidays ([Torchlight evenings](#torchlight-evenings)) | None, and nothing to pay |
 | Go on when something happens | The time goes on when an event starts, and its postcard waits | The time stops at each new event |
 | Set the lift price | The price follows the open runs | The player raises or lowers the price, by 2 Flakes up to 200 |
 | Guide on the map | The [guide](#first-minutes) tells what to do next, until it is over | No guide. The box is the one of the device, not of the saved game |
@@ -525,7 +527,7 @@ ticked again, and followed again once it is not.
   and makes the others less satisfied, a cheaper one draws more people, up to half as many again, and so longer queues.
 - Snow cannons have their own modes ([Snow cannons](#snow-cannons)).
 
-The values are in `operation.json`, `visitors.json`, `staff.json`, `road.json` and `budget.json` (P-22, P-23, P-74, P-80).
+The values are in `operation.json`, `visitors.json`, `staff.json`, `road.json`, `evening.json` and `budget.json` (P-22, P-23, P-74, P-80, P-89).
 
 ## Wear and breakdowns
 
@@ -641,6 +643,31 @@ strip only. The card has one size for all the events. The pictures are made by `
 To add an event, add a constant to `EventType`, its values in `events.json`, when it is possible in `ResortPlace`, its
 picture, and its texts `event.<name>`: the title, `.text`, and `.act` and `.acted` for a trouble or `.done` and `.failed` for a
 proposal. An effect that is not one of `Effect` is read with `Events.isActive` where it applies, as the power cut is.
+
+## Torchlight evenings
+
+Each Friday evening of the school holidays in winter, skiers and snowboarders come down to the town with torches, then there
+are fireworks over it (REQ-54, P-89). The rules are in the package `evening`, without the engine renderer, and their values in
+`season/evening.json`.
+
+- **Way.** The torches leave at 20:00. They take the longest way down to the town along the open runs: no run is added above
+  once it has 3 km. A black run is taken only when there is no other way. When no open run reaches the town, they come down to
+  the nearest place one leads to. The fireworks go from 21:00 to 21:45.
+- **When there is none.** Gusts over 50 km/h at the start of the way cancel the evening, and the snow report says so. There is
+  none either without an open run, without the money for it, or when its [rule](#automatic-rules) is unticked.
+- **Money and visitors.** An evening costs 8 000 Flakes, weighed by the slider of the running costs and paid with the
+  events. Those who sleep in the town get back a quarter of what their day lacked.
+- **Time.** The evening lasts 30 s at least for the player. While they live the days, a high speed slows down for it
+  each time. While the days fly by, it does at the first speed each time, and at the two others for the first evening of a winter only. A click
+  on a speed meanwhile goes on with the day. `EveningWatch` does it, and a saved game keeps the last evening shown. The
+  time does not slow down in the snowpark, nor for the descent in the town, from where it is not seen.
+- **Snow report.** It tells the hour of the torches from the morning, then what goes on.
+
+`EveningEffects` shows it, and changes nothing in the game. The night is darker, so that the lights shine. 24 to 64 torches, more with more
+people in the town, come down in two lines that cross each other, and wait for the fireworks in a bow at the bottom. From near,
+each one is held by a skier or a snowboarder. The rockets open in four ways (`ShellKind`): balls, golden willows, rings and white glitter, faster at the end.
+They light up the mountain, and the town too when it is the one on the display. No skier is on the runs meanwhile. The
+pictures `images/evening/*.png` are drawn by `python3 -I scripts/generate-evening-pictures.py`: change the script, not the files.
 
 ## Weather on the map
 
@@ -1051,7 +1078,7 @@ pointer passes over or for the zoom.
 - **Effects.** `Effect` has them. `ActionSounds` answers each command and each click with one: what is done, chosen, erased or
   refused. `DayWatch` tells what the days bring: a clank for a breakdown, a card for an event and a lower one for
   a trouble, the alphorn when the winter opens and ends. In day mode, the bell of the village rings when the lifts open, at noon and when
-  they close.
+  they close. `EveningEffects` adds the rockets, the crackles and the cheers of a [torchlight evening](#torchlight-evenings).
 - **What is around.** `Ambience` has ten sounds that go on as long as they are true. `Around` says how loud each one is.
 
 | Sound | When it is heard |
@@ -1113,8 +1140,8 @@ the class it tests. The shared logic of the `game` module:
 | Package | Role | May call |
 |---|---|---|
 | `com.b3dgs.snowcracy` | `Game`, what the launchers and the editor call: update rate, resources, launch options, first scene. It holds no rule of the game | All the packages below |
-| `com.b3dgs.snowcracy.scene` | The scenes: their state and the frame they draw. `MapScene`, `TownScreen`, `ParkScreen`, `SetupScreen` | `snowpark`, `parkview`, `parklife`, `isometric`, `audio`, `atmosphere`, `daylight`, `hud`, `guide`, `setup`, `difficulty`, `planning`, `town`, `townview`, `crowd`, `traffic`, `road`, `visitors`, `season`, `staff`, `viewer`, `map`, `overlay`, `painting`, `link`, `resort`, `save`, `strings`, `terrain`, `numeric`, the engine |
-| `com.b3dgs.snowcracy.hud` | The buttons, the panel, the cards of a lift, of snow cannons, of the visitors, of the budget, of the staff, of the road, of the stamps, of the ski school and of what happens, the day over the map, those of the town and of the snowpark, and the panel of a new game: `Hud`, `TownHud`, `ParkHud`, `SeasonPanel`, `PriceTag`, `DataCard`, `VisitorCard`, `PageCards`, `BudgetCard`, `StaffCard`, `RoadCard`, `StampCard`, `SchoolCard`, `Postcard`, `FigureCard`, `SoundPage`, `SetupPanel`, `GuideNote` | `snowpark`, `audio`, `guide`, `setup`, `difficulty`, `planning`, `town`, `season`, `goals`, `road`, `traffic`, `events`, `visitors`, `school`, `crowd`, `economy`, `snowmaking`, `operation`, `maintenance`, `staff`, `weather`, `calendar`, `map`, `terrain`, `overlay`, `painting`, `link`, `resort`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.scene` | The scenes: their state and the frame they draw. `MapScene`, `TownScreen`, `ParkScreen`, `SetupScreen` | `evening`, `eveningview`, `snowpark`, `parkview`, `parklife`, `isometric`, `audio`, `atmosphere`, `daylight`, `hud`, `guide`, `setup`, `difficulty`, `planning`, `town`, `townview`, `crowd`, `traffic`, `road`, `visitors`, `season`, `staff`, `viewer`, `map`, `overlay`, `painting`, `link`, `resort`, `save`, `strings`, `terrain`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.hud` | The buttons, the panel, the cards of a lift, of snow cannons, of the visitors, of the budget, of the staff, of the road, of the stamps, of the ski school and of what happens, the day over the map, those of the town and of the snowpark, and the panel of a new game: `Hud`, `TownHud`, `ParkHud`, `SeasonPanel`, `PriceTag`, `DataCard`, `VisitorCard`, `PageCards`, `BudgetCard`, `StaffCard`, `RoadCard`, `StampCard`, `SchoolCard`, `Postcard`, `FigureCard`, `SoundPage`, `SetupPanel`, `GuideNote` | `evening`, `snowpark`, `audio`, `guide`, `setup`, `difficulty`, `planning`, `town`, `season`, `goals`, `road`, `traffic`, `events`, `visitors`, `school`, `crowd`, `economy`, `snowmaking`, `operation`, `maintenance`, `staff`, `weather`, `calendar`, `map`, `terrain`, `overlay`, `painting`, `link`, `resort`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.guide` | What a new player should do next, and its marks on the map: `Guide`, `Advice`, `LiftIdea`, `GuideMarks` | `planning`, `season`, `resort`, `viewer`, `map`, `overlay`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.audio` | What is heard: `Soundscape`, `Effect`, `Ambience`, `Tune`, `Volumes` | `townlife`, `season`, `events`, `calendar`, `weather`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.setup` | The settings the player chooses for a new game: `NewGame`, `Setting`, `Section` | `difficulty`, `map`, `terrain`, `numeric` |
@@ -1125,8 +1152,10 @@ the class it tests. The shared logic of the `game` module:
 | `com.b3dgs.snowcracy.snowpark` | The snowpark, its features, what opens and what the player does there: `ParkEditor`, `ParkPlanning`, `ParkDay`, `ParkRules`, `Feature` | `difficulty`, `resort`, `terrain`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.parklife` | Those who ride in the snowpark: `ParkLife`, `Rider`, `Trick`, `Profile` | `snowpark`, `visitors`, `townlife`, `resort`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.parkview` | The picture of the snowpark: `ParkView`, `ParkCamera`, `ParkSheet`, `RiderPainter` | `snowpark`, `parklife`, `isometric`, `town`, `viewer`, `daylight`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.evening` | The torchlight descent and the fireworks of the holidays, when they are held and their way: `Evening`, `Descent`, `EveningRules` | `difficulty`, `visitors`, `calendar`, `resort`, the engine |
+| `com.b3dgs.snowcracy.eveningview` | The torches and the fireworks on the display: `EveningEffects`, `TorchLine`, `Fireworks` | `evening`, `season`, `visitors`, `audio`, `crowd`, `viewer`, `map`, `resort`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.crowd` | The skiers who move on the map: `Crowd`, `CrowdPainter` | `visitors`, `school`, `viewer`, `map`, `overlay`, `resort`, `numeric`, the engine |
-| `com.b3dgs.snowcracy.season` | The days of a resort, and what they change: `Season`, `SeasonRules`. What the resorts of the player share, the time, the weather and the snow, is in `Country`, and what the days change in one of them in `ResortDays` | `snowpark`, `goals`, `events`, `difficulty`, `town`, `economy`, `visitors`, `calendar`, `weather`, `operation`, `maintenance`, `staff`, `road`, `snowmaking`, `link`, `resort`, `terrain`, `save`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.season` | The days of a resort, and what they change: `Season`, `SeasonRules`. What the resorts of the player share, the time, the weather and the snow, is in `Country`, and what the days change in one of them in `ResortDays` | `evening`, `snowpark`, `goals`, `events`, `difficulty`, `town`, `economy`, `visitors`, `calendar`, `weather`, `operation`, `maintenance`, `staff`, `road`, `snowmaking`, `link`, `resort`, `terrain`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.road` | How the visitors reach the resort, its car parks away from the town and its shuttles: `RoadAccess`, `RoadMap`, `Marshal`, `RoadRules` | `difficulty`, `weather`, `resort`, `terrain`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.traffic` | The vehicles and the car parks on the map: `RoadTraffic`, `TrafficPainter`, `ParkSign` | `road`, `season`, `town`, `crowd`, `calendar`, `viewer`, `map`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.events` | What happens by chance, and the answers of the player: `Events`, `EventType`, `EventRules` | `difficulty`, `save`, `numeric`, the engine |

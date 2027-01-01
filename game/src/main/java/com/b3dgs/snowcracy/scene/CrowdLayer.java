@@ -16,13 +16,18 @@
  */
 package com.b3dgs.snowcracy.scene;
 
+import java.util.function.Consumer;
+
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.snowcracy.audio.Effect;
 import com.b3dgs.snowcracy.calendar.Rhythm;
 import com.b3dgs.snowcracy.crowd.Crowd;
 import com.b3dgs.snowcracy.crowd.CrowdPainter;
+import com.b3dgs.snowcracy.eveningview.EveningEffects;
 import com.b3dgs.snowcracy.map.MapView;
 import com.b3dgs.snowcracy.season.Season;
 import com.b3dgs.snowcracy.traffic.RoadTraffic;
@@ -54,6 +59,8 @@ final class CrowdLayer
     private final RoadTraffic traffic = new RoadTraffic();
     /** Draws them, with the car parks. */
     private final TrafficPainter roads;
+    /** The torches and the fireworks. */
+    private final EveningEffects evening;
     /** The days, <code>null</code> before the first area. */
     private Season season;
     /** The view of the area. */
@@ -67,15 +74,18 @@ final class CrowdLayer
      * Create the layer.
      * 
      * @param estate The resorts.
+     * @param renderer The renderer.
      * @param resources The game resources.
-     * @param textures The textures of the renderer.
+     * @param sounds Plays the sounds.
      */
-    CrowdLayer(Estate estate, Resources resources, TextureStore textures)
+    CrowdLayer(Estate estate, RenderBackend renderer, Resources resources, Consumer<Effect> sounds)
     {
         super();
+        final TextureStore textures = renderer.getTextureStore();
         painter = new CrowdPainter(crowd, resources, textures);
         links = new LinkLayer(estate);
         roads = new TrafficPainter(traffic, resources, textures);
+        evening = new EveningEffects(renderer, resources, sounds);
     }
 
     /**
@@ -97,6 +107,7 @@ final class CrowdLayer
         crowd.setNight(days.isNight());
         crowd.show(shown, days.getVisitors());
         roads.show(days, shown, signs);
+        evening.show(days, shown);
     }
 
     /**
@@ -110,13 +121,38 @@ final class CrowdLayer
         final double haste = season.getRhythm() == Rhythm.DAY ? season.getRules().calendar().pace().getHaste(speed)
                                                               : HASTE[speed];
         crowd.setNight(season.isNight());
-        crowd.update(stepSeconds, haste, season.isPaused());
+        // No skier is left on the runs when the torches come down.
+        final boolean closed = season.getRhythm() == Rhythm.SEASON && season.getEvening().getAct() != null;
+        crowd.update(stepSeconds, closed ? 0 : haste, season.isPaused());
         driven = haste > 0 || season.isPaused();
         if (!season.isPaused())
         {
             traffic.update(stepSeconds * Math.min(HURRY, haste));
         }
         links.update(season.isPaused() ? 0 : stepSeconds);
+        evening.update(stepSeconds, false);
+    }
+
+    /**
+     * Let the torches and the rockets move while the town or the snowpark is seen.
+     * 
+     * @param stepSeconds The time of the player, in seconds.
+     * @param streets Whether it is the town.
+     */
+    void updateAway(double stepSeconds, boolean streets)
+    {
+        evening.update(stepSeconds, streets);
+    }
+
+    /**
+     * Draw the rockets over the town.
+     * 
+     * @param commands The frame.
+     * @param shapes Draws shapes.
+     */
+    void drawTown(CommandBuffer commands, Shapes shapes)
+    {
+        evening.drawTown(commands, shapes);
     }
 
     /**
@@ -145,7 +181,7 @@ final class CrowdLayer
     }
 
     /**
-     * Draw the skiers.
+     * Draw the skiers, then the torches and the rockets.
      * 
      * @param commands The frame.
      * @param shapes Draws shapes.
@@ -155,6 +191,7 @@ final class CrowdLayer
     {
         roads.draw(commands, shapes, camera, driven);
         painter.draw(commands, shapes, camera, view);
+        evening.draw(commands, shapes, camera);
     }
 
     /**
@@ -231,6 +268,7 @@ final class CrowdLayer
     {
         painter.close();
         roads.close();
+        evening.close();
     }
 
     /**

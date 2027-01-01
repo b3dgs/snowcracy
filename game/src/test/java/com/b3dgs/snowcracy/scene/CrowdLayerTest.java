@@ -20,11 +20,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.lionengine.render.BlendMode;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 import com.b3dgs.snowcracy.Game;
 import com.b3dgs.snowcracy.calendar.Rhythm;
+import com.b3dgs.snowcracy.evening.Act;
+import com.b3dgs.snowcracy.evening.Outlook;
 import com.b3dgs.snowcracy.map.MapView;
 import com.b3dgs.snowcracy.map.PisteMap;
 import com.b3dgs.snowcracy.map.Start;
@@ -67,7 +70,10 @@ final class CrowdLayerTest
      */
     private int count(Season season, MapView view)
     {
-        final CrowdLayer layer = new CrowdLayer(new Estate(), Game.createResources(), renderer.getTextureStore());
+        final CrowdLayer layer = new CrowdLayer(new Estate(), renderer, Game.createResources(), sound ->
+        {
+            // Not heard.
+        });
         final Shapes shapes = new Shapes(renderer.getTextureStore());
         final MapCamera camera = new MapCamera();
         camera.setFrame(PictureFrame.of(WIDTH, HEIGHT), WIDTH, HEIGHT);
@@ -78,7 +84,12 @@ final class CrowdLayerTest
         }
         final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 64);
         layer.draw(commands, shapes, camera);
-        final int size = commands.size();
+        renderer.present(commands);
+        // Without the lights of the torches.
+        final int size = (int) renderer.getLastFrame()
+                                       .stream()
+                                       .filter(command -> command.getBlend() != BlendMode.ADDITIVE)
+                                       .count();
         shapes.close();
         layer.close();
         return size;
@@ -112,5 +123,32 @@ final class CrowdLayerTest
         season.togglePause();
         assertTrue(count(season, view) <= CARS, "Only a car now and then");
         assertTrue(day > CARS);
+    }
+
+    /**
+     * Test that the runs are left to the torches when the days fly by and slow down for them.
+     */
+    @Test
+    void testTorches()
+    {
+        final PisteMap map = TestArea.create(Start.DEVELOPED);
+        final MapView view = TestArea.open(map, WIDTH, HEIGHT);
+        final Season season = TestArea.createSeason(map, true);
+        season.getEvening().watch(Act.DESCENT);
+        while (season.getEvening().getOutlook() != Outlook.PLANNED)
+        {
+            season.setSpeed(2);
+            season.update(STEP, false);
+        }
+        season.setSpeed(0);
+        season.update(1, false);
+        final int day = count(season, view);
+        while (season.getEvening().getAct() == null)
+        {
+            season.update(STEP, false);
+        }
+        final int evening = count(season, view);
+        // Only the cars of the evening are left.
+        assertTrue(evening < day / 10, evening + " marks instead of " + day);
     }
 }

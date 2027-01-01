@@ -82,6 +82,8 @@ final class DayJudge
     private Riding riding;
     /** The snowpark. */
     private ParkDay park = ParkDay.NONE;
+    /** How much the evening pleases those who stay. */
+    private double evening;
 
     /**
      * Judge a day.
@@ -131,6 +133,16 @@ final class DayJudge
     {
         riding = rider;
         park = today;
+    }
+
+    /**
+     * Take in the evening, for those who sleep in the town.
+     * 
+     * @param pleasure The part of what their day lacked that they get back, from 0 to 1.
+     */
+    void setEvening(double pleasure)
+    {
+        evening = pleasure;
     }
 
     /**
@@ -340,7 +352,19 @@ final class DayJudge
             verdict.add(Maths.mix(1, Maths.mix(riding.missing(), 1, park.getRoom()), riders), 1, Reason.PARK, 1);
             fun = riding.pleasure() * riders * park.getAppeal(level::getTaste) * park.getRoom();
         }
-        party.setToday(Maths.mix(Maths.mix(verdict.getOpinion(), 1, pleasure), 1, fun), verdict.getReason());
+        final double day = Maths.mix(Maths.mix(verdict.getOpinion(), 1, pleasure), 1, fun);
+        party.setToday(Maths.mix(day, 1, getEvening(party)), verdict.getReason());
+    }
+
+    /**
+     * Get how much the evening pleases a party.
+     * 
+     * @param party The party.
+     * @return The part of what its day lacked that it gets back, 0 for those who do not sleep in the town.
+     */
+    private double getEvening(Party party)
+    {
+        return party.getDays() > 1 ? evening : 0;
     }
 
     /**

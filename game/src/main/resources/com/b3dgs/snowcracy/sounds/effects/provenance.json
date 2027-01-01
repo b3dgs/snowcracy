@@ -177,6 +177,50 @@
         "FFmpeg 6.1.1"
       ],
       "comment": "Calm falling alphorn answer, when the winter ends, synthesised by scripts/generate-sounds.py"
+    },
+    "rocket.mp3": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "NumPy 2.5.3",
+        "FFmpeg 6.1.1"
+      ],
+      "comment": "Soft breath of a firework rocket which rises and thins out, with a faint airy whistle, synthesised by scripts/generate-sounds.py"
+    },
+    "burst.mp3": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "NumPy 2.5.3",
+        "FFmpeg 6.1.1"
+      ],
+      "comment": "Firework which opens high over the valley, a round deep thump and its echo from the slopes, synthesised by scripts/generate-sounds.py"
+    },
+    "crackle.mp3": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "NumPy 2.5.3",
+        "FFmpeg 6.1.1"
+      ],
+      "comment": "Gold sparks of a firework which crackle as they fall, many tiny dry pops which die out, synthesised by scripts/generate-sounds.py"
+    },
+    "cheers.mp3": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "NumPy 2.5.3",
+        "FFmpeg 6.1.1"
+      ],
+      "comment": "Small crowd on the snow front which cheers without a word and claps with gloves, warm and far, synthesised by scripts/generate-sounds.py"
     }
   }
 }

@@ -27,6 +27,8 @@ import com.b3dgs.snowcracy.calendar.GameDate;
 import com.b3dgs.snowcracy.calendar.Holiday;
 import com.b3dgs.snowcracy.calendar.Period;
 import com.b3dgs.snowcracy.calendar.Rhythm;
+import com.b3dgs.snowcracy.evening.Act;
+import com.b3dgs.snowcracy.evening.Outlook;
 import com.b3dgs.snowcracy.operation.Operation;
 import com.b3dgs.snowcracy.operation.Status;
 import com.b3dgs.snowcracy.planning.Selection;
@@ -51,6 +53,16 @@ final class SeasonText
 {
     /** The text of the last day to be out of debt. */
     private static final String DEBT = "board.debt";
+    /** The torches come down. */
+    private static final String TORCHES = "evening.descent";
+    /** The fireworks. */
+    private static final String FIREWORKS = "evening.fireworks";
+    /** No torches because of the wind. */
+    private static final String WINDY = "evening.wind";
+    /** The hour of the torches. */
+    private static final String TONIGHT = "evening.tonight";
+    /** The widest hour of the torches. */
+    private static final String LATEST = "20";
     /** The key of what waits for next summer. */
     private static final String LATE = "status.planned_late";
     /** The kilowatt hours of a megawatt hour. */
@@ -124,9 +136,17 @@ final class SeasonText
                          strings.get(WEEKDAY + date.getWeekday()),
                          getDay(date.getDayOfYear()),
                          Integer.toString(date.getYear())));
-        if (season.isQuiet())
+        if (season.getEvening().getAct() != null)
+        {
+            lines.add(strings.get(season.getEvening().getAct() == Act.DESCENT ? TORCHES : FIREWORKS));
+        }
+        else if (season.isQuiet())
         {
             lines.add(strings.get(QUIET));
+        }
+        else if (season.getEvening().isAhead(season.getTime()))
+        {
+            lines.add(format(TONIGHT, Integer.toString(season.getEvening().getRules().descent())));
         }
         else if (season.isNight() && season.getOperation().countLifts() > 0)
         {
@@ -146,7 +166,12 @@ final class SeasonText
      */
     List<String> getWidestLines()
     {
-        final List<String> widest = new ArrayList<>(List.of(strings.get(QUIET), getNight()));
+        final List<String> widest = new ArrayList<>(List.of(strings.get(QUIET),
+                                                            getNight(),
+                                                            strings.get(TORCHES),
+                                                            strings.get(FIREWORKS),
+                                                            strings.get(WINDY),
+                                                            format(TONIGHT, LATEST)));
         for (int month = 1; month <= MONTHS; month++)
         {
             final String day = format(DAY, FULL_DAY, strings.get(MONTH + month));
@@ -676,10 +701,14 @@ final class SeasonText
     private String getPeriod(Season season)
     {
         final Calendar calendar = season.getRules().calendar();
-        final String period = season.isWinter() ? format(WINTER, getDay(calendar.winter().last()))
-                                                : format(WORKS, getDay(calendar.works().last()));
         final Holiday holiday = calendar.getHoliday(season.getDate());
-        return holiday == null ? period : strings.get(holiday.key());
+        if (holiday == null)
+        {
+            return season.isWinter() ? format(WINTER, getDay(calendar.winter().last()))
+                                     : format(WORKS, getDay(calendar.works().last()));
+        }
+        // The torches are in the holidays only.
+        return strings.get(season.getEvening().getOutlook() == Outlook.WIND ? WINDY : holiday.key());
     }
 
     /**

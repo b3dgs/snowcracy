@@ -306,7 +306,9 @@ final class Estate
     {
         final ResortEditor editor = getPlanning().getEditor();
         final boolean changed = editor.isChanged() || getSeason().getTownEditor().isChanged();
-        final boolean lived = getSeason().isStarted() && !editor.getResort().lifts().isEmpty();
+        final Season season = getSeason();
+        final boolean lived = season.getRules().calendar().isStarted(season.getTime())
+                              && !editor.getResort().lifts().isEmpty();
         return changed || lived || !getBought().isEmpty();
     }
 
