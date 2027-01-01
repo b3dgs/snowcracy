@@ -29,6 +29,7 @@ import com.b3dgs.snowcracy.avalanche.DangerLevel;
 import com.b3dgs.snowcracy.crowd.PictureFiles;
 import com.b3dgs.snowcracy.map.MapView;
 import com.b3dgs.snowcracy.numeric.Maths;
+import com.b3dgs.snowcracy.resort.BlastCover;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.season.Season;
 import com.b3dgs.snowcracy.viewer.MapCamera;
@@ -76,6 +77,8 @@ public final class AvalancheEffects
     private final SlideHours hours = new SlideHours();
     /** The random numbers of the day. */
     private final RandomSource random = new RandomSource(0);
+    /** The blasting lines at work. */
+    private final BlastEffects blasts;
     /** The days, <code>null</code> before the first area. */
     private Season season;
     /** The resort. */
@@ -90,6 +93,8 @@ public final class AvalancheEffects
     private double last;
     /** The minute of the clock at the last step. */
     private int minute;
+    /** The light of the hour. */
+    private int tint = SlidePictures.BRIGHT;
     /** How much of them is seen, from 0 to 1. */
     private double strength = 1;
     /** The time before the next sound, in seconds. */
@@ -107,6 +112,7 @@ public final class AvalancheEffects
         super();
         this.sounds = sounds;
         pictures = new SlidePictures(renderer, files);
+        blasts = new BlastEffects(pictures, renderer.getTextureStore(), sounds);
         for (int i = 0; i < SLOTS; i++)
         {
             slides[i] = new Slide(pictures, renderer.getTextureStore());
@@ -125,6 +131,7 @@ public final class AvalancheEffects
         if (view != shown || season != days)
         {
             clear();
+            blasts.reset();
             paths = null;
             day = -1;
             last = days.getTime();
@@ -153,18 +160,34 @@ public final class AvalancheEffects
      */
     public void update(double seconds)
     {
-        if (season == null || season.isPaused())
+        if (season != null)
         {
-            return;
+            final double now = season.getTime();
+            final boolean slow = now - last <= FASTEST * seconds;
+            blasts.update(season, resort, view, seconds, slow);
+            if (!season.isPaused())
+            {
+                follow(now, seconds, slow);
+            }
         }
-        final double now = season.getTime();
-        final boolean slow = now - last <= FASTEST * seconds;
+    }
+
+    /**
+     * Let the avalanches come down.
+     * 
+     * @param now The day, with what is passed of it.
+     * @param seconds The duration of the step, in seconds.
+     * @param slow Whether the days are slow enough to be followed.
+     */
+    private void follow(double now, double seconds, boolean slow)
+    {
         last = now;
         quiet -= seconds;
         strength = Maths.clamp(strength + (slow ? FADE : -FADE) * seconds, 0, 1);
         if (strength <= 0)
         {
             clear();
+            blasts.clear();
         }
         final int started = countStarted(now) * (slow ? 1 : 0);
         for (int i = 0; i < started; i++)
@@ -219,7 +242,7 @@ public final class AvalancheEffects
      * @param now The day, with what is passed of it.
      * @return The share, from 0 to 1.
      */
-    private static double getTrace(Slide slide, double now)
+    static double getTrace(Slide slide, double now)
     {
         return 1 - Maths.smooth(0, TRACE, now - slide.getDay());
     }
@@ -261,12 +284,28 @@ public final class AvalancheEffects
         for (int i = 0; i < paths.size() && found == null; i++)
         {
             final SlidePath path = paths.get((first + i) % paths.size());
-            if (getLength(path) >= SlideFinder.SHORTEST && !isUsed(path) && SlideFinder.isFree(path, resort))
+            final boolean used = isUsed(path) || isBlasted(path);
+            if (getLength(path) >= SlideFinder.SHORTEST && !used && SlideFinder.isFree(path, resort))
             {
                 found = path;
             }
         }
         return found;
+    }
+
+    /**
+     * Tell whether charges already took the snow of a way down today.
+     * 
+     * @param path The way.
+     * @return <code>true</code> if they did.
+     */
+    private boolean isBlasted(SlidePath path)
+    {
+        return season.getBlasts()
+                     .getFired()
+                     .stream()
+                     .flatMap(line -> line.drops().stream())
+                     .anyMatch(drop -> drop.getPoint().getDistance(path.getPoint(0)) < BlastCover.REACH);
     }
 
     /**
@@ -351,7 +390,9 @@ public final class AvalancheEffects
         {
             return;
         }
+        tint = light;
         pictures.setLight(light);
+        blasts.draw(commands, camera, last, alpha, strength);
         for (final Slide slide : slides)
         {
             if (slide.getPath() != null)
@@ -369,10 +410,25 @@ public final class AvalancheEffects
     }
 
     /**
+     * Draw the blasting lines at work, over the runs.
+     * 
+     * @param commands The frame.
+     * @param camera How the map is seen.
+     */
+    public void drawFront(CommandBuffer commands, MapCamera camera)
+    {
+        if (season != null)
+        {
+            blasts.drawFront(commands, camera, view, tint);
+        }
+    }
+
+    /**
      * Release the pictures.
      */
     public void close()
     {
+        blasts.close();
         for (final Slide slide : slides)
         {
             slide.close();

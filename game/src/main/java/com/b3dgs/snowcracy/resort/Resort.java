@@ -31,6 +31,7 @@ import java.util.List;
  * @param peaks The summits around it, the highest first.
  * @param cannons Its snow cannons.
  * @param trails Its cross-country ski trails.
+ * @param blasts Its blasting lines.
  */
 public record Resort(Text name,
                      List<Station> stations,
@@ -40,7 +41,8 @@ public record Resort(Text name,
                      Town town,
                      List<Peak> peaks,
                      List<CannonLine> cannons,
-                     List<NordicTrail> trails)
+                     List<NordicTrail> trails,
+                     List<BlastLine> blasts)
 {
     /**
      * Create a resort.
@@ -54,6 +56,33 @@ public record Resort(Text name,
         peaks = List.copyOf(peaks);
         cannons = List.copyOf(cannons);
         trails = List.copyOf(trails);
+        blasts = List.copyOf(blasts);
+    }
+
+    /**
+     * Create a resort without blasting lines.
+     * 
+     * @param name The name of its town.
+     * @param stations Its stations, the one of the town first.
+     * @param lifts Its lifts.
+     * @param runs Its runs.
+     * @param services Its services.
+     * @param town Its town and hamlets.
+     * @param peaks The summits around it, the highest first.
+     * @param cannons Its snow cannons.
+     * @param trails Its cross-country ski trails.
+     */
+    public Resort(Text name,
+                  List<Station> stations,
+                  List<Lift> lifts,
+                  List<Run> runs,
+                  List<Service> services,
+                  Town town,
+                  List<Peak> peaks,
+                  List<CannonLine> cannons,
+                  List<NordicTrail> trails)
+    {
+        this(name, stations, lifts, runs, services, town, peaks, cannons, trails, List.of());
     }
 
     /**
@@ -128,7 +157,24 @@ public record Resort(Text name,
      */
     Resort with(List<CannonLine> others)
     {
-        return new Resort(name, stations, lifts, runs, services, town, peaks, others, trails);
+        return new Resort(name, stations, lifts, runs, services, town, peaks, others, trails, blasts);
+    }
+
+    /**
+     * Get the same resort with another level for a run. A run made a ski route loses its snow cannons.
+     * 
+     * @param index The index of the run.
+     * @param grade The level.
+     * @return The resort.
+     */
+    Resort with(int index, Grade grade)
+    {
+        final Run run = runs.get(index);
+        final List<Run> graded = new ArrayList<>(runs);
+        graded.set(index, new Run(run.name(), grade, run.start(), run.end(), run.path(), run.profile()));
+        final List<CannonLine> others = new ArrayList<>(cannons);
+        others.removeIf(line -> grade.isRoute() && line.path() == run.path());
+        return new Resort(name, stations, lifts, graded, services, town, peaks, others, trails, blasts);
     }
 
     /**
@@ -141,7 +187,7 @@ public record Resort(Text name,
     {
         final List<NordicTrail> others = new ArrayList<>(trails);
         others.add(trail);
-        return new Resort(name, stations, lifts, runs, services, town, peaks, cannons, others);
+        return new Resort(name, stations, lifts, runs, services, town, peaks, cannons, others, blasts);
     }
 
     /**
@@ -154,7 +200,33 @@ public record Resort(Text name,
     {
         final List<NordicTrail> others = new ArrayList<>(trails);
         others.remove(index);
-        return new Resort(name, stations, lifts, runs, services, town, peaks, cannons, others);
+        return new Resort(name, stations, lifts, runs, services, town, peaks, cannons, others, blasts);
+    }
+
+    /**
+     * Get the same resort with one more blasting line.
+     * 
+     * @param line The line.
+     * @return The resort.
+     */
+    Resort with(BlastLine line)
+    {
+        final List<BlastLine> others = new ArrayList<>(blasts);
+        others.add(line);
+        return new Resort(name, stations, lifts, runs, services, town, peaks, cannons, trails, others);
+    }
+
+    /**
+     * Get the same resort without a blasting line.
+     * 
+     * @param index The index of the line.
+     * @return The resort.
+     */
+    Resort withoutBlast(int index)
+    {
+        final List<BlastLine> others = new ArrayList<>(blasts);
+        others.remove(index);
+        return new Resort(name, stations, lifts, runs, services, town, peaks, cannons, trails, others);
     }
 
     /**

@@ -20,6 +20,7 @@ import java.util.Arrays;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 import java.util.stream.IntStream;
 
 import com.b3dgs.snowcracy.avalanche.DangerLevel;
@@ -88,6 +89,8 @@ public final class Operation
     private SnowDay snowDay;
     /** The slope of the steep runs, in percent. */
     private double steepest = Double.MAX_VALUE;
+    /** Tells which runs the blasting lines make safe today. */
+    private Predicate<Run> shield = run -> false;
     /** The people at work. */
     private Team team = Team.WHOLE;
     /** The steep runs that could open. */
@@ -137,10 +140,12 @@ public final class Operation
      * Set the danger of avalanches on the mountain.
      * 
      * @param level The level of the day.
+     * @param safe Tells the runs they do not threaten, as a blasting line makes them safe.
      */
-    public void setDanger(DangerLevel level)
+    public void setDanger(DangerLevel level, Predicate<Run> safe)
     {
         danger = level;
+        shield = safe;
     }
 
     /**
@@ -290,9 +295,11 @@ public final class Operation
     private Status secure(int index)
     {
         final Run run = resort.runs().get(index);
-        final boolean sheer = run.profile().steepestSlope() >= steepest;
+        // A blasting line answers the avalanches, not the ice.
+        final boolean shielded = shield.test(run);
+        final boolean sheer = !shielded && run.profile().steepestSlope() >= steepest;
         steep += sheer ? 1 : 0;
-        final boolean closed = run.grade().isRoute() && danger.isAtLeast(rules.getLimit(run.profile()));
+        final boolean closed = !shielded && RunSafety.isThreatened(rules, run, danger);
         final boolean kept = orders.isAutomatic(Automation.SAFETY) && orders.getRun(run) != Order.OPEN;
         final Status safe = kept && isDangerous(index) ? Status.DANGER : Status.OPEN;
         return sheer && unstable || closed ? Status.AVALANCHE : safe;

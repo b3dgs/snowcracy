@@ -95,7 +95,7 @@ final class RoadCardText
         notes.clear();
         readTitle(season, day);
         add(season, CarPark.VALLEY, 0);
-        add(TOWN, season.getTown().altitude(), town.places(), day.town(), 1);
+        add(TOWN, season.getSites().town().altitude(), town.places(), day.town(), 1);
         add(season, CarPark.HEIGHTS, 2);
         notes.add(format("access.shuttles", Integer.toString(day.shuttles()), CardText.group(day.riders())));
         notes.add(format("access.coaches", CardText.group(day.coaches())));

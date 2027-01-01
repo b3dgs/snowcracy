@@ -28,6 +28,7 @@ import com.b3dgs.snowcracy.operation.Automation;
 import com.b3dgs.snowcracy.operation.Order;
 import com.b3dgs.snowcracy.operation.Orders;
 import com.b3dgs.snowcracy.overlay.Fonts;
+import com.b3dgs.snowcracy.planning.BlastTool;
 import com.b3dgs.snowcracy.planning.Planning;
 import com.b3dgs.snowcracy.planning.Tool;
 import com.b3dgs.snowcracy.resort.CannonLine;
@@ -347,12 +348,38 @@ final class ChoiceRows
             {
                 showOrder(button, asked, run);
             }
+            else
+            {
+                button.setPresent(false);
+            }
+            if (button.getCommand() == Command.BLAST_FIRE)
+            {
+                showFire(button, planning, season);
+            }
             there |= built && button.isPresent();
         }
         orders.setShown(there);
         if (there)
         {
             placeRow(orders);
+        }
+    }
+
+    /**
+     * Show the button that has the selected blasting line drop its charges: in winter, once the line is built.
+     * 
+     * @param button The button.
+     * @param planning What the player is doing.
+     * @param season The season.
+     */
+    private void showFire(Button button, Planning planning, Season season)
+    {
+        if (BlastTool.getSelected(planning) != null)
+        {
+            final int index = planning.getSelection().index();
+            button.setPresent(!season.getBlasts().isRemovable(index));
+            show(button, Hud.PLATE, season.getBlasts().isReady(index));
+            button.setLook(Hud.PLATE, false);
         }
     }
 
@@ -622,6 +649,20 @@ final class ChoiceRows
     }
 
     /**
+     * Tell whether a button is the one of the type of what is drawn or selected.
+     * 
+     * @param command What the button does.
+     * @param planning What the player is doing.
+     * @param type The type of the lift.
+     * @return <code>true</code> if it is.
+     */
+    private static boolean isUsed(Command command, Planning planning, LiftType type)
+    {
+        final boolean blast = command == Command.BLAST;
+        return planning.getTool() == Tool.BLAST ? blast : !blast && command.getLiftType() == type;
+    }
+
+    /**
      * Show the types of lifts when they can be given.
      * 
      * @param planning What the player is doing.
@@ -630,7 +671,7 @@ final class ChoiceRows
     private void showTypes(Planning planning, Season season)
     {
         final Lift selected = planning.getSelectedLift();
-        final boolean drawn = planning.getTool() == Tool.LIFT;
+        final boolean drawn = planning.getTool() == Tool.LIFT || planning.getTool() == Tool.BLAST;
         types.setShown(drawn || selected != null);
         if (drawn || selected != null)
         {
@@ -639,7 +680,9 @@ final class ChoiceRows
             for (final Button button : types.getButtons())
             {
                 show(button, Hud.PLATE, replaceable);
-                button.setLook(Hud.PLATE, button.getCommand().getLiftType() == type);
+                // A lift never becomes a blasting line.
+                button.setPresent(drawn || button.getCommand() != Command.BLAST);
+                button.setLook(Hud.PLATE, isUsed(button.getCommand(), planning, type));
             }
             placeRow(types);
         }

@@ -493,7 +493,7 @@ final class OperationTest
         marked.runs().forEach(run -> operation.getOrders().setRun(run, Order.OPEN));
         for (final DangerLevel level : DangerLevel.values())
         {
-            operation.setDanger(level);
+            operation.setDanger(level, run -> false);
             operation.update(marked, true, FINE, snowpack);
             assertEquals(level.isAtLeast(DangerLevel.HIGH) ? Status.AVALANCHE : Status.OPEN,
                          operation.getRun(0),
@@ -503,6 +503,33 @@ final class OperationTest
                          level.name());
             assertNotEquals(Status.AVALANCHE, operation.getRun(2), "The groomed runs are secured");
         }
+    }
+
+    /**
+     * Test that a ski route kept safe by a blasting line stays open whatever the danger, and not the others.
+     */
+    @Test
+    void testShield()
+    {
+        final double steep = RULES.operation().routeSteep();
+        final Resort marked = route(steep, steep);
+        works.build(marked);
+        snow(0);
+        final Run safe = marked.runs().get(0);
+        final DangerLevel highest = DangerLevel.values()[DangerLevel.values().length - 1];
+        operation.setDanger(highest, safe::equals);
+        operation.update(marked, true, FINE, snowpack);
+        assertEquals(Status.OPEN, operation.getRun(0));
+        assertEquals(Status.AVALANCHE, operation.getRun(1));
+
+        operation.getOrders().setRun(safe, Order.CLOSED);
+        operation.update(marked, true, FINE, snowpack);
+        assertEquals(Status.ORDER, operation.getRun(0), "The player keeps it closed");
+        operation.getOrders().setRun(safe, Order.AUTOMATIC);
+
+        operation.setDanger(highest, run -> false);
+        operation.update(marked, true, FINE, snowpack);
+        assertEquals(Status.AVALANCHE, operation.getRun(0));
     }
 
     /**

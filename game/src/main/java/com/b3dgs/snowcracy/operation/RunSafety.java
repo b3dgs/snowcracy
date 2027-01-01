@@ -16,6 +16,7 @@
  */
 package com.b3dgs.snowcracy.operation;
 
+import com.b3dgs.snowcracy.avalanche.DangerLevel;
 import com.b3dgs.snowcracy.resort.Run;
 import com.b3dgs.snowcracy.weather.SnowDay;
 import com.b3dgs.snowcracy.weather.SnowQuality;
@@ -26,6 +27,19 @@ import com.b3dgs.snowcracy.weather.SnowQuality;
  */
 final class RunSafety
 {
+    /**
+     * Tell whether avalanches close a ski route, which nobody secures.
+     * 
+     * @param rules The limits.
+     * @param run The run.
+     * @param danger The danger of the day.
+     * @return <code>true</code> if they do, always <code>false</code> for a groomed run.
+     */
+    static boolean isThreatened(OperationRules rules, Run run, DangerLevel danger)
+    {
+        return run.grade().isRoute() && danger.isAtLeast(rules.getLimit(run.profile()));
+    }
+
     /**
      * Tell whether a run is too dangerous today.
      * 

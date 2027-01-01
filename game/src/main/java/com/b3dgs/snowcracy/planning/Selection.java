@@ -57,6 +57,8 @@ public record Selection(Kind kind, int index)
         /** Snow cannons along a run. */
         CANNONS,
         /** A cross-country ski trail. */
-        TRAIL
+        TRAIL,
+        /** A blasting line. */
+        BLAST
     }
 }

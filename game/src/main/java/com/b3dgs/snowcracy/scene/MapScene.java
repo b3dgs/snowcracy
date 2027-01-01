@@ -987,10 +987,12 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         switch (command)
         {
             case LIFT, RUN, CANNONS, NORDIC -> planning.choose(command.getTool());
+            case BLAST -> planning.choose(Tool.BLAST);
             case REMOVE -> planning.remove(getSeason()::isLiftRemovable,
                                             getSeason()::isRunRemovable,
                                             getSeason().getSnowmaking()::isRemovable,
-                                            getSeason().getNordic()::isRemovable);
+                                            getSeason().getNordic()::isRemovable,
+                                            getSeason().getBlasts()::isRemovable);
             case UNDO -> planning.undo();
             case NEW -> setup.open(loader.getRequest(), RandomSource.mix64(elapsed.getSteps()));
             case PAUSE -> getSeason().togglePause();

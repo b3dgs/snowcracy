@@ -27,6 +27,8 @@ import com.b3dgs.snowcracy.operation.Operation;
 import com.b3dgs.snowcracy.operation.Status;
 import com.b3dgs.snowcracy.overlay.MapOverlay;
 import com.b3dgs.snowcracy.resort.Access;
+import com.b3dgs.snowcracy.resort.BlastDraft;
+import com.b3dgs.snowcracy.resort.BlastLine;
 import com.b3dgs.snowcracy.resort.CannonDraft;
 import com.b3dgs.snowcracy.resort.CannonLine;
 import com.b3dgs.snowcracy.resort.Grade;
@@ -38,6 +40,8 @@ import com.b3dgs.snowcracy.resort.Problem;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.resort.Run;
 import com.b3dgs.snowcracy.resort.RunDraft;
+import com.b3dgs.snowcracy.season.BlastDays;
+import com.b3dgs.snowcracy.season.Season;
 import com.b3dgs.snowcracy.viewer.MapCamera;
 
 /**
@@ -45,7 +49,7 @@ import com.b3dgs.snowcracy.viewer.MapCamera;
  * a mark on what is not linked with the town. The shapes are made when something changes, and only drawn where the
  * camera looks at each frame.
  */
-public final class PlanningMarks
+public final class PlanningMarks // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|ClassFanOut|TrailingComment
 {
     /** The color of the edge of a line. */
     private static final int EDGE = 0xFFFFFFFF;
@@ -61,6 +65,8 @@ public final class PlanningMarks
     private static final int UNLINKED = 0xFFF07814;
     /** The color of the run under snow cannons, and of the cannons. */
     private static final int SNOW = 0xFF1EA0DC;
+    /** The color around the runs a blasting line keeps safe. */
+    private static final int SAFE = 0xFF6FE3B0;
     /** The color of what is closed today. */
     private static final int CLOSED = 0xFFD01228;
     /** Half of the width of the bar of a closed sign, in shares of its radius. */
@@ -77,6 +83,14 @@ public final class PlanningMarks
     private static final double TRACKS = 1.2;
     /** The width of the line around what is selected. */
     private static final double CHOSEN_WIDTH = 7;
+    /** The width of the line around a run that is kept safe. */
+    private static final double SAFE_WIDTH = 10;
+    /** The width of a blasting line. */
+    private static final double CABLE_WIDTH = 2;
+    /** The radius of the place of a charge. */
+    private static final double CHARGE = 4;
+    /** The radius of a pylon of a blasting line. */
+    private static final double PYLON = 2.5;
     /** The width of the snowpark. */
     private static final double PARK_WIDTH = 5;
     /** The radius of the sign of the snowpark. */
@@ -117,17 +131,20 @@ public final class PlanningMarks
      * Make the marks of what the player is doing.
      * 
      * @param planning What the player is doing.
-     * @param operation What is open today.
-     * @param trails The cross-country ski trails today.
+     * @param season What is built, open and used.
      */
-    public void show(Planning planning, Operation operation, NordicDay trails)
+    public void show(Planning planning, Season season)
     {
+        final Operation operation = season.getOperation();
+        final BlastDays blasts = season.getBlasts();
         clear();
         view = planning.getView();
         final Resort resort = planning.getEditor().getResort();
         gauges.show(resort, operation, view);
         addMarks(resort, planning.getEditor().getAccess(), operation);
-        addMarks(resort, trails);
+        addMarks(resort, season.getNordic().getToday());
+        addMarks(resort, blasts);
+        addSafe(planning, blasts);
         addPark(planning);
         if (planning.getTool() == Tool.LIFT || planning.getTool() == Tool.RUN)
         {
@@ -141,6 +158,10 @@ public final class PlanningMarks
         if (planning.getTool() == Tool.NORDIC)
         {
             addTrailDraft(planning);
+        }
+        else if (planning.getTool() == Tool.BLAST)
+        {
+            addBlastDraft(planning);
         }
         else
         {
@@ -363,6 +384,7 @@ public final class PlanningMarks
                 addRun(run.path(), run.grade());
             }
             case TRAIL -> addTrail(resort.trails().get(selection.index()).path(), CHOSEN, CHOSEN_WIDTH + 1);
+            case BLAST -> addBlast(resort.blasts().get(selection.index()), CHOSEN, CHOSEN_WIDTH, BlastLine.COLOR);
             default -> addCannons(resort.cannons().get(selection.index()), CHOSEN, CHOSEN_WIDTH, SNOW);
         }
     }
@@ -418,6 +440,88 @@ public final class PlanningMarks
                 addPoint(path.getPoint(path.size() / 2), color, MARK);
             }
         }
+    }
+
+    /**
+     * Mark the blasting lines that cannot work today.
+     * 
+     * @param resort The resort.
+     * @param today The lines today.
+     */
+    private void addMarks(Resort resort, BlastDays today)
+    {
+        for (int i = 0; i < resort.blasts().size(); i++)
+        {
+            final int color = getMark(today.getStatus(i), Access.Link.LINKED);
+            if (color != 0)
+            {
+                addPoint(resort.blasts().get(i).getLine().get(0), color, MARK);
+            }
+        }
+    }
+
+    /**
+     * Show the runs that the blasting line drawn or selected keeps safe.
+     * 
+     * @param planning What the player is doing.
+     * @param blasts The blasting lines.
+     */
+    private void addSafe(Planning planning, BlastDays blasts)
+    {
+        final BlastDraft draft = planning.getBlast();
+        final BlastLine line = draft == null ? BlastTool.getSelected(planning) : draft.line();
+        if (line != null)
+        {
+            for (final Run safe : blasts.getSafe(planning.getEditor().getResort(), List.of(line)))
+            {
+                addPath(safe.path(), SAFE, SAFE_WIDTH);
+                addRun(safe.path(), safe.grade());
+            }
+        }
+    }
+
+    /**
+     * Add the blasting line that is drawn.
+     * 
+     * @param planning What the player is doing.
+     */
+    private void addBlastDraft(Planning planning)
+    {
+        final BlastDraft draft = planning.getBlast();
+        final List<GroundPoint> points = planning.getPoints();
+        if (draft != null && !planning.isStopped())
+        {
+            final boolean possible = draft.problem() == Problem.NONE || draft.problem() == Problem.NO_SLOPE;
+            addBlast(draft.line(), EDGE, EDGE_WIDTH, possible ? BlastLine.COLOR : REFUSED);
+        }
+        else if (planning.isStopped())
+        {
+            addLine(points, EDGE, EDGE_WIDTH);
+            addLine(points, BlastLine.COLOR, CABLE_WIDTH);
+            addLine(List.of(points.get(points.size() - 1), planning.getTarget()), REFUSED, WIDTH);
+        }
+        if (planning.getEnd() != null)
+        {
+            // Where a second click plans the line.
+            addPoint(planning.getEnd(), CHOSEN, CAUGHT);
+        }
+        points.forEach(point -> addPoint(point, LIFT, POINT));
+    }
+
+    /**
+     * Add a blasting line: its cable, its pylons and where it drops its charges.
+     * 
+     * @param line The line.
+     * @param edge The color around the cable.
+     * @param width The width of this color, in units of the marks of the map.
+     * @param color The color of the cable.
+     */
+    private void addBlast(BlastLine line, int edge, double width, int color)
+    {
+        addLine(line.getPylons(), edge, width);
+        addLine(line.getPylons(), color, CABLE_WIDTH);
+        line.getPylons().forEach(place -> addPoint(place, LIFT, PYLON));
+        line.drops().forEach(place -> addPoint(place.getPoint(), BlastLine.COLOR, CHARGE));
     }
 
     /**

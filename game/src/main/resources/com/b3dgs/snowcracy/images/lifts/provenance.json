@@ -121,6 +121,16 @@
         "Pillow 13.0.0"
       ],
       "comment": "Picture of the lift type cable-car shown while the player draws a lift, drawn by scripts/generate-lift-pictures.py"
+    },
+    "blast.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0"
+      ],
+      "comment": "Picture of the avalanche blasting line shown while the player draws one, a light rope on slim lattice pylons above a steep face, its carrier lowering a charge on a cord, blown snow and a small slide, drawn by scripts/generate-lift-pictures.py"
     }
   }
 }

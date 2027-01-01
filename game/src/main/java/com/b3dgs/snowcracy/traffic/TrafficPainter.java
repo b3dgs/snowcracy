@@ -157,7 +157,8 @@ public final class TrafficPainter
             if (map.has(park) && (all || places > 0 || works != null))
             {
                 final double altitude = map.getAltitude(park);
-                final boolean snow = season.getSnowpack().getDepth(altitude, season.getTown().exposure()) > DEPTH;
+                final boolean snow = season.getSnowpack()
+                                           .getDepth(altitude, season.getSites().town().exposure()) > DEPTH;
                 add(map.getPlace(park), places, day.getPeople(park), places > 0, snow, works);
             }
         }

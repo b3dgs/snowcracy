@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Generates the pictures of an avalanche seen on the piste map: powder cloud, swept track, deposit and fracture line.
+"""Generates the pictures of an avalanche seen on the piste map: powder cloud, swept track, deposit and fracture line,
+and those of the blasting line which releases one: the blast of its charge and its carrier.
 
 Usage (from the repository root, Python 3 with Pillow 13.0.0 and NumPy 2.5.3):
     python3 -I scripts/generate-avalanche-pictures.py [--only name[,name]] [--sheet contact-sheet.png]
                                                       [--scene scene.png [--ground map.png]]
 
-Writes into game/src/main/resources/com/b3dgs/snowcracy/images/avalanche/ the four pictures and the provenance.json
+Writes into game/src/main/resources/com/b3dgs/snowcracy/images/avalanche/ the pictures and the provenance.json
 of the folder. --sheet also writes a contact sheet of the pictures over snow, shaded snow and meadow colours, and
 --scene avalanches as the game may lay them (crown, track, deposit and sixty puffs which tumble down a slope), one
 large, one small and one without its cloud, over a flat snow colour or over the picture given by --ground. Both are
@@ -21,6 +22,14 @@ written outside the resources.
                 cells make one continuous track.
     crown.png   256 by 64, one cell: the fracture line at the top, a jagged arc a little higher in its middle, a thin
                 dark wall under a light upper lip, which thins and fades at both ends.
+    blast.png   1024 by 128, eight frames of 128 by 128: a small charge goes off on the snow, seen from a distance,
+                centred and standing on the line 100 of its cell. A short yellow-orange flash with a white core, the
+                flash in a spray of snow with dark specks, then a plume of snow and a little smoke which rises,
+                widens and fades to almost nothing.
+    carrier.png 64 by 64, one cell: the carrier of a blasting line, drawn from 12 to 30 pixels. Its two wheels are
+                on the cable, which the game draws through their centres on the line 8, under them a dark body with
+                a gold band, a cord and a round red-orange charge around the line 54, all ringed with a white edge
+                so that it reads on snow and on forest.
 
 The pieces are in the manner of the piste map of the game, a painted and printed ski map. They are painted for midday
 and lit from the upper left: the game multiplies them by the light of the hour. White alone vanishes on snow, so every
@@ -74,6 +83,28 @@ TRACK_SCALE = 3
 # Crown: cell and factor.
 CROWN_CELL = (256, 64)
 CROWN_SCALE = 4
+# Blast: cell, factor, frames, and the line of the ground in the cell.
+BLAST_CELL = 128
+BLAST_SCALE = 3
+BLAST_FRAMES = 8
+BLAST_GROUND = 100.0
+# The fire of the flash, the specks thrown with the snow, the smoke.
+FIRE_YELLOW = (255, 226, 96)
+FIRE_ORANGE = (250, 150, 40)
+FIRE_RED = (226, 92, 36)
+SPECK = (64, 62, 66)
+SMOKE_DARK = (92, 96, 106)
+SMOKE_LIGHT = (176, 180, 188)
+# Carrier: cell and factor, its colours and those of its charge.
+CARRIER_CELL = 64
+CARRIER_SCALE = 6
+CARRIER_DARK = (34, 40, 56)
+CARRIER_LIGHT = (84, 94, 116)
+CARRIER_BAND = (245, 191, 42)
+CARRIER_HUB = (198, 206, 216)
+CHARGE_LIGHT = (250, 124, 50)
+CHARGE_DARK = (206, 58, 30)
+CHARGE_RIM = (150, 36, 24)
 
 
 def smooth(low, high, value):
@@ -380,6 +411,175 @@ def picture_crown():
     return reduce(out, CROWN_SCALE)
 
 
+# --- Blast ----------------------------------------------------------------------------------------------------------
+
+def billow(x, y, balls, melt=0.55):
+    """Outline and relief of a smooth union of balls, each a centre, a radius and the height of its foot."""
+    union = numpy.zeros(x.shape)
+    relief = numpy.zeros(x.shape)
+    for cx, cy, radius, lift in balls:
+        apart = numpy.hypot(x - cx, y - cy)
+        union += numpy.exp(-melt * (apart - radius))
+        dome = numpy.sqrt(numpy.clip(radius * radius - apart * apart, 0.0, None)) + lift
+        relief += numpy.where(apart < radius, numpy.exp(0.8 * dome), 0.0)
+    return -numpy.log(union + 1e-300) / melt, numpy.log(relief + 1.0) / 0.8
+
+
+def blast_flash(out, x, y, reach, strength, random):
+    """Lays the flash of the charge: a white core in yellow then orange fire, with short uneven rays."""
+    angle = numpy.arctan2(-y, x)
+    rays = waves(random, 5, 0.5, 1.4)(angle) * 0.5 + waves(random, 4, 0.16, 0.4)(angle) * 0.5
+    # The fire is flattened under the ground line: only its glow lies on the snow.
+    apart = numpy.hypot(x, numpy.where(y > 0.0, y * 2.6, y)) / (reach * (1.0 + 0.24 * rays))
+    colour = gradient(FIRE_ORANGE, FIRE_YELLOW, smooth(0.86, 0.5, apart))
+    colour += (numpy.array(WHITE, dtype=float) - colour) * smooth(0.5, 0.2, apart)[..., None]
+    over(out, gradient(FIRE_ORANGE, FIRE_RED, smooth(0.9, 1.5, apart)), smooth(1.6, 0.8, apart) ** 2 * 0.5 * strength)
+    over(out, colour, smooth(1.0, 0.8, apart) * strength)
+
+
+def blast_spray(out, x, y, reach, strength, random):
+    """Lays the snow thrown up by the charge: a fan of jets from the ground, lit on the left, shaded on the right."""
+    angle = numpy.arctan2(-y, x)
+    apart = numpy.hypot(x, y)
+    jets = smooth(-0.9, 1.1, waves(random, 5, 0.22, 0.6)(angle) * 0.6 + waves(random, 4, 0.08, 0.2)(angle) * 0.4)
+    # The jets go up more than sideways, and nothing is thrown under the ground line.
+    up = numpy.clip(numpy.sin(angle), 0.0, 1.0)
+    length = reach * (0.42 + 0.58 * jets) * (0.5 + 0.5 * up ** 0.6)
+    cover = smooth(1.0, 0.4, apart / numpy.maximum(length, 1e-6)) * (0.7 + 0.3 * jets) * smooth(1.5, -2.5, y)
+    light = 0.78 - 0.6 * smooth(-0.45 * reach, 0.55 * reach, x + 0.5 * (y + reach * 0.5)) + 0.2 * jets
+    over(out, snow(numpy.clip(light, 0.0, 1.0)), numpy.clip(cover * strength, 0.0, 0.97))
+
+
+def blast_specks(out, x, y, reach, count, strength, random):
+    """Lays a few dark specks thrown with the snow: what is left of the charge."""
+    for _ in range(count):
+        angle = random.uniform(0.18, 0.82) * math.pi
+        far = reach * random.uniform(0.55, 1.05)
+        size = random.uniform(0.9, 1.6)
+        apart = numpy.hypot(x - math.cos(angle) * far, y + math.sin(angle) * far * 0.92)
+        over(out, numpy.array(SPECK, dtype=float), smooth(size + 0.5, size - 0.5, apart) * strength)
+
+
+def blast_plume(out, x, y, age, seed):
+    """Lays the plume of snow and the little smoke after the blast, from 0 just risen to 1 almost gone."""
+    random = numpy.random.default_rng(seed)
+    wide = 19.0 + 27.0 * age ** 0.8
+    tall = 17.0 + 19.0 * age ** 0.8
+    rise = 16.0 + 35.0 * age ** 0.85
+    drift = 5.0 * age
+    heart = 0.62 * tall
+    balls = [(drift, -rise, heart, 0.0)]
+    smoke = []
+    for index in range(26):
+        angle = random.uniform(0.0, math.tau)
+        far = math.sqrt(random.uniform(0.02, 1.0))
+        radius = random.uniform(0.26, 0.5) * (1.0 - 0.35 * far) * (wide + tall) / 2.0 * (1.0 - 0.12 * age)
+        # The lobes wander a little as the plume ages, so that it rolls and does not only swell.
+        sway = random.uniform(-0.12, 0.12) * age
+        cx = drift + math.cos(angle + sway * 4.0) * far * (wide - radius * 0.6)
+        cy = -rise + math.sin(angle + sway * 4.0) * far * (tall - radius * 0.6)
+        balls.append((cx, cy, radius, heart - radius + random.uniform(-3.0, 2.0)))
+        if index < 5:
+            smoke.append((cx * 0.6 + drift * 0.4, cy * 0.6 - rise * 0.4 - 2.0, radius * 1.2, 0.0))
+    # The foot of the plume holds to the ground at first, then lets go.
+    foot = 1.0 - smooth(0.25, 0.7, age)
+    for index in range(7):
+        t = (index + 0.5) / 7.0
+        radius = (4.0 + 5.0 * t) * (0.5 + 0.5 * foot) + 1.5 * random.uniform(0.0, 1.0)
+        balls.append((drift * t + random.uniform(-2.0, 2.0) * (1.0 + 2.0 * t), -2.0 - (rise - tall * 0.6) * t, radius,
+                      heart - radius - 2.0))
+    balls = balls[:27] + balls[27:] if foot > 0.02 else balls[:27]
+    outline, relief = billow(x, y, balls)
+    light = smooth(-0.18, 0.96, lambert(relief, BLAST_SCALE, 0.62))
+    base = smooth(-rise - tall * 0.5, -rise + tall * 1.1, y + 0.35 * (x - drift))
+    light = light * (1.0 - 0.5 * base) + 0.14 * (1.0 - base)
+    body = snow(numpy.clip(light, 0.0, 1.0))
+    # The smoke: a grey heart which shows through the snow, thinner as the plume ages.
+    grey, _ = billow(x, y, smoke, 0.3)
+    tint = smooth(5.0, -9.0, grey) * (0.34 - 0.16 * age)
+    body += (gradient(SMOKE_DARK, SMOKE_LIGHT, light) - body) * tint[..., None]
+    # It thins from its edges as it fades: the edge softens and the whole goes.
+    soft = 1.0 + 2.2 * age
+    fade = 0.96 * (1.0 - 0.86 * age ** 1.7)
+    cover = smooth(3.6 * soft, -5.6 * soft, outline) * fade
+    breath = smooth(10.0 * soft, -3.0, outline) ** 2 * 0.28 * fade
+    ground = smooth(1.5, -2.5, y)
+    over(out, gradient(SHADE_LIGHT, SHADE_DEEP, base * 0.6), breath * ground)
+    over(out, body, cover * ground)
+
+
+def blast_frame(index):
+    """Draws one frame of the blast in its cell, from 0 to 7, and returns straight RGBA at the larger size."""
+    x, y = grid(BLAST_CELL, BLAST_CELL, BLAST_SCALE)
+    y = y - (BLAST_GROUND - BLAST_CELL / 2.0)
+    out = empty(x, SHADE_LIGHT)
+    random = numpy.random.default_rng(77)
+    if index == 0:
+        blast_flash(out, x, y + 5.0, 18.0, 1.0, random)
+    elif index == 1:
+        blast_spray(out, x, y, 40.0, 0.97, random)
+        blast_flash(out, x, y + 8.0, 19.0, 0.95, random)
+        blast_specks(out, x, y, 30.0, 7, 0.9, random)
+    elif index == 2:
+        blast_plume(out, x, y, 0.0, 5)
+        blast_spray(out, x, y, 58.0, 0.9, random)
+        blast_flash(out, x, y + 9.0, 10.0, 0.75, random)
+        blast_specks(out, x, y, 52.0, 9, 0.85, random)
+    else:
+        age = (index - 3) / 4.0
+        if index == 3:
+            blast_spray(out, x, y, 64.0, 0.35, random)
+            blast_specks(out, x, y, 58.0, 4, 0.5, random)
+        blast_plume(out, x, y, 0.12 + 0.88 * age, 5)
+    # Nothing reaches the border of the cell.
+    cx, cy = grid(BLAST_CELL, BLAST_CELL, BLAST_SCALE)
+    out[..., 3] *= smooth(BLAST_CELL / 2.0 - 1.0, BLAST_CELL / 2.0 - 7.0, numpy.maximum(numpy.abs(cx), numpy.abs(cy)))
+    return out
+
+
+def picture_blast():
+    """Draws the eight frames of the blast of a small charge."""
+    return reduce(numpy.concatenate([blast_frame(index) for index in range(BLAST_FRAMES)], axis=1), BLAST_SCALE)
+
+
+def picture_carrier():
+    """Draws the carrier of a blasting line: two wheels on the cable, a dark body, a cord and its round charge."""
+    x, y = grid(CARRIER_CELL, CARRIER_CELL, CARRIER_SCALE)
+    y = y + CARRIER_CELL / 2.0
+
+    def disc(cx, cy, radius):
+        return numpy.hypot(x - cx, y - cy) - radius
+
+    def box(x0, y0, x1, y1, radius):
+        dx = numpy.abs(x - (x0 + x1) / 2.0) - (x1 - x0) / 2.0 + radius
+        dy = numpy.abs(y - (y0 + y1) / 2.0) - (y1 - y0) / 2.0 + radius
+        return (numpy.hypot(numpy.maximum(dx, 0.0), numpy.maximum(dy, 0.0)) + numpy.minimum(numpy.maximum(dx, dy), 0.0)
+                - radius)
+
+    wheels = numpy.minimum(disc(-9.0, 8.0, 4.5), disc(9.0, 8.0, 4.5))
+    arms = numpy.minimum(box(-9.0, 6.0, 9.0, 10.0, 1.5), box(-2.5, 8.0, 2.5, 16.0, 1.0))
+    body = box(-13.0, 14.0, 13.0, 30.0, 4.0)
+    cord = box(-1.3, 27.0, 1.3, 48.0, 1.0)
+    charge = disc(0.0, 53.5, 7.0)
+    dark = numpy.minimum(numpy.minimum(wheels, arms), numpy.minimum(body, cord))
+    whole = numpy.minimum(dark, charge)
+    edge = 1.0 / CARRIER_SCALE
+    out = empty(x, WHITE)
+    over(out, numpy.array(WHITE, dtype=float), smooth(1.9 + edge, 1.9 - edge, whole) * 0.96)
+    over(out, gradient(CARRIER_DARK, CARRIER_LIGHT, smooth(8.0, -14.0, x + 1.4 * (y - 21.0)) * smooth(0.0, -3.0, body)),
+         smooth(edge, -edge, dark))
+    over(out, numpy.array(CARRIER_BAND, dtype=float), smooth(edge, -edge, box(-13.0, 20.0, 13.0, 24.0, 0.0))
+         * smooth(edge, -edge, body))
+    hubs = numpy.minimum(disc(-9.0, 8.0, 1.5), disc(9.0, 8.0, 1.5))
+    over(out, numpy.array(CARRIER_HUB, dtype=float), smooth(edge, -edge, hubs))
+    shade = smooth(-6.0, 7.0, 0.62 * x + 0.78 * (y - 53.5))
+    over(out, gradient(CHARGE_LIGHT, CHARGE_DARK, shade), smooth(edge, -edge, charge))
+    over(out, numpy.array(CHARGE_RIM, dtype=float), smooth(edge, -edge, numpy.abs(charge + 0.6) - 0.6) * 0.8)
+    over(out, numpy.array(WHITE, dtype=float), smooth(2.0, 0.6, numpy.hypot(x + 2.5, y - 50.8)) * 0.7)
+    over(out, numpy.array(CARRIER_DARK, dtype=float), smooth(edge, -edge, box(-2.2, 44.5, 2.2, 48.0, 0.8)))
+    return reduce(out, CARRIER_SCALE)
+
+
 PICTURES = (
     ("powder", picture_powder,
      "Four billowing puffs of the powder cloud of an avalanche in cells of 128 by 128 pixels, lit from the upper left "
@@ -393,6 +593,13 @@ PICTURES = (
     ("crown", picture_crown,
      "Fracture line of an avalanche in one cell of 256 by 64 pixels, a jagged arc higher in its middle, a thin dark "
      "wall under a light lip, fading at both ends"),
+    ("blast", picture_blast,
+     "Eight frames in cells of 128 by 128 pixels of the blast of a small charge on snow, on the line 100 of the cell: "
+     "a yellow-orange flash with a white core, a spray of snow with dark specks, then a plume of snow and a little "
+     "smoke which rises, widens and fades, lit from the upper left"),
+    ("carrier", picture_carrier,
+     "Carrier of an avalanche blasting line in one cell of 64 by 64 pixels, two wheels on the cable, a dark body, a "
+     "cord and a round red-orange charge, ringed with a thin white edge"),
 )
 
 

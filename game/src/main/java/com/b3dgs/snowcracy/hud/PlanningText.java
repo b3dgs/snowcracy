@@ -113,9 +113,9 @@ final class PlanningText
         {
             addCannons(lines, planning);
         }
-        else if (planning.getTool() == Tool.NORDIC)
+        else if (LineNotes.isDrawn(planning.getTool()))
         {
-            new NordicText(strings).addDraft(lines, planning, season);
+            new LineNotes(strings).addDraft(lines, planning, season);
         }
         else if (planning.getTool() == Tool.SNOWPARK)
         {
@@ -378,9 +378,9 @@ final class PlanningText
                 addRun(lines, resort.runs().get(selection.index()), season);
                 link = access.getRun(selection.index());
             }
-            case TRAIL ->
+            case TRAIL, BLAST ->
             {
-                new NordicText(strings).addTrail(lines, resort, selection.index(), season);
+                new LineNotes(strings).addSelected(lines, planning, season);
                 link = Access.Link.LINKED;
             }
             default ->

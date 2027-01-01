@@ -22,6 +22,7 @@ import java.util.function.IntConsumer;
 import java.util.function.IntPredicate;
 
 import com.b3dgs.snowcracy.map.MapView;
+import com.b3dgs.snowcracy.resort.BlastDraft;
 import com.b3dgs.snowcracy.resort.CannonDraft;
 import com.b3dgs.snowcracy.resort.CannonLine;
 import com.b3dgs.snowcracy.resort.CannonMode;
@@ -41,7 +42,7 @@ import com.b3dgs.snowcracy.resort.RunDraft;
  * What the player is doing on the map: the tool, the points already placed, the lift or the run they would give at the
  * pointer, and the selection. The pointer catches the stations and the runs near it.
  */
-public final class Planning
+public final class Planning // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|ClassFanOut|TrailingComment
 {
     /** The resort. */
     private final ResortEditor editor;
@@ -77,6 +78,8 @@ public final class Planning
     private final CannonTool cannons = new CannonTool();
     /** The cross-country ski trail drawn. */
     private final NordicTool trail = new NordicTool();
+    /** The blasting line drawn. */
+    private final BlastTool blasts = new BlastTool();
     /** Places the snowpark. */
     private final ParkTool parks = new ParkTool();
     /** What is selected, <code>null</code> for nothing. */
@@ -142,12 +145,15 @@ public final class Planning
      */
     public void choose(Tool tool)
     {
-        this.tool = this.tool == tool ? Tool.SELECT : tool;
+        // The blasting lines are drawn from the row of the lifts.
+        final boolean again = this.tool == tool && tool != Tool.BLAST || this.tool == Tool.BLAST && tool == Tool.LIFT;
+        this.tool = again ? Tool.SELECT : tool;
         refusal = Problem.NONE;
         points.clear();
         lifts.clear();
         cannons.cancel();
         trail.clear();
+        blasts.clear();
         selection = null;
         aim();
     }
@@ -188,6 +194,7 @@ public final class Planning
             target = null;
             cannons.leave();
             trail.leave();
+            blasts.leave();
             draft();
         }
     }
@@ -210,6 +217,7 @@ public final class Planning
                 case LIFT -> plan(lifts.click(editor, target));
                 case CANNONS -> plan(cannons.click(editor));
                 case NORDIC -> plan(trail.click(editor, target));
+                case BLAST -> plan(blasts.click(editor));
                 case SNOWPARK ->
                 {
                     tool = parks.click() ? Tool.SELECT : tool;
@@ -229,7 +237,7 @@ public final class Planning
         {
             points.remove(points.size() - 1);
         }
-        else if (lifts.cancel() || cannons.cancel() || trail.cancel())
+        else if (lifts.cancel() || cannons.cancel() || trail.cancel() || blasts.cancel())
         {
             refusal = Problem.NONE;
         }
@@ -251,8 +259,13 @@ public final class Planning
      * @param runs Tells whether a run may be removed, from its index.
      * @param lines Tells whether snow cannons may be removed, from their index.
      * @param loops Tells whether a cross-country ski trail may be removed, from its index.
+     * @param cables Tells whether a blasting line may be removed, from its index.
      */
-    public void remove(IntPredicate lifts, IntPredicate runs, IntPredicate lines, IntPredicate loops)
+    public void remove(IntPredicate lifts,
+                       IntPredicate runs,
+                       IntPredicate lines,
+                       IntPredicate loops,
+                       IntPredicate cables)
     {
         if (selection != null)
         {
@@ -261,6 +274,7 @@ public final class Planning
                 case LIFT -> remove(lifts, editor::removeLift);
                 case RUN -> remove(runs, editor::removeRun);
                 case TRAIL -> remove(loops, editor::removeTrail);
+                case BLAST -> remove(cables, editor::removeBlast);
                 default -> remove(lines, editor::removeCannons);
             }
         }
@@ -277,7 +291,8 @@ public final class Planning
         if (allowed.test(selection.index()))
         {
             remover.accept(selection.index());
-            unselect();
+            selection = null;
+            refusal = Problem.NONE;
             change();
         }
     }
@@ -290,11 +305,13 @@ public final class Planning
         if (editor.isUndoable())
         {
             editor.undo();
-            unselect();
+            selection = null;
+            refusal = Problem.NONE;
             points.clear();
             lifts.clear();
             cannons.cancel();
             trail.clear();
+            blasts.clear();
             change();
         }
     }
@@ -333,10 +350,12 @@ public final class Planning
     public void setLiftType(LiftType type, IntPredicate allowed)
     {
         final Lift selected = getSelectedLift();
-        if (tool == Tool.LIFT)
+        if (tool == Tool.LIFT || tool == Tool.BLAST)
         {
+            blasts.clear();
+            tool = Tool.LIFT;
             lifts.setType(type);
-            draft();
+            aim();
         }
         else if (selected != null && allowed.test(selection.index()))
         {
@@ -446,6 +465,7 @@ public final class Planning
             {
                 case LIFT -> lifts.getPoints();
                 case NORDIC -> trail.getPoints();
+                case BLAST -> blasts.getPoints();
                 default -> List.copyOf(points);
             };
         }
@@ -555,6 +575,7 @@ public final class Planning
         {
             case LIFT -> lifts.isStopped();
             case NORDIC -> trail.isStopped() && target != null;
+            case BLAST -> blasts.isStopped();
             default -> ended && target != null;
         };
     }
@@ -576,7 +597,12 @@ public final class Planning
      */
     public GroundPoint getEnd()
     {
-        return tool == Tool.NORDIC ? trail.getEnd() : lifts.getEnd();
+        return switch (tool)
+        {
+            case NORDIC -> trail.getEnd();
+            case BLAST -> blasts.getEnd();
+            default -> lifts.getEnd();
+        };
     }
 
     /**
@@ -628,6 +654,16 @@ public final class Planning
     public NordicDraft getTrail()
     {
         return trail.getDraft();
+    }
+
+    /**
+     * Get the blasting line drawn.
+     * 
+     * @return The line, <code>null</code> if there is none.
+     */
+    public BlastDraft getBlast()
+    {
+        return blasts.getDraft();
     }
 
     /**
@@ -700,15 +736,6 @@ public final class Planning
     }
 
     /**
-     * Forget what is selected.
-     */
-    private void unselect()
-    {
-        selection = null;
-        refusal = Problem.NONE;
-    }
-
-    /**
      * Place a point of a run: it starts and ends at a station or on another run, and bends elsewhere.
      */
     private void clickRun()
@@ -756,6 +783,7 @@ public final class Planning
         caught = false;
         cannons.leave();
         trail.leave();
+        blasts.leave();
         parks.leave();
         if (!Double.isNaN(pointerX))
         {
@@ -764,6 +792,7 @@ public final class Planning
                 case LIFT, RUN -> aim(findPlace());
                 case CANNONS -> aim(cannons.aim(picker, pointerX, pointerY));
                 case NORDIC -> aim(trail.aim(picker, pointerX, pointerY));
+                case BLAST -> aim(blasts.aim(picker, pointerX, pointerY));
                 case SNOWPARK -> aim(parks.aim(picker, editor.getResort(), pointerX, pointerY));
                 default -> parks.look(picker, pointerX, pointerY);
             }
@@ -822,6 +851,10 @@ public final class Planning
         else
         {
             trail.forget();
+        }
+        if (tool == Tool.BLAST)
+        {
+            blasts.draft(editor, target);
         }
         if (tool == Tool.RUN)
         {

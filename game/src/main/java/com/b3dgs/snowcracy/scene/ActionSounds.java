@@ -42,6 +42,8 @@ final class ActionSounds
     private int cannons;
     /** The cross-country ski trails before a click. */
     private int trails;
+    /** The blasting lines before a click. */
+    private int blasts;
     /** The points drawn before a click. */
     private int points;
     /** The changes before a click or a command. */
@@ -80,6 +82,7 @@ final class ActionSounds
         runs = before.runs().size();
         cannons = before.cannons().size();
         trails = before.trails().size();
+        blasts = before.blasts().size();
         points = planning.getPoints().size();
         planning.click();
         sounds.play(findEffect(planning));
@@ -220,7 +223,7 @@ final class ActionSounds
     {
         final Resort after = planning.getEditor().getResort();
         final Effect effect;
-        if (after.lifts().size() > lifts)
+        if (after.lifts().size() > lifts || after.blasts().size() > blasts)
         {
             effect = Effect.LIFT;
         }
