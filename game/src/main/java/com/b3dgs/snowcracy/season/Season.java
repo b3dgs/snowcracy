@@ -461,6 +461,16 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
     }
 
     /**
+     * Get the snowpark.
+     * 
+     * @return Its plan and its day.
+     */
+    public SnowparkDays getPark()
+    {
+        return days.getPark();
+    }
+
+    /**
      * Get how the visitors reach the resort.
      * 
      * @return The road, the car parks away from the town and the shuttles.
@@ -530,17 +540,6 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
     public boolean isCannonRemovable(int index)
     {
         return days.isCannonRemovable(index);
-    }
-
-    /**
-     * Get the least snow under snow cannons, fallen and made.
-     * 
-     * @param index The index of the cannons.
-     * @return The depth, in centimeters.
-     */
-    public double getCannonDepth(int index)
-    {
-        return days.getCannonDepth(index);
     }
 
     /**

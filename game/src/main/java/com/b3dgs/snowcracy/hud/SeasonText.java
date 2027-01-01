@@ -409,7 +409,8 @@ final class SeasonText
         }
         if (work.status() != CannonStatus.PLANNED)
         {
-            lines.add(format("info.cannon_snow", round(Math.floor(season.getCannonDepth(index)))));
+            final double depth = season.getSnowmaking().getLeastDepth(index, season.getSnowpack());
+            lines.add(format("info.cannon_snow", round(Math.floor(depth))));
         }
     }
 

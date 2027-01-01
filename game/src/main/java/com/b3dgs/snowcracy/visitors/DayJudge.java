@@ -23,6 +23,7 @@ import java.util.function.ToDoubleFunction;
 
 import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.resort.GroundPoint;
+import com.b3dgs.snowcracy.snowpark.ParkDay;
 import com.b3dgs.snowcracy.terrain.Exposure;
 import com.b3dgs.snowcracy.terrain.Terrain;
 import com.b3dgs.snowcracy.weather.SnowDay;
@@ -77,6 +78,10 @@ final class DayJudge
     private final double mood;
     /** How the visitors reached the lifts. */
     private final Arrival arrival;
+    /** What riders do with the snowpark, <code>null</code> before it is known. */
+    private Riding riding;
+    /** The snowpark. */
+    private ParkDay park = ParkDay.NONE;
 
     /**
      * Judge a day.
@@ -114,6 +119,18 @@ final class DayJudge
             marks[Concern.WEATHER.ordinal()] = rules.skies().get(snow.getWeather().sky()).doubleValue() - cold;
             joined[level.ordinal()] = marks;
         }
+    }
+
+    /**
+     * Take in the snowpark, for those who like to ride there.
+     * 
+     * @param rider What they do with it.
+     * @param today The snowpark of the day.
+     */
+    void ride(Riding rider, ParkDay today)
+    {
+        riding = rider;
+        park = today;
     }
 
     /**
@@ -316,7 +333,14 @@ final class DayJudge
         verdict.add(taught ? 1 : Maths.mix(1, rules.school().missing(), learning), 1, Reason.SCHOOL, 1);
         verdict.add(mood, 1, Reason.EVENT, 1);
         final double pleasure = taught ? rules.school().pleasure() * learning : 0;
-        party.setToday(Maths.mix(verdict.getOpinion(), 1, pleasure), verdict.getReason());
+        final double riders = park.getOpen().isEmpty() ? 0 : (double) party.getRiders() / party.getSize();
+        double fun = 0;
+        if (riders > 0)
+        {
+            verdict.add(Maths.mix(1, Maths.mix(riding.missing(), 1, park.getRoom()), riders), 1, Reason.PARK, 1);
+            fun = riding.pleasure() * riders * park.getAppeal(level::getTaste) * park.getRoom();
+        }
+        party.setToday(Maths.mix(Maths.mix(verdict.getOpinion(), 1, pleasure), 1, fun), verdict.getReason());
     }
 
     /**

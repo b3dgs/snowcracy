@@ -19,6 +19,7 @@ package com.b3dgs.snowcracy.planning;
 import com.b3dgs.snowcracy.resort.CannonDraft;
 import com.b3dgs.snowcracy.resort.CannonMode;
 import com.b3dgs.snowcracy.resort.CannonType;
+import com.b3dgs.snowcracy.resort.GroundPoint;
 import com.b3dgs.snowcracy.resort.Problem;
 import com.b3dgs.snowcracy.resort.ResortEditor;
 
@@ -77,10 +78,12 @@ final class CannonTool
      * @param picker Finds the runs.
      * @param x The column of the pointer, in pixels.
      * @param y The line of the pointer, in pixels.
+     * @return The place, <code>null</code> away from the runs.
      */
-    void aim(Picker picker, double x, double y)
+    GroundPoint aim(Picker picker, double x, double y)
     {
         target = first == null ? picker.findRunPlace(x, y) : picker.follow(first.path(), x, y);
+        return target == null ? null : target.getPoint();
     }
 
     /**

@@ -1,0 +1,60 @@
+{
+  "format": "game.snowpark",
+  "version": 1,
+  "gentlest": 8.0,
+  "steepest": 38.0,
+  "gusts": 60.0,
+  "care": 0.002,
+  "again": 0.6,
+  "enough": 4.0,
+  "features": {
+    "box": {
+      "price": 15000,
+      "riders": 60,
+      "appeal": 1.0,
+      "snow": 20.0
+    },
+    "rainbow": {
+      "price": 18000,
+      "riders": 60,
+      "appeal": 1.0,
+      "snow": 20.0
+    },
+    "rail": {
+      "price": 12000,
+      "riders": 60,
+      "appeal": 1.0,
+      "snow": 20.0
+    },
+    "kink": {
+      "price": 20000,
+      "riders": 50,
+      "appeal": 1.2,
+      "snow": 20.0
+    },
+    "jump_small": {
+      "price": 25000,
+      "riders": 100,
+      "appeal": 1.3,
+      "snow": 30.0
+    },
+    "jump_medium": {
+      "price": 60000,
+      "riders": 100,
+      "appeal": 1.7,
+      "snow": 40.0
+    },
+    "jump_big": {
+      "price": 140000,
+      "riders": 80,
+      "appeal": 2.2,
+      "snow": 50.0
+    },
+    "halfpipe": {
+      "price": 400000,
+      "riders": 160,
+      "appeal": 3.0,
+      "snow": 60.0
+    }
+  }
+}

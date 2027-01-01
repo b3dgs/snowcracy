@@ -16,6 +16,7 @@
  */
 package com.b3dgs.snowcracy.season;
 
+import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.resort.Station;
 import com.b3dgs.snowcracy.terrain.Exposure;
 import com.b3dgs.snowcracy.terrain.Terrain;
@@ -38,5 +39,29 @@ public record Site(double altitude, Exposure exposure)
     static Site of(Station station, Terrain terrain)
     {
         return new Site(station.altitude(), terrain.getExposure(station.x(), station.y()));
+    }
+
+    /**
+     * Get the place of the highest station, or of the summit without any lift.
+     * 
+     * @param resort The resort.
+     * @param terrain The ground.
+     * @return The place.
+     */
+    static Site ofTop(Resort resort, Terrain terrain)
+    {
+        if (resort.lifts().isEmpty())
+        {
+            return new Site(terrain.getBase() + terrain.getRise(), terrain.getSettings().exposure());
+        }
+        Station top = resort.stations().get(0);
+        for (final Station station : resort.stations())
+        {
+            if (station.altitude() > top.altitude())
+            {
+                top = station;
+            }
+        }
+        return of(top, terrain);
     }
 }

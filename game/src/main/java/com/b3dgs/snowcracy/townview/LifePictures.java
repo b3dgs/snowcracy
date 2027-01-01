@@ -21,6 +21,7 @@ import java.util.List;
 
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.snowcracy.isometric.Bitmap;
 import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.numeric.Pause;
 import com.b3dgs.snowcracy.townlife.Look;

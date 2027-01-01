@@ -18,20 +18,16 @@ package com.b3dgs.snowcracy.hud;
 
 import java.util.List;
 
-import com.b3dgs.lionengine.StringTable;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.snowcracy.overlay.Caption;
 import com.b3dgs.snowcracy.overlay.Fonts;
-import com.b3dgs.snowcracy.season.Season;
-import com.b3dgs.snowcracy.town.TownPlanning;
 
 /**
- * The card of the town: what the visitors use today, or the building chosen or selected. It has one size for all it can
- * show.
+ * A card with a title, figures with their names, and a sentence. It has one size for all it can show.
  */
-final class TownCard
+final class FigureCard
 {
     /** The color of the names of the figures. */
     private static final int NAMES_COLOR = 0xFFB9C8E6;
@@ -43,7 +39,7 @@ final class TownCard
     /** The fonts. */
     private final Fonts fonts;
     /** The texts. */
-    private final TownCardText text;
+    private final FigureText text;
     /** The title. */
     private final Label title;
     /** The names of the figures. */
@@ -68,13 +64,13 @@ final class TownCard
      * 
      * @param textures The textures of the renderer.
      * @param fonts The fonts.
-     * @param strings The texts.
+     * @param text What it tells.
      */
-    TownCard(TextureStore textures, Fonts fonts, StringTable strings)
+    FigureCard(TextureStore textures, Fonts fonts, FigureText text)
     {
         super();
         this.fonts = fonts;
-        text = new TownCardText(strings);
+        this.text = text;
         title = new Label(textures, fonts);
         names = new Label(textures, fonts);
         figures = new Label(textures, fonts);
@@ -82,15 +78,12 @@ final class TownCard
     }
 
     /**
-     * Show the town.
+     * Show the figures as they are now.
      * 
-     * @param planning What the player does in the town.
-     * @param season The days.
      * @param size The size of the letters, in pixels.
      */
-    void show(TownPlanning planning, Season season, int size)
+    void show(int size)
     {
-        text.read(planning, season);
         title.show(List.of(text.getTitle()), size, Hud.PLATE, Hud.TEXT);
         names.show(text.getNames(), size, Hud.PLATE, NAMES_COLOR);
         figures.showFigures(text.getFigures(), size, Hud.PLATE, Hud.TEXT);

@@ -114,6 +114,10 @@ final class PlanningText
         {
             addCannons(lines, planning);
         }
+        else if (planning.getTool() == Tool.SNOWPARK)
+        {
+            addPark(lines, planning);
+        }
         else if (planning.getSelection() != null)
         {
             addSelection(lines, planning, season.getBudget().getPrices());
@@ -322,6 +326,22 @@ final class PlanningText
         if (planning.getCannons() != null)
         {
             addProblem(lines, planning.getCannons().problem());
+        }
+    }
+
+    /**
+     * Add what to do to place the snowpark.
+     * 
+     * @param lines The lines.
+     * @param planning What the player is doing.
+     */
+    private void addPark(List<String> lines, Planning planning)
+    {
+        lines.add(strings.get(planning.getEditor().getResort().runs().isEmpty() ? "hint.park_none" : "hint.park_run"));
+        final String problem = planning.getParkTool().getProblem().getKey();
+        if (!problem.isEmpty())
+        {
+            lines.add(strings.get(problem));
         }
     }
 

@@ -109,5 +109,23 @@
     "carpet": 1.5,
     "elsewhere": 0.5,
     "pupils": 8
+  },
+  "riding": {
+    "skis": {
+      "beginner": 0.02,
+      "intermediate": 0.08,
+      "advanced": 0.14,
+      "expert": 0.18
+    },
+    "boards": {
+      "beginner": 0.15,
+      "intermediate": 0.4,
+      "advanced": 0.55,
+      "expert": 0.6
+    },
+    "pleasure": 0.5,
+    "missing": 0.88,
+    "risk": 2.0,
+    "draw": 0.08
   }
 }

@@ -44,7 +44,7 @@ import com.b3dgs.snowcracy.town.StructureType;
 import com.b3dgs.snowcracy.town.TownPlanning;
 
 /**
- * Test {@link TownHud}, {@link TownCard} and {@link TownText}.
+ * Test {@link TownHud}, {@link TownCardText} and {@link TownText}.
  */
 final class TownHudTest
 {
@@ -218,7 +218,7 @@ final class TownHudTest
      * @param card The card, at the top right of the frame.
      * @return The height, in pixels.
      */
-    private static int getHeight(TownCard card)
+    private static int getHeight(FigureCard card)
     {
         int y = 0;
         while (card.contains(WIDTH - 1.0, y))
@@ -237,8 +237,10 @@ final class TownHudTest
         for (final String language : Strings.LANGUAGES)
         {
             final StringTable strings = Strings.load(resources, language);
-            final TownCard card = new TownCard(new RecordingBackend().getTextureStore(), fonts, strings);
-            card.show(planning, season, SIZE);
+            final TownCardText text = new TownCardText(strings);
+            final FigureCard card = new FigureCard(new RecordingBackend().getTextureStore(), fonts, text);
+            text.read(planning, season);
+            card.show(SIZE);
             assertTrue(card.getLeast() <= card.getWidth(), language);
             card.setPlace(WIDTH, 0, 0, HEIGHT);
             final int height = getHeight(card);
@@ -247,13 +249,15 @@ final class TownHudTest
                 if (!type.isLandmark())
                 {
                     planning.choose(type);
-                    card.show(planning, season, SIZE);
+                    text.read(planning, season);
+                    card.show(SIZE);
                     assertTrue(card.getLeast() <= card.getWidth(), language + type);
                     assertEquals(height, getHeight(card));
                 }
             }
             planning.chooseRoad();
-            card.show(planning, season, SIZE);
+            text.read(planning, season);
+            card.show(SIZE);
             assertTrue(card.getLeast() <= card.getWidth(), language);
             planning.cancel();
             card.close();

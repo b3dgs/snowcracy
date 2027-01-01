@@ -43,6 +43,8 @@ import com.b3dgs.snowcracy.resort.Path;
 import com.b3dgs.snowcracy.resort.Problem;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.resort.Run;
+import com.b3dgs.snowcracy.snowpark.ParkEditor;
+import com.b3dgs.snowcracy.snowpark.TestPark;
 
 /**
  * Test {@link Planning}.
@@ -569,5 +571,34 @@ final class PlanningTest
         planning.undo();
         assertNull(planning.getSelectedLift());
         assertEquals(before, getResort().lifts().get(0));
+    }
+
+    /**
+     * Test that the snowpark is placed on a run with one click, that its sign is then found, and that it is moved.
+     */
+    @Test
+    void testPark()
+    {
+        planning.choose(Tool.SNOWPARK);
+        planning.move(1, 1);
+        planning.click();
+        assertFalse(planning.getParkTool().isOnSign(), "There is no snowpark on this map");
+
+        final ParkEditor park = new ParkEditor(TestArea.TERRAIN, TestPark.RULES, this::getResort);
+        planning.getParkTool().setPark(park);
+        build();
+        planning.choose(Tool.SNOWPARK);
+        click(new GroundPoint(town.x() + 900, town.y() + 700));
+        assertNull(planning.getParkTool().getSite());
+        assertFalse(park.isPlaced());
+
+        final GroundPoint place = TestPark.find(park, getResort(), 0).getPlace();
+        click(place);
+        assertTrue(park.isPlaced());
+        assertEquals(Tool.SELECT, planning.getTool());
+        move(park.getSign());
+        assertTrue(planning.getParkTool().isOnSign());
+        planning.move(1, 1);
+        assertFalse(planning.getParkTool().isOnSign());
     }
 }

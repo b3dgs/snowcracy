@@ -99,6 +99,7 @@ final class Controls
                                     .bind(getAction(Command.REMOVE), Key.DELETE, Key.BACKSPACE)
                                     .bind(getAction(Command.UNDO), Key.U)
                                     .bind(getAction(Command.TOWN), Key.T)
+                                    .bind(getAction(Command.SNOWPARK), Key.F)
                                     .bind(getAction(Command.VISITORS), Key.V)
                                     .bind(getAction(Command.BUDGET), Key.B)
                                     .bind(getAction(Command.STAFF), Key.W)

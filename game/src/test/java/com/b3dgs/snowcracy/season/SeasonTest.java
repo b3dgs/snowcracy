@@ -41,9 +41,14 @@ import com.b3dgs.snowcracy.map.TestArea;
 import com.b3dgs.snowcracy.operation.Status;
 import com.b3dgs.snowcracy.resort.GroundPoint;
 import com.b3dgs.snowcracy.resort.LiftType;
+import com.b3dgs.snowcracy.resort.ResortEditor;
 import com.b3dgs.snowcracy.resort.Station;
 import com.b3dgs.snowcracy.save.StateReader;
 import com.b3dgs.snowcracy.save.StateWriter;
+import com.b3dgs.snowcracy.snowpark.Feature;
+import com.b3dgs.snowcracy.snowpark.Fixture;
+import com.b3dgs.snowcracy.snowpark.ParkStatus;
+import com.b3dgs.snowcracy.snowpark.TestPark;
 
 /**
  * Test {@link Season}.
@@ -472,5 +477,50 @@ final class SeasonTest
             count++;
         }
         return count;
+    }
+
+    /**
+     * Test that the snowpark is paid and shaped in the next night, in the works season and in winter.
+     */
+    @Test
+    void testPark()
+    {
+        final ResortEditor editor = map.getEditor();
+        final long before = season.getBudget().getPlanned(editor.getResort());
+        TestPark.fill(season.getPark().getEditor(), editor.getResort());
+        season.refresh();
+        final long price = season.getPark().getEditor().getPlanned();
+        assertTrue(price > 0);
+        assertEquals(before + price, season.getBudget().getPlanned(editor.getResort()));
+        assertEquals(ParkStatus.PLANNED, season.getPark().getToday().getStatus());
+        final long cash = season.getBudget().getCash();
+        season.togglePause();
+        season.update(season.getRules().calendar().pace().daySeconds() * 1.01, true);
+        assertEquals(0, season.getPark().getEditor().getPlanned());
+        assertTrue(season.getPark().getEditor().isShaped());
+        assertTrue(season.getBudget().getCash() <= cash - price);
+
+        while (!season.isWinter())
+        {
+            if (season.isPaused())
+            {
+                season.togglePause();
+            }
+            season.update(STEP, true);
+        }
+        final Fixture box = new Fixture(Feature.BOX, 33, 8);
+        assertTrue(season.getPark().getEditor().add(box));
+        season.refresh();
+        assertFalse(season.getPark().getEditor().isBuilt(box));
+        final int day = season.getDate().number();
+        while (season.getDate().number() == day)
+        {
+            if (season.isPaused())
+            {
+                season.togglePause();
+            }
+            season.update(STEP, true);
+        }
+        assertTrue(season.getPark().getEditor().isBuilt(box));
     }
 }

@@ -54,6 +54,8 @@ import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.resort.ResortEditor;
 import com.b3dgs.snowcracy.season.Season;
 import com.b3dgs.snowcracy.season.SeasonRules;
+import com.b3dgs.snowcracy.snowpark.Feature;
+import com.b3dgs.snowcracy.snowpark.TestPark;
 import com.b3dgs.snowcracy.terrain.Area;
 import com.b3dgs.snowcracy.terrain.MapSettings;
 import com.b3dgs.snowcracy.terrain.Terrain;
@@ -356,5 +358,26 @@ final class SavedGameTest
         check(map, Start.DEVELOPED, season, 60);
         assertTrue(season.getBudget().getLoan().getOwed() > 0);
         check(map, Start.DEVELOPED, season, 20);
+    }
+
+    /**
+     * Test that the snowpark goes on the same way: what is planned, then what is shaped and ridden.
+     */
+    @Test
+    void testPark()
+    {
+        final PisteMap map = TestArea.create(Start.DEVELOPED);
+        final Season season = TestArea.createSeason(map, true);
+        TestPark.fill(season.getPark().getEditor(), map.getEditor().getResort());
+        season.refresh();
+        check(map, Start.DEVELOPED, season, 70);
+        assertEquals(Feature.values().length, season.getPark().getEditor().getPlan().fixtures().size());
+        assertEquals(0, season.getPark().getEditor().getPlanned());
+        for (int i = 0; i < 30 && season.getPark().getToday().getRiders() == 0; i++)
+        {
+            pass(season, 1);
+        }
+        assertTrue(season.getPark().getToday().getRiders() > 0);
+        check(map, Start.DEVELOPED, season, 10);
     }
 }

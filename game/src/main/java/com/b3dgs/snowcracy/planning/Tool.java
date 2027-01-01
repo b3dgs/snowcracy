@@ -28,5 +28,7 @@ public enum Tool
     /** It places the top, a bend or the bottom of a run. */
     RUN,
     /** It places the first or the last snow cannon along a run. */
-    CANNONS
+    CANNONS,
+    /** It places the snowpark on a run. */
+    SNOWPARK
 }

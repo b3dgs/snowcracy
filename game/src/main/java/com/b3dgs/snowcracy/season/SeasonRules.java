@@ -28,6 +28,7 @@ import com.b3dgs.snowcracy.maintenance.MaintenanceRules;
 import com.b3dgs.snowcracy.operation.OperationRules;
 import com.b3dgs.snowcracy.road.RoadRules;
 import com.b3dgs.snowcracy.snowmaking.SnowmakingRules;
+import com.b3dgs.snowcracy.snowpark.ParkRules;
 import com.b3dgs.snowcracy.staff.StaffRules;
 import com.b3dgs.snowcracy.town.TownRules;
 import com.b3dgs.snowcracy.visitors.VisitorRules;
@@ -46,6 +47,7 @@ import com.b3dgs.snowcracy.weather.Climate;
  * @param visitors What the visitors follow.
  * @param prices What things cost, and what the money follows.
  * @param town What the buildings of the town cost and offer.
+ * @param park What the snowpark follows.
  * @param events What happens by chance.
  * @param goals What the player can aim for.
  * @param difficulty How heavily each thing weighs in these rules.
@@ -60,6 +62,7 @@ public record SeasonRules(Calendar calendar,
                           VisitorRules visitors,
                           Prices prices,
                           TownRules town,
+                          ParkRules park,
                           EventRules events,
                           GoalRules goals,
                           Difficulty difficulty)
@@ -88,6 +91,7 @@ public record SeasonRules(Calendar calendar,
                                VisitorRules.read(resources.readJson(new ResourceKey("season/visitors.json"), reader)),
                                Prices.load(resources),
                                TownRules.load(resources),
+                               ParkRules.read(resources.readJson(new ResourceKey("season/snowpark.json"), reader)),
                                EventRules.read(resources.readJson(new ResourceKey("season/events.json"), reader)),
                                GoalRules.read(resources.readJson(new ResourceKey("season/goals.json"), reader)),
                                Difficulty.USUAL);
@@ -111,6 +115,7 @@ public record SeasonRules(Calendar calendar,
                                visitors.weigh(weights),
                                prices.weigh(weights),
                                town.weigh(weights),
+                               park.weigh(weights),
                                events.weigh(weights),
                                goals,
                                weights);

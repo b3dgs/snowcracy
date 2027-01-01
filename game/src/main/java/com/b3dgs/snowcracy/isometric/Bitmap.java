@@ -14,7 +14,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.snowcracy.townview;
+package com.b3dgs.snowcracy.isometric;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -31,7 +31,7 @@ import com.b3dgs.snowcracy.numeric.PausedStream;
 /**
  * A picture with transparent parts, that can be made smaller and mixed with another one.
  */
-final class Bitmap
+public final class Bitmap
 {
     /** The largest value of a channel. */
     private static final int MOST = 0xFF;
@@ -58,7 +58,7 @@ final class Bitmap
      * @param width The width, in pixels.
      * @param pixels The colors, row by row, kept as they are.
      */
-    Bitmap(int width, int... pixels)
+    public Bitmap(int width, int... pixels)
     {
         super();
         this.width = width;
@@ -75,7 +75,7 @@ final class Bitmap
      * @return The picture.
      * @throws UncheckedIOException If it cannot be read.
      */
-    static Bitmap read(Resources resources, ResourceKey key, Pause pause)
+    public static Bitmap read(Resources resources, ResourceKey key, Pause pause)
     {
         try (InputStream input = new PausedStream(resources.open(key), pause))
         {
@@ -93,7 +93,7 @@ final class Bitmap
      * 
      * @return The width, in pixels.
      */
-    int getWidth()
+    public int getWidth()
     {
         return width;
     }
@@ -103,7 +103,7 @@ final class Bitmap
      * 
      * @return The height, in pixels.
      */
-    int getHeight()
+    public int getHeight()
     {
         return height;
     }
@@ -113,7 +113,7 @@ final class Bitmap
      * 
      * @return The colors, row by row, not to be changed.
      */
-    int[] getPixels()
+    public int[] getPixels()
     {
         return pixels;
     }
@@ -127,7 +127,7 @@ final class Bitmap
      * @param high Its height, in pixels.
      * @return The part.
      */
-    Bitmap cut(int left, int top, int wide, int high)
+    public Bitmap cut(int left, int top, int wide, int high)
     {
         final int[] part = new int[wide * high];
         for (int y = 0; y < high; y++)
@@ -145,7 +145,7 @@ final class Bitmap
      * @param pause Stops for a moment from time to time.
      * @return The other picture.
      */
-    Bitmap resize(int wide, int high, Pause pause)
+    public Bitmap resize(int wide, int high, Pause pause)
     {
         if (wide == width && high == height)
         {
@@ -225,7 +225,7 @@ final class Bitmap
      * @param pause Stops for a moment from time to time.
      * @return The mix.
      */
-    Bitmap mix(Bitmap other, double share, Pause pause)
+    public Bitmap mix(Bitmap other, double share, Pause pause)
     {
         if (share <= 0 || share >= 1)
         {

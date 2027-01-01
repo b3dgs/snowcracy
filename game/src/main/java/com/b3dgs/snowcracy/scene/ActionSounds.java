@@ -24,6 +24,7 @@ import com.b3dgs.snowcracy.hud.Command;
 import com.b3dgs.snowcracy.planning.Planning;
 import com.b3dgs.snowcracy.planning.Tool;
 import com.b3dgs.snowcracy.resort.Resort;
+import com.b3dgs.snowcracy.snowpark.ParkPlanning;
 import com.b3dgs.snowcracy.town.TownPlanning;
 
 /**
@@ -88,7 +89,7 @@ final class ActionSounds
      */
     void click(TownPlanning planning)
     {
-        remember(planning);
+        remember(planning.getTown().getChanges());
         final boolean started = planning.isRoadStarted();
         planning.click();
         final Effect effect;
@@ -118,13 +119,38 @@ final class ActionSounds
     }
 
     /**
-     * Remember the town before a command.
+     * Remember the town or the snowpark before a command.
+     * 
+     * @param before Its changes.
+     */
+    void remember(int before)
+    {
+        changes = before;
+    }
+
+    /**
+     * Click on the snowpark.
      * 
      * @param planning What the player does there.
      */
-    void remember(TownPlanning planning)
+    void click(ParkPlanning planning)
     {
-        changes = planning.getTown().getChanges();
+        remember(planning.getPark().getChanges());
+        planning.click();
+        final Effect effect;
+        if (planning.getPark().getChanges() != changes)
+        {
+            effect = Effect.BUILD;
+        }
+        else if (planning.isPlacing())
+        {
+            effect = Effect.REFUSE;
+        }
+        else
+        {
+            effect = planning.getSelected() == null ? null : Effect.TICK;
+        }
+        sounds.play(effect);
     }
 
     /**
@@ -138,7 +164,7 @@ final class ActionSounds
         final Effect effect = switch (command)
         {
             case REMOVE, UNDO -> after == changes ? Effect.REFUSE : Effect.ERASE;
-            case TOWN, NEW, SETUP_START, LEFTWARD, RIGHTWARD, ACROSS -> Effect.UNFOLD;
+            case TOWN, SNOWPARK, PARK_MOVE, NEW, SETUP_START, LEFTWARD, RIGHTWARD, ACROSS -> Effect.UNFOLD;
             case BORROW, REPAY, EVENT_ACT -> Effect.COINS;
             // The wheel would repeat it.
             case CLOSER, FARTHER -> null;

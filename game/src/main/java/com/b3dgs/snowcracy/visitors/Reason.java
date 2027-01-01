@@ -45,6 +45,8 @@ public enum Reason
     RENTAL("reason.rental"),
     /** There was no place left at the ski school. */
     SCHOOL("reason.school"),
+    /** The snowpark has too little room. */
+    PARK("reason.park"),
     /** The lifts that pull their skiers are tiring on a snowboard. */
     DRAG("reason.drag"),
     /** What happens in the resort spoils the day. */

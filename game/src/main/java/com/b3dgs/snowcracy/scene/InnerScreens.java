@@ -1,0 +1,81 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.snowcracy.scene;
+
+import com.b3dgs.snowcracy.hud.Command;
+import com.b3dgs.snowcracy.season.Season;
+
+/**
+ * The places seen from close in place of the map, one at a time: the town and the snowpark.
+ * 
+ * @param town The town.
+ * @param park The snowpark.
+ */
+record InnerScreens(TownScreen town, ParkScreen park)
+{
+    /**
+     * Get the place shown.
+     * 
+     * @return Its screen, <code>null</code> for the map.
+     */
+    InnerScreen getOpen()
+    {
+        final InnerScreen other = park.isOpen() ? park : null;
+        return town.isOpen() ? town : other;
+    }
+
+    /**
+     * Find the place a button shows. A snowpark without a run is placed first.
+     * 
+     * @param command The command of the button: {@link Command#PARK_MOVE} places the park on another run.
+     * @param season The days.
+     * @return Its screen, <code>null</code> to place the snowpark on a run.
+     */
+    InnerScreen find(Command command, Season season)
+    {
+        final boolean placed = park.isOpen() || season.getPark().getEditor().getSite() != null;
+        final InnerScreen other = command == Command.SNOWPARK && placed ? park : null;
+        return command == Command.TOWN ? town : other;
+    }
+
+    /**
+     * Give the places the size of the frame.
+     */
+    void fit()
+    {
+        town.fit();
+        park.fit();
+    }
+
+    /**
+     * Go back to the map.
+     */
+    void leave()
+    {
+        town.leave();
+        park.leave();
+    }
+
+    /**
+     * Release the pictures.
+     */
+    void close()
+    {
+        town.close();
+        park.close();
+    }
+}

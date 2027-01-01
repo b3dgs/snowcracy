@@ -178,7 +178,7 @@ public final class Path
      * @param distance The distance from the start, in meters.
      * @return Its index, the one of an end when the distance is out of the line.
      */
-    int getIndex(double distance)
+    public int getIndex(double distance)
     {
         double length = 0;
         int index = 0;
@@ -197,7 +197,7 @@ public final class Path
      * @param side The distance to the line, in meters.
      * @return The place.
      */
-    GroundPoint getSide(double distance, double side)
+    public GroundPoint getSide(double distance, double side)
     {
         final int index = Math.min(getIndex(distance), xs.length - 2);
         final double dx = xs[index + 1] - xs[index];

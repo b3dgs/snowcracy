@@ -18,6 +18,7 @@ package com.b3dgs.snowcracy.townview;
 
 import com.b3dgs.lionengine.RandomSource;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.snowcracy.isometric.Atlas;
 import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.town.Structure;
 import com.b3dgs.snowcracy.town.StructureType;
@@ -263,7 +264,7 @@ final class LifePainter
      */
     private boolean draw(CommandBuffer commands, int picture, double x, double y, double high, float alpha)
     {
-        final TownSheet.Region region = sheet.getFrame(picture);
+        final Atlas.Region region = sheet.getFrame(picture);
         final double left = Math.rint(getColumn(x, y)) + sheet.getLeft(picture);
         final double top = Math.rint(getLine(x, y, high)) + sheet.getTop(picture);
         final boolean seen = isSeen(left, top, region);
@@ -284,7 +285,7 @@ final class LifePainter
      * @param region The picture.
      * @return <code>true</code> if a part of it is.
      */
-    private boolean isSeen(double left, double top, TownSheet.Region region)
+    private boolean isSeen(double left, double top, Atlas.Region region)
     {
         return left + region.width() > 0 && left < camera.getFrameWidth()
                && top + region.height() > 0 && top < camera.getFrameHeight();
@@ -377,7 +378,7 @@ final class LifePainter
         final double x = structure.tx() + (chimney.x() + away) / Corner.CELL;
         final double y = structure.ty() + (chimney.y() + away) / Corner.CELL;
         final double scale = SMALL + GROWTH * age;
-        final TownSheet.Region region = sheet.getFrame(LifePictures.SMOKE);
+        final Atlas.Region region = sheet.getFrame(LifePictures.SMOKE);
         final double left = getColumn(x, y) - region.width() * scale / 2;
         final double top = getLine(x, y, chimney.z() + RISE * age) - region.height() * scale / 2;
         if (isSeen(left, top, region))

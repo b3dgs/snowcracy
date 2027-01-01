@@ -97,6 +97,7 @@ final class Estate
         if (plannings[index] == null)
         {
             plannings[index] = new Planning(partner.map().getEditor(), view);
+            plannings[index].getParkTool().setPark(partner.season().getPark().getEditor());
         }
         else
         {

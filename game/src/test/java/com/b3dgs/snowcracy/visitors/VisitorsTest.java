@@ -49,6 +49,11 @@ import com.b3dgs.snowcracy.school.Lessons;
 import com.b3dgs.snowcracy.school.SchoolDay;
 import com.b3dgs.snowcracy.school.SchoolRules;
 import com.b3dgs.snowcracy.season.SeasonRules;
+import com.b3dgs.snowcracy.snowpark.Feature;
+import com.b3dgs.snowcracy.snowpark.Fixture;
+import com.b3dgs.snowcracy.snowpark.ParkDay;
+import com.b3dgs.snowcracy.snowpark.ParkEditor;
+import com.b3dgs.snowcracy.snowpark.TestPark;
 import com.b3dgs.snowcracy.terrain.Terrain;
 import com.b3dgs.snowcracy.town.Amenities;
 import com.b3dgs.snowcracy.town.Service;
@@ -678,5 +683,71 @@ final class VisitorsTest
         bad.judge(party);
         assertTrue(party.getSatisfaction() < before);
         assertTrue(bad.getDanger(SkiLevel.INTERMEDIATE) > good.getDanger(SkiLevel.INTERMEDIATE));
+    }
+
+    /**
+     * Judge the same day with a snowpark.
+     * 
+     * @param park The snowpark of the day.
+     * @return The visitors.
+     */
+    private Visitors ride(ParkDay park)
+    {
+        final Visitors guests = RULES.visitors().create(terrain);
+        guests.setPark(ParkDay.NONE);
+        guests.come(editor.getResort(), operation, getDay(GameDate.SATURDAY), true, FINE, 1);
+        guests.setPark(park);
+        guests.open(editor.getResort(), operation);
+        guests.ski(getSnow(FINE), Offer.USUAL);
+        guests.judge();
+        return guests;
+    }
+
+    /**
+     * Count the parties who regret the snowpark.
+     * 
+     * @param guests The visitors.
+     * @return The parties for whom it is the worst of the day.
+     */
+    private static long countPark(Visitors guests)
+    {
+        return guests.getParties().stream().filter(party -> party.getReason() == Reason.PARK).count();
+    }
+
+    /**
+     * Test that a snowpark pleases those who ride, more of them on a snowboard, and that one that is too small does not.
+     */
+    @Test
+    void testPark()
+    {
+        final Visitors without = ride(ParkDay.NONE);
+        final ParkDay large = new ParkDay(TestPark.create(editor.getResort()), true, 200, 0);
+        final Visitors with = ride(large);
+        assertTrue(large.getRiders() > 0);
+        assertEquals(without.getParties().size(), with.getParties().size());
+        final double[] riders = new double[2];
+        final double[] people = new double[2];
+        for (final Party party : with.getParties())
+        {
+            assertTrue(party.getRiders() <= party.getSize());
+            final double boards = (double) party.getBoarders() / party.getSize();
+            riders[0] += party.getRiders() * (1 - boards);
+            riders[1] += party.getRiders() * boards;
+            people[0] += party.getSize() * (1 - boards);
+            people[1] += party.getSize() * boards;
+        }
+        assertTrue(riders[1] / people[1] > riders[0] / people[0]);
+
+        final ParkEditor small = new ParkEditor(terrain, TestPark.RULES, editor::getResort);
+        small.place(TestPark.find(small, editor.getResort(), 0));
+        small.add(new Fixture(Feature.BOX, 5, 5));
+        small.build();
+        final ParkDay full = new ParkDay(small, true, 200, 0);
+        final Visitors crowded = ride(full);
+        assertTrue(full.getRoom() < 0.5, () -> full.getRiders() + " riders");
+        assertTrue(with.getSummary().getSatisfaction() > crowded.getSummary().getSatisfaction());
+        assertTrue(with.getSummary().getSatisfaction() >= without.getSummary().getSatisfaction());
+        assertTrue(countPark(crowded) > countPark(with));
+        assertEquals(0, countPark(without));
     }
 }

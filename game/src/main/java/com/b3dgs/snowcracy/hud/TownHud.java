@@ -19,8 +19,6 @@ package com.b3dgs.snowcracy.hud;
 import java.util.List;
 
 import com.b3dgs.lionengine.StringTable;
-import com.b3dgs.lionengine.render.CommandBuffer;
-import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.snowcracy.audio.Volumes;
@@ -30,46 +28,16 @@ import com.b3dgs.snowcracy.season.Season;
 import com.b3dgs.snowcracy.town.TownPlanning;
 
 /**
- * The buttons and the panels over the town: the tools at the right, the buildings under the panel at the top, the day
- * at the bottom, and the card of the town, of the budget or of the ski school.
+ * The buttons and the panels over the town: its streets and its buildings.
  */
-public final class TownHud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|TrailingComment
+public final class TownHud extends InnerHud
 {
-    /** The space beside the panels, in letters. */
-    private static final double MARGIN = 1;
-
-    /** The texts. */
-    private final StringTable strings;
-    /** The icons of the buttons. */
-    private final Icons icons;
     /** The text of the panel. */
     private final TownText lines;
-    /** The panel. */
-    private final Label panel;
-    /** The day. */
-    private final SeasonPanel day;
-    /** The card of the town, of the budget or of the ski school. */
-    private final TownCards cards;
-    /** What happens to the resort. */
-    private final Postcard postcard;
-    /** The buttons of the zoom. */
-    private final ZoomBar zoomBar = new ZoomBar();
-    /** The buttons of the tools. */
-    private final List<Button> tools;
-    /** The buttons of the buildings. */
-    private final ButtonRow buildings;
-    /** The volumes, in place of the buildings while they are asked. */
-    private final SoundPage sound;
-    /** Lights the button under the pointer. */
-    private final Hover hover = new Hover();
-    /** The width of the frame, in pixels. */
-    private int width;
-    /** The height of the frame, in pixels. */
-    private int height;
-    /** The size of the letters, in pixels. */
-    private int size = 1;
-    /** The most height the panel took, in pixels: the buttons under it do not move under the pointer. */
-    private double tallest;
+    /** The text of the card. */
+    private final TownCardText card;
+    /** What the player does. */
+    private TownPlanning planning;
 
     /**
      * Create the buttons and the panels.
@@ -88,269 +56,86 @@ public final class TownHud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupli
                    Volumes volumes,
                    boolean exit)
     {
-        super();
-        this.strings = strings;
-        icons = new Icons(resources);
+        this(resources, textures, fonts, strings, volumes, exit, new TownCardText(strings));
+    }
+
+    /**
+     * Create the buttons and the panels with a card.
+     * 
+     * @param resources The game resources.
+     * @param textures The textures of the renderer.
+     * @param fonts The fonts.
+     * @param strings The texts.
+     * @param volumes The volumes.
+     * @param exit Whether there is a button that ends the game.
+     * @param card The text of the card.
+     */
+    private TownHud(Resources resources, // CHECKSTYLE IGNORE LINE: ParameterNumber|TrailingComment
+                    TextureStore textures,
+                    Fonts fonts,
+                    StringTable strings,
+                    Volumes volumes,
+                    boolean exit,
+                    TownCardText card)
+    {
+        super(resources,
+              textures,
+              fonts,
+              strings,
+              volumes,
+              new Content(Command.getTownTools(exit), Command.BUILDINGS, card));
+        this.card = card;
         lines = new TownText(strings);
-        panel = new Label(textures, fonts);
-        day = new SeasonPanel(textures, fonts, strings);
-        cards = new TownCards(resources, textures, fonts, strings);
-        postcard = new Postcard(resources, textures, fonts, strings, icons);
-        tools = ButtonRow.createButtons(textures, fonts, Command.getTownTools(exit));
-        buildings = new ButtonRow(textures, fonts, Command.BUILDINGS);
-        sound = new SoundPage(textures, fonts, strings, icons, volumes);
-    }
-
-    /**
-     * Take the size of the frame.
-     * 
-     * @param frameWidth The width, in pixels.
-     * @param frameHeight The height, in pixels.
-     */
-    public void setFrame(int frameWidth, int frameHeight)
-    {
-        width = frameWidth;
-        height = frameHeight;
-        tallest = 0;
-        size = Hud.getLetter(frameHeight);
-        final double margin = getMargin();
-        day.setDisplay(frameHeight);
-        day.setPlace(new SeasonPanel.Place(margin, false, frameHeight - margin, frameHeight));
-    }
-
-    /**
-     * Give the hours to show.
-     * 
-     * @param resort The time at the resort, in minutes since midnight.
-     * @param real The time of the player, in minutes since midnight.
-     */
-    public void setTime(int resort, int real)
-    {
-        day.setTime(resort, real);
-    }
-
-    /**
-     * Tell how the town can be looked at.
-     * 
-     * @param nearer Whether it can be looked at closer.
-     * @param away Whether it can be looked at from farther.
-     */
-    public void setZoom(boolean nearer, boolean away)
-    {
-        zoomBar.setZoom(nearer, away);
-    }
-
-    /**
-     * Show the card of a tool, or the one of the town again.
-     * 
-     * @param command The tool: the budget or the ski school.
-     */
-    public void toggle(Command command)
-    {
-        cards.toggle(command);
-    }
-
-    /**
-     * Show the volumes in place of the buildings, or the buildings again.
-     */
-    public void toggleSound()
-    {
-        sound.ask(!sound.isAsked());
-    }
-
-    /**
-     * Fold the card of what happens, or open it.
-     */
-    public void foldEvent()
-    {
-        postcard.toggle();
     }
 
     /**
      * Show what the player does, and the day.
      * 
-     * @param planning What the player does in the town.
+     * @param current What the player does in the town.
      * @param season The days.
      * @param resort The resort.
      * @param confirmed The command to ask again before it is done, <code>null</code> for none.
      * @param warning The key of a warning, <code>null</code> for none.
      */
-    public void show(TownPlanning planning, Season season, Resort resort, Command confirmed, String warning)
+    public void show(TownPlanning current, Season season, Resort resort, Command confirmed, String warning)
     {
-        for (final Button button : tools)
-        {
-            showTool(button, planning, button.getCommand() == confirmed);
-        }
-        final double space = Hud.getSpace(size);
-        final double left = Button.stack(tools, width, size, space);
-        final double top = Button.getBottom(tools, size, space);
-        zoomBar.setPlace((double) width - size, top + space, Hud.ZOOM * size, space);
-        final boolean heard = sound.isAsked() && !planning.isPlacing();
-        panel.show(heard ? sound.getLines() : lines.getLines(planning, season, resort, warning),
-                   size,
-                   Hud.PLATE,
-                   Hud.TEXT);
-        buildings.setShown(!heard);
-        sound.show(heard, size);
-        for (final Button button : buildings.getButtons())
-        {
-            final Command command = button.getCommand();
-            button.getLabel()
-                  .show(icons.get(command.getKey(), true),
-                        List.of(strings.get(command.getKey())),
-                        size,
-                        Hud.PLATE,
-                        Hud.TEXT);
-            button.setLook(Hud.PLATE, command.getStructure() == planning.getType());
-        }
-        final double margin = getMargin();
-        tallest = Math.max(tallest, panel.getHeight());
-        buildings.place(margin, margin + tallest + space, left - size, space);
-        sound.place(margin, margin + tallest + space, left - size, space);
-        day.show(season, resort, size);
-        postcard.show(season.getEvents(), size);
-        postcard.setPlace(new Postcard.Room(margin, buildings.getBottom(), left - space, day.getTop() - space, height),
-                          !planning.isPlacing());
-        final double right = width - (1 + Hud.ZOOM) * size - 2 * space;
-        cards.show(planning, season, resort, size);
-        cards.setPlace(right, top + space, left - space, height);
+        planning = current;
+        show(season, resort, confirmed, warning);
     }
 
-    /**
-     * Show the button of a tool.
-     * 
-     * @param button The button.
-     * @param planning What the player does in the town.
-     * @param asked Whether it has to be pressed again.
-     */
-    private void showTool(Button button, TownPlanning planning, boolean asked)
+    @Override
+    List<String> getLines(Season season, Resort resort, String warning)
     {
-        final Command command = button.getCommand();
-        final int ground = asked ? Hud.WARNING : Hud.PLATE;
-        final boolean on = switch (command)
+        return lines.getLines(planning, season, resort, warning);
+    }
+
+    @Override
+    boolean isPlacing()
+    {
+        return planning.isPlacing();
+    }
+
+    @Override
+    boolean isHeld(Command command)
+    {
+        return command == Command.ROAD && planning.isRoad()
+               || command.getStructure() != null && command.getStructure() == planning.getType();
+    }
+
+    @Override
+    boolean isOn(Command command)
+    {
+        return switch (command)
         {
             case REMOVE -> planning.getSelected() != null;
             case UNDO -> planning.getTown().isUndoable();
             default -> true;
         };
-        final String key = command == Command.TOWN ? "tool.mountain" : command.getKey();
-        button.getLabel()
-              .show(icons.get(key, on),
-                    List.of(strings.get(asked ? Hud.getQuestion(command) : key)),
-                    size,
-                    ground,
-                    on ? Hud.TEXT : Hud.OFF);
-        button.setLook(ground, command == Command.ROAD && planning.isRoad());
-        button.setOn(on);
     }
 
-    /**
-     * Get the space beside the panels.
-     * 
-     * @return The space, in pixels.
-     */
-    private double getMargin()
+    @Override
+    void read(Season season)
     {
-        return MARGIN * size;
-    }
-
-    /**
-     * Find the button at a point.
-     * 
-     * @param x The column, in pixels.
-     * @param y The line, in pixels.
-     * @return What it asks, <code>null</code> if there is none.
-     */
-    public Command find(double x, double y)
-    {
-        // The card can be over the others.
-        Command found = postcard.find(x, y);
-        if (found == null)
-        {
-            found = Button.find(tools, x, y);
-        }
-        if (found == null)
-        {
-            found = day.find(x, y);
-        }
-        if (found == null)
-        {
-            found = zoomBar.find(x, y);
-        }
-        if (found == null)
-        {
-            found = sound.find(x, y);
-        }
-        return found == null ? buildings.find(x, y) : found;
-    }
-
-    /**
-     * Light the button at a point.
-     * 
-     * @param x The column, in pixels.
-     * @param y The line, in pixels.
-     * @param seconds The time since the last call, in seconds.
-     */
-    public void light(double x, double y, double seconds)
-    {
-        hover.update(find(x, y), x, y, seconds);
-    }
-
-    /**
-     * Light no button: the pointer is not there, or not free to press one.
-     */
-    public void unlight()
-    {
-        hover.clear();
-    }
-
-    /**
-     * Tell whether a point is on a panel or on a button.
-     * 
-     * @param x The column, in pixels.
-     * @param y The line, in pixels.
-     * @return <code>true</code> if it is.
-     */
-    public boolean contains(double x, double y)
-    {
-        final double margin = getMargin();
-        final boolean inPanel = x >= margin && x < margin + panel.getWidth()
-                                && y >= margin && y < margin + panel.getHeight();
-        return inPanel || cards.contains(x, y) || day.contains(x, y) || find(x, y) != null;
-    }
-
-    /**
-     * Draw the buttons and the panels.
-     * 
-     * @param commands The frame.
-     * @param shapes Draws the plates.
-     */
-    public void draw(CommandBuffer commands, Shapes shapes)
-    {
-        for (int i = 0; i < tools.size(); i++)
-        {
-            tools.get(i).draw(commands, shapes, hover);
-        }
-        day.draw(commands, shapes, hover);
-        zoomBar.draw(commands, shapes, hover);
-        panel.draw(commands, (float) getMargin(), (float) getMargin());
-        buildings.draw(commands, shapes, hover);
-        sound.draw(commands, shapes, hover);
-        cards.draw(commands, shapes);
-        postcard.draw(commands, shapes, hover);
-    }
-
-    /**
-     * Release the textures.
-     */
-    public void close()
-    {
-        panel.close();
-        day.close();
-        tools.forEach(button -> button.getLabel().close());
-        buildings.close();
-        sound.close();
-        cards.close();
-        postcard.close();
+        card.read(planning, season);
     }
 }

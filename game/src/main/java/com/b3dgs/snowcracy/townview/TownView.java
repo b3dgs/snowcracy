@@ -32,6 +32,8 @@ import com.b3dgs.lionengine.tilemap.IsometricLayout;
 import com.b3dgs.lionengine.tilemap.TileLayoutView;
 import com.b3dgs.lionengine.tilemap.TileMap;
 import com.b3dgs.snowcracy.daylight.Light;
+import com.b3dgs.snowcracy.isometric.Atlas;
+import com.b3dgs.snowcracy.isometric.IsometricLight;
 import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.numeric.Pause;
 import com.b3dgs.snowcracy.town.Cell;
@@ -89,18 +91,6 @@ public final class TownView // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
     private static final int SELECTED = 0xFFFFC61E;
     /** The width of the line around it, in shares of a cell. */
     private static final double LINE = 0.025;
-    /** The part of the light that comes from the sky, not from the sun. */
-    private static final double DIFFUSE = 0.35;
-    /** The least light in the streets. */
-    private static final double DARKEST = 0.3;
-    /** The light under which the lamps begin to be lit. */
-    private static final double DUSK = 0.8;
-    /** The light under which all of them are. */
-    private static final double DARK = 0.5;
-    /** The bits of a channel of a color. */
-    private static final int CHANNEL = 8;
-    /** The largest value of a channel. */
-    private static final int MOST = 0xFF;
 
     /** The game resources. */
     private final Resources resources;
@@ -132,10 +122,8 @@ public final class TownView // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
     private TownEditor town;
     /** Its changes that are shown. */
     private int changes;
-    /** The light on the things. */
-    private int tint = CommandBuffer.NO_TINT;
-    /** How much the lamps are lit, from 0 to 1. */
-    private double lamps;
+    /** The light. */
+    private final IsometricLight hour = new IsometricLight();
 
     /**
      * Create the view.
@@ -192,7 +180,7 @@ public final class TownView // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
             town = shown;
             place();
         }
-        setLight(light);
+        hour.set(light);
     }
 
     /**
@@ -242,7 +230,7 @@ public final class TownView // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
         release();
         next = null;
         sheet = made;
-        texture = textures.create(made.getWidth(), made.getHeight(), made.getPixels());
+        texture = textures.create(made.getAtlas().getWidth(), made.getAtlas().getHeight(), made.getAtlas().getPixels());
         life.setSheet(made, texture);
         tiles = new SheetGroup(new ImageCache(resources, textures));
         tiles.add(GROUND_NAME, "town", made.getGround(), new SheetGrid(made.getCell(), made.getCell() / 2));
@@ -292,25 +280,6 @@ public final class TownView // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
     }
 
     /**
-     * Take the light of the hour.
-     * 
-     * @param light The light.
-     */
-    private void setLight(Light light)
-    {
-        int color = MOST;
-        double sum = 0;
-        for (int i = 0; i < Light.COLORS; i++)
-        {
-            final double level = Maths.mix(light.getLit(i), light.getShade(i), DIFFUSE);
-            sum += level / Light.COLORS;
-            color = color << CHANNEL | (int) Math.round(Maths.clamp(level, DARKEST, 1) * MOST);
-        }
-        tint = color;
-        lamps = 1 - Maths.smooth(DARK, DUSK, sum);
-    }
-
-    /**
      * Draw the town.
      * 
      * @param commands The frame.
@@ -324,13 +293,13 @@ public final class TownView // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
             return;
         }
         drawGround(commands);
-        shapes.color(tint).blend(BlendMode.MULTIPLY);
+        shapes.color(hour.getTint()).blend(BlendMode.MULTIPLY);
         shapes.fillRectangle(commands, 0, 0, (float) camera.getFrameWidth(), (float) camera.getFrameHeight());
         shapes.blend(BlendMode.NORMAL);
         drawPlanned(commands, shapes);
         drawDraft(commands, shapes, planning);
         final List<TownScenery.Item> items = scenery.getItems();
-        life.start(town, tint, lamps);
+        life.start(town, hour.getTint(), hour.getLamps());
         for (int i = 0; i < items.size(); i++)
         {
             life.draw(commands, items.get(i).depth());
@@ -367,9 +336,9 @@ public final class TownView // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
     {
         if (draw(commands, item, sheet.getThing(item.thing())))
         {
-            commands.tint(tint).alpha(item.planned() ? PLANNED : 1);
-            final TownSheet.Region lights = sheet.getLights(item.thing());
-            if (lamps > 0 && !item.planned() && lights != null && draw(commands, item, lights))
+            commands.tint(hour.getTint()).alpha(item.planned() ? PLANNED : 1);
+            final Atlas.Region lights = sheet.getLights(item.thing());
+            if (hour.getLamps() > 0 && !item.planned() && lights != null && draw(commands, item, lights))
             {
                 commands.alpha((float) life.getLamps(item));
             }
@@ -384,7 +353,7 @@ public final class TownView // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
      * @param region Its picture.
      * @return <code>true</code> if it is in the frame.
      */
-    private boolean draw(CommandBuffer commands, TownScenery.Item item, TownSheet.Region region)
+    private boolean draw(CommandBuffer commands, TownScenery.Item item, Atlas.Region region)
     {
         final boolean whole = item.strip() == TownScenery.WHOLE;
         final int half = sheet.getCell() / 2;
@@ -459,13 +428,13 @@ public final class TownView // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
         final Structure ghost = planning.getGhost();
         if (ghost != null)
         {
-            final TownSheet.Region region = sheet.getThing(ghost.type().ordinal());
+            final Atlas.Region region = sheet.getThing(ghost.type().ordinal());
             final int x = camera.getX(ghost.tx() + ghost.ty());
             final int y = camera.getY(ghost.tx() + ghost.type().getWidth() - ghost.ty()) - region.height();
             commands.add(texture, region.x(), region.y(), region.width(), region.height())
                     .position((float) x, (float) y)
                     .alpha(GHOST)
-                    .tint(planning.getProblem() == TownProblem.NONE ? tint : BAD);
+                    .tint(planning.getProblem() == TownProblem.NONE ? hour.getTint() : BAD);
         }
     }
 
