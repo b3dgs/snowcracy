@@ -19,6 +19,7 @@ package com.b3dgs.snowcracy.hud;
 import java.util.List;
 
 import com.b3dgs.lionengine.StringTable;
+import com.b3dgs.snowcracy.fleet.Fleet;
 import com.b3dgs.snowcracy.operation.Automation;
 import com.b3dgs.snowcracy.season.Season;
 import com.b3dgs.snowcracy.staff.Staff;
@@ -44,7 +45,8 @@ final class StaffText
     }
 
     /**
-     * Tell who is missing in winter, or how hard it is to hire for the coming one. Nothing is told when all goes well.
+     * Tell who is missing in winter, or how hard it is to hire for the coming one, and when there are too few snow
+     * groomers. Nothing is told when all goes well.
      * 
      * @param lines The lines, where they are added.
      * @param season The days.
@@ -70,6 +72,24 @@ final class StaffText
         {
             lines.add(format("info.staff_closed", Integer.toString(closed)));
         }
+        addGroomers(lines, season);
+    }
+
+    /**
+     * Tell how many snow groomers the runs need when there are fewer.
+     * 
+     * @param lines The lines, where it is added.
+     * @param season The days.
+     */
+    private void addGroomers(List<String> lines, Season season)
+    {
+        final Fleet fleet = season.getOperation().getCare().getFleet();
+        if (fleet.getMissing() > 0)
+        {
+            lines.add(format("info.groomers",
+                             Integer.toString(fleet.getNeeded()),
+                             Integer.toString(fleet.getCount())));
+        }
     }
 
     /**
@@ -85,6 +105,7 @@ final class StaffText
         {
             lines.add(format("notice.staff", staff));
         }
+        addGroomers(lines, season);
     }
 
     /**

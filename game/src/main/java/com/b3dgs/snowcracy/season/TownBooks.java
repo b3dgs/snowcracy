@@ -17,6 +17,7 @@
 package com.b3dgs.snowcracy.season;
 
 import com.b3dgs.snowcracy.economy.TownAccount;
+import com.b3dgs.snowcracy.fleet.Fleet;
 import com.b3dgs.snowcracy.road.RoadAccess;
 import com.b3dgs.snowcracy.snowpark.ParkEditor;
 import com.b3dgs.snowcracy.town.TownEditor;
@@ -30,8 +31,10 @@ import com.b3dgs.snowcracy.visitors.Visitors;
  * @param road The car parks away from it.
  * @param park The snowpark.
  * @param visitors The visitors.
+ * @param fleet The snow groomers.
  */
-record TownBooks(TownEditor town, RoadAccess road, ParkEditor park, Visitors visitors) implements TownAccount
+record TownBooks(TownEditor town, RoadAccess road, ParkEditor park, Visitors visitors, Fleet fleet)
+                implements TownAccount
 {
     @Override
     public long getPlanned()
@@ -42,7 +45,7 @@ record TownBooks(TownEditor town, RoadAccess road, ParkEditor park, Visitors vis
     @Override
     public long getValue()
     {
-        return town.getValue() + road.getValue() + park.getValue();
+        return town.getValue() + road.getValue() + park.getValue() + fleet.getValue();
     }
 
     @Override

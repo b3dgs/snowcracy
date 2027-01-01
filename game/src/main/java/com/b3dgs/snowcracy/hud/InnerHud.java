@@ -257,6 +257,17 @@ public abstract class InnerHud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|C
     abstract boolean isOn(Command command);
 
     /**
+     * Tell whether a button of what can be built is there.
+     * 
+     * @param command What it asks.
+     * @return <code>true</code> if it is.
+     */
+    boolean isPresent(Command command)
+    {
+        return true;
+    }
+
+    /**
      * Read what the card of the place tells.
      * 
      * @param season The days.
@@ -323,9 +334,14 @@ public abstract class InnerHud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|C
         sound.show(heard, size);
         for (final Button button : choices.getButtons())
         {
-            final String key = button.getCommand().getKey();
-            button.getLabel().show(icons.get(key, true), List.of(strings.get(key)), size, Hud.PLATE, Hud.TEXT);
-            button.setLook(Hud.PLATE, isHeld(button.getCommand()));
+            final Command command = button.getCommand();
+            final String key = command.getKey();
+            final boolean on = isOn(command);
+            button.setPresent(isPresent(command));
+            button.getLabel()
+                  .show(icons.get(key, on), List.of(strings.get(key)), size, Hud.PLATE, on ? Hud.TEXT : Hud.OFF);
+            button.setLook(Hud.PLATE, isHeld(command));
+            button.setOn(on);
         }
         final double space = Hud.getSpace(size);
         final double right = tools.getLeft() - size;
@@ -351,9 +367,10 @@ public abstract class InnerHud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|C
      * @param command Its command.
      * @return <code>true</code> if so.
      */
-    private boolean isOff(Command command)
+    final boolean isOff(Command command)
     {
-        return tools.isOff(command) || zoomBar.isOff(command)
+        final boolean local = tools.isOff(command) || choices.isOff(command);
+        return local || zoomBar.isOff(command)
                || postcard.isOff(command)
                || sound.isOff(command);
     }

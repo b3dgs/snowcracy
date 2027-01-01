@@ -23,6 +23,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.IntSupplier;
 import java.util.function.LongPredicate;
 
 import com.b3dgs.snowcracy.construction.Progress;
@@ -65,6 +66,8 @@ public final class TownEditor // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCou
     private final Deque<TownPlan> past = new ArrayDeque<>();
     /** Tells whether something more can be paid. */
     private LongPredicate purse = cost -> true;
+    /** Gives the groomers that need a place. */
+    private IntSupplier groomers = () -> 0;
     /** Whether the player changed something before the last works. */
     private boolean changed;
     /** The town as it will be. */
@@ -120,6 +123,45 @@ public final class TownEditor // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCou
     public void setPurse(LongPredicate payer)
     {
         purse = payer;
+    }
+
+    /**
+     * Set what tells the groomers that need a place: their garages stay as long as they are needed.
+     * 
+     * @param count Gives their count.
+     */
+    public void setGroomers(IntSupplier count)
+    {
+        groomers = count;
+    }
+
+    /**
+     * Get the snow groomers the garages that are built can take.
+     * 
+     * @return Their places.
+     */
+    public int getGroomerPlaces()
+    {
+        return getAmenities().getCapacity(Service.GROOMERS);
+    }
+
+    /**
+     * Have garages for groomers that are already there, without paying them. They stand where there is room for them,
+     * near the lifts.
+     * 
+     * @param count The groomers.
+     */
+    public void house(int count)
+    {
+        final TownFounder founder = new TownFounder(ground);
+        Structure garage = founder.findGarage(plan, built);
+        while (amenities.getCapacity(Service.GROOMERS) < count && garage != null)
+        {
+            built = built.with(garage);
+            show(plan.with(garage));
+            garage = founder.findGarage(plan, built);
+        }
+        past.clear();
     }
 
     /**
@@ -313,9 +355,23 @@ public final class TownEditor // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCou
         }
         else
         {
-            problem = works || !isBuilt(structure) ? TownProblem.NONE : TownProblem.BUILT;
+            problem = works || !isBuilt(structure) ? checkGarage(structure) : TownProblem.BUILT;
         }
         return problem;
+    }
+
+    /**
+     * Tell why a building that could be removed has to stay for the groomers.
+     * 
+     * @param structure The building.
+     * @return The problem.
+     */
+    private TownProblem checkGarage(Structure structure)
+    {
+        final boolean used = structure.type().getService() == Service.GROOMERS && isBuilt(structure);
+        final int lost = used ? rules.buildings().get(structure.type()).capacity() : 0;
+        final boolean full = used && amenities.getCapacity(Service.GROOMERS) - lost < groomers.getAsInt();
+        return full ? TownProblem.GROOMERS : TownProblem.NONE;
     }
 
     /**

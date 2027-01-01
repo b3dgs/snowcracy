@@ -58,7 +58,7 @@ public record TownRules(long road, int roadDays, Map<StructureType, Building> bu
                                                             .required();
     /** The capacity of a building. */
     private static final Parameter<Integer> CAPACITY = BUILDING.integer("capacity")
-                                                               .description("People it can take in a day or a night.")
+                                                               .description("People, or groomers, it can take.")
                                                                .min(1)
                                                                .required();
     /** The rent of a bed. */
@@ -83,7 +83,7 @@ public record TownRules(long road, int roadDays, Map<StructureType, Building> bu
                                                          .required();
     /** Each building, under its name in lower case. */
     private static final Map<StructureType, Parameter<Configuration>> TYPES = createTypes();
-    /** The use of each service but the beds and the places, under its name in lower case. */
+    /** The use of each service people use, under its name in lower case. */
     private static final Map<Service, Parameter<Double>> USES = createUses();
     /** The needs. */
     private static final Parameter<Configuration> USES_KEY = SCHEMA.object("needs", SERVED)
@@ -190,7 +190,7 @@ public record TownRules(long road, int roadDays, Map<StructureType, Building> bu
         final Map<Service, Parameter<Double>> uses = new EnumMap<>(Service.class);
         for (final Service service : Service.values())
         {
-            if (service != Service.BEDS && service != Service.PLACES)
+            if (service.isUsed())
             {
                 uses.put(service,
                          SERVED.real(service.name().toLowerCase(Locale.ENGLISH))
@@ -217,7 +217,7 @@ public record TownRules(long road, int roadDays, Map<StructureType, Building> bu
      * What a type of building is.
      * 
      * @param price What the resort pays to have it, in Flakes: its owners pay the rest.
-     * @param capacity The people it can take.
+     * @param capacity The people it can take, or the groomers.
      * @param rent What a bed brings to the resort for a night, in Flakes.
      * @param days The days its works last.
      */

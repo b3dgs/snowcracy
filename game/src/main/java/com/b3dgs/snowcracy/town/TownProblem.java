@@ -36,7 +36,11 @@ public enum TownProblem
     /** It is there from the start and stays. */
     LANDMARK("town.landmark"),
     /** It is built: it can be removed only in the works season. */
-    BUILT("town.built");
+    BUILT("town.built"),
+    /** Groomers are in it: they have to be sold, or to have another garage. */
+    GROOMERS("town.groomers_in"),
+    /** No garage has a place for one more groomer. */
+    NO_GARAGE("town.groomers_full");
 
     /** The key of its text. */
     private final String key;

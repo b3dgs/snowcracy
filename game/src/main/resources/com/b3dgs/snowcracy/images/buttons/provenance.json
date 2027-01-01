@@ -959,6 +959,39 @@
       ],
       "comment": "Icon of a button, two cars on two decks, drawn by scripts/generate-button-icons.py"
     },
+    "town-groomer-garage.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a snow groomer under the gold roof of its shed, drawn by scripts/generate-button-icons.py"
+    },
+    "groomer-buy.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a snow groomer and a plus sign, one more machine, drawn by scripts/generate-button-icons.py"
+    },
+    "groomer-sell.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, a snow groomer and a minus sign, one machine less, drawn by scripts/generate-button-icons.py"
+    },
     "town-bus-station.png": {
       "author": "Byron 3D Games Studio",
       "source": "generated",

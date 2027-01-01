@@ -32,6 +32,7 @@ import com.b3dgs.snowcracy.crowd.CrowdPainter;
 import com.b3dgs.snowcracy.crowd.GliderPainter;
 import com.b3dgs.snowcracy.crowd.PictureFiles;
 import com.b3dgs.snowcracy.eveningview.EveningEffects;
+import com.b3dgs.snowcracy.fleetview.GroomerEffects;
 import com.b3dgs.snowcracy.map.MapView;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.season.Season;
@@ -63,6 +64,8 @@ final class CrowdLayer // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|T
     private final TrafficPainter roads;
     /** The torches and the fireworks. */
     private final EveningEffects evening;
+    /** The snow groomers at night. */
+    private final GroomerEffects groomers;
     /** The avalanches. */
     private final AvalancheEffects avalanches;
     /** The days, <code>null</code> before the first area. */
@@ -91,6 +94,7 @@ final class CrowdLayer // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|T
         links = new LinkLayer(estate);
         roads = new TrafficPainter(traffic, files, textures);
         evening = new EveningEffects(renderer, files, sounds);
+        groomers = new GroomerEffects(renderer, files);
         avalanches = new AvalancheEffects(renderer, files, sounds);
     }
 
@@ -105,6 +109,7 @@ final class CrowdLayer // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|T
         files.addAll(GliderPainter.FILES);
         files.addAll(TrafficPainter.FILES);
         files.addAll(EveningEffects.FILES);
+        files.addAll(GroomerEffects.FILES);
         files.addAll(AvalancheEffects.FILES);
         return files;
     }
@@ -132,6 +137,7 @@ final class CrowdLayer // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|T
         gliders.getSkiers().show(shown, resort, days.getNordic());
         roads.show(days, shown, signs);
         evening.show(days, shown);
+        groomers.show(days, resort, shown);
         avalanches.show(days, resort, shown);
     }
 
@@ -153,6 +159,7 @@ final class CrowdLayer // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|T
             traffic.update(stepSeconds * Math.min(HURRY, haste));
         }
         links.update(season.isPaused() ? 0 : stepSeconds);
+        groomers.update(season.isPaused() ? 0 : stepSeconds);
         evening.update(stepSeconds, false);
         avalanches.update(stepSeconds);
     }
@@ -218,7 +225,7 @@ final class CrowdLayer // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|T
     }
 
     /**
-     * Draw the skiers, then the torches and the rockets.
+     * Draw the skiers, then the snow groomers, the torches and the rockets.
      * 
      * @param commands The frame.
      * @param shapes Draws shapes.
@@ -230,6 +237,7 @@ final class CrowdLayer // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|T
         roads.draw(commands, shapes, camera, driven);
         gliders.draw(commands, camera, view);
         painter.draw(commands, shapes, camera, view);
+        groomers.draw(commands, shapes, camera);
         evening.draw(commands, shapes, camera);
     }
 
@@ -308,6 +316,7 @@ final class CrowdLayer // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|T
         painter.close();
         gliders.close();
         roads.close();
+        groomers.close();
         evening.close();
         avalanches.close();
     }

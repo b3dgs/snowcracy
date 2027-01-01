@@ -23,6 +23,7 @@ import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.IntPredicate;
+import java.util.function.Predicate;
 import java.util.stream.IntStream;
 
 import com.b3dgs.snowcracy.resort.Cable;
@@ -40,6 +41,8 @@ import com.b3dgs.snowcracy.save.StateWriter;
  */
 public final class Orders
 {
+    /** The meters in a kilometer. */
+    private static final double KILOMETER = 1000;
     /** The name of the lifts kept closed in a saved game. */
     private static final String LIFTS_KEY = "closedLifts";
     /** The name of the runs kept closed in a saved game. */
@@ -157,6 +160,22 @@ public final class Orders
     public boolean isGroomed(Run run)
     {
         return !run.grade().isRoute() && (isAutomatic(Automation.GROOMING) || !rough.contains(run.path()));
+    }
+
+    /**
+     * Measure the runs to groom.
+     * 
+     * @param resort The resort.
+     * @param counted Tells which runs to count.
+     * @return Their length, in kilometers.
+     */
+    public double measure(Resort resort, Predicate<Run> counted)
+    {
+        return resort.runs()
+                     .stream()
+                     .filter(run -> isGroomed(run) && counted.test(run))
+                     .mapToDouble(run -> run.profile().length() / KILOMETER)
+                     .sum();
     }
 
     /**
