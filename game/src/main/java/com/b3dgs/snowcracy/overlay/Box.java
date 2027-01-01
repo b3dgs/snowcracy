@@ -49,6 +49,20 @@ record Box(double x, double y, double width, double height)
     }
 
     /**
+     * Create a rectangle around a point.
+     * 
+     * @param x The column of the point, in pixels.
+     * @param y The line of the point, in pixels.
+     * @param across Half of its width, in pixels.
+     * @param half Half of its height, in pixels.
+     * @return The rectangle.
+     */
+    static Box around(double x, double y, double across, double half)
+    {
+        return new Box(x - across, y - half, 2 * across, 2 * half);
+    }
+
+    /**
      * Get the last column.
      * 
      * @return The column, in pixels.

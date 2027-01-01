@@ -33,6 +33,8 @@ final class ButtonRow
     private final List<Button> buttons;
     /** The line under them, in pixels. */
     private double bottom;
+    /** The space around the buttons, in pixels. */
+    private double around;
     /** Whether they are there. */
     private boolean shown;
 
@@ -97,6 +99,7 @@ final class ButtonRow
         double x = left;
         double y = top;
         bottom = top;
+        around = space;
         for (final Button button : buttons)
         {
             if (!button.isPresent())
@@ -135,6 +138,18 @@ final class ButtonRow
     Command find(double x, double y)
     {
         return shown ? Button.find(buttons, x, y) : null;
+    }
+
+    /**
+     * Tell whether a point is on a button or in the space beside it.
+     * 
+     * @param x The column, in pixels.
+     * @param y The line, in pixels.
+     * @return <code>true</code> if it is.
+     */
+    boolean isNear(double x, double y)
+    {
+        return shown && Button.isNear(buttons, x, y, around);
     }
 
     /**

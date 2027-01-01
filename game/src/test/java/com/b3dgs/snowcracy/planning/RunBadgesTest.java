@@ -34,6 +34,7 @@ import com.b3dgs.snowcracy.map.TestArea;
 import com.b3dgs.snowcracy.operation.Operation;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.season.Season;
+import com.b3dgs.snowcracy.visitors.DayCrowding;
 import com.b3dgs.snowcracy.weather.SnowDay;
 import com.b3dgs.snowcracy.weather.SnowQuality;
 
@@ -70,11 +71,12 @@ final class RunBadgesTest
      * @param snow The snow of the day.
      * @param hour The hour.
      * @param operation What is open.
+     * @param crowding Where the skiers are.
      * @return The count.
      */
-    private int draw(Operation operation, SnowDay snow, int hour)
+    private int draw(Operation operation, SnowDay snow, int hour, DayCrowding crowding)
     {
-        badges.show(resort, operation, snow, hour, view);
+        badges.show(resort, operation, snow, hour, crowding, view);
         return draw();
     }
 
@@ -97,7 +99,7 @@ final class RunBadgesTest
     void testDraw()
     {
         final Season season = TestArea.createSeason(map, true);
-        assertEquals(0, draw(season.getOperation(), season.getSnowDay(), 12), "Closed before the winter");
+        assertEquals(0, draw(season.getOperation(), season.getSnowDay(), 12, null), "Closed before the winter");
 
         season.setSpeed(2);
         final Set<SnowQuality> seen = EnumSet.noneOf(SnowQuality.class);
@@ -112,7 +114,10 @@ final class RunBadgesTest
             {
                 for (int hour = SnowDay.FIRST; hour < season.getSnowDay().getClosing(); hour += 2)
                 {
-                    final int count = draw(season.getOperation(), season.getSnowDay(), hour);
+                    final int count = draw(season.getOperation(),
+                                           season.getSnowDay(),
+                                           hour,
+                                           season.getVisitors().getTraffic().getCrowding());
                     assertTrue(count >= 4 * season.getOperation().countRuns());
                     for (int i = 0; i < resort.runs().size(); i++)
                     {

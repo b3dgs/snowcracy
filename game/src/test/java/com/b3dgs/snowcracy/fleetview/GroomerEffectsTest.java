@@ -227,6 +227,6 @@ final class GroomerEffectsTest
      */
     private static int countShifts(Season season)
     {
-        return season.getOperation().getShifts(season.getSnowDay()).size();
+        return season.getOperation().getCare().getShifts(season.getSnowDay()).size();
     }
 }

@@ -26,6 +26,7 @@ import java.util.function.Function;
 import java.util.function.IntToDoubleFunction;
 import java.util.stream.IntStream;
 
+import com.b3dgs.snowcracy.fleet.Fleet;
 import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.resort.Path;
 import com.b3dgs.snowcracy.resort.Resort;
@@ -63,6 +64,10 @@ public final class RunCare
     private Orders orders;
     /** Whether each run is not groomed because nobody has the time. */
     private boolean[] forgotten = {};
+    /** The work the drivers can do in a night, in kilometers of a usual one. */
+    private double crew;
+    /** The groomers, <code>null</code> when they are never missing. */
+    private Fleet fleet;
 
     /**
      * Create without any run skied yet.
@@ -153,6 +158,18 @@ public final class RunCare
     public double getNightNeed(int index)
     {
         return getNeed(resort.runs().get(index));
+    }
+
+    /**
+     * Tell whether a run is left with deep ruts, which freeze in the night.
+     * 
+     * @param run The run.
+     * @param asked What the player asks.
+     * @return <code>true</code> if it needs the groomers and the player does not want them there.
+     */
+    boolean isRutted(Run run, Orders asked)
+    {
+        return !run.grade().isRoute() && !asked.isGroomed(run) && getNeed(run) >= rules.rough();
     }
 
     /**
@@ -265,15 +282,16 @@ public final class RunCare
      * @param current The resort.
      * @param statuses The status of each run.
      * @param asked What the player asks.
-     * @param reach The work the groomers and their drivers can do in a night, in kilometers of a usual one.
+     * @param drivers The work the drivers can do in a night, in kilometers of a usual one.
      */
-    void groom(Resort current, Status[] statuses, Orders asked, double reach)
+    void groom(Resort current, Status[] statuses, Orders asked, double drivers)
     {
         resort = current;
         runs = statuses;
         orders = asked;
         forgotten = new boolean[runs.length];
-        double left = reach;
+        crew = drivers;
+        double left = fleet == null ? crew : Math.min(crew, fleet.getLastReach());
         for (final Integer index : sort(this::getNightNeed))
         {
             final double work = getWork(index.intValue(), getNightNeed(index.intValue()));
@@ -305,6 +323,37 @@ public final class RunCare
     }
 
     /**
+     * Set the groomers. Without it, they are never missing.
+     * 
+     * @param groomers The groomers.
+     */
+    public void setFleet(Fleet groomers)
+    {
+        fleet = groomers;
+    }
+
+    /**
+     * Get the groomers.
+     * 
+     * @return The groomers.
+     */
+    public Fleet getFleet()
+    {
+        return fleet;
+    }
+
+    /**
+     * Get what the groomers do in the night after the current day.
+     * 
+     * @param snow The snow of the day.
+     * @return What each groomer that goes out does, none out of the winter.
+     */
+    public List<Shift> getShifts(SnowDay snow)
+    {
+        return share(snow, Math.min(crew, fleet.getReach()), fleet.getCount());
+    }
+
+    /**
      * Share the runs of the coming night between the groomers, as {@link #groom} will do in the morning: each run goes
      * to the one that has the least to do.
      * 
@@ -313,7 +362,7 @@ public final class RunCare
      * @param groomers The count of groomers.
      * @return What each groomer that goes out does.
      */
-    public List<Shift> share(SnowDay snow, double reach, int groomers)
+    List<Shift> share(SnowDay snow, double reach, int groomers)
     {
         final IntToDoubleFunction need = i -> getNeed(i, snow, snow.getClosing());
         final List<Shift> shifts = new ArrayList<>();

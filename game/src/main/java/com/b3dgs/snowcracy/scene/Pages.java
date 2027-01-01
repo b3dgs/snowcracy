@@ -19,6 +19,8 @@ package com.b3dgs.snowcracy.scene;
 import com.b3dgs.snowcracy.hud.Command;
 import com.b3dgs.snowcracy.hud.Hud;
 import com.b3dgs.snowcracy.hud.Page;
+import com.b3dgs.snowcracy.planning.Planning;
+import com.b3dgs.snowcracy.planning.Tool;
 import com.b3dgs.snowcracy.viewer.MapCamera;
 
 /**
@@ -97,6 +99,56 @@ final class Pages
             toggle(Command.ACCESS, hud, crowd);
         }
         return sign || crowd.click(hand.getX(), hand.getY(), camera);
+    }
+
+    /**
+     * Close the pages and the cards that are open over the map, unless the player draws there.
+     * 
+     * @param planning What the player is doing.
+     * @param hud The interface.
+     * @param crowd The figures of the visitors.
+     * @return <code>true</code> if something was open.
+     */
+    static boolean close(Planning planning, Hud hud, CrowdLayer crowd)
+    {
+        final boolean open = isOpen(planning, hud, crowd);
+        if (open)
+        {
+            hud.closePopup();
+            crowd.hide();
+        }
+        return open;
+    }
+
+    /**
+     * Click beside what is open over the map to close it. A click on it, or between its buttons, closes nothing.
+     * 
+     * @param planning What the player is doing.
+     * @param hud The interface.
+     * @param crowd The figures of the visitors.
+     * @param x The column, in pixels.
+     * @param y The line, in pixels.
+     * @return <code>true</code> if something was open: the map must not take the click.
+     */
+    static boolean close(Planning planning, Hud hud, CrowdLayer crowd, double x, double y)
+    {
+        final boolean open = isOpen(planning, hud, crowd);
+        return open && (hud.isOnPopup(x, y) || close(planning, hud, crowd));
+    }
+
+    /**
+     * Tell whether something is open over the map, and the player draws nothing there.
+     * 
+     * @param planning What the player is doing.
+     * @param hud The interface.
+     * @param crowd The figures of the visitors.
+     * @return <code>true</code> if something is.
+     */
+    private static boolean isOpen(Planning planning, Hud hud, CrowdLayer crowd)
+    {
+        // What is selected takes the place of a page, unless its card is still there.
+        final boolean seen = planning.getSelection() == null || hud.hasCard();
+        return planning.getTool() == Tool.SELECT && seen && (hud.hasPopup() || crowd.isAsked());
     }
 
     /**

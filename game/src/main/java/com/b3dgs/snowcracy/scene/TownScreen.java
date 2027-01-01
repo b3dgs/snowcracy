@@ -122,7 +122,7 @@ final class TownScreen extends InnerScreen
     @Override
     boolean enter(Season days)
     {
-        fleet = days.getOperation().getFleet();
+        fleet = days.getOperation().getCare().getFleet();
         final TownEditor town = days.getTownEditor();
         final boolean other = planning == null || planning.getTown() != town;
         if (other)
@@ -246,7 +246,7 @@ final class TownScreen extends InnerScreen
     @Override
     void show(Season days, Light light)
     {
-        final Site site = days.getTown();
+        final Site site = days.getSites().town();
         view.update(planning.getTown(), days.getSnowpack().getDepth(site.altitude(), site.exposure()), light);
     }
 

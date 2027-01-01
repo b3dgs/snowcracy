@@ -40,7 +40,6 @@ import com.b3dgs.snowcracy.planning.Planning;
 import com.b3dgs.snowcracy.planning.PlanningMarks;
 import com.b3dgs.snowcracy.planning.Tool;
 import com.b3dgs.snowcracy.season.Season;
-import com.b3dgs.snowcracy.season.SnowHour;
 import com.b3dgs.snowcracy.setup.NewGame;
 import com.b3dgs.snowcracy.strings.Strings;
 import com.b3dgs.snowcracy.viewer.MapViewer;
@@ -201,6 +200,8 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
                                   new ParkScreen(context, workers, input, fonts, strings, sounds, exit));
         final KeyNames keys = new KeyNames(context.getDevice(), strings);
         hud.setKeys(keys);
+        hud.setFolds(save.getFolds().get());
+        places.setFolds(save.getFolds().get());
         panel.setKeys(keys);
         places.setKeys(keys);
         fit();
@@ -454,6 +455,16 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     }
 
     /**
+     * Get the buttons and the panel.
+     * 
+     * @return What is over the map.
+     */
+    Hud getHud()
+    {
+        return hud;
+    }
+
+    /**
      * Get the town and the snowpark.
      * 
      * @return Their screens.
@@ -602,11 +613,11 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     }
 
     /**
-     * Go one step back: follow nobody any more, or what is planned.
+     * Go one step back: close what is open over the map, follow nobody any more, or what is planned.
      */
     private void cancel()
     {
-        if (crowd.leave())
+        if (Pages.close(planning, hud, crowd) || crowd.leave())
         {
             shown.forget();
         }
@@ -627,7 +638,15 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         final Command pressed = Controls.getPressed(input);
         if (loader.isFailed() && (clicked || pressed != null))
         {
-            recover();
+            // With the map shown, else with the next area.
+            if (planning == null)
+            {
+                loader.loadNext();
+            }
+            else
+            {
+                loader.forgive();
+            }
         }
         else if (setup.isOpen())
         {
@@ -650,46 +669,10 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
      */
     private void prepare(double stepSeconds)
     {
-        if (confirmation.isOver(elapsed.getTime()))
+        if (setup.prepare(input, stepSeconds, confirmation, elapsed, loader.getEstate()))
         {
-            confirmation.clear();
-            setup.confirm(null);
-        }
-        if (setup.update(input, stepSeconds))
-        {
-            final boolean kept = loader.getEstate().isPlayed() && !getSeason().getBudget().isLost();
-            if (kept && confirmation.getCommand() != Command.SETUP_START)
-            {
-                confirmation.ask(Command.SETUP_START, elapsed.getTime());
-                setup.confirm(Command.SETUP_START);
-            }
-            else
-            {
-                setup.close();
-                answers.answer(Command.SETUP_START, 0);
-                loader.load(setup.getRequest());
-            }
-        }
-        if (!setup.isOpen())
-        {
-            confirmation.clear();
-        }
-    }
-
-    /**
-     * Light the button under the pointer, unless it holds the map.
-     * 
-     * @param stepSeconds The duration of the step, in seconds.
-     */
-    private void light(double stepSeconds)
-    {
-        if (input.isPointerInside(0) && !hand.isMoving())
-        {
-            hud.light(input.getPointerX(0), input.getPointerY(0), stepSeconds);
-        }
-        else
-        {
-            hud.unlight();
+            answers.answer(Command.SETUP_START, 0);
+            loader.load(setup.getRequest());
         }
     }
 
@@ -704,7 +687,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     {
         hand.update(input, stepSeconds, context.getPlatform().getLogicalHeight());
         hand.look(input, context.getPlatform());
-        light(stepSeconds);
+        hand.light(input, hud, stepSeconds);
         final Command pointed = point(input.getPointerX(0), input.getPointerY(0), clicked);
         if (input.wasPressed(Controls.CANCEL))
         {
@@ -817,7 +800,11 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         planning.setCloseness(viewer.getCamera().getCloseness());
         if (hand.wasClicked())
         {
-            if (loader.getEstate().aim(viewer, hand.getX(), hand.getY()))
+            if (Pages.close(planning, hud, crowd, hand.getX(), hand.getY()))
+            {
+                shown.forget();
+            }
+            else if (loader.getEstate().aim(viewer, hand.getX(), hand.getY()))
             {
                 click();
             }
@@ -825,13 +812,30 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         else if (hud.contains(x, y))
         {
             planning.leave();
-            return clicked ? hud.find(x, y) : null;
+            return clicked ? press(x, y) : null;
         }
         else if (!hand.isMoving() && !viewer.getCamera().isMoving())
         {
             loader.getEstate().aim(viewer, x, y);
         }
         return null;
+    }
+
+    /**
+     * Press the interface: a button, or a panel beside what is open, which closes it.
+     * 
+     * @param x The column, in pixels of the frame.
+     * @param y The line, in pixels of the frame.
+     * @return The command of the button, <code>null</code> for none.
+     */
+    private Command press(double x, double y)
+    {
+        final Command found = hud.find(x, y);
+        if (found == null && Pages.close(planning, hud, crowd, x, y))
+        {
+            shown.forget();
+        }
+        return found;
     }
 
     /**
@@ -900,21 +904,6 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     }
 
     /**
-     * Go on after a map could not be painted: with the one shown, else with the next area.
-     */
-    private void recover()
-    {
-        if (planning == null)
-        {
-            loader.loadNext();
-        }
-        else
-        {
-            loader.forgive();
-        }
-    }
-
-    /**
      * Show what changed, and save it from time to time.
      * 
      * @param stepSeconds The duration of the step, in seconds.
@@ -954,12 +943,11 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
      */
     private void show()
     {
-        shown.set(planning, getSeason());
-        marks.getGauges().setSnow(getSeason().getSnowDay(), SnowHour.of(getSeason()));
-        marks.show(planning, getSeason().getOperation(), getSeason().getNordic().getToday());
+        shown.set(planning, getSeason(), marks);
         hud.setSale(loader.getEstate().getSale());
         guide.show(hud, planning, getSeason());
         hud.show(planning, getSeason(), confirmation.getCommand(), save.getWarning());
+        viewer.setLegend(!save.getFolds().get().isFolded(Command.FOLD_REPORT));
         crowd.show(getSeason(), planning.getEditor().getResort(), planning.getView(), Pages.isRoad(hud));
         hud.showVisitors(getSeason(), crowd.isAsked(), crowd.getFollowed());
         hud.showPageCard(getSeason(), planning.getEditor().getResort());
@@ -988,10 +976,12 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         switch (command)
         {
             case LIFT, RUN, CANNONS, NORDIC -> planning.choose(command.getTool());
+            case BLAST -> planning.choose(Tool.BLAST);
             case REMOVE -> planning.remove(getSeason()::isLiftRemovable,
                                             getSeason()::isRunRemovable,
                                             getSeason().getSnowmaking()::isRemovable,
-                                            getSeason().getNordic()::isRemovable);
+                                            getSeason().getNordic()::isRemovable,
+                                            getSeason().getBlasts()::isRemovable);
             case UNDO -> planning.undo();
             case NEW -> setup.open(loader.getRequest(), RandomSource.mix64(elapsed.getSteps()));
             case PAUSE -> getSeason().togglePause();
@@ -1041,7 +1031,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         {
             planning.setCannonMode(command.getCannonMode());
         }
-        else if (answers.execute(command) || guide.execute(command))
+        else if (answers.execute(command) || guide.execute(command) || save.getFolds().execute(command))
         {
             shown.forget();
         }

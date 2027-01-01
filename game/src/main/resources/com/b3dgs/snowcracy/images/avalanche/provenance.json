@@ -45,6 +45,28 @@
         "NumPy 2.5.3"
       ],
       "comment": "Fracture line of an avalanche in one cell of 256 by 64 pixels, a jagged arc higher in its middle, a thin dark wall under a light lip, fading at both ends, drawn by scripts/generate-avalanche-pictures.py"
+    },
+    "blast.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Eight frames in cells of 128 by 128 pixels of the blast of a small charge on snow, on the line 100 of the cell: a yellow-orange flash with a white core, a spray of snow with dark specks, then a plume of snow and a little smoke which rises, widens and fades, lit from the upper left, drawn by scripts/generate-avalanche-pictures.py"
+    },
+    "carrier.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Carrier of an avalanche blasting line in one cell of 64 by 64 pixels, two wheels on the cable, a dark body, a cord and a round red-orange charge, ringed with a thin white edge, drawn by scripts/generate-avalanche-pictures.py"
     }
   }
 }

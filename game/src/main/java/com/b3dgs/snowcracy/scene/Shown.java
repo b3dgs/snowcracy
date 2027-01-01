@@ -17,7 +17,9 @@
 package com.b3dgs.snowcracy.scene;
 
 import com.b3dgs.snowcracy.planning.Planning;
+import com.b3dgs.snowcracy.planning.PlanningMarks;
 import com.b3dgs.snowcracy.season.Season;
+import com.b3dgs.snowcracy.season.SnowHour;
 
 /**
  * The states the scene shows, to show again only what changed.
@@ -60,15 +62,19 @@ final class Shown
     }
 
     /**
-     * Take what is shown now.
+     * Take what is shown now, and make its marks.
      * 
      * @param planning The planning.
      * @param season The days.
+     * @param marks The marks over the map.
      */
-    void set(Planning planning, Season season)
+    void set(Planning planning, Season season, PlanningMarks marks)
     {
         planned = planning.getRevision();
         lived = season.getRevision();
+        marks.getGauges().setSnow(season.getSnowDay(), SnowHour.of(season));
+        marks.getGauges().setTraffic(season.isNight() ? null : season.getVisitors().getTraffic());
+        marks.show(planning, season);
     }
 
     /**

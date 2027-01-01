@@ -146,7 +146,7 @@ final class Conditions
     List<String> getValues(Season season)
     {
         final Weather weather = season.getWeather(0);
-        return getValues((int) Math.round(weather.getGusts(season.getTop().altitude())),
+        return getValues((int) Math.round(weather.getGusts(season.getSites().top().altitude())),
                          (int) Math.round(weather.sky().getClouds() * PERCENT),
                          (int) Math.round(weather.getFog() * PERCENT),
                          countSkiers(season));

@@ -39,6 +39,8 @@ public enum Status
     POWER("status.power"),
     /** The snow above it is unstable. */
     AVALANCHE("status.avalanche"),
+    /** It is too icy and too steep for the skiers of its level. */
+    DANGER("status.danger"),
     /** The player keeps it closed. */
     ORDER("status.order"),
     /** Nothing open leads there and back, or it leads to nothing open. */

@@ -25,6 +25,7 @@ import com.b3dgs.lionengine.FormatHeader;
 import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.Parameter;
 import com.b3dgs.lionengine.Schema;
+import com.b3dgs.snowcracy.resort.BlastLine;
 import com.b3dgs.snowcracy.resort.CannonLine;
 import com.b3dgs.snowcracy.resort.Lift;
 import com.b3dgs.snowcracy.resort.LiftType;
@@ -42,6 +43,7 @@ import com.b3dgs.snowcracy.resort.Run;
  * @param route The days of a ski route, which is only marked.
  * @param trail The days of a cross-country ski trail.
  * @param cannons The days of a line of snow cannons.
+ * @param blast The days of a blasting line.
  */
 public record WorkRules(int longest,
                         double cable,
@@ -50,7 +52,8 @@ public record WorkRules(int longest,
                         Duration run,
                         Duration route,
                         Duration trail,
-                        Duration cannons)
+                        Duration cannons,
+                        Duration blast)
 {
     /** The format of the file. */
     public static final String FORMAT = "game.works";
@@ -99,6 +102,10 @@ public record WorkRules(int longest,
     private static final Parameter<Configuration> CANNONS_KEY = SCHEMA.object("cannons", Duration.SCHEMA)
                                                                       .description("Days of a line of snow cannons.")
                                                                       .required();
+    /** The blasting lines. */
+    private static final Parameter<Configuration> BLAST_KEY = SCHEMA.object("blast", Duration.SCHEMA)
+                                                                    .description("Days of a blasting line.")
+                                                                    .required();
 
     /**
      * Create the rules.
@@ -129,7 +136,8 @@ public record WorkRules(int longest,
                                               Duration.read(RUN_KEY.read(file)),
                                               Duration.read(ROUTE_KEY.read(file)),
                                               Duration.read(TRAIL_KEY.read(file)),
-                                              Duration.read(CANNONS_KEY.read(file)));
+                                              Duration.read(CANNONS_KEY.read(file)),
+                                              Duration.read(BLAST_KEY.read(file)));
         file.checkAllRead();
         return rules;
     }
@@ -197,6 +205,17 @@ public record WorkRules(int longest,
     int getDays(NordicTrail work)
     {
         return round(trail.getDays(work.length() / KILOMETER));
+    }
+
+    /**
+     * Get how long the works of a blasting line last.
+     * 
+     * @param work The line.
+     * @return The days, 1 at least.
+     */
+    int getDays(BlastLine work)
+    {
+        return round(blast.getDays(work.length() / KILOMETER));
     }
 
     /**

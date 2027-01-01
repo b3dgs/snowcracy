@@ -5,8 +5,8 @@ Usage (from the repository root, Python 3 with Pillow 13.0.0):
     python3 -I scripts/generate-lift-pictures.py [--only name[,name]] [--sheet contact-sheet.png] [--jobs n]
 
 Writes into game/src/main/resources/com/b3dgs/snowcracy/images/lifts/ one opaque picture of 640 by 360 pixels for each
-lift type (rope-tow, carpet, platter, t-bar, chair-2, chair-3, chair-4, express-4, express-6, egg, gondola, cable-car)
-and the provenance.json of the folder. --sheet also writes a contact sheet of the pictures, outside the resources.
+lift type (rope-tow, carpet, platter, t-bar, chair-2, chair-3, chair-4, express-4, express-6, egg, gondola, cable-car),
+one of the avalanche blasting line (blast) and the provenance.json of the folder. --sheet also writes a contact sheet of the pictures, outside the resources.
 
 The pictures are a series in the manner of the piste map of the game, a painted and printed ski map: luminous snow with
 blue shadows that follow the slope, a deep blue sky, far ranges with brown rock, dark green firs, and the hardware of
@@ -2143,6 +2143,138 @@ def picture_cable_car(name, seed):
     return scene.result()
 
 
+# The charge of a blasting line, and the snow it blows.
+CHARGE = (238, 92, 38)
+CARRIER = (52, 60, 78)
+
+
+def blast_carrier(scene, strand, x, drop):
+    """Hangs the small carrier of a blasting line on its rope, a charge at the end of its cord; returns the charge."""
+    frame = strand.frame(x)
+    slope = strand.slope(x)
+    rolling = Frame(frame.origin, slope, unit(cross(slope, (0.0, 1.0, 0.0))))
+    for f in (-0.34, 0.34):
+        scene.disc(rolling.at(f, 0.0, 0.17), (0.0, 1.0, 0.0), 0.17, (36, 40, 56), bias=-0.03, steps=14)
+        scene.disc(rolling.at(f, -0.02, 0.17), (0.0, 1.0, 0.0), 0.07, STEEL, ink=False, bias=-0.05, steps=10)
+        scene.tube([rolling.at(f, 0.0, 0.17), rolling.at(f * 0.6, 0.0, -0.3)], 0.045, CARRIER, bias=-0.01)
+    body = Frame(rolling.at(0.0, 0.0, -0.3), (1.0, 0.0, 0.0))
+    scene.box(body, (-0.5, -0.2, -0.62), (0.5, 0.2, 0.0), CARRIER, bias=-0.02)
+    scene.box(body, (-0.5, -0.21, -0.34), (0.5, 0.21, -0.2), GOLD, bias=-0.04)
+    scene.tube([body.at(0.42, 0.0, 0.0), body.at(0.42, 0.0, 0.55)], 0.018, INK, ink=False, shine=False, least=2.0)
+    reel = body.at(0.0, 0.0, -0.62)
+    charge = (reel[0], reel[1], reel[2] - drop)
+    scene.tube([reel, lerp(reel, charge, 0.5), charge], 0.012, INK, ink=False, shine=False, least=2.0, cap=False)
+    scene.tube([add(charge, (0.0, 0.0, 0.5)), add(charge, (0.0, 0.0, 0.22))], 0.05, INK, ink=False, shine=False)
+    scene.ball(charge, 0.27, CHARGE, bias=-0.02)
+    scene.cast_blob(charge, 0.4, 200)
+    scene.cast_blob(add(reel, (0.0, 0.0, 0.3)), 0.6, 170)
+    return charge
+
+
+def fall_line(scene, x, y, length, step=2.0):
+    """Returns the points of the ground down the steepest slope from a place."""
+    points = [scene.ground(x, y)]
+    travelled = 0.0
+    while travelled < length:
+        gx = scene.height(x + 0.5, y) - scene.height(x - 0.5, y)
+        gy = scene.height(x, y + 0.5) - scene.height(x, y - 0.5)
+        size = math.hypot(gx, gy) or 1.0
+        x -= gx / size * step
+        y -= gy / size * step
+        travelled += step
+        points.append(scene.ground(x, y))
+    return points
+
+
+def snow_cloud(scene, center, size, rng, lobes=16):
+    """Raises a billowing cloud of blown snow: round lobes, white toward the light and blue underneath."""
+    cam = scene.camera
+    for index in range(lobes):
+        t = index / (lobes - 1.0)
+        spread = size * (0.25 + 0.75 * rng.random())
+        offset = add(mul(cam.right, (rng.random() - 0.5) * 1.9 * size),
+                     (0.0, 0.0, (rng.random() ** 1.4) * 1.25 * size))
+        point = add(center, offset)
+        radius = spread * (0.42 + 0.3 * rng.random()) * (1.0 - 0.35 * offset[2] / (1.25 * size))
+        shade = add(point, add(mul(cam.right, radius * 0.22), (0.0, 0.0, -radius * 0.24)))
+        scene.ball(shade, radius, mix(SNOW_SHADE, SNOW_SOFT, 0.35 + 0.4 * t), ink=False, shine=False, bias=0.4 - t)
+        scene.ball(point, radius * 0.96, mix(SNOW_SOFT, SNOW_LIGHT, 0.55 + 0.45 * rng.random()), ink=False,
+                   shine=False, bias=0.2 - t)
+    for _ in range(26):
+        angle = rng.random() * math.pi
+        reach = size * (1.1 + 1.1 * rng.random())
+        point = add(center, add(mul(cam.right, math.cos(angle) * reach), (0.0, 0.0, math.sin(angle) * reach * 1.1)))
+        scene.ball(point, size * (0.03 + 0.05 * rng.random()), SNOW_LIGHT, ink=False, shine=False, bias=-1.0)
+
+
+def snow_slide(scene, x, y, wide, length, rng):
+    """Marks a small slide which starts under a place: its crown, the swept streaks, the lumps that run ahead."""
+    crown = []
+    for index in range(13):
+        t = index / 12.0
+        bow = 1.0 - (2.0 * t - 1.0) ** 2
+        crown.append((x + (t - 0.5) * wide, y - bow * wide * 0.16 + (rng.random() - 0.5) * 0.5))
+    for cx, cy in crown[1:-1]:
+        reach = length * (0.55 + 0.45 * rng.random()) * (1.0 - 0.5 * abs(cx - x) / (wide / 2.0))
+        path = fall_line(scene, cx, cy, reach)
+        scene.mark(path, 1.3 + 1.6 * rng.random(), mix(SNOW_SHADE, SNOW_SOFT, 0.1 + 0.5 * rng.random()), 205)
+        if rng.random() < 0.8:
+            scene.mark(path[len(path) // 3:], 0.5, SNOW_LIGHT, 200)
+        for _ in range(5):
+            lump = path[-1 - rng.randrange(max(1, len(path) // 2))]
+            lump = scene.ground(lump[0] + (rng.random() - 0.5) * 3.0, lump[1] + (rng.random() - 0.5) * 3.0)
+            size = 0.14 + 0.3 * rng.random() ** 2
+            scene.ball(add(lump, (0.0, 0.0, size * 0.6)), size, SNOW_LIGHT, ink=False, shine=False)
+            scene.cast_blob(add(lump, (0.0, 0.0, size * 1.6)), size * 1.3, 170)
+    scene.mark([scene.ground(cx, cy) for cx, cy in crown], 0.38, SNOW_DEEP, 235)
+    scene.mark([scene.ground(cx, cy + 0.45) for cx, cy in crown], 0.5, SNOW_SHADE, 200)
+
+
+def picture_blast(name, seed):
+    """An avalanche blasting line: a light rope on slim lattice pylons above a steep face, its carrier lowers a charge
+    on a cord, and further along a charge has just blown its snow and started a small slide."""
+    noise = Noise(seed)
+
+    def height(x, y):
+        y = -y
+        # A steep face which falls toward +Y under a rounded ridge, a deep valley below, far ranges beyond it.
+        face = 0.74 * y if y < 0.0 else 0.74 * 40.0 * math.tanh(y / 40.0) * 0.35
+        face = -520.0 * math.tanh(-face / 520.0) if face < 0.0 else face
+        h = face + 0.1 * x + (noise.fbm(x / 170.0, y / 170.0, 3) - 0.5) * 34.0 * smooth(6.0, 60.0, abs(y + 10.0))
+        h += (noise.fbm(x / 30.0 + 7.0, y / 30.0, 2) - 0.5) * 2.4
+        far = smooth(900.0, 3200.0, math.hypot(x, y + 700.0))
+        if far > 0.0:
+            crest = 560.0 * (0.1 + noise.ridged(x / 2600.0 + 5.3, y / 2600.0 + 2.1))
+            h += far * terraced(crest, 150.0, noise.fbm(x / 900.0, y / 900.0, 3) * 5.0, 0.22)
+        return h
+
+    line_y = 10.0
+    hero = (0.0, line_y, height(0.0, line_y) + 6.0)
+    cam = Camera(add(hero, (-27.0, -11.5, 3.6)), add(hero, (8.0, 3.5, -0.5)), 48.0)
+    scene = Scene(name, cam, height, seed)
+    scene.rock_slope = (0.46, 0.6)
+    scene.forest = lambda x, y, z: smooth(-330.0, -420.0, z + (noise.at(x / 140.0, y / 140.0) - 0.5) * 90.0)
+    scene.sky()
+    scene.terrain()
+    places = (-76.0, -30.0, 24.0, 70.0, 118.0, 172.0)
+    strands = line(scene, places, [8.0] * len(places), 0.9, y=line_y, sag=0.014)
+    for x in places[1:-1]:
+        if seen(scene, scene.ground(x, line_y)):
+            lattice(scene, strands, x, y=line_y, color=(84, 96, 108), foot=0.62, head_width=0.2, radius=0.14)
+    for strand in strands:
+        strand.draw(scene, places[0], places[-1], radius=0.014, least=2.0)
+    rng = scene.rng
+    rope = strands[0].at(-7.0)
+    blast_carrier(scene, strands[0], -7.0, rope[2] - height(-7.0, rope[1]) - 3.6)
+    burst = scene.ground(16.0, line_y + 3.0)
+    snow_slide(scene, burst[0], burst[1] + 2.5, 10.0, 24.0, rng)
+    snow_cloud(scene, add(burst, (0.0, 0.0, 0.5)), 2.6, rng)
+    blast_carrier(scene, strands[1], 58.0, 1.2)
+    forest(scene, scene.forest, 2600, 1900.0, near=250.0)
+    scene.finish_ground()
+    return scene.result()
+
+
 PICTURES = (
     ("rope-tow", picture_rope_tow, 101),
     ("carpet", picture_carpet, 131),
@@ -2156,7 +2288,14 @@ PICTURES = (
     ("egg", picture_egg, 707),
     ("gondola", picture_gondola, 812),
     ("cable-car", picture_cable_car, 911),
+    ("blast", picture_blast, 1013),
 )
+
+# The comment of the provenance record of a picture which is not one of a lift type.
+COMMENTS = {
+    "blast": "Picture of the avalanche blasting line shown while the player draws one, a light rope on slim lattice "
+             "pylons above a steep face, its carrier lowering a charge on a cord, blown snow and a small slide",
+}
 
 
 def render(job):
@@ -2175,7 +2314,8 @@ def provenance(names):
             "source": "generated",
             "license": "GPL-3.0-or-later",
             "tools": ["Claude", "Pillow 13.0.0"],
-            "comment": "Picture of the lift type " + name + " shown while the player draws a lift, drawn by " + SCRIPT,
+            "comment": COMMENTS.get(name, "Picture of the lift type " + name + " shown while the player draws a lift")
+                       + ", drawn by " + SCRIPT,
         }
     record = {"format": "game.provenance", "version": 1, "files": files}
     with open(os.path.join(FOLDER, "provenance.json"), "w", encoding="utf-8", newline="\n") as output:

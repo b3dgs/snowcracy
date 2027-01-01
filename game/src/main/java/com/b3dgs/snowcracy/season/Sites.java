@@ -18,7 +18,6 @@ package com.b3dgs.snowcracy.season;
 
 import com.b3dgs.snowcracy.construction.Progress;
 import com.b3dgs.snowcracy.economy.Budget;
-import com.b3dgs.snowcracy.operation.Works;
 import com.b3dgs.snowcracy.resort.ResortEditor;
 import com.b3dgs.snowcracy.road.RoadAccess;
 import com.b3dgs.snowcracy.town.TownEditor;
@@ -30,8 +29,6 @@ final class Sites
 {
     /** The resort. */
     private final ResortEditor editor;
-    /** What is built on the mountain. */
-    private final Works works;
     /** The money. */
     private final Budget budget;
     /** What builds the lifts. */
@@ -45,17 +42,15 @@ final class Sites
      * Create the sites.
      * 
      * @param editor The resort.
-     * @param works What is built on the mountain.
      * @param budget The money.
      * @param lifts What builds the lifts.
      * @param town The town.
      * @param road The car parks.
      */
-    Sites(ResortEditor editor, Works works, Budget budget, LiftCare lifts, TownEditor town, RoadAccess road)
+    Sites(ResortEditor editor, Budget budget, LiftCare lifts, TownEditor town, RoadAccess road)
     {
         super();
         this.editor = editor;
-        this.works = works;
         this.budget = budget;
         this.lifts = lifts;
         this.town = town;
@@ -80,23 +75,6 @@ final class Sites
             link.build(open);
         }
         budget.shape(before - budget.getWorks(editor.getResort()), 0);
-    }
-
-    /**
-     * Tell whether something is being built, or will be tomorrow.
-     * 
-     * @param open Whether new works can start.
-     * @param link The link to another resort, <code>null</code> if there can be none.
-     * @return <code>true</code> if so.
-     */
-    boolean isWorking(boolean open, ResortLink link)
-    {
-        if (open && budget.getWorks(editor.getResort()) > 0)
-        {
-            return true;
-        }
-        final boolean linking = link != null && link.isWorking();
-        return linking || works.isWorking() || town.isWorking() || road.isWorking();
     }
 
     /**

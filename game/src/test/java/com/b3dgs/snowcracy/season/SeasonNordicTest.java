@@ -145,7 +145,7 @@ final class SeasonNordicTest
      */
     private static boolean isBusy(Season days)
     {
-        final Site town = days.getTown();
+        final Site town = days.getSites().town();
         return days.isWinter()
                && days.getVisitors().getSummary().getPeople() > days.getVisitors().getSummary().getDayVisitors()
                && days.getSnowpack().getDepth(town.altitude(), town.exposure()) > 2 * days.getNordic().getRules().depth();

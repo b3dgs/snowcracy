@@ -1,0 +1,8 @@
+{
+  "format": "game.blasting",
+  "version": 1,
+  "level": 3,
+  "least": 2,
+  "gusts": 90.0,
+  "charge": 60.0
+}

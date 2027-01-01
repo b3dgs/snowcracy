@@ -30,7 +30,6 @@ import com.b3dgs.snowcracy.overlay.Fonts;
 import com.b3dgs.snowcracy.planning.Planning;
 import com.b3dgs.snowcracy.planning.Tool;
 import com.b3dgs.snowcracy.resort.Resort;
-import com.b3dgs.snowcracy.season.ResortLink;
 import com.b3dgs.snowcracy.season.Season;
 import com.b3dgs.snowcracy.visitors.Party;
 
@@ -59,14 +58,6 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
     static final double ZOOM = 2.2;
     /** The height of a small frame for a letter: it is then under the smallest one, so that the buttons leave room. */
     private static final int SMALL_LETTERS = 40;
-    /** The place of the sign to the left among the signs. */
-    private static final int LEFT = 0;
-    /** The place of the sign to the right among the signs. */
-    private static final int RIGHT = 1;
-    /** The place of the sign to the ridge among the signs. */
-    private static final int RIDGE = 2;
-    /** The line under the signs where the day is on the other side, in shares of the frame. */
-    private static final double SIGNS = 0.66;
     /** The space between two buttons, in letters. */
     private static final double SPACE = 0.35;
 
@@ -77,7 +68,7 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
     /** The text of the panel. */
     private final PlanningText lines;
     /** The panel. */
-    private final Label panel;
+    private final InfoPanel panel;
     /** The day. */
     private final SeasonPanel day;
     /** The lift or the snow cannons drawn or selected. */
@@ -92,18 +83,20 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
     private final Postcard postcard;
     /** The buttons of the zoom. */
     private final ZoomBar zoomBar = new ZoomBar();
-    /** The signs to the other resorts: at the left, at the right, and over the ridge. */
-    private final PanelSign[] posts;
+    /** The signs to the other resorts. */
+    private final Signposts posts;
     /** Lights and explains the button under the pointer. */
     private final Tips tips;
     /** The buttons of the tools. */
-    private final List<Button> tools;
+    private final ToolStack tools;
     /** The buttons for what is drawn or selected. */
     private final ChoiceRows choices;
     /** The volumes. */
     private final SoundPage sound;
     /** The note of the guide. */
     private final GuideNote note;
+    /** The parts that are hidden. */
+    private Folds folds = new Folds();
     /** The width of the frame, in pixels. */
     private int width;
     /** The height of the frame, in pixels. */
@@ -114,10 +107,6 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
     private Sale sale;
     /** The size of the letters, in pixels. */
     private int size = MIN_LETTER;
-    /** The first column of the buttons of the tools, in pixels. */
-    private double toolsX;
-    /** The line under the buttons of the tools, in pixels. */
-    private double toolsY;
     /** The top left of the panel. */
     private Corner corner = new Corner(0, 0);
 
@@ -142,18 +131,15 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
         this.strings = strings;
         icons = new Icons(resources);
         lines = new PlanningText(strings);
-        panel = new Label(textures, fonts);
+        panel = new InfoPanel(textures, fonts);
         day = new SeasonPanel(textures, fonts, strings);
         card = new DataCard(resources, textures, fonts, strings);
         tag = new PriceTag(textures, fonts, strings);
         visitors = new VisitorCard(resources, textures, fonts, strings);
         pages = new PageCards(resources, textures, fonts, strings);
         postcard = new Postcard(resources, textures, fonts, strings, icons);
-        posts = new PanelSign[]
-        {
-            new PanelSign(textures, fonts, -1), new PanelSign(textures, fonts, 1), new PanelSign(textures, fonts, 0)
-        };
-        tools = ButtonRow.createButtons(textures, fonts, Command.getTools(exit));
+        tools = new ToolStack(textures, fonts, Command.getTools(exit), null);
+        posts = new Signposts(textures, fonts, tools, zoomBar, day, this::isSignFree);
         choices = new ChoiceRows(textures, fonts, strings, icons);
         sound = new SoundPage(textures, fonts, strings, icons, volumes);
         note = new GuideNote(textures, fonts, strings, tools, day);
@@ -168,6 +154,16 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
     public void setKeys(Function<Command, String> names)
     {
         tips.setKeys(names);
+    }
+
+    /**
+     * Set the parts that the player hides.
+     * 
+     * @param parts The parts.
+     */
+    public void setFolds(Folds parts)
+    {
+        folds = parts;
     }
 
     /**
@@ -280,27 +276,18 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
      */
     public void show(Planning planning, Season season, Command confirmed, String warning)
     {
-        for (final Button button : tools)
-        {
-            final Command command = button.getCommand();
-            final boolean asked = command == confirmed;
-            final int ground = asked ? WARNING : PLATE;
-            final boolean on = isOn(command, planning, season);
-            final String key = command.getKey();
-            button.getLabel()
-                  .show(icons.get(key, on),
-                        List.of(strings.get(asked ? getQuestion(command) : key)),
-                        size,
-                        ground,
-                        on ? TEXT : OFF);
-            button.setOn(on);
-            button.setLook(ground, command.getTool() == planning.getTool() && planning.getTool() != Tool.SELECT);
-        }
-        place(tools);
-        day.setTools(width, toolsX - getSpace(), toolsY);
+        tools.show(icons,
+                   strings,
+                   size,
+                   new ToolStack.Look(confirmed,
+                                      command -> ToolStack.isOn(command, planning, season),
+                                      command -> command.isUsed(planning.getTool())));
+        tools.place(width, height, size, folds.isFolded(Command.FOLD_MENU));
+        day.setFolded(folds.isFolded(Command.FOLD_REPORT));
+        day.setTools(width, tools.getLeft() - getSpace(), tools.getBottom());
         day.show(season, planning.getEditor().getResort(), size);
-        final double limit = placeZoom();
-        final boolean idle = isIdle(planning);
+        final double limit = zoomBar.place(width, day.isRight() ? day.getTop() : height, size, tools);
+        final boolean idle = PlanningText.isIdle(planning);
         note.setDrawing(planning.getTool() != Tool.SELECT);
         if (pages.isEnding(season))
         {
@@ -310,7 +297,7 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
         postcard.show(season.getEvents(), size);
         postcard.setPlace(new Postcard.Room(corner.x(),
                                             sound.getBottom(),
-                                            toolsX - getSpace(),
+                                            tools.getLeft() - getSpace(),
                                             day.getTop() - getSpace(),
                                             height),
                           idle);
@@ -320,21 +307,10 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
         card.setPlace(corner.x(),
                       Math.max(sound.getBottom(), postcard.getBottom()),
                       width - (1 + ZOOM) * size - 2 * getSpace(),
-                      toolsY + getSpace());
-        card.fit(height, toolsX - getSpace());
-        placeSigns();
+                      tools.getBottom() + getSpace());
+        card.fit(height, tools.getLeft() - getSpace());
+        posts.place(corner.x(), width, height, size);
         tips.show(season, planning.getSelection() != null);
-    }
-
-    /**
-     * Tell whether nothing is drawn nor selected.
-     * 
-     * @param planning What the player is doing.
-     * @return <code>true</code> if the panel shows a page.
-     */
-    private static boolean isIdle(Planning planning)
-    {
-        return planning.getTool() == Tool.SELECT && planning.getSelection() == null;
     }
 
     /**
@@ -348,11 +324,9 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
      */
     private void showPanel(Planning planning, Season season, Command confirmed, String warning, double limit)
     {
-        final boolean idle = isIdle(planning);
+        final boolean idle = PlanningText.isIdle(planning);
         final Page page = getPage();
-        final List<String> text = idle ? getLines(planning, season, warning)
-                                       : lines.getLines(planning, season, page, warning);
-        panel.show(text, size, PLATE, TEXT);
+        showText(planning, season, page, warning);
         if (idle)
         {
             showPageCard(season, planning.getEditor().getResort());
@@ -366,12 +340,31 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
         {
             choices.showSale(sale.getWays(), sale.getOpen(), confirmed);
         }
-        else if (idle)
+        else if (idle && !panel.isFolded())
         {
-            showEnd(planning, season, page);
+            choices.showEnd(planning, season, page);
         }
         sound.show(idle && page == Page.SOUND, size);
         sound.place(corner.x(), choices.getBottom(), limit, getSpace());
+    }
+
+    /**
+     * Show the text of the panel.
+     * 
+     * @param planning What the player is doing.
+     * @param season The days.
+     * @param page The page.
+     * @param warning The key of a warning to show first, <code>null</code> for none.
+     */
+    private void showText(Planning planning, Season season, Page page, String warning)
+    {
+        final boolean idle = PlanningText.isIdle(planning);
+        final List<String> text = idle ? getLines(planning, season, warning)
+                                       : lines.getLines(planning, season, page, warning);
+        // What the player asked and what warns the player are never hidden.
+        final boolean warned = warning != null || season.getBudget().getCash() < 0;
+        panel.show(text, size, idle && (warned || page != Page.RESORT), folds.isFolded(Command.FOLD_PANEL));
+        panel.setPlace(corner.x(), corner.y());
     }
 
     /**
@@ -390,28 +383,6 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
             case SALE -> sale.getLines(strings);
             default -> lines.getLines(planning, season, getPage(), warning);
         };
-    }
-
-    /**
-     * Show the last buttons of the page of the resort, and those of the booklet of stamps and of the ski school: the
-     * link with the first resort if there is something to ask, and the others once there is a lift.
-     * 
-     * @param planning What the player is doing.
-     * @param season The days.
-     * @param page The page.
-     */
-    private void showEnd(Planning planning, Season season, Page page)
-    {
-        final ResortLink link = page == Page.RESORT ? season.getLink() : null;
-        if (link != null && link.isOffered())
-        {
-            choices.showLink(link.isPossible(), link.isPlanned());
-        }
-        final boolean started = page == Page.RESORT && !planning.getEditor().getResort().lifts().isEmpty();
-        if (started || page == Page.STAMPS || page == Page.SCHOOL)
-        {
-            choices.showBooklet(season, page);
-        }
     }
 
     /**
@@ -458,79 +429,27 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
      */
     public void showWays(PanelWay left, PanelWay right, PanelWay across)
     {
-        posts[LEFT].show(left, size);
-        posts[RIGHT].show(right, size);
-        posts[RIDGE].show(across, size);
-        placeSigns();
+        posts.show(left, right, across, size);
+        posts.place(corner.x(), width, height, size);
     }
 
     /**
-     * Place the signs at the edges of the map, over the day on its side, and beside the tools for the one of the ridge.
-     */
-    private void placeSigns()
-    {
-        final double space = getSpace();
-        final PanelSign leftSign = posts[LEFT];
-        final PanelSign rightSign = posts[RIGHT];
-        final PanelSign ridgeSign = posts[RIDGE];
-        final double line = (day.isRight() ? SIGNS * height : day.getTop()) - space;
-        leftSign.setPlace(corner.x(), line - leftSign.getHeight());
-        // The ridge is at the top of the map.
-        ridgeSign.setPlace(toolsX - ridgeSign.getWidth() - space, size);
-        final double limit = day.isRight() ? day.getTop() : height;
-        final double under = Math.max(line - rightSign.getHeight(), Math.max(toolsY, zoomBar.getBottom()) + space);
-        if (under + rightSign.getHeight() + space <= limit)
-        {
-            rightSign.setPlace((double) width - size, under);
-        }
-        else
-        {
-            // Beside the tools, on the line of the other sign: the town is under it.
-            rightSign.setPlace(Math.min(toolsX, zoomBar.getLeft()) - space,
-                               Math.min(line, limit - space) - rightSign.getHeight());
-        }
-    }
-
-    /**
-     * Tell whether a sign is shown: what the player does and the cards come first.
+     * Tell whether the place of a sign is free: what the player does and the cards come first.
      * 
-     * @param sign The sign.
+     * @param index Its place among the signs.
      * @return <code>true</code> if it is.
      */
-    private boolean isShown(PanelSign sign)
+    private boolean isSignFree(int index)
     {
-        final boolean free;
-        if (sign == posts[LEFT])
+        final PanelSign sign = posts.get(index);
+        return switch (index)
         {
-            free = Math.max(sound.getBottom(), postcard.getBottom()) <= sign.getTop();
-        }
-        else if (sign == posts[RIDGE])
-        {
+            case Signposts.LEFT -> Math.max(sound.getBottom(), postcard.getBottom()) <= sign.getTop();
             // The rows of buttons start under this sign, but a wide panel can reach it.
-            free = corner.x() + panel.getWidth() <= sign.getLeft() || corner.y() >= sign.getTop() + sign.getHeight();
-        }
-        else
-        {
-            free = !card.isShown() && !visitors.isShown() && !pages.isShown();
-        }
-        return free && sign.isShown();
-    }
-
-    /**
-     * Find the sign at a point.
-     * 
-     * @param x The column, in pixels.
-     * @param y The line, in pixels.
-     * @return What it asks, <code>null</code> if there is none.
-     */
-    private Command findSign(double x, double y)
-    {
-        Command found = null;
-        for (int i = 0; i < posts.length && found == null; i++)
-        {
-            found = isShown(posts[i]) ? posts[i].find(x, y) : null;
-        }
-        return found;
+            case Signposts.RIDGE -> panel.getRight() <= sign.getLeft()
+                                    || corner.y() >= sign.getTop() + sign.getHeight();
+            default -> !card.isShown() && !visitors.isShown() && !pages.isShown();
+        };
     }
 
     /**
@@ -546,8 +465,8 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
         {
             visitors.show(season, followed, size);
             visitors.setPlace(width - (1 + ZOOM) * size - 2 * getSpace(),
-                              toolsY + getSpace(),
-                              toolsX - getSpace(),
+                              tools.getBottom() + getSpace(),
+                              tools.getLeft() - getSpace(),
                               height);
         }
         else
@@ -610,6 +529,58 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
     }
 
     /**
+     * Tell whether a page or the card of what happens is open over the map.
+     * 
+     * @return <code>true</code> if {@link #closePopup()} closes something.
+     */
+    public boolean hasPopup()
+    {
+        return hasPage() || postcard.isOpen();
+    }
+
+    /**
+     * Tell whether the card of a page or of the visitors is shown, which the one of what is selected can replace.
+     * 
+     * @return <code>true</code> if one is.
+     */
+    public boolean hasCard()
+    {
+        return pages.isShown() || visitors.isShown();
+    }
+
+    /**
+     * Tell whether a page is open.
+     * 
+     * @return <code>true</code> if a button opened it, or the end of the game.
+     */
+    private boolean hasPage()
+    {
+        return getPage() != Page.RESORT && getPage() != Page.SALE;
+    }
+
+    /**
+     * Close the page, and fold the card of what happens without an answer.
+     */
+    public void closePopup()
+    {
+        askRules(false);
+        postcard.fold();
+    }
+
+    /**
+     * Tell whether a point is on what is open over the map, with its buttons and the space between them.
+     * 
+     * @param x The column, in pixels.
+     * @param y The line, in pixels.
+     * @return <code>true</code> if a click there closes nothing.
+     */
+    public boolean isOnPopup(double x, double y)
+    {
+        final boolean onPage = hasPage() && (panel.contains(x, y) || choices.isNear(x, y) || sound.isNear(x, y));
+        return onPage || visitors.contains(x, y) || pages.contains(x, y) || postcard.find(x, y) != null;
+    }
+
+    /**
      * Tell whether the panel is about something when nothing is drawn nor selected.
      * 
      * @param page What it can be about.
@@ -649,10 +620,10 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
         {
             pages.show(season, plan, size);
             pages.setPlace(width - (1 + ZOOM) * size - 2 * getSpace(),
-                           toolsY + getSpace(),
-                           toolsX - getSpace(),
+                           tools.getBottom() + getSpace(),
+                           tools.getLeft() - getSpace(),
                            height,
-                           corner.x() + panel.getWidth());
+                           panel.getRight());
         }
     }
 
@@ -687,7 +658,7 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
      */
     private boolean isOff(Command command)
     {
-        final boolean fixed = Button.isOff(tools, command) || zoomBar.isOff(command) || postcard.isOff(command);
+        final boolean fixed = tools.isOff(command) || zoomBar.isOff(command) || postcard.isOff(command);
         return fixed || choices.isOff(command) || sound.isOff(command);
     }
 
@@ -704,11 +675,7 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
         Command found = postcard.find(x, y);
         if (found == null)
         {
-            found = Button.find(tools, x, y);
-        }
-        if (found == null)
-        {
-            found = day.find(x, y);
+            found = findPart(x, y);
         }
         if (found == null)
         {
@@ -722,7 +689,29 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
         {
             found = sound.find(x, y);
         }
-        return found == null ? findSign(x, y) : found;
+        return found == null ? posts.find(x, y) : found;
+    }
+
+    /**
+     * Find the button of a tool, of the day, or one that hides a part, at a point.
+     * 
+     * @param x The column, in pixels.
+     * @param y The line, in pixels.
+     * @return What it asks, <code>null</code> if there is none.
+     */
+    private Command findPart(double x, double y)
+    {
+        Command found = tools.find(x, y);
+        // A card can be over the button that hides the tools.
+        if (found == null && !isOnCard(x, y))
+        {
+            found = tools.findFold(x, y);
+        }
+        if (found == null)
+        {
+            found = panel.find(x, y);
+        }
+        return found == null ? day.find(x, y) : found;
     }
 
     /**
@@ -784,10 +773,20 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
      */
     private boolean isUnder(double x, double y)
     {
-        final boolean inPanel = x >= corner.x() && x < corner.x() + panel.getWidth()
-                                && y >= corner.y() && y < corner.y() + panel.getHeight();
         final boolean inCard = visitors.contains(x, y) || pages.contains(x, y);
-        return inPanel || inCard || day.contains(x, y) || findUnder(x, y) != null;
+        return panel.contains(x, y) || inCard || day.contains(x, y) || findUnder(x, y) != null;
+    }
+
+    /**
+     * Tell whether a point is on a card: it can be over the button that hides the tools.
+     * 
+     * @param x The column, in pixels.
+     * @param y The line, in pixels.
+     * @return <code>true</code> if it is.
+     */
+    private boolean isOnCard(double x, double y)
+    {
+        return card.contains(x, y) || visitors.contains(x, y) || pages.contains(x, y);
     }
 
     /**
@@ -823,17 +822,11 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
     public void draw(CommandBuffer commands, Shapes shapes)
     {
         final Hover hover = tips.getHover();
-        draw(tools, commands, shapes, hover);
+        tools.draw(commands, shapes, hover);
         day.draw(commands, shapes, hover);
         zoomBar.draw(commands, shapes, hover);
-        for (int i = 0; i < posts.length; i++)
-        {
-            if (isShown(posts[i]))
-            {
-                posts[i].draw(commands, shapes, hover);
-            }
-        }
-        panel.draw(commands, (float) corner.x(), (float) corner.y());
+        posts.draw(commands, shapes, hover);
+        panel.draw(commands, shapes, hover);
         choices.draw(commands, shapes, hover);
         sound.draw(commands, shapes, hover);
         card.draw(commands, shapes);
@@ -852,7 +845,7 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
     {
         panel.close();
         day.close();
-        tools.forEach(button -> button.getLabel().close());
+        tools.close();
         choices.close();
         sound.close();
         card.close();
@@ -862,38 +855,7 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
         postcard.close();
         note.close();
         tips.close();
-        for (final PanelSign sign : posts)
-        {
-            sign.close();
-        }
-    }
-
-    /**
-     * Place the buttons of the tools, all as wide as the widest one.
-     * 
-     * @param buttons The buttons.
-     */
-    private void place(List<Button> buttons)
-    {
-        final double top = Button.getTop(buttons, size, height);
-        final double gap = Button.getGap(buttons, top, getSpace(), height);
-        toolsX = Button.stack(buttons, width, size, top, gap);
-        toolsY = Button.getBottom(buttons, top, gap);
-    }
-
-    /**
-     * Place the buttons of the zoom under those of the tools, or beside them where the frame or the day leaves no room.
-     * 
-     * @return The column that the buttons under the panel do not pass, in pixels.
-     */
-    private double placeZoom()
-    {
-        final double space = getSpace();
-        final double needed = 2 * (ZOOM * size + space);
-        final boolean under = toolsY + needed <= (day.isRight() ? day.getTop() : height);
-        final double right = under ? (double) width - size : toolsX - space;
-        zoomBar.setPlace(right, under ? toolsY + space : size, ZOOM * size, space);
-        return under ? toolsX - size : right - ZOOM * size - size;
+        posts.close();
     }
 
     /**
@@ -904,51 +866,6 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
     private double getSpace()
     {
         return getSpace(size);
-    }
-
-    /**
-     * Get the key of the text of a button to press again.
-     * 
-     * @param command What it asks.
-     * @return The key.
-     */
-    static String getQuestion(Command command)
-    {
-        return command == Command.EXIT ? "tool.exit_confirm" : "tool.confirm";
-    }
-
-    /**
-     * Tell whether a button does something now.
-     * 
-     * @param command What it asks.
-     * @param planning What the player is doing.
-     * @param season The days.
-     * @return <code>true</code> if it does.
-     */
-    private static boolean isOn(Command command, Planning planning, Season season)
-    {
-        return switch (command)
-        {
-            case REMOVE -> SeasonText.isRemovable(season, planning.getSelection());
-            case UNDO -> planning.getEditor().isUndoable();
-            default -> true;
-        };
-    }
-
-    /**
-     * Draw buttons.
-     * 
-     * @param buttons The buttons.
-     * @param commands The frame.
-     * @param shapes Draws the plates.
-     * @param hover The light under the pointer.
-     */
-    private static void draw(List<Button> buttons, CommandBuffer commands, Shapes shapes, Hover hover)
-    {
-        for (int i = 0; i < buttons.size(); i++)
-        {
-            buttons.get(i).draw(commands, shapes, hover);
-        }
     }
 
     /**

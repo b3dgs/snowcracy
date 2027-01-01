@@ -48,7 +48,7 @@ final class SeasonFleetTest
     /** Its days. */
     private final Season season = TestArea.createSeason(map, true);
     /** Its groomers. */
-    private final Fleet fleet = season.getOperation().getFleet();
+    private final Fleet fleet = season.getOperation().getCare().getFleet();
 
     /**
      * Create the test.
@@ -95,10 +95,10 @@ final class SeasonFleetTest
     void testEmpty()
     {
         final Season empty = TestArea.createSeason(TestArea.create(Start.EMPTY), false);
-        assertEquals(1, empty.getOperation().getFleet().getCount());
-        assertEquals(0, empty.getOperation().getFleet().getNeeded());
+        assertEquals(1, empty.getOperation().getCare().getFleet().getCount());
+        assertEquals(0, empty.getOperation().getCare().getFleet().getNeeded());
         assertEquals(3, getPlaces(empty.getTownEditor()));
-        assertTrue(empty.getOperation().getShifts(empty.getSnowDay()).isEmpty());
+        assertTrue(empty.getOperation().getCare().getShifts(empty.getSnowDay()).isEmpty());
     }
 
     /**
@@ -145,9 +145,9 @@ final class SeasonFleetTest
         final int start = fleet.getCount();
         assertTrue(fleet.sell());
         TestArea.change(season, "no such part", "");
-        assertEquals(start - 1, season.getOperation().getFleet().getCount());
+        assertEquals(start - 1, season.getOperation().getCare().getFleet().getCount());
         TestArea.change(season, PART, "");
-        assertEquals(start, season.getOperation().getFleet().getCount());
+        assertEquals(start, season.getOperation().getCare().getFleet().getCount());
         assertTrue(getPlaces(season.getTownEditor()) >= start);
     }
 }

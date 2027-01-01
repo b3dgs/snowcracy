@@ -130,6 +130,10 @@ public enum Command
     GONDOLA(LiftType.GONDOLA),
     /** Makes a cable car of the lift. */
     CABLE_CAR(LiftType.CABLE_CAR),
+    /** Draws a blasting line instead of a lift. */
+    BLAST("type.blast"),
+    /** Has the selected blasting line drop its charges now. */
+    BLAST_FIRE("blast.fire"),
     /** Makes old guns of the snow cannons. */
     AIR_WATER_GUN(CannonType.AIR_WATER_GUN),
     /** Makes lances of the snow cannons. */
@@ -148,6 +152,8 @@ public enum Command
     STOPPED(CannonMode.STOPPED),
     /** Lets the game open the lifts and runs, or the player. */
     OPENING(Automation.OPENING),
+    /** Closes the runs too dangerous for the skiers of their level, or not. */
+    SAFETY(Automation.SAFETY),
     /** Lets the game choose the runs to groom, or the player. */
     GROOMING(Automation.GROOMING),
     /** Lets the game choose the price of the lifts, or the player. */
@@ -158,6 +164,8 @@ public enum Command
     HIRING(Automation.HIRING),
     /** Sends the shuttles that are needed, or lets the player choose. */
     SHUTTLES(Automation.SHUTTLES),
+    /** Has the blasting lines drop their charges when avalanches threaten, or lets the player do it. */
+    BLASTING(Automation.BLASTING),
     /** Offers the torches and the fireworks of the holidays, or not. */
     EVENING(Automation.EVENING),
     /** Lets the time go on when something happens, or stops it. */
@@ -168,13 +176,21 @@ public enum Command
     EVENT_LEAVE("event.let"),
     /** Folds the card of what happens, or opens it. */
     EVENT_FOLD(""),
+    /** Hides the tools, or shows them. */
+    FOLD_MENU(""),
+    /** Hides the panel at the top, or shows it. */
+    FOLD_PANEL(""),
+    /** Hides the snow report and the legend, or shows them. */
+    FOLD_REPORT(""),
+    /** Hides the card of the town or of the snowpark, or shows it. */
+    FOLD_CARD(""),
     /** Guide the player on the map, or not. */
     GUIDE("rule.guide"),
     /** Close the note of the guide. */
     GUIDE_CLOSE(""),
     /** Lets a lift or a run open by itself. */
     ORDER_AUTOMATIC(Order.AUTOMATIC),
-    /** Opens a run with little snow. */
+    /** Opens a run with little snow, or a dangerous one. */
     ORDER_OPEN(Order.OPEN),
     /** Keeps a lift or a run closed. */
     ORDER_CLOSED(Order.CLOSED),
@@ -370,7 +386,8 @@ public enum Command
                                                EXPRESS_6,
                                                EGG,
                                                GONDOLA,
-                                               CABLE_CAR);
+                                               CABLE_CAR,
+                                               BLAST);
     /** The buttons of the snow cannons, from left to right: their models, then how much snow they make. */
     static final List<Command> SNOW = List.of(AIR_WATER_GUN,
                                               LANCE,
@@ -381,11 +398,18 @@ public enum Command
                                               FULL,
                                               STOPPED);
     /** The buttons of what the player asks of a lift or of a run, from left to right. */
-    static final List<Command> ORDERS = List.of(ORDER_AUTOMATIC, ORDER_OPEN, ORDER_CLOSED, GROOMED, OVERHAULED);
+    static final List<Command> ORDERS = List.of(ORDER_AUTOMATIC,
+                                                ORDER_OPEN,
+                                                ORDER_CLOSED,
+                                                GROOMED,
+                                                OVERHAULED,
+                                                BLAST_FIRE);
     /** The buttons of what the game does by itself, from left to right, with the price the player chooses. */
     static final List<Command> AUTOMATIONS = List.of(OPENING,
+                                                     SAFETY,
                                                      GROOMING,
                                                      OVERHAUL,
+                                                     BLASTING,
                                                      EVENING,
                                                      EVENTS,
                                                      PRICE,
@@ -424,7 +448,14 @@ public enum Command
                                                  SOUNDS_LOWER,
                                                  SOUNDS_HIGHER);
     /** The buttons without a key that are in no row. */
-    private static final List<Command> UNTAUGHT = List.of(ROAD, PARK_MOVE, EVENT_FOLD, GUIDE_CLOSE);
+    private static final List<Command> UNTAUGHT = List.of(ROAD,
+                                                          PARK_MOVE,
+                                                          BLAST,
+                                                          BLAST_FIRE,
+                                                          EVENT_FOLD,
+                                                          GUIDE_CLOSE);
+    /** The buttons that hide a part of the interface. */
+    static final List<Command> FOLDS = List.of(FOLD_MENU, FOLD_PANEL, FOLD_REPORT, FOLD_CARD);
     /** The answers to what happens, from left to right. */
     static final List<Command> ANSWERS = List.of(EVENT_ACT, EVENT_LEAVE);
     /** The buttons of a resort for sale. */
@@ -599,9 +630,23 @@ public enum Command
             case RUN -> Tool.RUN;
             case CANNONS -> Tool.CANNONS;
             case NORDIC -> Tool.NORDIC;
+            case BLAST -> Tool.BLAST;
             case SNOWPARK -> Tool.SNOWPARK;
             default -> Tool.SELECT;
         };
+    }
+
+    /**
+     * Tell whether this is the button of a tool.
+     * 
+     * @param used The tool in hand.
+     * @return <code>true</code> if it is.
+     */
+    boolean isUsed(Tool used)
+    {
+        // The blasting lines are drawn from the row of the lifts.
+        final Tool shown = used == Tool.BLAST ? Tool.LIFT : used;
+        return getTool() == shown && used != Tool.SELECT;
     }
 
     /**
@@ -740,7 +785,7 @@ public enum Command
                             MONEY,
                             PEOPLE,
                             ROADS,
-                            ANSWERS, SALES, LINKS, SETUP, PRESETS, VOLUMES)
+                            ANSWERS, SALES, LINKS, SETUP, PRESETS, VOLUMES, FOLDS)
                         .anyMatch(row -> row.contains(this));
     }
 

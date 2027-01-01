@@ -86,6 +86,8 @@ holidays and attendance, what is open or closed, available workers, the layout a
 - **REQ-34 Ski routes.** As in the Swiss Alps, the map has ski routes in yellow and black: ways down that are marked, neither
   maintained nor patrolled, for experienced skiers and snowboarders.
 - **REQ-35 Cross-country ski trails.** The map has cross-country ski trails, drawn in green.
+- **REQ-36 Blasting lines.** Light cable lines with few pylons drop small charges over the slopes, to set off the avalanches when the risk is
+  too high.
 
 ### Time and seasons
 
@@ -120,6 +122,8 @@ holidays and attendance, what is open or closed, available workers, the layout a
   beautiful to look at, and fireworks after it.
 - **REQ-55 Danger of avalanches.** The risk level of the day is shown close to the weather, as on the international scale.
 - **REQ-57 Avalanches on the map.** The player sees avalanches come down the mountain, as an effect.
+- **REQ-58 Crowding.** The map shows over each run how dense its skiers are, over each lift how full it is, and how crowded the snowpark is.
+  Too many skiers raise the risk of accidents.
 - **REQ-59 Snow and grooming of each run.** The map shows the quality of the snow of each run and how much it needs the groomers. The
   need rises a lot with the snowfall, the rain, the sun and the heat.
 
@@ -135,6 +139,8 @@ holidays and attendance, what is open or closed, available workers, the layout a
 - **REQ-60 No micromanagement.** Work follows rules by default. For example, slope maintenance is automatic: the player
   never has to send a worker.
 - **REQ-61 Manual control on request.** The player can untick each automation later, to control it by hand.
+- **REQ-87 Closing by hand.** The player can close any lift or run. By itself, the game closes a run that is too dangerous for
+  the skiers of its level.
 - **REQ-62 Growing beyond the resort.** Depending on the map, the resort grows by linking to another existing resort,
   bought or merged, or into a free area.
 - **REQ-73 Snow groomers.** The resort owns snow groomers, kept in garages built in the town, 3 machines at most in each. A machine grooms 10 km of
@@ -385,6 +391,10 @@ holidays and attendance, what is open or closed, available workers, the layout a
   and so does a game saved before. A run steeper than 40 % takes 30 % more work. Simulated over five winters on six ready-made resorts, they cost 0.6 to 1.1 million Flakes, 7 to 9 % of the open runs are rough with the exact number of machines and 2 to 4 % with a spare one ([Snow groomers](game.md#snow-groomers)).
 - **P-97 Groomers seen at night** for REQ-74: from 18:00, or 22:00 after the torches and the fireworks, for 4 to 8 hours, from the town and back. They are only seen,
   in winter, and not when the days fly by.
+- **P-100 Crowding** for REQ-58: five levels, nobody, quiet, moderate, busy and too crowded, as dots on the badges of the runs and of the lifts. A run
+  suits 70 skiers by hectare when it is green, 45 blue, 30 red and 15 black, the order of magnitude of ski area planners, on a width of 30 m. Beyond, accidents rise up to 3 times.
+  Simulated over the first winter of six ready-made resorts, 1 to 10 % of the open runs are too crowded on a day, and there are 1 to 12 % more
+  accidents ([Visitors](game.md#visitors)).
 - **P-91 Ski routes** for REQ-34 and REQ-55: a run of its own kind, drawn as the others, for 10 Flakes a meter, without grooming, snow
   cannons or snowpark. It needs 30 cm of snow, and closes from level 4 of the danger of avalanches, or from level 3 when it is steeper than 58 % (30°),
   as the scale advises against steep slopes at this level. About half of the ready-made resorts have one or two, as their ground decides ([Ski routes](game.md#ski-routes)).
@@ -394,6 +404,12 @@ holidays and attendance, what is open or closed, available workers, the layout a
   half of the ready-made resorts have one or two, as their ground decides ([Cross-country ski trails](game.md#cross-country-ski-trails)).
 - **P-94 Avalanches on the map** for REQ-57: they are only seen, and change no rule. They come with the danger of the day, by day,
   away from all that the player built, and are left out at the speeds where nobody could follow them ([Avalanches on the map](game.md#avalanches-on-the-map)).
+- **P-95 Blasting lines** for REQ-36: the player draws a cable of 100 m to 2.5 km over steep slopes, for 120 Flakes a meter and 60 a
+  charge. It works by itself on the mornings when the danger of avalanches is 3 or more, and the ski routes and steep runs within 400 m of its charges
+  stay open. The player can take it over, line by line. Ready-made resorts have none ([Blasting lines](game.md#blasting-lines)).
+- **P-101 Closing by hand and dangerous runs** for REQ-60 and REQ-87: any built lift or run can be kept closed without unticking a box. By
+  itself, a run closes for the day with two hours of ice on a slope over what the skiers of its level hold on: 12, 21, 34 and 55 %
+  from green to black. The box that turns it off leaves the run open, rough and with more accidents ([Opening](game.md#calendar-snow-and-opening)).
 
 ## Open questions
 
@@ -405,7 +421,7 @@ None of them blocks the first playable version (REQ-02).
   the town and the equipment. *Recommended:* lifts, slopes and town together, with matching running costs and debt.
   The game counts the lifts with their runs, and the town (P-31, P-42).
 - **Q-10 Which automations exist besides opening, grooming, the price of the lifts (P-22), snow making (P-10),
-  the overhauls of the lifts (P-50), the time that goes on during the events (P-69) and hiring (P-74)?** No candidate now.
+  the overhauls of the lifts (P-50), the time that goes on during the events (P-69), hiring (P-74) and blasting (P-95)?** No candidate now.
 - **Q-12 Does the player choose the calendar?** School holidays and the season depend on the country and the hemisphere.
   *Recommended:* one invented northern calendar first (P-04).
 - **Q-13 Which platform comes first?** The repository builds for desktop, Android, iOS and web. Drawing slopes with a

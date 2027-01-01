@@ -124,7 +124,17 @@ record Sheet(Sketch pen,
      */
     Route getRoute(Lift lift)
     {
-        final List<GroundPoint> line = resort.getLine(lift);
+        return getRoute(resort.getLine(lift));
+    }
+
+    /**
+     * Get the line of a cable.
+     * 
+     * @param line The places where it turns or ends.
+     * @return The line, always visible.
+     */
+    Route getRoute(List<GroundPoint> line)
+    {
         final double[] xs = new double[line.size()];
         final double[] ys = new double[xs.length];
         final boolean[] visible = new boolean[xs.length];

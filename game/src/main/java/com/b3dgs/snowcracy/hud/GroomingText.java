@@ -65,7 +65,7 @@ final class GroomingText
             final SnowDay snow = season.getSnowDay();
             final int hour = SnowHour.of(season);
             final double need = care.getNeed(index, snow, hour);
-            final double groomers = care.getWork(index, need) / season.getOperation().getFleet().getRules().reach();
+            final double groomers = care.getWork(index, need) / care.getFleet().getRules().reach();
             final long tenths = Math.max(1, Math.round(groomers * TENTHS));
             lines.add(strings.append(new StringBuilder(),
                                      "status.grooming",
@@ -76,7 +76,7 @@ final class GroomingText
         }
         if (care.isForgotten(index))
         {
-            final double reach = season.getOperation().getFleet().getLastReach();
+            final double reach = care.getFleet().getLastReach();
             final boolean machines = reach < season.getStaff().getTeam().reach();
             lines.add(strings.get(machines ? "status.no_groomer" : "status.forgotten"));
         }

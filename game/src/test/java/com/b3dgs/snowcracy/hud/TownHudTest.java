@@ -144,9 +144,9 @@ final class TownHudTest
         assertTrue(found.contains(Command.GROOMER_BUY));
         assertTrue(found.contains(Command.GROOMER_SELL));
         assertFalse(hud.isOff(Command.GROOMER_BUY), "A garage has three places");
-        while (season.getOperation().getFleet().hasPlace())
+        while (season.getOperation().getCare().getFleet().hasPlace())
         {
-            assertTrue(season.getOperation().getFleet().buy());
+            assertTrue(season.getOperation().getCare().getFleet().buy());
         }
         hud.show(planning, season, resort, null, null);
         assertTrue(hud.isOff(Command.GROOMER_BUY), "The pointer tells why");
@@ -173,6 +173,7 @@ final class TownHudTest
         expected.addAll(Command.SPEEDS);
         expected.addAll(EnumSet.of(Command.CLOSER, Command.FARTHER));
         expected.remove(Command.GROOMER_SELL);
+        expected.addAll(Command.FOLDS);
         assertEquals(expected, findAll(hud));
 
         final int before = findBuildings(hud);
@@ -181,10 +182,15 @@ final class TownHudTest
         assertEquals(before, findBuildings(hud));
         assertFalse(hud.contains(WIDTH / 2.0, HEIGHT / 2.0));
         hud.toggle(Command.BUDGET);
+        hud.show(planning, season, resort, Command.EXIT, null);
+        expected.remove(Command.FOLD_CARD);
+        assertEquals(expected, findAll(hud));
         hud.show(planning, season, resort, Command.EXIT, "hud.unsaved");
+        expected.remove(Command.FOLD_PANEL);
         assertEquals(expected, findAll(hud));
         hud.toggle(Command.SCHOOL);
         hud.show(planning, season, resort, null, null);
+        expected.add(Command.FOLD_PANEL);
         assertEquals(expected, findAll(hud));
         hud.close();
     }
@@ -299,5 +305,49 @@ final class TownHudTest
             planning.cancel();
             card.close();
         }
+    }
+
+    /**
+     * Test that each part is hidden, that the volumes bring the panel back, and that a card is closed.
+     */
+    @Test
+    void testFolds()
+    {
+        final TownHud hud = new TownHud(resources,
+                                        new RecordingBackend().getTextureStore(),
+                                        fonts,
+                                        Strings.load(resources, "de"),
+                                        new Volumes(),
+                                        true);
+        final Folds folds = new Folds();
+        hud.setFolds(folds);
+        hud.setFrame(WIDTH, HEIGHT);
+        hud.show(planning, season, resort, null, null);
+        assertTrue(findAll(hud).containsAll(Command.FOLDS));
+        Command.FOLDS.forEach(folds::toggle);
+        hud.show(planning, season, resort, null, null);
+        final Set<Command> expected = EnumSet.copyOf(Command.FOLDS);
+        expected.addAll(Command.SPEEDS);
+        expected.addAll(EnumSet.of(Command.CLOSER, Command.FARTHER));
+        assertEquals(expected, findAll(hud));
+        assertFalse(hud.hasPopup());
+
+        hud.toggleSound();
+        hud.show(planning, season, resort, null, null);
+        assertTrue(hud.hasPopup());
+        assertTrue(findAll(hud).containsAll(Command.VOLUMES));
+        hud.closePopup();
+        hud.toggle(Command.BUDGET);
+        hud.show(planning, season, resort, null, null);
+        assertTrue(hud.hasPopup());
+        assertFalse(findAll(hud).contains(Command.FOLD_CARD));
+        planning.choose(StructureType.HOTEL);
+        assertFalse(hud.hasPopup(), "The click is for the building");
+        planning.cancel();
+        hud.closePopup();
+        hud.show(planning, season, resort, null, null);
+        assertFalse(hud.hasPopup());
+        assertEquals(expected, findAll(hud));
+        hud.close();
     }
 }

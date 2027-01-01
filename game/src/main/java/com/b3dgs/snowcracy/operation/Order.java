@@ -23,7 +23,7 @@ public enum Order
 {
     /** It opens and closes by itself. */
     AUTOMATIC("cannon.automatic"),
-    /** It opens as soon as there is the least snow. */
+    /** It opens with the least snow, and even when it is dangerous. */
     OPEN("order.open"),
     /** It stays closed. */
     CLOSED("order.closed");

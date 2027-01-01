@@ -74,6 +74,26 @@ final class ZoomBar
     }
 
     /**
+     * Place the buttons under those of the tools, or beside them where the frame or the day leaves no room.
+     * 
+     * @param width The width of the frame, in pixels.
+     * @param limit The line that they do not pass under the tools, in pixels.
+     * @param size The size of the letters, in pixels.
+     * @param tools The buttons of the tools.
+     * @return The column that the buttons under the panel do not pass, in pixels.
+     */
+    double place(int width, double limit, int size, ToolStack tools)
+    {
+        final double gap = Hud.getSpace(size);
+        final double button = Hud.ZOOM * size;
+        final boolean under = tools.getBottom() + 2 * (button + gap) <= limit;
+        final double right = under ? (double) width - size : tools.getLeft() - gap;
+        // Beside the tools, they stay under the button that hides the tools.
+        setPlace(right, (under ? tools.getBottom() : tools.getFoldBottom()) + gap, button, gap);
+        return under ? tools.getLeft() - size : right - button - size;
+    }
+
+    /**
      * Get the first column.
      * 
      * @return The column, in pixels.

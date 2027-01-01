@@ -33,6 +33,7 @@ import com.b3dgs.snowcracy.nordic.NordicRules;
 import com.b3dgs.snowcracy.operation.OperationRules;
 import com.b3dgs.snowcracy.operation.WorkRules;
 import com.b3dgs.snowcracy.road.RoadRules;
+import com.b3dgs.snowcracy.season.BlastRules;
 import com.b3dgs.snowcracy.snowmaking.SnowmakingRules;
 import com.b3dgs.snowcracy.snowpark.ParkRules;
 import com.b3dgs.snowcracy.staff.StaffRules;
@@ -93,6 +94,7 @@ public final class Editor implements EditorExtension
         registry.addFormat(TownRules.FORMAT, TownRules.SCHEMA, file -> TownRules.read(file.root()));
         registry.addFormat(ParkRules.FORMAT, ParkRules.SCHEMA, file -> ParkRules.read(file.root()));
         registry.addFormat(NordicRules.FORMAT, NordicRules.SCHEMA, file -> NordicRules.read(file.root()));
+        registry.addFormat(BlastRules.FORMAT, BlastRules.SCHEMA, file -> BlastRules.read(file.root()));
         registry.setPlaytest(new FirstScenePlaytest());
     }
 }

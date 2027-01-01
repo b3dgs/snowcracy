@@ -183,8 +183,8 @@ public final class GroomerEffects
             ways = new WayMap(resort);
         }
         departure = season.getEvening().getDescent() == null ? START : LATE;
-        final double reach = season.getOperation().getFleet().getRules().reach();
-        for (final Shift shift : season.getOperation().getShifts(season.getSnowDay()))
+        final double reach = season.getOperation().getCare().getFleet().getRules().reach();
+        for (final Shift shift : season.getOperation().getCare().getShifts(season.getSnowDay()))
         {
             final double share = Math.min(1, shift.getWork() / reach);
             rounds.add(new Round(ways.plan(view, shift.getRuns()), Maths.mix(SHORTEST, NIGHT, share)));

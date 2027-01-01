@@ -30,6 +30,7 @@ effects/ (mono, 64 kbit/s, the sound starts within 5 ms, the lengths are maxima)
     crackle.mp3       1.5 s   the gold sparks of a firework crackle as they fall: many tiny dry pops which die out
     cheers.mp3        2.5 s   a small crowd on the snow front cheers and claps with gloves, warm and far, no word
     avalanche.mp3     6 s     a slab breaks with a far muffled crack, then its low rumble swells across the valley
+    blast.mp3         2.5 s   a small charge set off over the snow, far away: a dull round boom and two soft echoes
 
 ambience/ (mono, 64 kbit/s, seamless loops between 7 and 9.9 s, all of different lengths, about -26 LUFS)
     wind.mp3 soft mountain wind, gale.mp3 howling gusts, rain.mp3, birds.mp3 a few alpine birds of a mild morning,
@@ -829,6 +830,33 @@ def effect_avalanche(random, count):
     return shape(out + 0.5 * wet, lambda freqs: band(freqs, 28.0, 2600.0, 1), circular=False)
 
 
+def effect_blast(random, count):
+    """Small charge set off over deep snow, heard from the resort: a dull boom, two soft echoes, the valley after."""
+    time = seconds(count)
+    length = int(0.9 * RATE)
+    short = seconds(length)
+    # The boom: a round thump which sinks, doubled an octave above so that a small speaker gives it too, and the
+    # push of air around it. The snow takes the crack away: nothing sharp is left.
+    sweep = numpy.cumsum(46.0 + 64.0 * numpy.exp(-short / 0.06)) / RATE
+    thump = numpy.sin(2.0 * math.pi * sweep) * numpy.exp(-short / 0.2)
+    thump += 0.45 * numpy.sin(4.0 * math.pi * sweep + 0.5) * numpy.exp(-short / 0.11)
+    thump += 0.12 * numpy.sin(6.0 * math.pi * sweep + 1.1) * numpy.exp(-short / 0.06)
+    thump *= numpy.minimum(short / 0.004, 1.0)
+    air = burst(random, length, 60, 420, 0.14, attack=0.004) + 0.45 * burst(random, length, 260, 1300, 0.035,
+                                                                           attack=0.003)
+    shot = numpy.zeros(count)
+    shot[:length] = thump + 0.7 * air
+    out = shot.copy()
+    # The echoes from the other side of the valley, each one later, weaker and duller.
+    for delay, amount, top in ((0.58, 0.30, 480.0), (1.22, 0.13, 300.0)):
+        place = int(delay * RATE)
+        far = shape(shot, lambda freqs, top=top: band(freqs, None, top, 1), circular=False)
+        out[place:] += amount * far[:count - place]
+    rumble = noise(random, count, 40, 200, 1) * numpy.minimum(time / 0.08, 1.0) * numpy.exp(-time / 0.7)
+    wet = convolve(out, room(random, 2.2, (2.2, 1.4, 0.5), early=0.12))
+    return shape(out + 0.5 * wet + 0.06 * rumble, lambda freqs: band(freqs, 30.0, 2200.0, 1), circular=False)
+
+
 # Name, longest length in seconds, peak in dB, tail fade in seconds, maker, comment of the provenance record.
 EFFECTS = (
     ("press", 0.15, -14.0, 0.01, effect_press, "Finger tap on folded paper, for a button"),
@@ -858,6 +886,8 @@ EFFECTS = (
      "Small crowd on the snow front which cheers without a word and claps with gloves, warm and far"),
     ("avalanche", 6.0, -9.0, 1.2, effect_avalanche,
      "Avalanche heard from across a valley, the far muffled crack of a slab then a low rumble which swells and dies"),
+    ("blast", 2.5, -7.0, 0.7, effect_blast,
+     "Small charge set off over the snow to release an avalanche, a dull distant boom and two soft echoes of the valley"),
 )
 # Margin kept under the longest length of an effect, for a decoder which plays the padding of the last frame.
 EFFECT_MARGIN = 0.03

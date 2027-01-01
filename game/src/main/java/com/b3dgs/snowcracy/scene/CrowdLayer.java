@@ -233,6 +233,7 @@ final class CrowdLayer // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|T
      */
     void draw(CommandBuffer commands, Shapes shapes, MapCamera camera)
     {
+        avalanches.drawFront(commands, camera);
         roads.draw(commands, shapes, camera, driven);
         gliders.draw(commands, camera, view);
         painter.draw(commands, shapes, camera, view);

@@ -80,6 +80,17 @@ final class PlanningText
     }
 
     /**
+     * Tell whether nothing is drawn nor selected.
+     * 
+     * @param planning What the player is doing.
+     * @return <code>true</code> if so.
+     */
+    static boolean isIdle(Planning planning)
+    {
+        return planning.getTool() == Tool.SELECT && planning.getSelection() == null;
+    }
+
+    /**
      * Set whether the guide already tells how to start.
      * 
      * @param told <code>true</code> if it does.
@@ -113,9 +124,9 @@ final class PlanningText
         {
             addCannons(lines, planning);
         }
-        else if (planning.getTool() == Tool.NORDIC)
+        else if (LineNotes.isDrawn(planning.getTool()))
         {
-            new NordicText(strings).addDraft(lines, planning, season);
+            new LineNotes(strings).addDraft(lines, planning, season);
         }
         else if (planning.getTool() == Tool.SNOWPARK)
         {
@@ -200,6 +211,7 @@ final class PlanningText
     {
         final Orders orders = season.getOperation().getOrders();
         lines.add(strings.get("hint.rules"));
+        lines.add(strings.get("hint.orders"));
         if (!orders.isAutomatic(Automation.OPENING))
         {
             lines.add(strings.get("hint.opening"));
@@ -377,9 +389,9 @@ final class PlanningText
                 addRun(lines, resort.runs().get(selection.index()), season);
                 link = access.getRun(selection.index());
             }
-            case TRAIL ->
+            case TRAIL, BLAST ->
             {
-                new NordicText(strings).addTrail(lines, resort, selection.index(), season);
+                new LineNotes(strings).addSelected(lines, planning, season);
                 link = Access.Link.LINKED;
             }
             default ->

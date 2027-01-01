@@ -18,6 +18,7 @@ package com.b3dgs.snowcracy.scene;
 
 import com.b3dgs.snowcracy.evening.Act;
 import com.b3dgs.snowcracy.hud.Command;
+import com.b3dgs.snowcracy.hud.Folds;
 import com.b3dgs.snowcracy.season.Season;
 
 /**
@@ -65,7 +66,7 @@ record InnerScreens(TownScreen town, ParkScreen park)
         {
             return season.getPark().getAltitude();
         }
-        return town.isOpen() ? season.getTown().altitude() : Double.NaN;
+        return town.isOpen() ? season.getSites().town().altitude() : Double.NaN;
     }
 
     /**
@@ -94,6 +95,17 @@ record InnerScreens(TownScreen town, ParkScreen park)
     {
         town.setKeys(keys);
         park.setKeys(keys);
+    }
+
+    /**
+     * Set the parts of the interface that the player hides.
+     * 
+     * @param folds The parts.
+     */
+    void setFolds(Folds folds)
+    {
+        town.setFolds(folds);
+        park.setFolds(folds);
     }
 
     /**

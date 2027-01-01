@@ -33,6 +33,7 @@ import com.b3dgs.snowcracy.resort.NordicTrail;
 import com.b3dgs.snowcracy.resort.Path;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.resort.Run;
+import com.b3dgs.snowcracy.visitors.DayCrowding;
 
 /**
  * Shows over the map how far the works are on all that is not built yet, and the wear of the lifts that are.
@@ -78,13 +79,14 @@ final class WorkMarks
      * 
      * @param resort The resort.
      * @param operation What is built and what is open.
+     * @param crowding Where the skiers are, <code>null</code> when there is nobody.
      * @param shown The view of the map.
      */
-    void show(Resort resort, Operation operation, MapView shown)
+    void show(Resort resort, Operation operation, DayCrowding crowding, MapView shown)
     {
         clear();
         view = shown;
-        gauges.show(resort, operation, view);
+        gauges.show(resort, operation, crowding, view);
         final Works works = operation.getWorks();
         for (final Lift lift : resort.lifts())
         {
@@ -98,6 +100,7 @@ final class WorkMarks
         {
             addWork(trail.path(), works.getProgress(trail));
         }
+        resort.blasts().forEach(line -> addWork(line.getPylons(), works.getProgress(line), true));
         for (final CannonLine line : resort.cannons())
         {
             // The run under them has its own works.

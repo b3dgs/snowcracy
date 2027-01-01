@@ -35,8 +35,9 @@ import com.b3dgs.snowcracy.save.StateReader;
 import com.b3dgs.snowcracy.save.StateWriter;
 
 /**
- * What the player took over from the game, and what the player asks of each lift and run. The orders are kept when the
- * game does the work again, and followed only while the player does it.
+ * What the player took over from the game, and what the player asks of each lift and run. What is kept closed
+ * stays so whoever does the work. The other orders are kept when the game does the work again, and followed only while
+ * the player does it.
  */
 public final class Orders
 {
@@ -105,8 +106,7 @@ public final class Orders
      */
     public Order getLift(Resort resort, Lift lift)
     {
-        return isAutomatic(Automation.OPENING) || !lifts.contains(Cable.of(resort, lift)) ? Order.AUTOMATIC
-                                                                                       : Order.CLOSED;
+        return lifts.contains(Cable.of(resort, lift)) ? Order.CLOSED : Order.AUTOMATIC;
     }
 
     /**
@@ -132,11 +132,12 @@ public final class Orders
      * Get what is asked of a run.
      * 
      * @param run The run.
-     * @return The order.
+     * @return The order, {@link Order#OPEN} only while the player opens the runs.
      */
     public Order getRun(Run run)
     {
-        return isAutomatic(Automation.OPENING) ? Order.AUTOMATIC : runs.getOrDefault(run.path(), Order.AUTOMATIC);
+        final Order order = runs.getOrDefault(run.path(), Order.AUTOMATIC);
+        return order == Order.OPEN && isAutomatic(Automation.OPENING) ? Order.AUTOMATIC : order;
     }
 
     /**

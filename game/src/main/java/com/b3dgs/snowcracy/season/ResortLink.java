@@ -229,16 +229,6 @@ public final class ResortLink implements LinkAccount
     }
 
     /**
-     * Tell whether the works are in progress.
-     * 
-     * @return <code>true</code> if they are.
-     */
-    boolean isWorking()
-    {
-        return plan != null && !built && done > 0;
-    }
-
-    /**
      * Get how far the works are.
      * 
      * @return The progress, <code>null</code> if nothing is planned.

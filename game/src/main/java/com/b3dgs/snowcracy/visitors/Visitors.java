@@ -316,6 +316,7 @@ public final class Visitors // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
         teach();
         town = new TownDay(amenities, new Summary(parties), snow.getWeather().sky().isWet());
         park.setRiders(parties.stream().mapToInt(Party::getRiders).sum());
+        traffic.count(rules, park);
         judge = new DayJudge(rules.opinion(), traffic, terrain, snow, offer, town);
         judge.ride(rules.riding(), park);
         judge.setEvening(evening);
@@ -944,8 +945,10 @@ public final class Visitors // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
                 riders += park.getOpen().isEmpty() ? 0 : party.getRiders();
             }
         }
-        final double expected = rate * (summary.getPeople(level) * judge.getDanger(level)
-                                        + riders * park.getRoom() * rules.riding().risk());
+        final DayCrowding crowd = traffic.getCrowding();
+        final double skied = summary.getPeople(level) * judge.getDanger(level) * crowd.getDanger(level);
+        final double ridden = riders * park.getRoom() * rules.riding().risk() * crowd.getParkDanger();
+        final double expected = rate * (skied + ridden);
         final int count = (int) (expected + random.nextDouble());
         for (int i = 0; i < count && !skiers.isEmpty(); i++)
         {

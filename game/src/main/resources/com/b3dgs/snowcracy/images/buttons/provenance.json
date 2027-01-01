@@ -409,6 +409,28 @@
       ],
       "comment": "Icon of a button, the large cabin of a cable car on two cables, drawn by scripts/generate-button-icons.py"
     },
+    "type-blast.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, the cable of an avalanche blasting line on a slim pylon, a round charge hanging, drawn by scripts/generate-button-icons.py"
+    },
+    "blast-fire.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, the burst of a charge over a snowy slope, blast now, drawn by scripts/generate-button-icons.py"
+    },
     "cannon-air-water-gun.png": {
       "author": "Byron 3D Games Studio",
       "source": "generated",

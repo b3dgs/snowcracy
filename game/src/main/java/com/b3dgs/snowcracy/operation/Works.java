@@ -30,6 +30,7 @@ import java.util.stream.IntStream;
 
 import com.b3dgs.snowcracy.construction.Progress;
 import com.b3dgs.snowcracy.construction.Schedule;
+import com.b3dgs.snowcracy.resort.BlastLine;
 import com.b3dgs.snowcracy.resort.Cable;
 import com.b3dgs.snowcracy.resort.CannonLine;
 import com.b3dgs.snowcracy.resort.CannonMode;
@@ -56,6 +57,8 @@ public final class Works
     private static final String CANNONS_KEY = "cannons";
     /** The name of the cross-country ski trails in a saved game. */
     private static final String TRAILS_KEY = "trails";
+    /** The name of the blasting lines in a saved game. */
+    private static final String BLASTS_KEY = "blasts";
     /** What follows the name of what is built for the works in progress. */
     private static final String DAYS = "_days";
 
@@ -67,6 +70,8 @@ public final class Works
     private final Set<CannonLine> cannons = new HashSet<>();
     /** The lines of the cross-country ski trails built. */
     private final Set<Path> trails = Collections.newSetFromMap(new IdentityHashMap<>());
+    /** The blasting lines built. */
+    private final Set<BlastLine> blasts = new HashSet<>();
     /** How long the works last. */
     private final WorkRules rules;
     /** The works of the lifts. */
@@ -77,6 +82,8 @@ public final class Works
     private final Schedule<CannonLine> cannonWorks = new Schedule<>();
     /** The works of the cross-country ski trails. */
     private final Schedule<Path> trailWorks = new Schedule<>();
+    /** The works of the blasting lines. */
+    private final Schedule<BlastLine> blastWorks = new Schedule<>();
 
     /**
      * Create the works, with nothing built.
@@ -128,6 +135,11 @@ public final class Works
               .stream()
               .filter(trail -> !isBuilt(trail))
               .forEach(trail -> newTrails.put(trail.path(), Integer.valueOf(rules.getDays(trail))));
+        final Map<BlastLine, Integer> newBlasts = new HashMap<>();
+        resort.blasts()
+              .stream()
+              .filter(line -> !isBuilt(line))
+              .forEach(line -> newBlasts.put(line, Integer.valueOf(rules.getDays(line))));
 
         boolean finished = lifts.addAll(liftWorks.pass(newLifts, open));
         for (final Track slope : runWorks.pass(newRuns, open))
@@ -137,6 +149,7 @@ public final class Works
         }
         finished |= cannons.addAll(cannonWorks.pass(newCannons, open));
         finished |= trails.addAll(trailWorks.pass(newTrails, open));
+        finished |= blasts.addAll(blastWorks.pass(newBlasts, open));
         return finished;
     }
 
@@ -159,16 +172,7 @@ public final class Works
         final Set<Path> loops = new HashSet<>();
         resort.trails().forEach(trail -> loops.add(trail.path()));
         trails.removeIf(path -> !loops.contains(path));
-    }
-
-    /**
-     * Tell whether works are in progress.
-     * 
-     * @return <code>true</code> if some are.
-     */
-    public boolean isWorking()
-    {
-        return !liftWorks.isEmpty() || !runWorks.isEmpty() || !cannonWorks.isEmpty() || !trailWorks.isEmpty();
+        blasts.retainAll(new HashSet<>(resort.blasts()));
     }
 
     /**
@@ -219,6 +223,17 @@ public final class Works
     }
 
     /**
+     * Get how far the works of a blasting line are.
+     * 
+     * @param line The line.
+     * @return The progress, <code>null</code> once it is built.
+     */
+    public Progress getProgress(BlastLine line)
+    {
+        return isBuilt(line) ? null : new Progress(blastWorks.getDone(line), rules.getDays(line));
+    }
+
+    /**
      * Have all that is planned built at once, as at the start of a resort that is already developed.
      * 
      * @param resort The plan.
@@ -230,6 +245,7 @@ public final class Works
         resort.runs().forEach(this::build);
         resort.cannons().forEach(line -> cannons.add(line.with(CannonMode.AUTOMATIC)));
         resort.trails().forEach(trail -> trails.add(trail.path()));
+        blasts.addAll(resort.blasts());
     }
 
     /**
@@ -244,11 +260,13 @@ public final class Works
         file.put(RUNS_KEY, find(resort.runs().size(), i -> isBuilt(resort.runs().get(i))));
         file.put(CANNONS_KEY, find(resort.cannons().size(), i -> isBuilt(resort.cannons().get(i))));
         file.put(TRAILS_KEY, find(resort.trails().size(), i -> isBuilt(resort.trails().get(i))));
+        file.put(BLASTS_KEY, find(resort.blasts().size(), i -> isBuilt(resort.blasts().get(i))));
         file.put(LIFTS_KEY + DAYS, count(resort.lifts(), lift -> liftWorks.getDone(Cable.of(resort, lift))));
         file.put(RUNS_KEY + DAYS, count(resort.runs(), run -> runWorks.getDone(Track.of(run))));
         file.put(CANNONS_KEY + DAYS,
                  count(resort.cannons(), line -> cannonWorks.getDone(line.with(CannonMode.AUTOMATIC))));
         file.put(TRAILS_KEY + DAYS, count(resort.trails(), trail -> trailWorks.getDone(trail.path())));
+        file.put(BLASTS_KEY + DAYS, count(resort.blasts(), blastWorks::getDone));
     }
 
     /**
@@ -277,6 +295,10 @@ public final class Works
         {
             trails.add(resort.trails().get(index).path());
         }
+        for (final int index : file.getInts(BLASTS_KEY))
+        {
+            blasts.add(resort.blasts().get(index));
+        }
         // A game saved before the works took time has none of these.
         start(liftWorks, file.getInts(LIFTS_KEY + DAYS), i -> Cable.of(resort, resort.lifts().get(i)));
         start(runWorks, file.getInts(RUNS_KEY + DAYS), i -> Track.of(resort.runs().get(i)));
@@ -284,6 +306,7 @@ public final class Works
               file.getInts(CANNONS_KEY + DAYS),
               i -> resort.cannons().get(i).with(CannonMode.AUTOMATIC));
         start(trailWorks, file.getInts(TRAILS_KEY + DAYS), i -> resort.trails().get(i).path());
+        start(blastWorks, file.getInts(BLASTS_KEY + DAYS), i -> resort.blasts().get(i));
     }
 
     /**
@@ -346,10 +369,12 @@ public final class Works
         runs.clear();
         cannons.clear();
         trails.clear();
+        blasts.clear();
         liftWorks.clear();
         runWorks.clear();
         cannonWorks.clear();
         trailWorks.clear();
+        blastWorks.clear();
     }
 
     /**
@@ -395,6 +420,17 @@ public final class Works
     public boolean isBuilt(NordicTrail trail)
     {
         return trails.contains(trail.path());
+    }
+
+    /**
+     * Tell whether a blasting line is built.
+     * 
+     * @param line The line.
+     * @return <code>true</code> if it is.
+     */
+    public boolean isBuilt(BlastLine line)
+    {
+        return blasts.contains(line);
     }
 
     /**
