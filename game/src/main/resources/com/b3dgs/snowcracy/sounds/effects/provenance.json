@@ -221,6 +221,17 @@
         "FFmpeg 6.1.1"
       ],
       "comment": "Small crowd on the snow front which cheers without a word and claps with gloves, warm and far, synthesised by scripts/generate-sounds.py"
+    },
+    "avalanche.mp3": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "NumPy 2.5.3",
+        "FFmpeg 6.1.1"
+      ],
+      "comment": "Avalanche heard from across a valley, the far muffled crack of a slab then a low rumble which swells and dies, synthesised by scripts/generate-sounds.py"
     }
   }
 }

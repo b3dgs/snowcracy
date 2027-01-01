@@ -42,8 +42,6 @@ import com.b3dgs.snowcracy.resort.Resort;
  */
 final class LiftRepairTest
 {
-    /** A part of a day at the highest speed, in seconds. */
-    private static final double STEP = 0.4;
 
     /** The area with a resort. */
     private final PisteMap map = TestArea.create(Start.DEVELOPED);
@@ -70,7 +68,7 @@ final class LiftRepairTest
         season.setSpeed(2);
         while (!season.isPaused())
         {
-            season.update(STEP, true);
+            TestArea.pass(season);
         }
     }
 
@@ -110,7 +108,7 @@ final class LiftRepairTest
         {
             final long before = season.getBudget().getCurrent().get(Entry.REPAIRS);
             final int breakdowns = season.getReport().getBreakdowns();
-            season.update(STEP, true);
+            TestArea.pass(season);
             if (season.isWinter() && season.getReport().getBreakdowns() > breakdowns)
             {
                 assertTrue(season.getBudget().getCurrent().get(Entry.REPAIRS) > before);
@@ -185,7 +183,7 @@ final class LiftRepairTest
         assertTrue(map.getEditor().getResort().lifts().size() > resort.lifts().size());
         final int day = season.getDate().number();
         season.setSpeed(2);
-        season.update(1, true);
+        season.update(0.5, false);
         assertTrue(season.getDate().number() > day);
         assertEquals(Status.PLANNED, season.getOperation().getLift(resort.lifts().size()));
     }

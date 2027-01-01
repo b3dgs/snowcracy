@@ -62,6 +62,8 @@ public enum Effect
     CRACKLE(false),
     /** The people on the snow cheer. */
     CHEERS(false),
+    /** An avalanche comes down far away. */
+    AVALANCHE(false),
     /** The winter starts. */
     SEASON_OPENS(false),
     /** The winter ends. */

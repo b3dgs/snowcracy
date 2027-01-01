@@ -46,8 +46,6 @@ import com.b3dgs.snowcracy.season.Season;
  */
 final class BudgetTest
 {
-    /** The duration of a step, in seconds. */
-    private static final double STEP = 1.0 / 60;
     /** More steps than a stop needs. */
     private static final int LIMIT = 1_000_000;
 
@@ -72,7 +70,7 @@ final class BudgetTest
         season.setSpeed(2);
         for (int i = 0; i < LIMIT && !season.isPaused(); i++)
         {
-            season.update(STEP, false);
+            TestArea.pass(season);
         }
         assertTrue(season.isPaused(), "The time never stops");
     }
@@ -291,7 +289,7 @@ final class BudgetTest
         season.togglePause();
         for (int i = 0; i < LIMIT && season.getOperation().countRuns() == 0; i++)
         {
-            season.update(STEP, false);
+            TestArea.pass(season);
         }
         final int usual = budget.getPass(season.getOperation(), resort);
         assertTrue(usual > 0);
@@ -304,7 +302,7 @@ final class BudgetTest
         final GameDate today = season.getDate();
         while (season.getDate().equals(today))
         {
-            season.update(STEP, true);
+            TestArea.pass(season);
         }
         assertEquals(season.getOperation().countRuns() == 0 ? 0 : usual + 10,
                      budget.getPass(season.getOperation(), resort));

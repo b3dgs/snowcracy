@@ -19,24 +19,20 @@ package com.b3dgs.snowcracy.daylight;
 import com.b3dgs.snowcracy.calendar.DayHours;
 
 /**
- * The hour the sky shows, the one of {@link DayHours}. When the days pass faster than the eye can follow, the
- * sky turns at its own pace and joins the days again later.
+ * The hour the sky shows, the one of {@link DayHours}. When the days fly by, faster than the eye can follow, the sky
+ * stands still and the light goes to the middle of the day, so that the map never blinks.
  */
 final class DayClock
 {
-    /** The most turns of the sky in a second. */
-    static final double FASTEST = 1.2;
-    /** The most days in a second with whole nights. */
-    static final double CALM = 0.13;
-    /** How fast the pace is followed, in shares of what is left per second. */
-    private static final double SPEED = 4;
+    /** How fast the light goes to the middle of the day and comes back, in shares of what is left per second. */
+    private static final double SPEED = 5;
+    /** The least change of the light. */
+    private static final double LEAST = 0.001;
 
-    /** The day of the game and what is passed of it. */
-    private double target;
-    /** The same shown by the sky. */
+    /** The day of the game and what is passed of it, shown by the sky. */
     private double shown;
-    /** How many days pass in a second. */
-    private double pace;
+    /** How much of the hour is shown, from 0 to 1. */
+    private double depth = 1;
 
     /**
      * Create the clock.
@@ -53,25 +49,29 @@ final class DayClock
      */
     void set(double days)
     {
-        target = days;
         shown = days;
-        pace = 0;
+        depth = 1;
     }
 
     /**
      * Follow the days.
      * 
      * @param seconds The duration of the step, in seconds.
-     * @param days The days since the first one, with what is passed of this one, never less than before.
+     * @param days The days since the first one, with what is passed of this one.
+     * @param flying Whether the days fly by.
      */
-    void update(double seconds, double days)
+    void update(double seconds, double days, boolean flying)
     {
-        pace += ((days - target) / seconds - pace) * Math.min(1, SPEED * seconds);
-        target = days;
-        // Whole days are skipped, one is kept while the days run ahead, so that the sky never waits for them.
-        final double kept = pace > FASTEST ? 1 : 0;
-        shown += Math.max(0, Math.floor(target - shown) - kept);
-        shown += Math.min(target - shown, FASTEST * seconds);
+        final double wanted = flying ? 0 : 1;
+        depth += (wanted - depth) * Math.min(1, SPEED * seconds);
+        if (Math.abs(wanted - depth) < LEAST)
+        {
+            depth = wanted;
+        }
+        if (!flying)
+        {
+            shown = days;
+        }
     }
 
     /**
@@ -85,12 +85,12 @@ final class DayClock
     }
 
     /**
-     * Get how much of the night is shown: less when the days pass fast, since the map must not blink.
+     * Get how much of the hour is shown, against the middle of the day.
      * 
      * @return The share, from 0 to 1.
      */
     double getDepth()
     {
-        return Math.min(1, CALM / Math.max(CALM, pace));
+        return depth;
     }
 }

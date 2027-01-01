@@ -14,15 +14,8 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.snowcracy.calendar;
 
 /**
- * What the player lives: the season, where the days fly by, or a day at the resort, from hour to hour.
+ * The avalanches that come down the steep slopes of the map.
  */
-public enum Rhythm
-{
-    /** The days fly by. */
-    SEASON,
-    /** The hours pass. */
-    DAY
-}
+package com.b3dgs.snowcracy.avalancheview;

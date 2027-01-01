@@ -158,11 +158,12 @@ public final class DayEffects // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|Tr
      * @param seconds The duration of the step, in seconds.
      * @param days The days since the first one, with what is passed of this one.
      * @param clouds The share of the sky under clouds, from 0 to 1.
+     * @param flying Whether the days fly by: the light then stays the one of the middle of the day.
      */
-    public void update(double seconds, double days, double clouds)
+    public void update(double seconds, double days, double clouds, boolean flying)
     {
         strength += ((needed ? FAINT : 1) - strength) * Math.min(1, SPEED * seconds);
-        clock.update(seconds, days);
+        clock.update(seconds, days, flying);
         show(clouds);
     }
 

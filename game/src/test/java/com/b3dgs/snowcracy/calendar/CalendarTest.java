@@ -105,29 +105,37 @@ final class CalendarTest
     }
 
     /**
-     * Test that each speed is faster than the one before, and that quiet days are the fastest.
+     * Test the speeds: a day in 24 minutes, a day in 24 seconds, a week in a second and a month in a second.
      */
     @Test
     void testPace()
     {
         final Pace pace = calendar.pace();
-        assertEquals(60, 7 / pace.getDays(0), 1, "A week of winter lasts about a minute");
-        assertTrue(pace.getDays(1) > pace.getDays(0));
-        assertTrue(pace.getDays(2) > pace.getDays(1));
-        for (int i = 0; i < Pace.COUNT; i++)
+        assertEquals(24 * 60, 1 / pace.getDays(Pace.NORMAL), 0.001);
+        assertEquals(24, 1 / pace.getDays(Pace.FAST), 0.001);
+        assertEquals(7, pace.getDays(Pace.FLYING));
+        assertEquals(30, pace.getDays(Pace.COUNT - 1));
+        assertEquals(1, pace.getHaste(Pace.NORMAL));
+        assertEquals(60, pace.getHaste(Pace.FAST), 1e-9);
+        assertFalse(Pace.isFlying(Pace.FAST));
+        assertTrue(Pace.isFlying(Pace.FLYING));
+    }
+
+    /**
+     * Test that the hours all last as long, from nine in the morning.
+     */
+    @Test
+    void testHours()
+    {
+        assertEquals(0, DayHours.getPassed(DayHours.OPENING));
+        assertEquals(9 * 60, DayHours.getMinute(320));
+        assertEquals(1, DayHours.getPassed(40));
+        for (int hour = DayHours.OPENING; hour < DayHours.OPENING + DayHours.HOURS; hour++)
         {
-            assertTrue(pace.getQuietDays(i) > pace.getDays(2));
-            assertEquals(pace.getDays(i), pace.getDays(Rhythm.SEASON, i));
+            final double passed = DayHours.getPassed(hour);
+            assertEquals((hour - DayHours.OPENING) / 24.0, passed, 1e-9);
+            assertEquals(hour, DayHours.getHour(320 + passed));
+            assertEquals(hour % 24 * 60, DayHours.getMinute(320 + passed));
         }
-        assertEquals(Pace.COUNT, Pace.getCount(Rhythm.SEASON));
-        assertEquals(Pace.DAY_COUNT, Pace.getCount(Rhythm.DAY));
-        assertEquals(1, pace.getHaste(0));
-        assertEquals(24 * 60, 1 / pace.getDays(Rhythm.DAY, 0), 0.001, "A day lasts 24 minutes");
-        for (int i = 1; i < Pace.DAY_COUNT; i++)
-        {
-            assertEquals(2 * pace.getDays(Rhythm.DAY, i - 1), pace.getDays(Rhythm.DAY, i), 1e-9);
-            assertEquals(2 * pace.getHaste(i - 1), pace.getHaste(i), 1e-9);
-        }
-        assertTrue(pace.getDays(Rhythm.DAY, Pace.DAY_COUNT - 1) < pace.getDays(0), "A day is slower than a season");
     }
 }

@@ -27,7 +27,6 @@ import com.b3dgs.snowcracy.calendar.Calendar;
 import com.b3dgs.snowcracy.calendar.DayHours;
 import com.b3dgs.snowcracy.calendar.GameDate;
 import com.b3dgs.snowcracy.calendar.Pace;
-import com.b3dgs.snowcracy.calendar.Rhythm;
 import com.b3dgs.snowcracy.economy.Solvency;
 import com.b3dgs.snowcracy.economy.Treasury;
 import com.b3dgs.snowcracy.evening.Evening;
@@ -54,7 +53,7 @@ final class Country // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|Trai
     private static final String DATE_KEY = "date";
     /** The name of the part of the day that passed. */
     private static final String PASSED_KEY = "passed";
-    /** The name of what the player lives. */
+    /** The name of what the player lived in the games saved before there was one list of speeds. */
     private static final String RHYTHM_KEY = "rhythm";
     /** The name of the speed. */
     private static final String SPEED_KEY = "speed";
@@ -72,6 +71,12 @@ final class Country // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|Trai
     private static final String EVENINGS_KEY = "evenings";
     /** The name of what is achieved. */
     private static final String GOALS_KEY = "goals";
+    /** The name of whether a run opened this winter. */
+    private static final String OPENED_KEY = "opened";
+    /** The time between two days shown while they fly by, in seconds: the eye can read each one. */
+    private static final double SHOWN = 0.25;
+    /** The hours the last skiers have to go down once the lifts are closed. */
+    private static final double SWEEP = 0.5;
     /** The days before the first one, whose snow is on the ground at the start. */
     private static final int BEFORE = 75;
 
@@ -99,14 +104,20 @@ final class Country // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|Trai
     private double passed;
     /** Whether the time is stopped. */
     private boolean paused = true;
-    /** What the player lives. */
-    private Rhythm rhythm = Rhythm.SEASON;
     /** The index of the speed. */
     private int speed;
     /** The hour at the last step: the lifts close, the date changes and the snow turns at a full one. */
     private int hour = SnowDay.FIRST;
-    /** Whether the time runs fast, with nothing to do. */
-    private boolean quiet;
+    /** Whether the days fly by. */
+    private boolean flying;
+    /** Whether a day passed since they do. */
+    private boolean flown;
+    /** Whether a day passed that is not shown yet. */
+    private boolean unseen;
+    /** The time since a day was shown, in seconds. */
+    private double waited;
+    /** Whether a run opened this winter. */
+    private boolean opened;
     /** Why the time stopped by itself, <code>null</code> once it runs again. */
     private Notice notice = Notice.START;
     /** Counts what the player sees change. */
@@ -207,15 +218,32 @@ final class Country // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|Trai
         {
             return;
         }
-        // The player who lives a day wants to see it, even when nothing is open.
-        setQuiet(rhythm == Rhythm.SEASON && !busy && isCalm());
+        // The player needs time to place something.
+        setFlying(Pace.isFlying(speed) && !busy);
         move(seconds, busy);
         while (passed >= 1 && !paused)
         {
             passed -= 1;
             pass();
         }
+        show(seconds);
         follow();
+    }
+
+    /**
+     * Show the days that passed. Those that fly by are not all shown, so that the figures do not flicker.
+     * 
+     * @param seconds The time of the player, in seconds.
+     */
+    private void show(double seconds)
+    {
+        waited += seconds;
+        if (unseen && (!isFlying() || waited >= SHOWN))
+        {
+            unseen = false;
+            waited = 0;
+            revision++;
+        }
     }
 
     /**
@@ -227,10 +255,11 @@ final class Country // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|Trai
     private void move(double seconds, boolean busy)
     {
         final Pace pace = calendar.pace();
-        final double step = seconds * (quiet ? pace.getQuietDays(speed) : pace.getDays(rhythm, speed));
-        if (!quiet && (!busy || evenings.isSlow()))
+        final double step = seconds * pace.getDays(Pace.isFlying(speed) && !flying ? Pace.NORMAL : speed);
+        if (!busy || evenings.isSlow())
         {
-            passed = evenings.pass(passed, step, seconds, date.number(), rhythm == Rhythm.DAY || speed == 0);
+            passed = evenings.pass(passed, step, seconds, date.number(), !flying);
+            flown &= !evenings.isSlow();
         }
         else
         {
@@ -243,12 +272,12 @@ final class Country // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|Trai
      */
     private void follow()
     {
-        if (rhythm == Rhythm.DAY && hour != DayHours.getHour(getTime()))
+        if (!isFlying() && hour != DayHours.getHour(getTime()))
         {
             hour = DayHours.getHour(getTime());
             revision++;
         }
-        if (isLived() ? evenings.follow(getTime()) : evenings.hide())
+        if (isFlying() ? evenings.hide() : evenings.follow(getTime()))
         {
             revision++;
         }
@@ -262,8 +291,8 @@ final class Country // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|Trai
     void write(StateWriter file)
     {
         file.put(DATE_KEY, date.number());
-        file.put(PASSED_KEY, passed);
-        file.put(RHYTHM_KEY, rhythm);
+        file.put(PASSED_KEY, flown ? 0 : passed);
+        file.put(OPENED_KEY, opened);
         file.put(SPEED_KEY, speed);
         if (notice != null)
         {
@@ -332,11 +361,13 @@ final class Country // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|Trai
     {
         date = new GameDate(file.getInt(DATE_KEY, date.number()));
         passed = Maths.clamp(file.getDouble(PASSED_KEY, 0), 0, 1);
-        rhythm = file.getEnum(RHYTHM_KEY, Rhythm.SEASON);
-        speed = Maths.clamp(file.getInt(SPEED_KEY, 0), 0, Pace.getCount(rhythm) - 1);
+        // The speeds of a game saved with a rhythm were other ones.
+        speed = file.has(RHYTHM_KEY) ? Pace.NORMAL : Maths.clamp(file.getInt(SPEED_KEY, 0), 0, Pace.COUNT - 1);
+        opened = file.getBoolean(OPENED_KEY, calendar.winter().contains(date));
         notice = file.has(NOTICE_KEY) ? file.getEnum(NOTICE_KEY, Notice.START) : null;
         paused = true;
-        quiet = false;
+        flying = false;
+        flown = false;
         weather.read(file.getPart(WEATHER_KEY));
         snowpack.read(file.getPart(SNOW_KEY));
         avalanches.read(file.getPart(AVALANCHES_KEY), snowpack);
@@ -353,39 +384,14 @@ final class Country // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|Trai
     }
 
     /**
-     * Live the season or the day, from its first speed. The time stays stopped if it was.
-     * 
-     * @param next What the player lives.
-     */
-    void setRhythm(Rhythm next)
-    {
-        if (rhythm != next)
-        {
-            rhythm = next;
-            speed = 0;
-            quiet = false;
-            revision++;
-        }
-    }
-
-    /**
-     * Get what the player lives.
-     * 
-     * @return The rhythm.
-     */
-    Rhythm getRhythm()
-    {
-        return rhythm;
-    }
-
-    /**
      * Let the time run at a speed.
      * 
-     * @param index The index of the speed, brought back in the ones of the rhythm.
+     * @param index The index of the speed, brought back in the ones there are.
      */
     void setSpeed(int index)
     {
-        speed = Maths.clamp(index, 0, Pace.getCount(rhythm) - 1);
+        speed = Maths.clamp(index, 0, Pace.COUNT - 1);
+        setFlying(flying && Pace.isFlying(speed));
         if (!paused)
         {
             evenings.skip(date.number());
@@ -415,13 +421,33 @@ final class Country // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|Trai
     }
 
     /**
-     * Tell whether the time runs fast by itself, with nothing to do.
+     * Tell whether the days fly by, too fast to live their hours. They do not while the player places something, nor
+     * while an evening is shown.
      * 
-     * @return <code>true</code> if it does.
+     * @return <code>true</code> if they do.
      */
-    boolean isQuiet()
+    boolean isFlying()
     {
-        return quiet && !paused;
+        return flying && !evenings.isSlow();
+    }
+
+    /**
+     * Get how fast people are seen moving, which follows the speed of the clock.
+     * 
+     * @return How many times faster than at the normal speed, 0 when the days fly by.
+     */
+    double getHaste()
+    {
+        final double haste;
+        if (isFlying())
+        {
+            haste = 0;
+        }
+        else
+        {
+            haste = evenings.isSlow() || Pace.isFlying(speed) ? 1 : calendar.pace().getHaste(speed);
+        }
+        return haste;
     }
 
     /**
@@ -452,39 +478,48 @@ final class Country // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|Trai
      */
     GameDate getClockDate()
     {
-        return isLate() ? date.plus(1) : date;
+        return !isFlying() && isLate() ? date.plus(1) : date;
     }
 
     /**
-     * Get the minute the clock shows. When the days fly by only the hours can be read.
+     * Get the minute the clock shows.
      * 
-     * @return The minutes since midnight.
+     * @return The minutes since midnight, under 0 while the days fly by.
      */
     int getMinute()
     {
-        final int minute = DayHours.getMinute(getTime());
-        return paused || isLived() ? minute : minute - minute % DayHours.MINUTES;
+        return isFlying() ? -1 : DayHours.getMinute(getTime());
     }
 
     /**
-     * Tell whether the time passes slowly enough to see what happens in an evening.
-     * 
-     * @return <code>true</code> if the player lives the day, or while the evening of the holidays is shown.
-     */
-    private boolean isLived()
-    {
-        return rhythm == Rhythm.DAY || evenings.isSlow();
-    }
-
-    /**
-     * Tell whether the lifts are closed until the morning. It is only so while the player lives the day.
+     * Tell whether the lifts are closed until the morning. When the days fly by, the hours are not lived.
      * 
      * @return <code>true</code> if they are.
      */
     boolean isNight()
     {
-        return rhythm == Rhythm.DAY
-               && DayHours.getTime(getTime()) - date.number() >= calendar.closing() / DayHours.HOURS;
+        return isPassed(calendar.closing());
+    }
+
+    /**
+     * Tell whether the last skiers are down too, some time after the lifts close.
+     * 
+     * @return <code>true</code> if nobody is left on the runs.
+     */
+    boolean isDeserted()
+    {
+        return isPassed(calendar.closing() + SWEEP);
+    }
+
+    /**
+     * Tell whether an hour of the day is passed.
+     * 
+     * @param end The hour.
+     * @return <code>true</code> if the hours are lived and it is.
+     */
+    private boolean isPassed(double end)
+    {
+        return !isFlying() && passed >= DayHours.getPassed(end);
     }
 
     /**
@@ -560,6 +595,7 @@ final class Country // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|Trai
     {
         // A bankrupt resort lives no more day.
         paused = stopped || getTreasury().getSolvency().isBankrupt();
+        setFlying(flying && !paused);
         if (!paused)
         {
             notice = null;
@@ -568,15 +604,17 @@ final class Country // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|Trai
     }
 
     /**
-     * Let the time run fast or not.
+     * Let the days fly by, or live their hours again. They are lived again from a morning: no hour was shown.
      * 
-     * @param fast Whether it runs fast.
+     * @param fast Whether the days fly by.
      */
-    private void setQuiet(boolean fast)
+    private void setFlying(boolean fast)
     {
-        if (quiet != fast)
+        if (flying != fast)
         {
-            quiet = fast;
+            flying = fast;
+            passed = flown ? 0 : passed;
+            flown = false;
             revision++;
         }
     }
@@ -591,22 +629,7 @@ final class Country // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|Trai
         notice = reason;
         paused = true;
         passed = 0;
-    }
-
-    /**
-     * Tell whether there is nothing to do and nothing to wait for in all the resorts.
-     * 
-     * @return <code>true</code> if so.
-     */
-    private boolean isCalm()
-    {
-        // The player needs time to answer, and wants to see the lifts run again.
-        boolean calm = !events.isAsking() && !events.isActive(EventType.POWER_CUT);
-        for (final ResortDays resort : resorts)
-        {
-            calm = calm && resort.isCalm();
-        }
-        return calm;
+        flying = false;
     }
 
     /**
@@ -623,6 +646,7 @@ final class Country // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|Trai
         date = date.plus(1);
         if (calendar.winter().isStart(date))
         {
+            opened = false;
             resorts.forEach(ResortDays::startWinter);
             stop(Notice.WINTER_STARTS);
         }
@@ -636,12 +660,30 @@ final class Country // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|Trai
         followBank();
         happen();
         resorts.forEach(ResortDays::startDay);
+        open();
         link(resorts);
         resorts.forEach(ResortDays::welcome);
         ski(resorts);
         resorts.forEach(ResortDays::count);
         achieved.follow();
-        revision++;
+        flown = flying && !paused;
+        unseen = true;
+    }
+
+    /**
+     * Stop the time on the first day of a winter with an open run, when the days fly by.
+     */
+    private void open()
+    {
+        if (!opened && calendar.winter().contains(date)
+            && resorts.stream().anyMatch(resort -> resort.getOperation().countRuns() > 0))
+        {
+            opened = true;
+            if (flying && !paused)
+            {
+                stop(Notice.FIRST_RUNS);
+            }
+        }
     }
 
     /**
@@ -676,7 +718,7 @@ final class Country // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|Trai
                                      .allMatch(resort -> resort.getOperation()
                                                                .getOrders()
                                                                .isAutomatic(Automation.EVENTS));
-        if (events.pass(date.number()) && !automatic && !paused)
+        if (events.pass(date.number()) && (flying || !automatic) && !paused)
         {
             stop(Notice.EVENT);
         }

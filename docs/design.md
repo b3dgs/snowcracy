@@ -93,16 +93,18 @@ holidays and attendance, what is open or closed, available workers, the layout a
   without skiing, storms, changing snow quality, and school holidays.
 - **REQ-41 Active phase.** Time runs continuously when there is something to do: there is snow, there are workers, and
   the resort can be managed (lifts, slopes, buildings). For lifts and slopes, this means planning them (REQ-25).
-- **REQ-42 Quiet phase.** When there is nothing to do, with no snow and nothing special to plan, time is skipped as
-  needed or runs continuously at a very high speed. The summer works (REQ-25) go on during this phase,
-  and the player can still stop to develop the town.
+- **REQ-42 Quiet phase.** When there is nothing to do, with no snow and nothing special to plan, the player lets the days
+  fly by at a very high speed. The time never goes faster by itself and never skips the night. The summer works (REQ-25)
+  go on during this phase, and the player can still stop to develop the town.
 - **REQ-43 Speed set by testing.** The length of a game year is found by playing and adjusted to what is fun. The
   speeds are data, never values spread in the code.
 - **REQ-44 Two kinds of players.** The game is fun with 10 to 15 minutes to play, and does not become too repetitive
   over hours.
-- **REQ-45 Pause and speeds.** The player can pause and choose between several speeds.
-- **REQ-48 Season and day.** The player lives the season, where the days fly by, or a day at the resort, hour by hour, and
-  goes from one to the other at any time. The season has three speeds, the day four: 24, 12, 6 or 3 minutes.
+- **REQ-45 Pause and speeds.** The player can pause and choose between four speeds, in one list: normal, a day in 24
+  minutes; fast, a day in 24 seconds; super fast, a week in a second; ultra fast, a month in a second. The skiers move
+  in proportion to the speed.
+- **REQ-48 Stop on a major event.** The time stops by itself when something major happens.
+- **REQ-56 No skiing at night.** Nobody skis or waits at a lift at night. Night skiing comes later.
 - **REQ-49 Clocks.** The player sees the hour at the resort, and the real time of the system.
 
 - **REQ-46 Weather on the map.** The map shows the weather of the day: the snow and the rain that fall, the wind and the
@@ -117,6 +119,7 @@ holidays and attendance, what is open or closed, available workers, the layout a
 - **REQ-54 Torchlight evenings.** On a given day of the school holidays, for example each Friday, there is a torchlight descent,
   beautiful to look at, and fireworks after it.
 - **REQ-55 Danger of avalanches.** The risk level of the day is shown close to the weather, as on the international scale.
+- **REQ-57 Avalanches on the map.** The player sees avalanches come down the mountain, as an effect.
 
 ### Skiers
 
@@ -162,9 +165,9 @@ holidays and attendance, what is open or closed, available workers, the layout a
 
 ## Proposed
 
-- **P-01 First speed to test.** One winter week lasts about one minute. Ten to fifteen minutes then cover 10 to 15
-  weeks. Two other speeds are 3 and 10 times faster, and quiet days pass at five a second. This is a starting point for
-  REQ-43, not a target.
+- **P-01 Days that fly by** for REQ-43 and REQ-45: at the super fast and the ultra fast speeds the hours are not lived. The clock has no
+  hour, the light is the one of the middle of the day, so that the map does not blink, and the skiers and the vehicles are
+  hidden. At a slower speed the hours start again at 9:00. The time runs at the normal speed while the player places something.
 - **P-02 List of sliders** for REQ-14. The first ones are in the game ([New game](game.md#new-game)), the others wait
   for the rule they would weigh on:
 
@@ -203,8 +206,9 @@ holidays and attendance, what is open or closed, available workers, the layout a
 - **P-12 First market** for REQ-50: at most about 3 000 people think of coming for a day and
   6 000 of staying, with 4 000 beds. A developed resort gets 20 000 to 170 000 people a winter. The reputation starts at
   50 % and follows the satisfaction of those who go home.
-- **P-13 Skiers on the map** for REQ-51: at most 160 parties are drawn, 30 times faster than real ones. They are hidden at
-  the highest speed, and the player follows one with a click, only from close enough.
+- **P-13 Skiers on the map** for REQ-51: at most 160 parties are drawn, 30 times faster than real ones at the normal
+  speed and 60 times faster still at the fast one, with a trail behind them. They are hidden when the days fly by, and
+  the player follows one with a click, only from close enough.
 - **P-14 Satisfaction** for REQ-26 and REQ-50: the level of the runs and the queues weigh a quarter each, the weather a
   fifth, the variety and the snow the rest. There are about 1.2 accidents for 1 000 skiers a day on runs of their level,
   more on harder ones and on ice.
@@ -226,8 +230,7 @@ holidays and attendance, what is open or closed, available workers, the layout a
   third of its price in a good winter, and loses money in one without snow.
 
 - **P-20 How the hours are shown** for REQ-47: they are only seen, and change no rule. A day goes from nine in the morning to
-  the next one with a shorter night. The faster the days pass, the less the light changes, so that the map does not
-  blink. The skiers are also seen in the night, unless the player lives the day (P-25).
+  the next one, and all its hours last the same. When the days fly by the light does not change (P-01).
 
 - **P-21 Saved game** for REQ-44 and REQ-60: the game saves by itself, and opens on the resort where the player left it,
   with the time stopped. There is one saved game: a new game replaces it, after a second press of the button.
@@ -244,8 +247,8 @@ holidays and attendance, what is open or closed, available workers, the layout a
 - **P-23 Price chosen by the player** for REQ-61: against the price the game would set, a price 10 % higher brings about
   7 % fewer people. A dearer price also costs satisfaction, and a cheaper one never brings more than 1.5 times the people.
 - **P-24 Loans** for REQ-14: 1 million at a time, up to 5 million and 30 % of what is built, at 5 % a year over 10 years.
-- **P-25 Night at the resort** for REQ-48: the lifts run from 9:00 to 17:00, and the skiers go down and leave the map in between.
-  It is only seen when the player lives the day, and changes no figure. The weather and the visitors change at 9:00.
+- **P-25 Night at the resort** for REQ-56: the lifts run from 9:00 to 17:00. The queues then leave, the skiers go down, and nobody is left at 17:30.
+  It is only seen, and changes no figure. The weather and the visitors change at 9:00.
 - **P-40 Look of the town** for REQ-30: seen from above at an angle (isometric), apart from the piste map, with the snow,
   the weather and the light of the same day. The player opens it with a button, and the time goes on.
 - **P-41 What the town gives** for REQ-30, REQ-42 and REQ-60: 13 buildings with seven services. Beds and places to park
@@ -360,6 +363,9 @@ holidays and attendance, what is open or closed, available workers, the layout a
 - **P-89 Torchlight evenings** for REQ-54 and REQ-60: each Friday of the school holidays in winter, torches at 20:00 on the longest way down to
   the town, then 45 minutes of fireworks. An evening costs 8 000 Flakes and gives back to those who stay a quarter of what their day
   lacked. Gusts over 50 km/h cancel it. The time slows down for 30 s to show it, which a click on a speed skips ([Torchlight evenings](game.md#torchlight-evenings)).
+- **P-93 Major events** for REQ-48: the start and the end of the winter, a warning of the bank and the bankruptcy stop the time at every speed.
+  An event and the first open run of a winter stop it when the days fly by, and the player can ask it to stop at each event at
+  every speed (P-69).
 - **P-90 Danger of avalanches** for REQ-55: the European scale from 1 to 5 with its colors. One level a day for the whole area, from the
   fresh snow, the wind, the thaw, the rain and the steepness of the mountain. It makes the event that closes the steep
   runs possible, and closes the ski routes only ([Calendar, snow and opening](game.md#calendar-snow-and-opening)).
@@ -370,6 +376,8 @@ holidays and attendance, what is open or closed, available workers, the layout a
   with 15 cm of snow, whatever the wind, the avalanches and the staff do. They have day visitors of their own, and the guests of the
   town use them when no lift runs. They pay themselves back in a winter or two. The player opens and closes none by hand. About
   half of the ready-made resorts have one or two, as their ground decides ([Cross-country ski trails](game.md#cross-country-ski-trails)).
+- **P-94 Avalanches on the map** for REQ-57: they are only seen, and change no rule. They come with the danger of the day, by day,
+  away from all that the player built, and are left out at the speeds where nobody could follow them ([Avalanches on the map](game.md#avalanches-on-the-map)).
 
 ## Open questions
 

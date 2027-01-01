@@ -29,6 +29,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
 import com.b3dgs.lionengine.JsonReader;
+import com.b3dgs.snowcracy.calendar.Pace;
 import com.b3dgs.snowcracy.map.MapView;
 import com.b3dgs.snowcracy.map.PisteMap;
 import com.b3dgs.snowcracy.map.Start;
@@ -148,20 +149,20 @@ final class GuideTest
     {
         assertEquals(Advice.LIFT, ask());
         follow();
-        season.togglePause();
+        season.setSpeed(Pace.FLYING);
         assertNull(ask(), "Nothing to do while the works go on");
-        assertEquals(Tool.SELECT, planning.getTool(), "The quiet days fly by without a tool");
+        assertEquals(Tool.SELECT, planning.getTool(), "The days fly by without a tool");
         assertFalse(guide.meet(), "Nobody is there yet");
         for (int i = 0; i < MANY && !season.isPaused(); i++)
         {
-            season.update(STEP, false);
+            TestArea.pass(season);
         }
         assertEquals(Advice.WINTER, ask());
         season.togglePause();
         for (int i = 0; i < MANY && ask() != Advice.SKIERS; i++)
         {
             assertEquals(Advice.SNOW, guide.getAdvice());
-            season.update(STEP, false);
+            TestArea.pass(season);
         }
         assertEquals(Advice.SKIERS, ask());
         assertTrue(season.getVisitors().countSkiers() > 0);

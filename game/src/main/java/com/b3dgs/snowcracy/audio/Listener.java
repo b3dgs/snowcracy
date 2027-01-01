@@ -16,7 +16,6 @@
  */
 package com.b3dgs.snowcracy.audio;
 
-import com.b3dgs.snowcracy.calendar.Rhythm;
 import com.b3dgs.snowcracy.season.Season;
 import com.b3dgs.snowcracy.townlife.Moment;
 import com.b3dgs.snowcracy.weather.Weather;
@@ -126,6 +125,6 @@ final class Listener
      */
     private boolean isMaking(Season season)
     {
-        return isMoving() && (isDark() || season.getRhythm() == Rhythm.SEASON);
+        return isMoving() && (isDark() || season.isFlying());
     }
 }

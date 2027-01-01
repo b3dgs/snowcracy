@@ -51,7 +51,7 @@ import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 import com.b3dgs.snowcracy.Game;
 import com.b3dgs.snowcracy.calendar.GameDate;
-import com.b3dgs.snowcracy.calendar.Rhythm;
+import com.b3dgs.snowcracy.calendar.Pace;
 import com.b3dgs.snowcracy.economy.Budget;
 import com.b3dgs.snowcracy.guide.Advice;
 import com.b3dgs.snowcracy.economy.Solvency;
@@ -747,7 +747,7 @@ final class MapSceneTest
                 TestArea.setCash(season, -50_000_000);
                 season.setSpeed(0);
             }
-            season.update(STEP, true);
+            TestArea.pass(season);
         }
         press(scene, Key.T);
         assertTrue(scene.getPlaces().town().isOpen());
@@ -1079,7 +1079,7 @@ final class MapSceneTest
         final MapScene scene = start();
         iterate(5);
         final GameDate first = scene.getSeason().getDate();
-        press(scene, Key.SPACE);
+        press(scene, Key.DIGIT_7);
         iterate(200);
         assertNotEquals(first, scene.getSeason().getDate());
         startNext(scene);
@@ -1116,8 +1116,7 @@ final class MapSceneTest
         {
             Key.L, Key.R, Key.C, Key.G, Key.T, Key.F, Key.V, Key.B, Key.W, Key.P, Key.K, Key.E, Key.A, Key.M, Key.DELETE,
             Key.U, Key.N, Key.Q, Key.DIGIT_0, Key.DIGIT_1, Key.DIGIT_2, Key.DIGIT_3, Key.DIGIT_4, Key.I, Key.SPACE,
-            Key.DIGIT_5, Key.DIGIT_6, Key.DIGIT_7, Key.DIGIT_8, Key.D, Key.S, Key.EQUAL, Key.MINUS, Key.PAGE_UP,
-            Key.PAGE_DOWN, Key.X
+            Key.DIGIT_5, Key.DIGIT_6, Key.DIGIT_7, Key.DIGIT_8, Key.EQUAL, Key.MINUS, Key.PAGE_UP, Key.PAGE_DOWN, Key.X
         };
         final List<Command> commands = Arrays.stream(Command.values())
                                              .filter(command -> !command.isButtonOnly())
@@ -1233,26 +1232,27 @@ final class MapSceneTest
     }
 
     /**
-     * Test that the player goes from the season to the day and back, each with its speeds.
+     * Test that each key gives its speed to the time, which then runs.
      */
     @Test
-    void testRhythm()
+    void testSpeeds()
     {
         final MapScene scene = start();
         iterate(5);
-        press(scene, Key.D);
-        assertEquals(Rhythm.DAY, scene.getSeason().getRhythm());
-        assertTrue(scene.getSeason().isPaused());
-        press(scene, Key.DIGIT_8);
-        assertEquals(3, scene.getSeason().getSpeed());
-        assertFalse(scene.getSeason().isPaused());
-        final double before = scene.getSeason().getTime();
-        iterate(50);
-        assertTrue(scene.getSeason().getTime() > before);
-        assertFalse(scene.getSeason().isQuiet());
-        press(scene, Key.S);
-        assertEquals(Rhythm.SEASON, scene.getSeason().getRhythm());
-        assertEquals(0, scene.getSeason().getSpeed());
+        final int[] keys =
+        {
+            Key.DIGIT_5, Key.DIGIT_6, Key.DIGIT_7, Key.DIGIT_8
+        };
+        assertEquals(Pace.COUNT, keys.length);
+        for (int i = 0; i < keys.length; i++)
+        {
+            final double before = scene.getSeason().getTime();
+            press(scene, keys[i]);
+            assertEquals(i, scene.getSeason().getSpeed());
+            assertFalse(scene.getSeason().isPaused());
+            iterate(5);
+            assertTrue(scene.getSeason().getTime() > before);
+        }
         launch.close();
     }
 
@@ -1426,7 +1426,7 @@ final class MapSceneTest
             home.setSpeed(2);
             while (!home.isPaused())
             {
-                home.update(STEP, false);
+                TestArea.pass(home);
             }
         }
         while (home.getBudget().getTreasury().canBorrow())
@@ -1460,7 +1460,7 @@ final class MapSceneTest
             home.setSpeed(2);
             while (!home.isPaused())
             {
-                home.update(STEP, false);
+                TestArea.pass(home);
             }
         }
         final long cash = home.getBudget().getCash();

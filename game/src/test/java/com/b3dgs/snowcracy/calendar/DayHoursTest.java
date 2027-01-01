@@ -28,6 +28,8 @@ final class DayHoursTest
 {
     /** A day. */
     private static final int DAY = 320;
+    /** The steps of a thousand in the nine hours from eight to seventeen. */
+    private static final int DAY_SHARE = 375;
 
     /**
      * Create the test.
@@ -38,7 +40,7 @@ final class DayHoursTest
     }
 
     /**
-     * Test that a day starts at nine exactly, goes on without a jump, and that its night is shorter than its day.
+     * Test that a day starts at nine exactly, goes on without a jump, and that its night lasts as long as on a clock.
      */
     @Test
     void testDay()
@@ -57,7 +59,7 @@ final class DayHoursTest
             assertTrue(minute >= 0 && minute < DayHours.HOURS * DayHours.MINUTES);
             light += minute >= 8 * DayHours.MINUTES && minute < 17 * DayHours.MINUTES ? 1 : 0;
         }
-        assertTrue(light > 500, () -> "Nine hours of light take more than half of the day");
+        assertTrue(Math.abs(light - DAY_SHARE) <= 1, () -> "The nine hours last as long as on a clock");
     }
 
     /**

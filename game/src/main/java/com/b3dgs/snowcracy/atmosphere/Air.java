@@ -33,7 +33,7 @@ final class Air
     private static final double MOST_FALL = 1.5;
     /** How fast the air follows the weather, in shares of what is left per second. */
     private static final double SPEED = 1.6;
-    /** How long a weather is shown before the next one, in seconds: the days may pass faster. */
+    /** How long a weather is shown before the next one, in seconds: the days may pass faster, and the air be slower. */
     private static final double SHOWN = 2;
     /** The gusts from which the wind is seen, in kilometers per hour. */
     private static final double BREEZE = 30;

@@ -64,6 +64,8 @@ final class Walker
     private boolean leaving;
     /** Whether it just came, and starts in the town. */
     private boolean arriving;
+    /** Its last places, while it is too fast to be followed. */
+    private final Trail trail = new Trail();
 
     /**
      * Create a party in the town.
@@ -120,6 +122,7 @@ final class Walker
     {
         go(next, start);
         alpha = 0;
+        trail.clear();
     }
 
     /**
@@ -140,6 +143,16 @@ final class Walker
     int getBefore()
     {
         return before;
+    }
+
+    /**
+     * Get its last places.
+     * 
+     * @return The trail, empty while it is slow enough to be followed.
+     */
+    Trail getTrail()
+    {
+        return trail;
     }
 
     /**
