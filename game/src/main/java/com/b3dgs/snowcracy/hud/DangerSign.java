@@ -52,11 +52,11 @@ final class DangerSign
     /** The black of the highest level. */
     private static final int BLACK = 0xFF000000;
     /** The red of the two highest levels. */
-    private static final int RED = 0xFFFF0000;
+    private static final int RED = 0xFFE51C20;
     /** The colors of the levels on the European scale: the highest one is black with red checks. */
     private static final int[] COLORS =
     {
-        0xFFCCFF66, 0xFFFFFF00, 0xFFFF9900, RED, BLACK
+        0xFFCBD859, 0xFFF1E60D, 0xFFF49717, RED, BLACK
     };
     /** The mountain and its white edge. */
     private static final double[] EDGE =
