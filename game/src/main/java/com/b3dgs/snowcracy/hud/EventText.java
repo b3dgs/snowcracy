@@ -19,6 +19,7 @@ package com.b3dgs.snowcracy.hud;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.regex.Pattern;
 
 import com.b3dgs.lionengine.StringTable;
 import com.b3dgs.snowcracy.events.EventType;
@@ -32,6 +33,8 @@ import com.b3dgs.snowcracy.overlay.Fonts;
  */
 final class EventText
 {
+    /** Where a line can be cut: never before a sign that French puts after a space. */
+    private static final Pattern SPACE = Pattern.compile(" (?![:;!?»])");
     /** The end of the key of what happens, or of what is proposed. */
     private static final String TEXT = ".text";
     /** The end of the key once the player acted. */
@@ -272,7 +275,7 @@ final class EventText
     {
         final List<String> lines = new ArrayList<>();
         String line = "";
-        for (final String word : text.split(" "))
+        for (final String word : SPACE.split(text))
         {
             final String longer = line.isEmpty() ? word : line + ' ' + word;
             if (!line.isEmpty() && Caption.getWidth(fonts, List.of(longer), size) > width)

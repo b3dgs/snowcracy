@@ -128,6 +128,26 @@ final class RoadText
     }
 
     /**
+     * Get why a button of the road does nothing today.
+     * 
+     * @param command Its command, other than the one of more shuttles.
+     * @param season The days.
+     * @return The name of the text.
+     */
+    static String getProblem(Command command, Season season)
+    {
+        final ParkProblem problem = switch (command)
+        {
+            case SHUTTLES_LESS -> ParkProblem.EMPTY;
+            case VALLEY_LESS -> check(season, CarPark.VALLEY, -1);
+            case VALLEY_MORE -> check(season, CarPark.VALLEY, 1);
+            case HEIGHTS_LESS -> check(season, CarPark.HEIGHTS, -1);
+            default -> check(season, CarPark.HEIGHTS, 1);
+        };
+        return problem.getKey();
+    }
+
+    /**
      * Tell whether a button of the road can do something today.
      * 
      * @param command Its command.

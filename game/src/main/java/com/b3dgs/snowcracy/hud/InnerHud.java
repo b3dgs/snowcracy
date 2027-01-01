@@ -17,6 +17,7 @@
 package com.b3dgs.snowcracy.hud;
 
 import java.util.List;
+import java.util.function.Function;
 
 import com.b3dgs.lionengine.StringTable;
 import com.b3dgs.lionengine.render.CommandBuffer;
@@ -59,8 +60,8 @@ public abstract class InnerHud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCo
     private final ButtonRow choices;
     /** The volumes, in place of these buttons while they are asked. */
     private final SoundPage sound;
-    /** Lights the button under the pointer. */
-    private final Hover hover = new Hover();
+    /** Lights and explains the button under the pointer. */
+    private final Tips tips;
     /** The width of the frame, in pixels. */
     private int width;
     /** The height of the frame, in pixels. */
@@ -97,6 +98,17 @@ public abstract class InnerHud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCo
         tools = ButtonRow.createButtons(textures, fonts, content.tools);
         choices = new ButtonRow(textures, fonts, content.choices);
         sound = new SoundPage(textures, fonts, strings, icons, volumes);
+        tips = new Tips(textures, fonts, strings, this::find, this::contains, this::isOff, content.tools.get(0));
+    }
+
+    /**
+     * Set the keys told by the explanations of the buttons.
+     * 
+     * @param names Gives the name of the key of a button, <code>null</code> for none.
+     */
+    public final void setKeys(Function<Command, String> names)
+    {
+        tips.setKeys(names);
     }
 
     /**
@@ -112,6 +124,7 @@ public abstract class InnerHud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCo
         tallest = 0;
         size = Hud.getLetter(frameHeight);
         final double margin = getMargin();
+        tips.setFrame(frameWidth, frameHeight, size);
         day.setDisplay(frameHeight);
         day.setPlace(new SeasonPanel.Place(margin, false, frameHeight - margin, frameHeight));
     }
@@ -135,7 +148,10 @@ public abstract class InnerHud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCo
      */
     public final void setZoom(boolean nearer, boolean away)
     {
-        zoomBar.setZoom(nearer, away);
+        if (zoomBar.setZoom(nearer, away))
+        {
+            tips.refresh();
+        }
     }
 
     /**
@@ -245,6 +261,7 @@ public abstract class InnerHud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCo
         read(season);
         cards.show(season, resort, size);
         cards.setPlace(right, top + space, left - space, height);
+        tips.show(season, false);
     }
 
     /**
@@ -278,6 +295,19 @@ public abstract class InnerHud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCo
     private double getMargin()
     {
         return MARGIN * size;
+    }
+
+    /**
+     * Tell whether a button is there and does nothing now.
+     * 
+     * @param command Its command.
+     * @return <code>true</code> if so.
+     */
+    private boolean isOff(Command command)
+    {
+        return Button.isOff(tools, command) || zoomBar.isOff(command)
+               || postcard.isOff(command)
+               || sound.isOff(command);
     }
 
     /**
@@ -319,7 +349,7 @@ public abstract class InnerHud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCo
      */
     public final void light(double x, double y, double seconds)
     {
-        hover.update(find(x, y), x, y, seconds);
+        tips.update(find(x, y), x, y, seconds);
     }
 
     /**
@@ -327,7 +357,7 @@ public abstract class InnerHud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCo
      */
     public final void unlight()
     {
-        hover.clear();
+        tips.clear();
     }
 
     /**
@@ -353,6 +383,7 @@ public abstract class InnerHud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCo
      */
     public final void draw(CommandBuffer commands, Shapes shapes)
     {
+        final Hover hover = tips.getHover();
         for (int i = 0; i < tools.size(); i++)
         {
             tools.get(i).draw(commands, shapes, hover);
@@ -364,6 +395,7 @@ public abstract class InnerHud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCo
         sound.draw(commands, shapes, hover);
         cards.draw(commands, shapes);
         postcard.draw(commands, shapes, hover);
+        tips.draw(commands, shapes);
     }
 
     /**
@@ -378,6 +410,7 @@ public abstract class InnerHud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCo
         sound.close();
         cards.close();
         postcard.close();
+        tips.close();
     }
 
     /**

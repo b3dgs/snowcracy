@@ -71,6 +71,17 @@ record InnerScreens(TownScreen town, ParkScreen park)
     }
 
     /**
+     * Set the keys told by the explanations of the buttons.
+     * 
+     * @param keys Gives the name of the key of a button.
+     */
+    void setKeys(KeyNames keys)
+    {
+        town.setKeys(keys);
+        park.setKeys(keys);
+    }
+
+    /**
      * Give the places the size of the frame.
      */
     void fit()
