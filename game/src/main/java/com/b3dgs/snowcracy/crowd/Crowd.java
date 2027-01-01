@@ -43,7 +43,7 @@ public final class Crowd
 {
     /** The most parties seen: a larger crowd hides the runs. */
     static final int MOST = 160;
-    /** How many times faster than the real ones the skiers move, at the first speed. */
+    /** How many times faster than the real ones the skiers move, at the normal speed. */
     private static final double PACE = 30;
     /** The time to appear or to go away, in seconds. */
     private static final double FADE = 0.4;
@@ -53,6 +53,11 @@ public final class Crowd
     private static final double MORNING = 60;
     /** The shortest time of a leg, so that a short one takes no whole step. */
     private static final double SHORTEST = 0.05;
+
+    /** The longest time of a move, in seconds of the normal speed: a shorter one never jumps over the bend of a run. */
+    private static final double LONGEST = 0.25;
+    /** From how many times faster than at the normal speed the skiers leave a trail: the eye loses them. */
+    private static final double TRAILED = 10;
 
     /** The random numbers of what is seen only. */
     private final RandomSource random = new RandomSource(1);
@@ -74,8 +79,12 @@ public final class Crowd
     private double alpha = 1;
     /** Whether the lifts are closed until the morning. */
     private boolean night;
+    /** Whether everybody is down for the night. */
+    private boolean deserted;
     /** Whether nobody came yet since the night. */
     private boolean rested;
+    /** Where somebody is, for the trails. */
+    private final Spot place = new Spot();
 
     /**
      * Create an empty crowd.
@@ -105,16 +114,23 @@ public final class Crowd
         {
             replace(visitors.getParties());
         }
+        else if (deserted)
+        {
+            // The night came while the map was not seen.
+            walkers.clear();
+        }
     }
 
     /**
      * Close the lifts for the night, or open them again: the next parties shown then come from the town.
      * 
      * @param closed Whether they are closed.
+     * @param over Whether the last skiers are down too: those who are left go away.
      */
-    public void setNight(boolean closed)
+    public void setNight(boolean closed, boolean over)
     {
         night = closed;
+        deserted = closed && over;
         rested |= closed;
     }
 
@@ -136,13 +152,18 @@ public final class Crowd
      * Let the skiers move.
      * 
      * @param seconds The time of the player, in seconds.
-     * @param haste How many times faster than at the first speed they move, 0 when it is too fast to see them.
+     * @param haste How many times faster than at the normal speed they move, 0 when it is too fast to see them.
      * @param paused Whether the time is stopped: they stop too.
      */
     public void update(double seconds, double haste, boolean paused)
     {
         final double step = seconds / FADE;
         final boolean blurred = haste <= 0 && !paused;
+        if (deserted && alpha <= 0)
+        {
+            // Nobody was seen: they do not come back to go away.
+            walkers.clear();
+        }
         alpha = blurred ? Math.max(0, alpha - step) : Math.min(1, alpha + step);
         for (int i = walkers.size() - 1; i >= 0; i--)
         {
@@ -153,8 +174,7 @@ public final class Crowd
             }
             else if (!paused)
             {
-                walker.pass(seconds * haste);
-                move(walker);
+                move(walker, seconds * haste, haste >= TRAILED);
             }
         }
         rested &= night || walkers.isEmpty();
@@ -302,7 +322,11 @@ public final class Crowd
                 tunnels.add(tracks[i]);
             }
         }
-        walkers.forEach(walker -> walker.change(indexes));
+        walkers.forEach(walker ->
+        {
+            walker.change(indexes);
+            walker.getTrail().clear();
+        });
     }
 
     /**
@@ -391,13 +415,43 @@ public final class Crowd
     }
 
     /**
+     * Let a party move for a time, in small moves so that it goes as far at any speed.
+     * 
+     * @param walker The party.
+     * @param time The time, in seconds of the normal speed.
+     * @param trailed Whether it leaves a trail.
+     */
+    private void move(Walker walker, double time, boolean trailed)
+    {
+        final int moves = Math.max(1, (int) Math.ceil(time / LONGEST));
+        for (int i = 0; i < moves; i++)
+        {
+            walker.pass(time / moves);
+            move(walker);
+            if (trailed && walker.getLeg() != Walker.NONE)
+            {
+                locate(walker, 0, place);
+                walker.getTrail().add(place.x, place.y);
+            }
+            else
+            {
+                walker.getTrail().clear();
+            }
+        }
+    }
+
+    /**
      * Move a party to its next leg once it did the current one.
      * 
      * @param walker The party.
      */
     private void move(Walker walker)
     {
-        if (night)
+        if (deserted)
+        {
+            walker.leave();
+        }
+        else if (night)
         {
             retire(walker);
         }
@@ -415,7 +469,8 @@ public final class Crowd
             }
             else if (walker.getTime() >= getTime(walker, walker.getLeg()))
             {
-                choose(walker, legs[walker.getLeg()].to(), 0);
+                // What is left of the time is for the next leg.
+                choose(walker, legs[walker.getLeg()].to(), getTime(walker, walker.getLeg()) - walker.getTime());
             }
         }
     }
@@ -479,7 +534,7 @@ public final class Crowd
      * 
      * @param walker The party.
      * @param node Where it is.
-     * @param rest The time it stays there first, in seconds of the player.
+     * @param rest The time it stays there first, in seconds of the player, under 0 when it already left.
      */
     private void choose(Walker walker, int node, double rest)
     {

@@ -26,7 +26,6 @@ import com.b3dgs.snowcracy.calendar.DayHours;
 import com.b3dgs.snowcracy.calendar.GameDate;
 import com.b3dgs.snowcracy.calendar.Holiday;
 import com.b3dgs.snowcracy.calendar.Period;
-import com.b3dgs.snowcracy.calendar.Rhythm;
 import com.b3dgs.snowcracy.construction.Progress;
 import com.b3dgs.snowcracy.evening.Act;
 import com.b3dgs.snowcracy.evening.Outlook;
@@ -78,8 +77,6 @@ final class SeasonText
     private static final String DATE = "time.date";
     /** The start of the keys of the days of the week. */
     private static final String WEEKDAY = "weekday.";
-    /** The key of the days that run fast. */
-    private static final String QUIET = "time.quiet";
     /** The key of a day of a month. */
     private static final String DAY = "time.day";
     /** The start of the keys of the months. */
@@ -139,10 +136,6 @@ final class SeasonText
         {
             lines.add(strings.get(season.getEvening().getAct() == Act.DESCENT ? TORCHES : FIREWORKS));
         }
-        else if (season.isQuiet())
-        {
-            lines.add(strings.get(QUIET));
-        }
         else if (season.getEvening().isAhead(season.getTime()))
         {
             lines.add(format(TONIGHT, Integer.toString(season.getEvening().getRules().descent())));
@@ -165,8 +158,7 @@ final class SeasonText
      */
     List<String> getWidestLines()
     {
-        final List<String> widest = new ArrayList<>(List.of(strings.get(QUIET),
-                                                            getNight(),
+        final List<String> widest = new ArrayList<>(List.of(getNight(),
                                                             strings.get(TORCHES),
                                                             strings.get(FIREWORKS),
                                                             strings.get(WINDY),
@@ -357,6 +349,7 @@ final class SeasonText
             {
                 case START -> lines.add(strings.get("notice.start"));
                 case WINTER_STARTS -> addStart(lines, season, resort);
+                case FIRST_RUNS -> lines.add(strings.get("notice.first_runs"));
                 case EVENT -> lines.add(strings.get("notice.event"));
                 case DEBT, BANKRUPT ->
                 {
@@ -671,8 +664,8 @@ final class SeasonText
     }
 
     /**
-     * Tell how the snow of a run changes until the lifts close. The hours that passed are left out only while the
-     * player lives the day: when the days fly by, the text stays the same for the whole day.
+     * Tell how the snow of a run changes until the lifts close. The hours that passed are left out, unless the
+     * days fly by.
      * 
      * @param season The days.
      * @param index The index of the run.
@@ -681,7 +674,7 @@ final class SeasonText
     private String getSnow(Season season, int index)
     {
         final SnowDay snow = season.getSnowDay();
-        final int first = season.getRhythm() == Rhythm.DAY ? DayHours.getHour(season.getTime()) : SnowDay.FIRST;
+        final int first = season.isFlying() ? SnowDay.FIRST : DayHours.getHour(season.getTime());
         final List<String> changes = new ArrayList<>();
         SnowQuality last = null;
         for (int hour = first; hour < snow.getClosing(); hour++)
@@ -727,7 +720,7 @@ final class SeasonText
     }
 
     /**
-     * Get how the snow of a place is: now while the player lives the day, else most of the day, since the hours fly by.
+     * Get how the snow of a place is: now, or most of the day when the days fly by.
      * 
      * @param season The days.
      * @param site The place.
@@ -736,10 +729,10 @@ final class SeasonText
     private static SnowQuality getQuality(Season season, Site site)
     {
         final SnowDay snow = season.getSnowDay();
-        return season.getRhythm() == Rhythm.DAY ? snow.getQuality(site.altitude(),
-                                                                  site.exposure(),
-                                                                  DayHours.getHour(season.getTime()))
-                                                : snow.getMain(site.altitude(), site.exposure());
+        return season.isFlying() ? snow.getMain(site.altitude(), site.exposure())
+                                 : snow.getQuality(site.altitude(),
+                                                   site.exposure(),
+                                                   DayHours.getHour(season.getTime()));
     }
 
     /**

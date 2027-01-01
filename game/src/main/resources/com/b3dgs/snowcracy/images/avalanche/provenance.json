@@ -1,0 +1,50 @@
+{
+  "format": "game.provenance",
+  "version": 1,
+  "files": {
+    "powder.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Four billowing puffs of the powder cloud of an avalanche in cells of 128 by 128 pixels, lit from the upper left and shaded underneath, piled, enlarged and faded by the game, drawn by scripts/generate-avalanche-pictures.py"
+    },
+    "debris.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Four small heaps of rounded broken snow blocks on their shadow in cells of 64 by 64 pixels, for the deposit of an avalanche, drawn by scripts/generate-avalanche-pictures.py"
+    },
+    "track.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Four cells of 64 by 128 pixels of swept snow, blue-grey streaks along the vertical which fade on all sides, laid every 64 pixels along the path of an avalanche, drawn by scripts/generate-avalanche-pictures.py"
+    },
+    "crown.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Fracture line of an avalanche in one cell of 256 by 64 pixels, a jagged arc higher in its middle, a thin dark wall under a light lip, fading at both ends, drawn by scripts/generate-avalanche-pictures.py"
+    }
+  }
+}

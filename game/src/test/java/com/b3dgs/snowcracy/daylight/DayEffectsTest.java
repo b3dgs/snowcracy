@@ -111,7 +111,7 @@ final class DayEffectsTest
         effects.setFaint(true);
         for (int i = 0; i < 120; i++)
         {
-            effects.update(1.0 / 60, 320 + NIGHT, 0);
+            effects.update(1.0 / 60, 320 + NIGHT, 0, false);
         }
         assertEquals(1 - (1 - night) * DayEffects.FAINT, effects.getLight().getLit(0), 0.01);
     }

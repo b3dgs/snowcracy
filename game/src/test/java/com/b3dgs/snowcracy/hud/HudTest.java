@@ -38,7 +38,6 @@ import com.b3dgs.snowcracy.Game;
 import com.b3dgs.snowcracy.audio.Volumes;
 import com.b3dgs.snowcracy.guide.Advice;
 import com.b3dgs.snowcracy.guide.GuideMarks;
-import com.b3dgs.snowcracy.calendar.Rhythm;
 import com.b3dgs.snowcracy.map.MapView;
 import com.b3dgs.snowcracy.map.PisteMap;
 import com.b3dgs.snowcracy.map.Start;
@@ -135,16 +134,7 @@ final class HudTest
     {
         hud.show(planning, season, null, null);
         final Set<Command> expected = EnumSet.copyOf(Command.TOOLS);
-        expected.addAll(Command.RHYTHMS);
         expected.addAll(Command.SPEEDS);
-        season.setRhythm(Rhythm.DAY);
-        hud.show(planning, season, null, null);
-        final Set<Command> lived = EnumSet.copyOf(expected);
-        lived.addAll(EnumSet.of(Command.CLOSER, Command.FARTHER));
-        assertEquals(lived, findAll());
-        expected.remove(Command.FASTEST);
-        season.setRhythm(Rhythm.SEASON);
-        hud.show(planning, season, null, null);
         expected.addAll(EnumSet.of(Command.CLOSER, Command.FARTHER));
         assertEquals(expected, findAll());
         assertTrue(hud.contains(PANEL + 1, PANEL + 1));
@@ -552,11 +542,10 @@ final class HudTest
         })
         {
             hud.setDayPlace(right ? WIDTH : 0, right, HEIGHT, HEIGHT);
-            season.setRhythm(right ? Rhythm.DAY : Rhythm.SEASON);
             hud.show(planning, season, null, null);
             int buttons = 0;
             int plates = 0;
-            final int y = findLine(Command.DAY);
+            final int y = findLine(Command.PAUSE);
             for (int x = 0; x < WIDTH; x++)
             {
                 buttons += hud.find(x, y) == null ? 0 : 1;
@@ -774,7 +763,7 @@ final class HudTest
             for (int x = 0; x < WIDTH * 3 / 4; x += 8)
             {
                 final Command command = hud.find(x, y);
-                if (command != null && !Command.SPEEDS.contains(command) && !Command.RHYTHMS.contains(command))
+                if (command != null && !Command.SPEEDS.contains(command))
                 {
                     found.add(command);
                 }

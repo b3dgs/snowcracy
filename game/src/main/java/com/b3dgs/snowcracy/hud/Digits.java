@@ -31,9 +31,11 @@ import com.b3dgs.snowcracy.overlay.Fonts;
 final class Digits
 {
     /** The signs of the picture. */
-    private static final String SIGNS = "0123456789:";
+    private static final String SIGNS = "0123456789:-";
     /** The index of the sign between the hours and the minutes. */
     private static final int COLON = 10;
+    /** The index of the sign that stands for a digit when there is no hour. */
+    private static final int DASH = 11;
     /** The base of the digits. */
     private static final int TEN = 10;
     /** The digits of an hour with its minutes. */
@@ -110,20 +112,21 @@ final class Digits
      * Draw an hour.
      * 
      * @param commands The frame.
-     * @param minute The minutes since midnight.
+     * @param minute The minutes since midnight, under 0 for no hour: dashes stand for it.
      * @param x The first column, in pixels.
      * @param y The first line, in pixels.
      */
     void draw(CommandBuffer commands, int minute, double x, double y)
     {
+        final boolean none = minute < 0;
         final int hours = minute / DayHours.MINUTES;
         final int minutes = minute % DayHours.MINUTES;
         double column = x;
-        column = drawSign(commands, hours / TEN, column, y);
-        column = drawSign(commands, hours % TEN, column, y);
+        column = drawSign(commands, none ? DASH : hours / TEN, column, y);
+        column = drawSign(commands, none ? DASH : hours % TEN, column, y);
         column = drawSign(commands, COLON, column, y);
-        column = drawSign(commands, minutes / TEN, column, y);
-        drawSign(commands, minutes % TEN, column, y);
+        column = drawSign(commands, none ? DASH : minutes / TEN, column, y);
+        drawSign(commands, none ? DASH : minutes % TEN, column, y);
     }
 
     /**

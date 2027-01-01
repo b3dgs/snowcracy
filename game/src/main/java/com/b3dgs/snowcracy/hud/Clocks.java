@@ -89,7 +89,7 @@ final class Clocks
     /**
      * Give the hours.
      * 
-     * @param atResort The time at the resort, in minutes since midnight.
+     * @param atResort The time at the resort, in minutes since midnight, under 0 for none.
      * @param ofPlayer The time of the player, in minutes since midnight.
      */
     void setTime(int atResort, int ofPlayer)
@@ -168,7 +168,8 @@ final class Clocks
         digits.draw(commands, real, left + first + space + title.getWidth(), line);
         sign.open(commands, shapes);
         sign.start(left + margin + DISC * letter / 2, top + height / 2, DISC * letter);
-        if (resort >= MORNING * DayHours.MINUTES && resort < EVENING * DayHours.MINUTES)
+        // The days that fly by have no hour: their light is the one of the middle of the day.
+        if (resort < 0 || resort >= MORNING * DayHours.MINUTES && resort < EVENING * DayHours.MINUTES)
         {
             icon.draw(sign, Sky.CLEAR, false);
         }

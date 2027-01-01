@@ -274,18 +274,14 @@ public enum Command
     PARK_PIPE(Feature.HALFPIPE),
     /** Stops the time, or lets it run again. */
     PAUSE(""),
-    /** Lets the time run at the first speed. */
+    /** Lets the time run at the normal speed. */
     SLOW(""),
-    /** Lets the time run at the second speed. */
+    /** Lets the time run fast: a day in less than half a minute. */
     MEDIUM(""),
-    /** Lets the time run at the last speed. */
+    /** Lets the days fly by, a week in a second. */
     FAST(""),
-    /** Lets the time run at the fourth speed, which only a day has. */
+    /** Lets the days fly by, a month in a second. */
     FASTEST(""),
-    /** Lives a day at the resort, hour by hour. */
-    DAY(""),
-    /** Lives the season, where the days fly by. */
-    SEASON(""),
     /** Looks closer. */
     CLOSER(""),
     /** Looks from farther. */
@@ -428,8 +424,6 @@ public enum Command
     static final List<Command> LINKS = List.of(LINK);
     /** The booklet, the ski school, and what follows the end of a game. */
     static final List<Command> BOOKLET = List.of(STAMPS, SCHOOL, NEW);
-    /** The buttons of what the player lives, from left to right: they have a sign and no text. */
-    static final List<Command> RHYTHMS = List.of(DAY, SEASON);
     /** The buttons of the speeds, from left to right: they have a sign and no text. */
     static final List<Command> SPEEDS = List.of(PAUSE, SLOW, MEDIUM, FAST, FASTEST);
 
@@ -749,7 +743,7 @@ public enum Command
     public boolean isChoice()
     {
         return getLiftType() != null
-               || Stream.of(LEVELS, SNOW, ORDERS, AUTOMATIONS, MONEY, PEOPLE, ROADS, PRESETS, VOLUMES, RHYTHMS, SPEEDS)
+               || Stream.of(LEVELS, SNOW, ORDERS, AUTOMATIONS, MONEY, PEOPLE, ROADS, PRESETS, VOLUMES, SPEEDS)
                         .anyMatch(row -> row.contains(this));
     }
 

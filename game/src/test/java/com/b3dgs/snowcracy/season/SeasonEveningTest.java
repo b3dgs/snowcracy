@@ -26,7 +26,7 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.snowcracy.calendar.DayHours;
-import com.b3dgs.snowcracy.calendar.Rhythm;
+import com.b3dgs.snowcracy.calendar.Pace;
 import com.b3dgs.snowcracy.economy.Entry;
 import com.b3dgs.snowcracy.evening.Act;
 import com.b3dgs.snowcracy.evening.Outlook;
@@ -47,7 +47,7 @@ final class SeasonEveningTest
     /** The most steps to wait for something. */
     private static final int LIMIT = 200_000;
     /** The highest speed of the season. */
-    private static final int FAST = 2;
+    private static final int FLYING = Pace.FLYING;
 
     /** The map. */
     private final PisteMap map = TestArea.create(Start.DEVELOPED);
@@ -81,8 +81,7 @@ final class SeasonEveningTest
     {
         final int day = season.getDate().number();
         season.getEvening().watch(null);
-        season.setRhythm(Rhythm.SEASON);
-        season.setSpeed(FAST);
+        season.setSpeed(FLYING);
         int steps = 0;
         while ((season.getDate().number() == day || season.getEvening().getOutlook() != Outlook.PLANNED)
                && steps < LIMIT)
@@ -135,8 +134,8 @@ final class SeasonEveningTest
     }
 
     /**
-     * Test that the time slows down for each evening at the first speed, and only for the first one of a winter at the
-     * others.
+     * Test that the time slows down for each evening where the hours are lived, and only for the first one of a winter when
+     * the days fly by.
      */
     @Test
     void testSlow()
@@ -147,7 +146,7 @@ final class SeasonEveningTest
         goToEvening();
         assertEquals(0, watch());
         goToEvening();
-        season.setSpeed(0);
+        season.setSpeed(Pace.FAST);
         assertEquals(whole, watch(), 2);
     }
 
@@ -169,7 +168,7 @@ final class SeasonEveningTest
         }
         assertEquals(20, season.getMinute() / DayHours.MINUTES);
         assertTrue(season.getMinute() % DayHours.MINUTES > 0);
-        season.setSpeed(FAST);
+        season.setSpeed(FLYING);
         assertNull(season.getEvening().getAct());
         assertEquals(0, watch());
     }
@@ -190,18 +189,13 @@ final class SeasonEveningTest
     }
 
     /**
-     * Test that the evening also lasts for who lives the days at a high speed, and that it does not at a low one.
+     * Test that the evening has its real pace at the normal speed.
      */
     @Test
-    void testDay()
+    void testNormal()
     {
         goToEvening();
-        season.setRhythm(Rhythm.DAY);
-        season.setSpeed(3);
-        assertEquals(season.getEvening().getRules().seconds(), watch(), 2);
-        goToEvening();
-        season.setRhythm(Rhythm.DAY);
-        season.setSpeed(0);
+        season.setSpeed(Pace.NORMAL);
         assertTrue(watch() > season.getEvening().getRules().seconds());
     }
 

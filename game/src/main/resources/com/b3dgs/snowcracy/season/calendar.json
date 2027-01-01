@@ -12,9 +12,8 @@
   ],
   "closingHour": 17.0,
   "pace": {
-    "daySeconds": 8.5,
-    "speeds": [1.0, 3.0, 10.0],
-    "quietDaysPerSecond": 5.0,
-    "dayMinutes": [24.0, 12.0, 6.0, 3.0]
+    "dayMinutes": 24.0,
+    "fastDaySeconds": 24.0,
+    "flyingDaysPerSecond": [7.0, 30.0]
   }
 }

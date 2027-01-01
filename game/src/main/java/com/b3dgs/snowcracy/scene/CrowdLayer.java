@@ -26,7 +26,7 @@ import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.snowcracy.audio.Effect;
-import com.b3dgs.snowcracy.calendar.Rhythm;
+import com.b3dgs.snowcracy.avalancheview.AvalancheEffects;
 import com.b3dgs.snowcracy.crowd.Crowd;
 import com.b3dgs.snowcracy.crowd.CrowdPainter;
 import com.b3dgs.snowcracy.crowd.GliderPainter;
@@ -44,13 +44,8 @@ import com.b3dgs.snowcracy.visitors.Party;
 /**
  * The skiers over the map, the one the player follows, and whether the player asks for the figures of all of them.
  */
-final class CrowdLayer
+final class CrowdLayer // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|TrailingComment
 {
-    /** How many times faster the skiers move at each speed of the season, 0 when it is too fast to see them. */
-    private static final double[] HASTE =
-    {
-        1, 2, 0
-    };
     /** The most the cars are hurried, so that the eye can follow them. */
     private static final double HURRY = 3;
 
@@ -68,6 +63,8 @@ final class CrowdLayer
     private final TrafficPainter roads;
     /** The torches and the fireworks. */
     private final EveningEffects evening;
+    /** The avalanches. */
+    private final AvalancheEffects avalanches;
     /** The days, <code>null</code> before the first area. */
     private Season season;
     /** The view of the area. */
@@ -94,6 +91,7 @@ final class CrowdLayer
         links = new LinkLayer(estate);
         roads = new TrafficPainter(traffic, files, textures);
         evening = new EveningEffects(renderer, files, sounds);
+        avalanches = new AvalancheEffects(renderer, files, sounds);
     }
 
     /**
@@ -107,6 +105,7 @@ final class CrowdLayer
         files.addAll(GliderPainter.FILES);
         files.addAll(TrafficPainter.FILES);
         files.addAll(EveningEffects.FILES);
+        files.addAll(AvalancheEffects.FILES);
         return files;
     }
 
@@ -127,12 +126,13 @@ final class CrowdLayer
         season = days;
         view = shown;
         // A game may go on in the middle of a night.
-        crowd.setNight(days.isNight());
+        crowd.setNight(days.isNight(), days.isDeserted());
         crowd.show(shown, days.getVisitors());
         gliders.getSkiers().setNight(days.isNight());
         gliders.getSkiers().show(shown, resort, days.getNordic());
         roads.show(days, shown, signs);
         evening.show(days, shown);
+        avalanches.show(days, resort, shown);
     }
 
     /**
@@ -142,15 +142,11 @@ final class CrowdLayer
      */
     void update(double stepSeconds)
     {
-        final int speed = season.getSpeed();
-        final double haste = season.getRhythm() == Rhythm.DAY ? season.getRules().calendar().pace().getHaste(speed)
-                                                              : HASTE[speed];
-        crowd.setNight(season.isNight());
-        // No skier is left on the runs when the torches come down.
-        final boolean closed = season.getRhythm() == Rhythm.SEASON && season.getEvening().getAct() != null;
-        crowd.update(stepSeconds, closed ? 0 : haste, season.isPaused());
+        final double haste = season.getHaste();
+        crowd.setNight(season.isNight(), season.isDeserted());
+        crowd.update(stepSeconds, haste, season.isPaused());
         gliders.getSkiers().setNight(season.isNight());
-        gliders.getSkiers().update(stepSeconds, closed ? 0 : haste, season.isPaused());
+        gliders.getSkiers().update(stepSeconds, haste, season.isPaused());
         driven = haste > 0 || season.isPaused();
         if (!season.isPaused())
         {
@@ -158,6 +154,7 @@ final class CrowdLayer
         }
         links.update(season.isPaused() ? 0 : stepSeconds);
         evening.update(stepSeconds, false);
+        avalanches.update(stepSeconds);
     }
 
     /**
@@ -180,6 +177,19 @@ final class CrowdLayer
     void drawTown(CommandBuffer commands, Shapes shapes)
     {
         evening.drawTown(commands, shapes);
+    }
+
+    /**
+     * Draw the avalanches, on the mountain and under the lifts, the runs and the names.
+     * 
+     * @param commands The frame.
+     * @param camera Where the map is.
+     * @param light The light of the hour.
+     * @param alpha The share of a step elapsed since the last update, from 0 to 1.
+     */
+    void drawBehind(CommandBuffer commands, MapCamera camera, int light, double alpha)
+    {
+        avalanches.draw(commands, camera, light, alpha);
     }
 
     /**
@@ -298,6 +308,7 @@ final class CrowdLayer
         gliders.close();
         roads.close();
         evening.close();
+        avalanches.close();
     }
 
     /**

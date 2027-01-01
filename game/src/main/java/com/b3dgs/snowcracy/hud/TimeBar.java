@@ -77,7 +77,7 @@ final class TimeBar
     {
         side = Math.floor(BUTTON * size);
         gap = Math.ceil(SPACE * size);
-        speeds.setUsed(season.getRhythm(), season.isPaused(), season.getSpeed());
+        speeds.setUsed(season.isPaused(), season.getSpeed());
         clocks.show(size, side, gap);
     }
 
@@ -100,7 +100,7 @@ final class TimeBar
      */
     void setPlace(double edge, boolean right, double bottom)
     {
-        final double buttons = speeds.getWidth(side, gap) + gap;
+        final double buttons = SpeedBar.getWidth(side, gap) + gap;
         final double x = Math.floor(right ? edge - buttons - clocks.getWidth() : edge);
         final double y = bottom - gap - side;
         speeds.setPlace(x, y, side, gap);

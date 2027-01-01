@@ -26,7 +26,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.JsonReader;
-import com.b3dgs.snowcracy.calendar.Rhythm;
+import com.b3dgs.snowcracy.calendar.Pace;
 import com.b3dgs.snowcracy.events.EventType;
 import com.b3dgs.snowcracy.events.Phase;
 import com.b3dgs.snowcracy.map.Start;
@@ -44,6 +44,8 @@ final class DayWatchTest
     private static final int LIMIT = 400_000;
     /** The duration of a step, in seconds. */
     private static final double STEP = 0.05;
+    /** The duration of a longer one, several minutes of the resort at the normal speed. */
+    private static final double MINUTE = 5;
 
     /** The days. */
     private final Season season = TestArea.createSeason(TestArea.create(Start.DEVELOPED), true);
@@ -93,7 +95,7 @@ final class DayWatchTest
             season.togglePause();
         }
         season.setSpeed(speed);
-        season.update(STEP, false);
+        season.update(speed == Pace.NORMAL ? MINUTE : STEP, false);
         watch.update(season);
     }
 
@@ -137,13 +139,11 @@ final class DayWatchTest
     @Test
     void testBell()
     {
-        season.setRhythm(Rhythm.DAY);
-        watch.update(season);
         int day = season.getMinute();
         final List<Integer> hours = new ArrayList<>();
         for (int i = 0; i < LIMIT && hours.size() < 6; i++)
         {
-            pass(3);
+            pass(Pace.NORMAL);
             if (heard.remove(Effect.BELL))
             {
                 hours.add(Integer.valueOf(season.getMinute() / 60));

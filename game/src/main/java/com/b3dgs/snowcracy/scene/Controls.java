@@ -122,8 +122,6 @@ final class Controls
                                     .bind(getAction(Command.MEDIUM), Key.DIGIT_6)
                                     .bind(getAction(Command.FAST), Key.DIGIT_7)
                                     .bind(getAction(Command.FASTEST), Key.DIGIT_8)
-                                    .bind(getAction(Command.DAY), Key.D)
-                                    .bind(getAction(Command.SEASON), Key.S)
                                     .build();
     }
 

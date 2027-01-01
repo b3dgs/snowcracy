@@ -106,7 +106,7 @@ public final class Guide
     }
 
     /**
-     * Put the tool away once the time runs: the quiet days before the winter fly by only when no tool is in the hand.
+     * Put the tool away once the time runs: the days before the winter fly by only when no tool is in the hand.
      * 
      * @param planning What the player does on the map.
      */

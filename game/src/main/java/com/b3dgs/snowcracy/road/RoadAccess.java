@@ -314,16 +314,6 @@ public final class RoadAccess
     }
 
     /**
-     * Tell whether works are in progress.
-     * 
-     * @return <code>true</code> if some are.
-     */
-    public boolean isWorking()
-    {
-        return !schedule.isEmpty();
-    }
-
-    /**
      * Get the shuttles the player asks for. Only used when the game does not send them.
      * 
      * @return The shuttles.

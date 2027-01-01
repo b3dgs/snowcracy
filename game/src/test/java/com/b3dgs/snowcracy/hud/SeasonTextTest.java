@@ -29,7 +29,7 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.StringTable;
 import com.b3dgs.snowcracy.Game;
 import com.b3dgs.snowcracy.calendar.DayHours;
-import com.b3dgs.snowcracy.calendar.Rhythm;
+import com.b3dgs.snowcracy.calendar.Pace;
 import com.b3dgs.snowcracy.map.PisteMap;
 import com.b3dgs.snowcracy.map.Start;
 import com.b3dgs.snowcracy.map.TestArea;
@@ -50,8 +50,6 @@ import com.b3dgs.snowcracy.weather.SnowQuality;
  */
 final class SeasonTextTest
 {
-    /** Longer than any day at the highest speed, in seconds. */
-    private static final double DAY = 0.2;
 
     /** The area. */
     private final PisteMap map = TestArea.create(Start.DEVELOPED);
@@ -103,7 +101,7 @@ final class SeasonTextTest
         season.setSpeed(2);
         while (!season.isPaused())
         {
-            season.update(DAY, false);
+            TestArea.pass(season);
             final List<String> lines = text.getLines(season);
             assertEquals(2, lines.size());
             check(lines);
@@ -143,7 +141,7 @@ final class SeasonTextTest
         season.setSpeed(2);
         while (!season.isPaused())
         {
-            season.update(DAY, false);
+            TestArea.pass(season);
             check(text.getStatus(season, cannons));
         }
         assertTrue(season.getReport().getWater() > 0);
@@ -190,7 +188,7 @@ final class SeasonTextTest
     }
 
     /**
-     * Test that the lifts are told closed in the night of a day lived from hour to hour, in each language.
+     * Test that the lifts are told closed in the night, in each language.
      */
     @Test
     void testNight()
@@ -199,21 +197,20 @@ final class SeasonTextTest
         while (season.getOperation().countRuns() == 0)
         {
             season.setSpeed(2);
-            season.update(DAY, false);
+            TestArea.pass(season);
         }
-        season.setRhythm(Rhythm.DAY);
-        season.setSpeed(3);
+        season.setSpeed(Pace.FAST);
         final Selection run = new Selection(false, findOpen());
         final StringTable strings = Strings.load(Game.createResources(), Strings.REFERENCE);
         final SeasonText text = new SeasonText(strings);
         while (season.isNight())
         {
-            season.update(DAY, false);
+            TestArea.pass(season);
         }
         assertTrue(text.getStatus(season, run).contains(strings.get("status.open")));
         while (!season.isNight())
         {
-            season.update(DAY, false);
+            TestArea.pass(season);
         }
         assertTrue(text.getLines(season).contains("Closed for the night, opens at 9:00"));
         assertEquals("Closed for the night, opens at 9:00", text.getStatus(season, run).get(0));
@@ -224,8 +221,7 @@ final class SeasonTextTest
     }
 
     /**
-     * Test that the snow of an open run is told for the whole day while the days fly by, and only what is left of it
-     * while the player lives the day.
+     * Test that the snow of an open run is told for the whole day in the morning, and only what is left of it later.
      */
     @Test
     void testSnow()
@@ -233,7 +229,7 @@ final class SeasonTextTest
         while (season.getOperation().countRuns() == 0)
         {
             season.setSpeed(2);
-            season.update(DAY, false);
+            TestArea.pass(season);
         }
         final Selection run = new Selection(false, findOpen());
         for (final String language : Strings.LANGUAGES)
@@ -249,11 +245,10 @@ final class SeasonTextTest
         }
 
         final SeasonText text = new SeasonText(Strings.load(Game.createResources(), Strings.REFERENCE));
-        season.setRhythm(Rhythm.DAY);
-        season.setSpeed(3);
+        season.setSpeed(Pace.FAST);
         while (DayHours.getHour(season.getTime()) < season.getSnowDay().getClosing() - 1)
         {
-            season.update(DAY, false);
+            TestArea.pass(season);
         }
         final String last = text.getStatus(season, run).get(2);
         assertFalse(last.contains(":00"), last);
@@ -270,12 +265,12 @@ final class SeasonTextTest
         while (!season.isWinter())
         {
             season.setSpeed(2);
-            season.update(DAY, false);
+            TestArea.pass(season);
         }
         season.setSpeed(2);
         while (!season.isPaused())
         {
-            season.update(DAY, false);
+            TestArea.pass(season);
             for (int run = 0; run < resort.runs().size(); run++)
             {
                 final List<SnowQuality> told = new ArrayList<>();

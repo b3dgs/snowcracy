@@ -172,7 +172,7 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
         approach = new Approach(rules.road(), terrain, editor, country, town, operation);
         final RoadAccess road = approach.getRoad();
         prepare(road);
-        sites = new Sites(editor, works, budget, lifts, town, road);
+        sites = new Sites(editor, budget, lifts, town, road);
         editor.setEntrance(approach::findPlannedEntrance);
         budget.setTown(new TownBooks(town, road, park.getEditor(), visitors));
         report = new WinterReport(visitors.getAttendance());
@@ -733,19 +733,6 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
     {
         final Resort resort = editor.getResort();
         return (int) resort.lifts().stream().filter(lift -> works.isBuilt(resort, lift)).count();
-    }
-
-    /**
-     * Tell whether there is nothing to do and nothing to wait for.
-     * 
-     * @return <code>true</code> if so.
-     */
-    boolean isCalm()
-    {
-        final boolean waiting = isWinter() && !works.isEmpty()
-                                && (country.getWeather(0).sky().isWet() || country.getWeather(1).sky().isWet());
-        return operation.countRuns() == 0 && nordic.getToday().getRoom() == 0 && !waiting
-               && !sites.isWorking(calendar.works().contains(country.getDate()), link);
     }
 
     /**

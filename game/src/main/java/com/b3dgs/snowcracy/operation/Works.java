@@ -162,16 +162,6 @@ public final class Works
     }
 
     /**
-     * Tell whether works are in progress.
-     * 
-     * @return <code>true</code> if some are.
-     */
-    public boolean isWorking()
-    {
-        return !liftWorks.isEmpty() || !runWorks.isEmpty() || !cannonWorks.isEmpty() || !trailWorks.isEmpty();
-    }
-
-    /**
      * Get how far the works of a lift are.
      * 
      * @param resort Its resort.
