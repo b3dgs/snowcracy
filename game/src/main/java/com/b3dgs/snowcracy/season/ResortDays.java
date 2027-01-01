@@ -39,7 +39,6 @@ import com.b3dgs.snowcracy.save.StateWriter;
 import com.b3dgs.snowcracy.snowmaking.Snowmaking;
 import com.b3dgs.snowcracy.staff.Staff;
 import com.b3dgs.snowcracy.terrain.Terrain;
-import com.b3dgs.snowcracy.town.Service;
 import com.b3dgs.snowcracy.town.TownEditor;
 import com.b3dgs.snowcracy.visitors.Offer;
 import com.b3dgs.snowcracy.visitors.Party;
@@ -174,7 +173,7 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
         town = new TownEditor(terrain.getSettings().getGroundSeed(), rules.town(), development);
         town.setPurse(cost -> budget.isPayable(editor.getResort(), cost));
         fleet = new Fleet(rules.fleet(),
-                          () -> town.getAmenities().getCapacity(Service.GROOMERS),
+                          town::getGroomerPlaces,
                           cost -> budget.isPayable(editor.getResort(), cost),
                           price -> budget.shape(price, 0));
         park = new SnowparkDays(terrain,

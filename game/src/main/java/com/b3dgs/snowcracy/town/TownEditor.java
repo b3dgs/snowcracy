@@ -136,6 +136,16 @@ public final class TownEditor // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCou
     }
 
     /**
+     * Get the snow groomers the garages that are built can take.
+     * 
+     * @return Their places.
+     */
+    public int getGroomerPlaces()
+    {
+        return getAmenities().getCapacity(Service.GROOMERS);
+    }
+
+    /**
      * Have garages for groomers that are already there, without paying them. They stand where there is room for them,
      * near the lifts.
      * 
