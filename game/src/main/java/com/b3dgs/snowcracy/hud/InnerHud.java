@@ -319,11 +319,10 @@ public abstract class InnerHud // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCo
      * @param command Its command.
      * @return <code>true</code> if so.
      */
-    private boolean isOff(Command command)
+    final boolean isOff(Command command)
     {
-        return Button.isOff(tools, command) || zoomBar.isOff(command)
-               || postcard.isOff(command)
-               || sound.isOff(command);
+        final boolean fixed = Button.isOff(tools, command) || zoomBar.isOff(command) || postcard.isOff(command);
+        return fixed || choices.isOff(command) || sound.isOff(command);
     }
 
     /**

@@ -187,7 +187,7 @@ public final class Fleet
         {
             count--;
             changes++;
-            payer.accept(-rules.getResale());
+            payer.accept(-rules.getSale());
         }
         return possible;
     }

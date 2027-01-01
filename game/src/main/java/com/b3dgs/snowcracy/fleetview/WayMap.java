@@ -17,7 +17,6 @@
 package com.b3dgs.snowcracy.fleetview;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.NavigableMap;
@@ -231,23 +230,23 @@ final class WayMap
         int place = home;
         while (!left.isEmpty())
         {
-            final Search search = new Search(place);
+            final WaySearch search = new WaySearch(place, ways);
             Integer next = left.get(0);
             for (final Integer run : left)
             {
-                if (search.getCost(run.intValue()) < search.getCost(next.intValue()))
+                if (getCost(search, run.intValue()) < getCost(search, next.intValue()))
                 {
                     next = run;
                 }
             }
             left.remove(next);
             final int index = next.intValue();
-            final boolean down = search.isTopNearer(index);
-            search.follow(view, down ? tops[index] : bottoms[index], legs);
+            final boolean down = search.getCost(tops[index]) < search.getCost(bottoms[index]);
+            follow(view, search, down ? tops[index] : bottoms[index], legs);
             legs.add(new Leg(view, down ? lines.get(index) : reverse(lines.get(index)), true));
             place = down ? bottoms[index] : tops[index];
         }
-        new Search(place).follow(view, home, legs);
+        follow(view, new WaySearch(place, ways), home, legs);
         return legs;
     }
 
@@ -262,126 +261,34 @@ final class WayMap
     }
 
     /**
-     * A way between two places.
+     * Get how far a run is.
      * 
-     * @param from The first place.
-     * @param to The last place.
-     * @param cost How long it seems, in meters.
-     * @param points Its points.
+     * @param search The ways from where the groomer is.
+     * @param run The index of the run.
+     * @return The distance to its nearest end, infinite when no way goes there.
      */
-    private record Way(int from, int to, double cost, List<GroundPoint> points)
+    private double getCost(WaySearch search, int run)
     {
-        // Values only.
+        return Math.min(search.getCost(tops[run]), search.getCost(bottoms[run]));
     }
 
     /**
-     * The shortest ways from a place.
+     * Go to a place, straight when no way goes there.
+     * 
+     * @param view The view of the area.
+     * @param search The ways from where the groomer is.
+     * @param end The place.
+     * @param legs Takes the way.
      */
-    private final class Search
+    private void follow(MapView view, WaySearch search, int end, List<Leg> legs)
     {
-        /** The place. */
-        private final int start;
-        /** How far each place seems, in meters. */
-        private final double[] costs = new double[places.size()];
-        /** The last way to each place, <code>null</code> without any. */
-        private final Way[] last = new Way[places.size()];
-
-        /**
-         * Find the ways.
-         * 
-         * @param start The place.
-         */
-        Search(int start)
+        if (end != search.getStart())
         {
-            super();
-            this.start = start;
-            Arrays.fill(costs, Double.POSITIVE_INFINITY);
-            costs[start] = 0;
-            final boolean[] known = new boolean[costs.length];
-            int place = start;
-            while (place >= 0)
-            {
-                known[place] = true;
-                for (final Way way : ways.get(place))
-                {
-                    final double cost = costs[place] + way.cost();
-                    if (cost < costs[way.to()])
-                    {
-                        costs[way.to()] = cost;
-                        last[way.to()] = way;
-                    }
-                }
-                place = getNearest(known);
-            }
-        }
-
-        /**
-         * Get the nearest place not known yet.
-         * 
-         * @param known Whether the way to each place is known.
-         * @return The index of the place, -1 when no other one can be reached.
-         */
-        private int getNearest(boolean[] known)
-        {
-            int nearest = -1;
-            for (int i = 0; i < costs.length; i++)
-            {
-                if (!known[i]
-                    && costs[i] < Double.POSITIVE_INFINITY
-                    && (nearest < 0 || costs[i] < costs[nearest]))
-                {
-                    nearest = i;
-                }
-            }
-            return nearest;
-        }
-
-        /**
-         * Get how far a run is.
-         * 
-         * @param run The index of the run.
-         * @return The distance, infinite when no way goes there.
-         */
-        double getCost(int run)
-        {
-            return Math.min(costs[tops[run]], costs[bottoms[run]]);
-        }
-
-        /**
-         * Tell whether the top of a run is nearer than its bottom.
-         * 
-         * @param run The index of the run.
-         * @return <code>true</code> if it is.
-         */
-        boolean isTopNearer(int run)
-        {
-            return costs[tops[run]] < costs[bottoms[run]];
-        }
-
-        /**
-         * Go to a place, straight when no way goes there.
-         * 
-         * @param view The view of the area.
-         * @param end The place.
-         * @param legs Takes the way.
-         */
-        void follow(MapView view, int end, List<Leg> legs)
-        {
-            if (end == start)
-            {
-                return;
-            }
             final List<GroundPoint> points = new ArrayList<>();
-            int place = end;
+            points.add(places.get(search.getStart()));
+            search.getWays(end).forEach(way -> points.addAll(way.points()));
             points.add(places.get(end));
-            while (last[place] != null)
-            {
-                final List<GroundPoint> back = reverse(last[place].points());
-                points.addAll(back);
-                place = last[place].from();
-            }
-            points.add(places.get(start));
-            legs.add(new Leg(view, reverse(points), false));
+            legs.add(new Leg(view, points, false));
         }
     }
 }

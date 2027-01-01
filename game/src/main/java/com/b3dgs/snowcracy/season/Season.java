@@ -16,17 +16,13 @@
  */
 package com.b3dgs.snowcracy.season;
 
-import java.util.List;
-
 import com.b3dgs.snowcracy.calendar.GameDate;
 import com.b3dgs.snowcracy.economy.Budget;
 import com.b3dgs.snowcracy.evening.Evening;
 import com.b3dgs.snowcracy.events.Events;
-import com.b3dgs.snowcracy.fleet.Fleet;
 import com.b3dgs.snowcracy.goals.Goals;
 import com.b3dgs.snowcracy.operation.Automation;
 import com.b3dgs.snowcracy.operation.Operation;
-import com.b3dgs.snowcracy.operation.Shift;
 import com.b3dgs.snowcracy.resort.ResortEditor;
 import com.b3dgs.snowcracy.road.RoadAccess;
 import com.b3dgs.snowcracy.save.StateReader;
@@ -453,26 +449,6 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
     public Visitors getVisitors()
     {
         return days.getVisitors();
-    }
-
-    /**
-     * Get the snow groomers. After one is bought or sold, {@link #refresh()} lets the people follow at once.
-     * 
-     * @return The groomers.
-     */
-    public Fleet getFleet()
-    {
-        return days.getFleet();
-    }
-
-    /**
-     * Get what the groomers do in the night after the current day.
-     * 
-     * @return What each groomer that goes out does, none out of the winter.
-     */
-    public List<Shift> getShifts()
-    {
-        return days.getShifts();
     }
 
     /**

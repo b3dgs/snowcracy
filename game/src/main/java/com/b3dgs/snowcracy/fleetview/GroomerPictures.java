@@ -45,11 +45,11 @@ final class GroomerPictures
     /** The sides the machine is drawn from, clockwise from the right. */
     private static final int SIDES = 8;
     /** The side of a picture of the machine, in pixels. */
-    private static final int MACHINE = 96;
+    private static final int MACHINE_SIDE = 96;
     /** The line where it stands on the snow, in shares of the picture. */
     private static final double FOOT = 2.0 / 3;
     /** The side of the light around it, in pixels. */
-    private static final int GLOW = 128;
+    private static final int GLOW_SIDE = 128;
     /** The color of the lamps. */
     private static final int LAMP = 0xFFFFF0C8;
 
@@ -129,12 +129,12 @@ final class GroomerPictures
                      double side,
                      double alpha)
     {
-        final float scale = (float) (side / MACHINE);
+        final float scale = (float) (side / MACHINE_SIDE);
         commands.add(machine,
-                     getSide(spot.headX, spot.headY) * MACHINE,
-                     turned ? MACHINE : 0,
-                     MACHINE,
-                     MACHINE)
+                     getSide(spot.headX, spot.headY) * MACHINE_SIDE,
+                     turned ? MACHINE_SIDE : 0,
+                     MACHINE_SIDE,
+                     MACHINE_SIDE)
                 .position((float) (x - side / 2), (float) (y - side * FOOT))
                 .scale(scale, scale)
                 .alpha((float) alpha)
@@ -155,7 +155,7 @@ final class GroomerPictures
     {
         final float scale = (float) (length / beamWidth);
         commands.add(beam, 0, 0, beamWidth, beamHeight)
-                .pivot(0F, beamHeight / 2F)
+                .pivot(0F, (float) (beamHeight / 2.0))
                 .position((float) x, (float) y)
                 .scale(scale, scale)
                 .rotation((float) Math.toDegrees(Maths.angle(-spot.headY, spot.headX)))
@@ -177,8 +177,8 @@ final class GroomerPictures
      */
     void drawGlow(CommandBuffer commands, double x, double y, double side, int color, double alpha)
     {
-        final float scale = (float) (side / GLOW);
-        commands.add(glow, 0, 0, GLOW, GLOW)
+        final float scale = (float) (side / GLOW_SIDE);
+        commands.add(glow, 0, 0, GLOW_SIDE, GLOW_SIDE)
                 .position((float) (x - side / 2), (float) (y - side / 2))
                 .scale(scale, scale)
                 .tint(color)

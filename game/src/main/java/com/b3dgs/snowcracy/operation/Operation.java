@@ -23,6 +23,7 @@ import java.util.Map;
 import java.util.stream.IntStream;
 
 import com.b3dgs.snowcracy.avalanche.DangerLevel;
+import com.b3dgs.snowcracy.fleet.Fleet;
 import com.b3dgs.snowcracy.maintenance.Maintenance;
 import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.resort.Access;
@@ -88,8 +89,10 @@ public final class Operation
     private double steepest = Double.MAX_VALUE;
     /** The people at work. */
     private Team team = Team.WHOLE;
-    /** The work the groomers could do in the last night, in kilometers of a usual one. */
-    private double groomers = Double.MAX_VALUE;
+    /** The groomers, <code>null</code> when they are never missing. */
+    private Fleet fleet;
+    /** Whether the lifts may run. */
+    private boolean season;
     /** The steep runs that could open. */
     private int steep;
     /** The snow of the runs, in centimeters. */
@@ -216,13 +219,34 @@ public final class Operation
     }
 
     /**
-     * Set what the groomers could do in the last night. Without it, they are never missing.
+     * Set the groomers. Without it, they are never missing.
      * 
-     * @param reach The work, in kilometers of a usual night.
+     * @param groomers The groomers.
      */
-    public void setGroomers(double reach)
+    public void setFleet(Fleet groomers)
     {
-        groomers = reach;
+        fleet = groomers;
+    }
+
+    /**
+     * Get the groomers.
+     * 
+     * @return The groomers.
+     */
+    public Fleet getFleet()
+    {
+        return fleet;
+    }
+
+    /**
+     * Get what the groomers do in the night after the current day.
+     * 
+     * @param snow The snow of the day.
+     * @return What each groomer that goes out does, none out of the winter.
+     */
+    public List<Shift> getShifts(SnowDay snow)
+    {
+        return season ? care.share(snow, Math.min(team.reach(), fleet.getReach()), fleet.getCount()) : List.of();
     }
 
     /**
@@ -245,6 +269,7 @@ public final class Operation
      */
     public void update(Resort current, boolean winter, Weather weather, Snowpack snowpack)
     {
+        season = winter;
         resort = current;
         lifts = new Status[resort.lifts().size()];
         runs = new Status[resort.runs().size()];
@@ -277,7 +302,8 @@ public final class Operation
         }
         link();
         rest();
-        care.groom(resort, runs, orders, Math.min(team.reach(), groomers));
+        final double reach = fleet == null ? Double.MAX_VALUE : fleet.getLastReach();
+        care.groom(resort, runs, orders, Math.min(team.reach(), reach));
     }
 
     /**

@@ -55,7 +55,7 @@ final class TownText
      */
     static String getProblem(Season season)
     {
-        return season.getFleet().hasPlace() ? "problem.money" : "town.groomers_full";
+        return season.getOperation().getFleet().hasPlace() ? "problem.money" : "town.groomers_full";
     }
 
     /**

@@ -139,7 +139,7 @@ final class GroomerEffectsTest
             assertEquals(0, countDay(effects, season), "Out of the winter");
         }
         // Well into the winter, when the runs stay open.
-        for (int days = 0; days < SETTLED || season.getShifts().size() < 2; days += season.isWinter() ? 1 : 0)
+        for (int days = 0; days < SETTLED || countShifts(season) < 2; days += season.isWinter() ? 1 : 0)
         {
             season.setSpeed(Pace.FLYING);
             TestArea.pass(season);
@@ -148,7 +148,7 @@ final class GroomerEffectsTest
         }
         season.setSpeed(Pace.FAST);
         countDay(effects, season);
-        final int expected = season.getShifts().size();
+        final int expected = countShifts(season);
         assertTrue(expected > 1, "Several machines go out");
         assertEquals(expected, countDay(effects, season));
         effects.close();
@@ -217,5 +217,16 @@ final class GroomerEffectsTest
         assertEquals(4, GroomerPictures.getSide(-1, -0.1));
         assertEquals(6, GroomerPictures.getSide(0, -1));
         assertFalse(GroomerEffects.FILES.isEmpty());
+    }
+
+    /**
+     * Get the machines that go out in the night.
+     * 
+     * @param season The days.
+     * @return Their count.
+     */
+    private static int countShifts(Season season)
+    {
+        return season.getOperation().getShifts(season.getSnowDay()).size();
     }
 }

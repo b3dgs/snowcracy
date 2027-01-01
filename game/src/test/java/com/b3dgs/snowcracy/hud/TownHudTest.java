@@ -143,7 +143,13 @@ final class TownHudTest
         final Set<Command> found = findAll(hud);
         assertTrue(found.contains(Command.GROOMER_BUY));
         assertTrue(found.contains(Command.GROOMER_SELL));
-        assertTrue(hud.isOn(Command.GROOMER_BUY), "A garage has three places");
+        assertFalse(hud.isOff(Command.GROOMER_BUY), "A garage has three places");
+        while (season.getOperation().getFleet().hasPlace())
+        {
+            assertTrue(season.getOperation().getFleet().buy());
+        }
+        hud.show(planning, season, resort, null, null);
+        assertTrue(hud.isOff(Command.GROOMER_BUY), "The pointer tells why");
         hud.close();
     }
 

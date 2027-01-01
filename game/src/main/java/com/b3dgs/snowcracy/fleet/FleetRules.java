@@ -41,26 +41,26 @@ public record FleetRules(double reach, int drivers, long price, double resale)
     /** The kind and the version of the file. */
     private static final FormatHeader HEADER = SCHEMA.header(FORMAT, 1);
     /** The runs a groomer covers in a usual night. */
-    private static final Parameter<Double> REACH = SCHEMA.real("reach")
-                                                         .description("Kilometers of run in a usual night.")
-                                                         .min(1.0)
-                                                         .required();
+    private static final Parameter<Double> REACH_VALUE = SCHEMA.real("reach")
+                                                                    .description("Kilometers of run in a usual night.")
+                                                                    .min(1.0)
+                                                                    .required();
     /** The drivers of a groomer. */
-    private static final Parameter<Integer> DRIVERS = SCHEMA.integer("drivers")
-                                                            .description("Drivers of a groomer in a night.")
-                                                            .min(1)
-                                                            .required();
+    private static final Parameter<Integer> DRIVERS_VALUE = SCHEMA.integer("drivers")
+                                                                          .description("Drivers of a groomer a night.")
+                                                                          .min(1)
+                                                                          .required();
     /** The price of a groomer. */
-    private static final Parameter<Integer> PRICE = SCHEMA.integer("price")
-                                                          .description("Price of a groomer, in Flakes.")
-                                                          .min(0)
-                                                          .required();
+    private static final Parameter<Integer> PRICE_VALUE = SCHEMA.integer("price")
+                                                                        .description("Price of a groomer, in Flakes.")
+                                                                        .min(0)
+                                                                        .required();
     /** The share of this price that comes back. */
-    private static final Parameter<Double> RESALE = SCHEMA.real("resale")
-                                                          .description("Share of the price of a groomer that is sold.")
-                                                          .min(0.0)
-                                                          .max(1.0)
-                                                          .required();
+    private static final Parameter<Double> RESALE_VALUE = SCHEMA.real("resale")
+                                                                     .description("Share of the price when sold.")
+                                                                     .min(0.0)
+                                                                     .max(1.0)
+                                                                     .required();
 
     /**
      * Read the rules.
@@ -73,10 +73,10 @@ public record FleetRules(double reach, int drivers, long price, double resale)
     {
         final Configuration file = new Configuration(root.asObject());
         HEADER.read(file);
-        final FleetRules rules = new FleetRules(REACH.readDouble(file),
-                                                DRIVERS.readInt(file),
-                                                PRICE.readInt(file),
-                                                RESALE.readDouble(file));
+        final FleetRules rules = new FleetRules(REACH_VALUE.readDouble(file),
+                                                DRIVERS_VALUE.readInt(file),
+                                                PRICE_VALUE.readInt(file),
+                                                RESALE_VALUE.readDouble(file));
         file.checkAllRead();
         return rules;
     }
@@ -108,7 +108,7 @@ public record FleetRules(double reach, int drivers, long price, double resale)
      * 
      * @return The money, in Flakes.
      */
-    public long getResale()
+    public long getSale()
     {
         return Math.round(price * resale);
     }

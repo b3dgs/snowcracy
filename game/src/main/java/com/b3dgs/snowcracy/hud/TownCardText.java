@@ -101,12 +101,12 @@ final class TownCardText extends FigureText
         final Structure selected = planning.getSelectedStructure();
         if (planning.getType() != null)
         {
-            read(planning.getType(), planning.getTown().getRules(), season.getFleet());
+            read(planning.getType(), planning.getTown().getRules(), season.getOperation().getFleet());
             end(get(RULE));
         }
         else if (selected != null)
         {
-            read(selected.type(), planning.getTown().getRules(), season.getFleet());
+            read(selected.type(), planning.getTown().getRules(), season.getOperation().getFleet());
             final Progress progress = selected.type().isLandmark() ? null : planning.getTown().getProgress(selected);
             end(progress == null ? get(getState(selected, season)) : works.get(progress, season.isWinter()));
         }
@@ -184,7 +184,7 @@ final class TownCardText extends FigureText
             {
                 case BEDS -> summary.getPeople() - summary.getDayVisitors();
                 case PLACES -> season.getRoad().getDay().town() + season.getRoad().getDay().coaches();
-                case GROOMERS -> season.getFleet().getCount();
+                case GROOMERS -> season.getOperation().getFleet().getCount();
                 default -> day.getNeed(service);
             };
             final int most = amenities.getCapacity(service);

@@ -23,8 +23,11 @@ import com.b3dgs.snowcracy.numeric.Maths;
 /**
  * The night of a snow groomer: it leaves the town, grooms its runs one after the other, several times side by side,
  * and comes back.
+ * 
+ * @param legs What is done, one after the other.
+ * @param hours How long it lasts, in hours.
  */
-final class Round
+record Round(List<Leg> legs, double hours)
 {
     /** How fast a groomer goes on its way to a run, in meters per hour. */
     private static final double SPEED = 15_000;
@@ -33,35 +36,17 @@ final class Round
     /** How much is looked at around a place to know where it goes, in meters. */
     private static final double AROUND = 30;
 
-    /** What is done, one after the other. */
-    private final List<Leg> legs;
-    /** How long it lasts, in hours. */
-    private final double hours;
-
     /**
      * Create a night.
      * 
      * @param legs What is done, one after the other.
      * @param hours How long it lasts, in hours.
      */
-    Round(List<Leg> legs, double hours)
+    Round
     {
-        super();
-        this.legs = List.copyOf(legs);
-        this.hours = hours;
-        double way = 0;
-        double work = 0;
-        for (final Leg leg : legs)
-        {
-            if (leg.isWork())
-            {
-                work += leg.getLength();
-            }
-            else
-            {
-                way += leg.getLength();
-            }
-        }
+        legs = List.copyOf(legs);
+        final double way = measure(legs, false);
+        final double work = measure(legs, true);
         final double moving = Math.min(WAY * hours, way / SPEED);
         double time = 0;
         for (final Leg leg : legs)
@@ -74,23 +59,15 @@ final class Round
     }
 
     /**
-     * Get what is done.
+     * Measure what is done.
      * 
-     * @return The parts of the night, one after the other.
+     * @param legs What is done.
+     * @param work Whether to measure the runs that are groomed, or the way to them.
+     * @return The length, in meters.
      */
-    List<Leg> getLegs()
+    private static double measure(List<Leg> legs, boolean work)
     {
-        return legs;
-    }
-
-    /**
-     * Get how long it lasts.
-     * 
-     * @return The duration, in hours.
-     */
-    double getHours()
-    {
-        return hours;
+        return legs.stream().filter(leg -> leg.isWork() == work).mapToDouble(Leg::getLength).sum();
     }
 
     /**

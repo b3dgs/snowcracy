@@ -294,19 +294,9 @@ public final class Budget
     }
 
     /**
-     * Pay a snow groomer.
+     * Pay what is finished or bought, and the shapers who keep the snowpark as it is.
      * 
-     * @param price Its price, in Flakes, or under 0 what comes back from one that is sold.
-     */
-    public void equip(long price)
-    {
-        spend(Entry.WORKS, price);
-    }
-
-    /**
-     * Pay what is finished, and the shapers who keep the snowpark as it is.
-     * 
-     * @param works What was built for the first time, in Flakes.
+     * @param works What was built for the first time or bought, in Flakes, under 0 for what was sold.
      * @param care What the snowpark costs each day, in Flakes.
      */
     public void shape(long works, long care)

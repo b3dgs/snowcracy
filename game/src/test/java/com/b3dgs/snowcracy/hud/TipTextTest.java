@@ -119,7 +119,7 @@ final class TipTextTest
         assertEquals(strings.get(RoadText.getProblem(Command.VALLEY_LESS, season)),
                      text.getReason(Command.VALLEY_LESS, season, false));
         assertEquals(strings.get("problem.money"), text.getReason(Command.GROOMER_BUY, season, false));
-        while (season.getFleet().buy())
+        while (season.getOperation().getFleet().buy())
         {
             // Until the garage is full.
         }

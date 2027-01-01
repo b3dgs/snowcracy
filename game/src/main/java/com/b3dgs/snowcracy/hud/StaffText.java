@@ -83,7 +83,7 @@ final class StaffText
      */
     private void addGroomers(List<String> lines, Season season)
     {
-        final Fleet fleet = season.getFleet();
+        final Fleet fleet = season.getOperation().getFleet();
         if (fleet.getMissing() > 0)
         {
             lines.add(format("info.groomers",

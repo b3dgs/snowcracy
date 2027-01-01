@@ -105,7 +105,7 @@ public final class TownHud extends InnerHud
     public void show(TownPlanning current, Season season, Resort resort, Command confirmed, String warning)
     {
         planning = current;
-        fleet = season.getFleet();
+        fleet = season.getOperation().getFleet();
         show(season, resort, confirmed, warning);
     }
 

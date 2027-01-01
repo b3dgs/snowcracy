@@ -115,7 +115,7 @@ public final class GroomerEffects
     /** Whether the night has to be planned. */
     private boolean stale = true;
     /** When the first one leaves, in hours since the midnight before. */
-    private double start = START;
+    private double departure = START;
     /** The time since the first one left, in hours, negative before. */
     private double time = -1;
     /** The time of the player, in seconds. */
@@ -142,7 +142,7 @@ public final class GroomerEffects
      */
     public void show(Season days, Resort shownResort, MapView shown)
     {
-        stale |= days != season || shownResort != resort || shown != view;
+        stale |= days != season || !shownResort.equals(resort) || shown != view;
         season = days;
         resort = shownResort;
         view = shown;
@@ -169,7 +169,7 @@ public final class GroomerEffects
         }
         clock += seconds;
         final double days = season.getTime();
-        time = DayHours.OPENING + (days - Math.floor(days)) * DayHours.HOURS - start;
+        time = DayHours.OPENING + (days - Math.floor(days)) * DayHours.HOURS - departure;
     }
 
     /**
@@ -178,13 +178,13 @@ public final class GroomerEffects
     private void plan()
     {
         rounds.clear();
-        if (ways == null || ways.getResort() != resort)
+        if (ways == null || !ways.getResort().equals(resort))
         {
             ways = new WayMap(resort);
         }
-        start = season.getEvening().getDescent() == null ? START : LATE;
-        final double reach = season.getFleet().getRules().reach();
-        for (final Shift shift : season.getShifts())
+        departure = season.getEvening().getDescent() == null ? START : LATE;
+        final double reach = season.getOperation().getFleet().getRules().reach();
+        for (final Shift shift : season.getOperation().getShifts(season.getSnowDay()))
         {
             final double share = Math.min(1, shift.getWork() / reach);
             rounds.add(new Round(ways.plan(view, shift.getRuns()), Maths.mix(SHORTEST, NIGHT, share)));
@@ -215,7 +215,7 @@ public final class GroomerEffects
     private double getAlpha(int index)
     {
         final double passed = time - index * APART;
-        return Maths.clamp(Math.min(passed, rounds.get(index).getHours() - passed) / FADE, 0, 1);
+        return Maths.clamp(Math.min(passed, rounds.get(index).hours() - passed) / FADE, 0, 1);
     }
 
     /**
@@ -272,7 +272,7 @@ public final class GroomerEffects
                           double passed,
                           double side)
     {
-        final List<Leg> legs = round.getLegs();
+        final List<Leg> legs = round.legs();
         for (int i = 0; i < legs.size(); i++)
         {
             final Leg leg = legs.get(i);
