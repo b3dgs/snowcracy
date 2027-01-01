@@ -46,6 +46,8 @@ public final class MapViewer
     private final TilePen pen;
     /** The sheet while the map turns. */
     private final PageTurn page = new PageTurn();
+    /** Whether the legend is drawn. */
+    private boolean legend = true;
     /** Whether the other side of the map is shown. */
     private boolean turned;
 
@@ -403,6 +405,16 @@ public final class MapViewer
     }
 
     /**
+     * Show or hide the legend.
+     * 
+     * @param shown Whether it is drawn with the title.
+     */
+    public void setLegend(boolean shown)
+    {
+        legend = shown;
+    }
+
+    /**
      * Draw the title of the panel in the middle of the display, and the legend.
      * 
      * @param commands The frame.
@@ -412,8 +424,11 @@ public final class MapViewer
     {
         pen.setCommands(commands);
         getPanel(getPanel()).getResort().drawTitle(pen, camera);
-        final int near = turned ? Neighbor.OPPOSITE : 0;
-        getPanel(isSeen(used) ? used : near).getResort().drawLegend(pen, camera);
+        if (legend)
+        {
+            final int near = turned ? Neighbor.OPPOSITE : 0;
+            getPanel(isSeen(used) ? used : near).getResort().drawLegend(pen, camera);
+        }
     }
 
     /**

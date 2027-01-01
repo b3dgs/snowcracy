@@ -142,6 +142,29 @@ final class Button
     }
 
     /**
+     * Tell whether a point is on a button or in the space beside it.
+     * 
+     * @param buttons The buttons.
+     * @param x The column, in pixels.
+     * @param y The line, in pixels.
+     * @param space The space around each button, in pixels.
+     * @return <code>true</code> if it is.
+     */
+    static boolean isNear(List<Button> buttons, double x, double y, double space)
+    {
+        for (final Button button : buttons)
+        {
+            final boolean across = x >= button.x - space && x < button.x + button.width + space;
+            final double bottom = button.y + button.label.getHeight() + space;
+            if (button.present && across && y >= button.y - space && y < bottom)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
      * Find the button at a point.
      * 
      * @param buttons The buttons.

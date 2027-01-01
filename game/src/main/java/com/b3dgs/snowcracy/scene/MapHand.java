@@ -22,6 +22,7 @@ import com.b3dgs.lionengine.input.PinchGesture;
 import com.b3dgs.lionengine.input.PointerFilter;
 import com.b3dgs.lionengine.input.TouchGesture;
 import com.b3dgs.lionengine.platform.Platform;
+import com.b3dgs.snowcracy.hud.Hud;
 import com.b3dgs.snowcracy.viewer.Movable;
 
 /**
@@ -130,6 +131,25 @@ final class MapHand
     boolean isMoving()
     {
         return touch.isDragging() || pinch.isActive();
+    }
+
+    /**
+     * Light the button under the pointer, unless it holds the map.
+     * 
+     * @param input What the player asks.
+     * @param hud The buttons and the panel.
+     * @param seconds The duration of the step, in seconds.
+     */
+    void light(InputState input, Hud hud, double seconds)
+    {
+        if (input.isPointerInside(0) && !isMoving())
+        {
+            hud.light(input.getPointerX(0), input.getPointerY(0), seconds);
+        }
+        else
+        {
+            hud.unlight();
+        }
     }
 
     /**

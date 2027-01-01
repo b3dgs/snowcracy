@@ -211,6 +211,42 @@ final class SetupScreen
     }
 
     /**
+     * Follow the player, and ask again before a game where something was done is lost.
+     * 
+     * @param input What the player asks.
+     * @param seconds The duration of the step, in seconds.
+     * @param confirmation The command to ask again.
+     * @param elapsed The time since the start.
+     * @param estate The game that would be lost.
+     * @return <code>true</code> if the prepared game must be loaded: the screen is closed.
+     */
+    boolean prepare(InputState input, double seconds, Confirmation confirmation, Elapsed elapsed, Estate estate)
+    {
+        if (confirmation.isOver(elapsed.getTime()))
+        {
+            confirmation.clear();
+            confirm(null);
+        }
+        boolean started = update(input, seconds);
+        final boolean kept = started && estate.isPlayed() && !estate.getSeason().getBudget().isLost();
+        if (kept && confirmation.getCommand() != Command.SETUP_START)
+        {
+            confirmation.ask(Command.SETUP_START, elapsed.getTime());
+            confirm(Command.SETUP_START);
+            started = false;
+        }
+        else if (started)
+        {
+            close();
+        }
+        if (!open)
+        {
+            confirmation.clear();
+        }
+        return started;
+    }
+
+    /**
      * Draw the settings.
      * 
      * @param commands The frame.
@@ -233,12 +269,7 @@ final class SetupScreen
         final double y = input.getPointerY(0);
         if (input.wasPressed(Controls.CLICK))
         {
-            final Area area = panel.findArea(x, y);
-            if (area != null)
-            {
-                choose(area);
-            }
-            return press(panel.findRow(x, y), panel.find(x, y), x);
+            return press(x, y);
         }
         if (dragged != SetupPanel.NONE)
         {
@@ -254,6 +285,28 @@ final class SetupScreen
             focus(panel.findRow(x, y));
         }
         return false;
+    }
+
+    /**
+     * Press the settings, or beside them to go back to the map: nothing starts then.
+     * 
+     * @param x The column of the pointer, in pixels.
+     * @param y The line of the pointer, in pixels.
+     * @return <code>true</code> if the player starts the game.
+     */
+    private boolean press(double x, double y)
+    {
+        if (!panel.contains(x, y))
+        {
+            close();
+            return false;
+        }
+        final Area area = panel.findArea(x, y);
+        if (area != null)
+        {
+            choose(area);
+        }
+        return press(panel.findRow(x, y), panel.find(x, y), x);
     }
 
     /**
