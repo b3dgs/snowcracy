@@ -21,13 +21,24 @@ import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.snowcracy.map.MapView;
 import com.b3dgs.snowcracy.operation.Operation;
 import com.b3dgs.snowcracy.resort.Resort;
+import com.b3dgs.snowcracy.visitors.DayCrowding;
 import com.b3dgs.snowcracy.weather.SnowDay;
 
 /**
- * What the map tells of the state of the lifts and of the runs: the gauges of the lifts, and the badges of the runs.
+ * What the map tells of the state of the lifts and of the runs: the gauges of the lifts, the badges of the runs
+ * and the riders of the snowpark.
  */
 public final class MapGauges
 {
+    /** The size of the riders of the snowpark, in units of the map. */
+    private static final double SIZE = 12;
+    /** The size of the part around them, and of the edge around it, in units of the map. */
+    private static final double BORDER = 1;
+    /** The color of this part. */
+    private static final int GROUND = 0xFFFFFFFF;
+    /** The color of this edge. */
+    private static final int EDGE = 0xFF14161E;
+
     /** The life left of the lifts. */
     private final LiftGauges lifts = new LiftGauges();
     /** The snow of the runs, and how much they need the groomers. */
@@ -36,6 +47,8 @@ public final class MapGauges
     private SnowDay snow;
     /** The hour to show. */
     private int hour;
+    /** Where the skiers are, <code>null</code> when there is nobody. */
+    private DayCrowding crowding;
 
     /**
      * Create without gauges.
@@ -58,6 +71,16 @@ public final class MapGauges
     }
 
     /**
+     * Set the skiers the next gauges show.
+     * 
+     * @param day Where the skiers are, <code>null</code> when there is nobody.
+     */
+    public void setCrowding(DayCrowding day)
+    {
+        crowding = day;
+    }
+
+    /**
      * Forget the gauges.
      */
     void clear()
@@ -75,10 +98,10 @@ public final class MapGauges
      */
     void show(Resort resort, Operation operation, MapView view)
     {
-        lifts.show(resort, operation, view);
+        lifts.show(resort, operation, crowding, view);
         if (snow != null)
         {
-            runs.show(resort, operation, snow, hour, view);
+            runs.show(resort, operation, snow, hour, crowding, view);
         }
     }
 
@@ -96,5 +119,52 @@ public final class MapGauges
     {
         runs.draw(commands, shapes, left, top, scale, unit);
         lifts.draw(commands, shapes, left, top, scale, unit);
+    }
+
+    /**
+     * Draw the riders of the snowpark, while it is open.
+     * 
+     * @param commands The commands of the frame.
+     * @param shapes The shapes.
+     * @param x The middle of the sign of the snowpark on the display.
+     * @param y The bottom of this sign on the display.
+     * @param unit The size of a unit of the map on the display.
+     */
+    void drawPark(CommandBuffer commands, Shapes shapes, double x, double y, double unit)
+    {
+        if (crowding != null && crowding.isParkOpen())
+        {
+            final double border = Math.max(1, Math.rint(BORDER * unit));
+            final double size = Math.rint(SIZE * unit);
+            final double left = Math.rint(x - size / 2);
+            final double top = Math.rint(y) + 2 * border;
+            fillAround(commands, shapes.color(EDGE), left, top, size, 2 * border);
+            fillAround(commands, shapes.color(GROUND), left, top, size, border);
+            CrowdSign.draw(commands, shapes, crowding.getPark(), left, top, size);
+        }
+    }
+
+    /**
+     * Fill a square and what is around it.
+     * 
+     * @param commands The commands of the frame.
+     * @param shapes The shapes, with their color.
+     * @param left The left of the square.
+     * @param top Its top.
+     * @param size Its size.
+     * @param around The size of what is around.
+     */
+    private static void fillAround(CommandBuffer commands,
+                                   Shapes shapes,
+                                   double left,
+                                   double top,
+                                   double size,
+                                   double around)
+    {
+        shapes.fillRectangle(commands,
+                             (float) (left - around),
+                             (float) (top - around),
+                             (float) (size + 2 * around),
+                             (float) (size + 2 * around));
     }
 }

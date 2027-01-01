@@ -30,10 +30,12 @@ import com.b3dgs.snowcracy.overlay.MapOverlay;
 import com.b3dgs.snowcracy.resort.GroundPoint;
 import com.b3dgs.snowcracy.resort.Lift;
 import com.b3dgs.snowcracy.resort.Resort;
+import com.b3dgs.snowcracy.visitors.Crowding;
+import com.b3dgs.snowcracy.visitors.DayCrowding;
 
 /**
  * The gauge near the top of each lift: a level that goes down until the overhaul of the lift is due, then an
- * exclamation mark, or a wrench while it is under repair.
+ * exclamation mark, or a wrench while it is under repair. Beside it are the skiers of a lift that is open.
  */
 final class LiftGauges
 {
@@ -55,6 +57,8 @@ final class LiftGauges
     private static final double HEIGHT = 12;
     /** The size of the part around the level, and of the edge around it, in units of the map. */
     private static final double BORDER = 1;
+    /** The space between the skiers and the level, in units of the map. */
+    private static final double SPACE = 2;
     /** The width of the exclamation mark of a late overhaul, in units of the map. */
     private static final double MARK = 2;
     /** The height of the dot of the exclamation mark, and of the space above it, in units of the map. */
@@ -97,9 +101,10 @@ final class LiftGauges
      * 
      * @param resort The resort.
      * @param operation What is open, and the state of the lifts.
+     * @param crowding Where the skiers are, <code>null</code> when there is nobody.
      * @param view The view of the map.
      */
-    void show(Resort resort, Operation operation, MapView view)
+    void show(Resort resort, Operation operation, DayCrowding crowding, MapView view)
     {
         clear();
         final Maintenance maintenance = operation.getMaintenance();
@@ -110,9 +115,26 @@ final class LiftGauges
                 final Lift lift = resort.lifts().get(i);
                 final double left = 1 - maintenance.getUsed(resort, lift);
                 final int color = maintenance.isDue(resort, lift) ? DUE : GOOD;
-                add(resort.getLine(lift), view, new Look(left, left > 0 ? color : LATE, operation.getRepair(i) > 0));
+                add(resort.getLine(lift),
+                    view,
+                    new Look(left,
+                             left > 0 ? color : LATE,
+                             operation.getRepair(i) > 0,
+                             operation.getLift(i) == Status.OPEN ? getCrowding(crowding, i) : null));
             }
         }
+    }
+
+    /**
+     * Get how crowded a lift that is open is.
+     * 
+     * @param crowding Where the skiers are, <code>null</code> when there is nobody.
+     * @param lift The index of the lift.
+     * @return The level.
+     */
+    private static Crowding getCrowding(DayCrowding crowding, int lift)
+    {
+        return crowding == null ? Crowding.NONE : crowding.getLift(lift);
     }
 
     /**
@@ -186,7 +208,7 @@ final class LiftGauges
     }
 
     /**
-     * Draw the life left.
+     * Draw the life left, with the skiers on its left.
      * 
      * @param commands The commands of the frame.
      * @param shapes The shapes.
@@ -201,10 +223,16 @@ final class LiftGauges
         final double border = Math.max(1, Math.rint(BORDER * unit));
         final double width = Math.rint(WIDTH * unit);
         final double height = Math.rint(HEIGHT * unit);
-        final double left = Math.rint(x - width / 2);
+        final double people = look.crowding == null ? 0 : height + Math.rint(SPACE * unit);
+        final double start = Math.rint(x - (people + width) / 2);
+        final double left = start + people;
         final double top = Math.rint(y - height / 2);
-        fillAround(commands, shapes.color(EDGE), left, top, width, height, 2 * border);
-        fillAround(commands, shapes.color(GROUND), left, top, width, height, border);
+        fillAround(commands, shapes.color(EDGE), start, top, people + width, height, 2 * border);
+        fillAround(commands, shapes.color(GROUND), start, top, people + width, height, border);
+        if (look.crowding != null)
+        {
+            CrowdSign.draw(commands, shapes, look.crowding, start, top, height);
+        }
         if (look.left > 0)
         {
             final double level = Maths.clamp(Math.rint(height * look.left), 1, height);
@@ -310,8 +338,9 @@ final class LiftGauges
      * @param left The part of the life left, 0 or less when the overhaul is late.
      * @param color The color of this part.
      * @param broken <code>true</code> if the lift is under repair.
+     * @param crowding How crowded the lift is, <code>null</code> when it is closed.
      */
-    private record Look(double left, int color, boolean broken)
+    private record Look(double left, int color, boolean broken, Crowding crowding)
     {
         // Values only.
     }

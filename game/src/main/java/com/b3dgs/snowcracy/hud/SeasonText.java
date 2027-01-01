@@ -647,6 +647,7 @@ final class SeasonText
             lines.add(format("status.queue",
                              round(traffic.getWait(index) / MINUTE),
                              CardText.group(Math.round(traffic.getLoad(index)))));
+            new CrowdingText(strings).addLift(lines, season.getVisitors().getCrowding(), index);
         }
         else
         {
@@ -655,6 +656,7 @@ final class SeasonText
                              CardText.group(Math.round(traffic.getFlow(index))),
                              strings.get("exposure." + side)));
             lines.add(getSnow(season, index));
+            new CrowdingText(strings).addRun(lines, season.getVisitors().getCrowding(), index);
             new GroomingText(strings).add(lines, season, index);
         }
     }

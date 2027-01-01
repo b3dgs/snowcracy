@@ -73,6 +73,8 @@ public final class Traffic
     private final double[] loads;
     /** The skiers who go down each leg of a run, in an hour. */
     private final double[] streams;
+    /** The skiers on each meter of each leg of a run. */
+    private final double[] skied;
 
     /**
      * Send the skiers on the trails.
@@ -93,6 +95,7 @@ public final class Traffic
         queues = new double[trails.getResort().lifts().size()];
         loads = new double[queues.length];
         streams = new double[legs.length];
+        skied = new double[legs.length];
         if (legs.length > 0)
         {
             for (int i = 0; i < LEVELS.length; i++)
@@ -185,6 +188,17 @@ public final class Traffic
             }
         }
         return flow;
+    }
+
+    /**
+     * Get the skiers who are on a leg of a run at the same time.
+     * 
+     * @param leg The index of the leg.
+     * @return The skiers on each meter of its length.
+     */
+    double getSkiers(int leg)
+    {
+        return skied[leg];
     }
 
     /**
@@ -286,6 +300,7 @@ public final class Traffic
         for (int round = 0; round < ROUNDS; round++)
         {
             Arrays.fill(streams, 0);
+            Arrays.fill(skied, 0);
             final double[] lower = new double[queues.length];
             final double[] upper = new double[queues.length];
             double cycle = 0;
@@ -432,7 +447,11 @@ public final class Traffic
                 }
                 case LOWER -> lower[leg.index()] += flow;
                 case UPPER -> upper[leg.index()] += flow;
-                case RUN -> streams[i] += flow;
+                case RUN ->
+                {
+                    streams[i] += flow;
+                    skied[i] += flow / HOUR / LEVELS[level].getSpeed();
+                }
                 default ->
                 {
                     // Cabins go down nearly empty.

@@ -225,6 +225,11 @@ public final class PlanningMarks
                           left + view.getX(park) * scale,
                           top + view.getY(park) * scale,
                           SIGN * unit);
+                gauges.drawPark(commands,
+                                shapes,
+                                left + view.getX(park) * scale,
+                                top + view.getY(park) * scale + SIGN * unit,
+                                unit);
             }
         }
     }

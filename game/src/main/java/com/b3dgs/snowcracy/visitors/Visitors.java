@@ -118,6 +118,8 @@ public final class Visitors // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
     private Traffic traffic;
     /** What they think of the day. */
     private DayJudge judge;
+    /** How crowded the resort is. */
+    private DayCrowding crowding;
     /** The resorts linked to this one today. */
     private List<Beside> beside = List.of();
     /** What the town can offer. */
@@ -316,6 +318,7 @@ public final class Visitors // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
         teach();
         town = new TownDay(amenities, new Summary(parties), snow.getWeather().sky().isWet());
         park.setRiders(parties.stream().mapToInt(Party::getRiders).sum());
+        crowding = new DayCrowding(rules, traffic, park);
         judge = new DayJudge(rules.opinion(), traffic, terrain, snow, offer, town);
         judge.ride(rules.riding(), park);
         judge.setEvening(evening);
@@ -573,6 +576,16 @@ public final class Visitors // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
     public Traffic getTraffic()
     {
         return traffic;
+    }
+
+    /**
+     * Get how crowded the resort is today.
+     * 
+     * @return The crowd of each run, of each lift and of the snowpark, <code>null</code> before the first day.
+     */
+    public DayCrowding getCrowding()
+    {
+        return crowding;
     }
 
     /**
@@ -944,8 +957,8 @@ public final class Visitors // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupl
                 riders += park.getOpen().isEmpty() ? 0 : party.getRiders();
             }
         }
-        final double expected = rate * (summary.getPeople(level) * judge.getDanger(level)
-                                        + riders * park.getRoom() * rules.riding().risk());
+        final double expected = rate * (summary.getPeople(level) * judge.getDanger(level) * crowding.getDanger(level)
+                                        + riders * park.getRoom() * rules.riding().risk() * crowding.getParkDanger());
         final int count = (int) (expected + random.nextDouble());
         for (int i = 0; i < count && !skiers.isEmpty(); i++)
         {

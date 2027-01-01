@@ -121,6 +121,8 @@ holidays and attendance, what is open or closed, available workers, the layout a
 - **REQ-55 Danger of avalanches.** The risk level of the day is shown close to the weather, as on the international scale.
 - **REQ-57 Snow and grooming of each run.** The map shows the quality of the snow of each run and how much it needs the groomers. The
   need rises a lot with the snowfall, the rain, the sun and the heat.
+- **REQ-58 Crowding.** The map shows over each run how dense its skiers are, over each lift how full it is, and how crowded the snowpark is.
+  Too many skiers raise the risk of accidents.
 
 ### Skiers
 
@@ -374,6 +376,10 @@ holidays and attendance, what is open or closed, available workers, the layout a
   highest (REQ-60), and a run is rough from 50 % in the morning only. A badge on each open run shows its snow and its need. Simulated
   over five winters on six ready-made resorts, 0 to 7 % of the open runs are rough, and satisfaction and visitors stay as without this
   rule ([Calendar, snow and opening](game.md#calendar-snow-and-opening)).
+- **P-100 Crowding** for REQ-58: five levels, nobody, quiet, moderate, busy and too crowded, as dots on the badges of the runs and of the lifts. A run
+  suits 70 skiers by hectare when it is green, 45 blue, 30 red and 15 black, the order of magnitude of ski area planners, on a width of 30 m. Beyond, accidents rise up to 3 times.
+  Simulated over the first winter of six ready-made resorts, 1 to 10 % of the open runs are too crowded on a day, and there are 1 to 12 % more
+  accidents ([Visitors](game.md#visitors)).
 - **P-91 Ski routes** for REQ-34 and REQ-55: a run of its own kind, drawn as the others, for 10 Flakes a meter, without grooming, snow
   cannons or snowpark. It needs 30 cm of snow, and closes from level 4 of the danger of avalanches, or from level 3 when it is steeper than 58 % (30°),
   as the scale advises against steep slopes at this level. About half of the ready-made resorts have one or two, as their ground decides ([Ski routes](game.md#ski-routes)).
