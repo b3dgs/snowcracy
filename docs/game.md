@@ -108,10 +108,10 @@ valley, or the ridge at the top of the map, or that the mountain is free.
   - Lifts that arrive less than 150 m from each other need no cable: a path links them, for the price of 500 m of run. A
     yellow mark shows it.
   - The link runs in winter, when the wind at its highest point allows it, and when skiers can go to it from the town and
-    come back, on both sides. The panel says why when it is closed.
+    come back, on both sides. The panel says why when it is closed. Its crew costs 900 Flakes on a day it runs, beside its power and its upkeep.
   - One pass then opens both resorts: its usual price counts the kilometers of open runs of all the linked resorts. Up
     to 60 % of the skiers of each resort spend a part of the day in the others, in proportion to the runs there and
-    within what the link carries. They queue there, and judge the day by both. Neighbors linked to the first resort are
+    within what the link carries: 3 times its skiers an hour on a day. They queue there, and judge the day by both. Neighbors linked to the first resort are
     linked to each other through it.
   - `LinkLayer` draws the cable, its stations and its cabins over the map, on both sides of the range.
 - The signs leave their place to the cards and to the buttons of what is drawn.
@@ -129,6 +129,9 @@ valley, or the ridge at the top of the map, or that the mountain is free.
 - A resort of the player is in the saved game (`Partner`) with its link, and the sign unfolds it as it was left. Nothing of one for
   sale is saved: the sign unfolds the same one again. A display of another size shows again
   the panel in its middle, on the same side.
+- **Figures.** The second neighbor is a resort in 60 % of the areas, else a free mountain. A resort for sale has 45 to 85 % of its lifts
+  built. It costs 30 % of what it cost to build, a merger takes a reputation of 70 % and then 15 % of the income, and the right to build
+  on a free mountain costs 3 million. The link is a gondola up to 3 km and 100 % of slope, else a cable car up to 5.7 km and 150 %.
 
 ## First minutes
 
@@ -225,6 +228,35 @@ chosen is lost.
   the random mountain follows its settings. The one in use has a yellow edge, and a sentence tells the character of the
   one under the pointer. A mountain made by hand sets the sliders of the mountain; another value makes a random one of
   it, and its own value brings it back. Its number changes the winters, the events and the neighbors, not the mountain.
+- **Values of the presets**, in percent of the usual game. Balanced has 100 everywhere. A step is 10.
+
+  | Slider | From - to | Relaxed | Realistic | What it multiplies |
+  |---|---|---|---|---|
+  | Snowfall | 50 - 200 | 120 | 100 | Water of the wet days |
+  | Warm and cold spells | 0 - 200 | 70 | 120 | How far a spell goes from the usual temperature |
+  | Dry spells | 0 - 300 | 50 | 130 | Share of the dry spells that are long ones |
+  | Storms | 0 - 300 | 50 | 130 | Share of the wet days that are storms |
+  | Winters differ | 0 - 300 | 50 | 150 | Difference of temperature and of snowfall between winters |
+  | Money at the start | 50 - 300 | 150 | 80 | The money of the first day |
+  | Building prices | 50 - 200 | 80 | 120 | All that is built, the town, the car parks and the right to build on a free mountain |
+  | Running costs | 50 - 200 | 80 | 110 | Pay, shuttles, power, grooming, water, upkeep, offices, torchlight evenings |
+  | Spending of the visitors | 50 - 200 | 120 | 100 | Their budget |
+  | Interest of the loans | 0 - 300 | 50 | 150 | The 5 % a year |
+  | Patience of the bank | 0 - 300 | 300 | 50 | The 120 days of debt |
+  | Number of visitors | 50 - 200 | 120 | 100 | Those who think of coming |
+  | How hard they are to please | 0 - 200 | 70 | 130 | The weights of the opinion |
+  | Weight of a high price | 0 - 200 | 70 | 120 | The effect of the price on how many come |
+  | Queues and snow on the road | 0 - 300 | 60 | 130 | What the road loses, and the time lost |
+  | Accidents | 0 - 300 | 50 | 130 | The chance of an accident |
+  | Wear | 50 - 200 | 70 | 130 | The wear of a day |
+  | Breakdowns | 0 - 300 | 50 | 150 | The chance of a breakdown |
+  | Repairs and overhauls | 50 - 300 | 70 | 130 | Their prices |
+  | Few workers | 0 - 300 | 50 | 140 | The share of the winters with few workers |
+  | Events | 0 - 300 | 80 | 120 | The chance of an event |
+  | Troubles | 50 - 300 | 70 | 130 | The length of the troubles and the price of their answers |
+
+- **Settings of the random mountain.** At first a summit of 2700 m, a steepest slope of 85 %, flat ground 50 %, forest 50 %, hard to reach
+  30 %, facing east. The summit moves by 100 m, the shares and the slope by 5 %.
 - **Sliders.** A click or a drag on the line sets a value, the buttons - and + change it by one step and go on while
   they are held. A mark shows the value of the preset, a changed one is in yellow, and a line under the sliders explains
   the one under the pointer. The arrows, or the pad of a gamepad, choose the presets, a mountain or a slider and change it.
@@ -255,6 +287,16 @@ random ones, from numbers in the code: no picture and no file.
 | Emberhill | 2900 m | West | An old volcano alone in its plain, with gullies and runs on its sides |
 | Needlegate | 3400 m | North | Rock needles on both sides of a deep valley, steep runs |
 | Sunledge | 2800 m | South | Two sunny high plains over a wall of rock, which the first lifts have to climb |
+
+Their settings on the sliders of the mountain:
+
+| Mountain | Steepest slope | Flat ground | Forest | Hard to reach |
+|---|---|---|---|---|
+| Honeydale | 60 % | 75 % | 85 % | 5 % |
+| Cloudmere | 95 % | 50 % | 20 % | 20 % |
+| Emberhill | 80 % | 40 % | 45 % | 5 % |
+| Needlegate | 125 % | 20 % | 35 % | 30 % |
+| Sunledge | 110 % | 35 % | 60 % | 80 % |
 
 - [Area](../game/src/main/java/com/b3dgs/snowcracy/terrain/Area.java) has the settings of each one, `Reliefs` its
   summits, ridges, high plains, lakes and village, and `Designs` its lifts, its runs, how many ski routes and cross-country
@@ -310,7 +352,7 @@ What the player places is a plan (REQ-21, REQ-25). It is built day after day in 
   A [ski route](#ski-routes) has the pole that marks it.
   `GradeSymbol` draws it near the top of each run and in the legend, and the buttons of the levels have it, so the map is
   read without its colors.
-- The level suggested is the one of the steepest 150 m. The player can give another one, and the panel then tells that
+- The level suggested is the one of the steepest 150 m: green up to 15 %, blue up to 25 %, red up to 40 %, black above. The player can give another one, and the panel then tells that
   it does not fit (REQ-26). The [visitors](#visitors) do not like it, and hurt themselves more.
 - A lift or a run that cannot be reached from the town, or that does not lead back to it, is allowed and has an orange
   mark while it is planned or out of the season. The ends are linked by their place: a run stays when the lift at its top is removed, and is linked again when a
@@ -410,8 +452,10 @@ package `nordic` and their values in `season/nordic.json`; `NordicSurveyor` find
   kilometer has room for 120 people a day.
 - **Without any lift.** They come on a day when no run is open too. The guests of the town then use the room that is
   left, pay for it, and such a day is no longer a lost one for them. The time does not run fast while a trail is open.
-- **Money.** It costs 30 Flakes a meter, paid at the start of the winter as the other works. A day costs 10 Flakes to each skier, who
+- **Money.** It costs 30 Flakes a meter, paid when its [works](#works) are over. A day costs 10 Flakes to each skier, who
   leaves 5 in the shops, and each open kilometer costs 30 Flakes a day to groom. It is removed in the works season only.
+- **Figures.** With k kilometers open, k / (k + 5) of the 20 % come. On a day without any run, the trails give the guests of the town up to 40 points of opinion more, for the share of
+  them who finds room. Simulated, two loops of 185 000 Flakes bring 85 000 to 130 000 a winter.
 
 - **Ready-made resorts.** Some have one or two, the others none: `NordicPlanner` lays loops of about 3 to 5 km where the ground beside a road
   climbs 12 m a kilometer at most, out of the lakes and of each other. About half of the random mountains have such ground. Of the
@@ -502,9 +546,40 @@ all the lifts and snow cannons in the language of the player. The card takes no 
 when the pointer comes. It stands under the buttons of the tools, or beside them where the display is too low, and has no
 picture on a small display.
 
-The cost is that of the two stations, of each meter of line, and of a turn or a mid station, rounded to 1000 Flakes. The
-prices are in `economy/lift-costs.json` (P-09). [The budget](#budget) pays them. The pictures
+The cost is that of the two stations, of each meter of line, and of a turn or a mid station, rounded to 1000 Flakes. [The budget](#budget)
+pays them. The prices are in `economy/lift-costs.json` (P-09):
+
+| Type | Two stations | A meter | Turn or mid station |
+|---|---|---|---|
+| Covered moving carpet | 40 000 | 1200 | |
+| Rope tow | 15 000 | 60 | 5 000 |
+| Platter lift | 150 000 | 250 | 40 000 |
+| T-bar | 200 000 | 350 | 50 000 |
+| 2-seat wooden chairlift | 500 000 | 700 | 200 000 |
+| 3-seat chairlift | 700 000 | 900 | 250 000 |
+| 4-seat chairlift | 900 000 | 1200 | 300 000 |
+| Fast 4-seat chairlift | 2 200 000 | 1700 | 1 200 000 |
+| Fast 6-seat chairlift | 3 000 000 | 2300 | 1 500 000 |
+| Egg gondola | 3 000 000 | 2000 | 1 500 000 |
+| 12-seat gondola | 5 000 000 | 3500 | 2 500 000 |
+| Cable car | 9 000 000 | 5000 | 4 500 000 |
+
+The pictures
 `images/lifts/*.png` are drawn by `python3 -I scripts/generate-lift-pictures.py`: change the script, not the files.
+
+The type suggested is the first line that fits:
+
+| Lift | Type suggested |
+|---|---|
+| Over 5000 m | Cable car |
+| From the town with a rise over 330 m, or over 3000 m | 12-seat gondola |
+| Over 2200 m | Fast 6-seat chairlift |
+| Over 1500 m, or a rise over 450 m | Fast 4-seat chairlift |
+| Over 750 m | 4-seat chairlift |
+| From the town, up to 400 m and 15 % | Covered moving carpet |
+| Up to 300 m and 15 % | Rope tow |
+| Up to 55 % | Platter lift |
+| The others | 3-seat chairlift |
 
 The moving carpet is for the first slopes of the beginners (P-86). The game suggests it for a lift of 400 m at most that
 starts in the town, with a mean slope of 15 % at most and no part above 25 %. It is the slowest lift, so good skiers who have
@@ -539,13 +614,27 @@ lifts and runs are, and go away with their run. The same place takes one line an
 - **Snow.** A cubic meter of water gives about two of snow, put where it lacks on the part of the run they cover. It
   counts for the opening of the run, lies under the snow that falls and thaws after it. Only the run has it: the ground
   of the map does not change.
-- **Water and electricity.** They are counted and told at the end of the winter. Nothing is paid, and the water never
-  lacks (Q-19).
+- **Water and electricity.** A cubic meter of water costs 1 Flake and a kilowatt-hour 0.15, paid each day by the [budget](#budget) and told at the
+  end of the winter. The water never lacks (Q-19).
+- **Figures.** The wet-bulb temperature is T - (1 - h) x (7.2 + 0.35 T), with at least 3 for the last part, for a temperature T and a humidity h of 60 % under
+  a clear sky, 75 % under clouds, and 95 % under rain or snow. The run is covered on 30 m of width. 15 % of the water is lost, and the snow made weighs 450 kg a
+  cubic meter.
+- **Balance.** Simulated, cannons bring the worst winter from 16 to 63 % of the runs open on average, and change a good winter very little.
 
 `Snowmaking` has the rules, which are data in `season/snowmaking.json`. While cannons are drawn and when they are
 selected, the card shows their picture, number, length of run and cost, and what one of them can do. The panel tells what
-they do today. The cost is that of each cannon and of each meter of run with its pipes, in `economy/cannon-costs.json`
-(P-11). On the map each cannon is a blue dot, and each line has a snow crystal, also in the legend. The pictures
+they do today. The cost is that of each cannon and of each meter of run with its pipes, rounded to 1000 Flakes, in `economy/cannon-costs.json`
+(P-11):
+
+| Model | A cannon | A meter of run |
+|---|---|---|
+| Air-water gun | 6 000 | 300 |
+| Lance | 10 000 | 250 |
+| Fan gun | 30 000 | 250 |
+| Fan gun on tower | 45 000 | 250 |
+| Snow factory | 650 000 | |
+
+On the map each cannon is a blue dot, and each line has a snow crystal, also in the legend. The pictures
 `images/cannons/*.png` are drawn by `python3 -I scripts/generate-cannon-pictures.py`.
 
 ## Calendar, snow and opening
@@ -572,6 +661,8 @@ values are data, in the folder `season/` of the resources, which the editor chec
 | `evening.json` | Day, hours, price and wind of the torchlight descent, how long it is seen, how much it pleases ([Torchlight evenings](#torchlight-evenings)) |
 | `visitors.json` | People who may come, beds, levels, budgets, what makes visitors happy, accidents |
 
+- **School holidays.** Christmas from 20 December to 3 January, winter from 8 February to 8 March, spring from 5 to 20 April, and summer from 5 July to 31
+  August (P-04).
 - **Time.** A year has 365 days. The player stops the time, or lets it run at one of four speeds (`Pace`). It never goes
   faster by itself, and no night is skipped.
 
@@ -598,8 +689,22 @@ values are data, in the folder `season/` of the resources, which the editor chec
   colder, wetter and windier up there. Water falls as snow, as rain, or both around the freezing altitude. Bad weather
   comes in spells, some fine spells last two weeks, and a winter may be warm or have little snow. The three next
   days are known, and the forecast is always right.
+  - **Temperature.** At sea level it is 14.5 °C on average in a year, 8.5 °C more at the end of July and 8.5 °C less at the end of January. It falls by 6 °C
+    for each km up. Warm and cold spells move it by about 3.5 °C, and a day keeps 80 % of the spell of the day before. A whole winter is warmer or
+    colder by about 0.8 °C.
+  - **Water.** A wet day brings 11 mm at 1500 m on average, from 0.3 to 1.7 times this, and 35 % more for each km up. A winter has more or less of it, by about
+    25 %. It is snow up to 0 °C, rain from 2 °C, and both between. Wet spells last 2.8 days on average and dry ones 4.5, but one dry
+    spell in five lasts 13 days on average.
+  - **Sky and wind.** Two dry days in three are clear (65 %), the others cloudy. One wet day in five is a storm, with 1.7 times the water. Gusts are
+    about 25 km/h on a dry day, 38 on a wet one and 75 in a storm at 1500 m, and 30 % stronger for each km up.
 - **Snow.** `Snowpack` keeps the depth by altitude, every 50 m, and by exposure. Fresh snow settles, thaws in the warm
   and in the sun, more on the south than on the north, and is washed by the rain.
+  - 1 mm of water gives 1.1 cm of fresh snow. It settles by 12 % of the way each day, down to 0.28 cm for 1 mm.
+  - A day takes 3.2 mm for each °C over 0, on the mean of the temperature of the day and of the afternoon, 3 °C warmer. Under a clear sky the sun makes it
+    0.6 times as much on the north, 0.95 on the east, 1.45 on the south and 1.1 on the west. Each 10 mm of rain wash 1 mm.
+  - 45 % of the fresh snow is still fresh a day later. 12 cm of it make powder. A thaw of 4 mm in a day makes a crust for 4 days, until 6 cm of
+    fresh snow cover it.
+  - A new area has lived 75 days of weather before its first day.
 - **Snow by the hour.** `SnowDay` tells how the snow is to ski on at each hour (REQ-53, P-63): powder, packed, hard, icy,
   soft or wet. It is found again from the snow of the morning, the weather, the date and the side of the slope, so it is
   not saved.
@@ -609,6 +714,10 @@ values are data, in the folder `season/` of the resources, which the editor chec
     fine day of January at -4 °C, the south is soft from 13:00 and wet from 15:00, while the north stays packed. The
     high sun of the spring reaches the north too. Clouds let through 40 % of the sun, and rain wets every side.
   - In the evening what thawed freezes again, if it is cold enough.
+  - `SnowDay` counts two things hour by hour from 6:00. The **hardness** starts at 0.2 for each °C of frost of the night, or 0.6 on a crust, for 12 °C at
+    most. It loses 1 an hour while the lifts run, and up to 3 more in full sun: over 0 the snow is hard, over 2.4 on a crust it is icy. The **warmth** starts
+    under 0 after a frost and adds the temperature of each hour, up to 10 more in full sun and 3 less in the shade under a clear sky: from 7 the snow is soft, from 18 wet.
+  - The warmest hour is 15:00, 2 °C over the mean of the day under clouds and up to 4 °C under a clear sky. The sun is that of 45.5° north on a slope of 20°.
   - The opinion of the skiers on the snow and the danger of the ice are the mean of the hours the lifts run, so a day has
     the same figures at every speed.
   - A selected open run tells the side it mostly faces, then the hours its snow changes in the middle of this side, as
@@ -650,6 +759,7 @@ values are data, in the folder `season/` of the resources, which the editor chec
   ice, 12 % for green, 21 % for blue, 34 % for red, 55 % for black and for the ski routes (`RunSafety`). On a run the player does
   not groom, with a grooming need of 50 % or more, the ruts that froze in the night count as ice. So a run given a level too easy for its slope closes more often.
   Left open, it is as rough as a run that needs the groomers: more people get hurt there and its snow pleases less.
+- **Balance.** Simulated, a ready-made resort has open runs on 100 to 142 of the 146 days of most winters. In a bad one, about one in four, it has 1 to 78.
 
 `SeasonPanel` shows the day at the bottom of the map, on the side away from the town, as the snow report at the entrance
 of a resort: the date, the season or the holidays, the money and the visitors, then in large figures the snow at the
@@ -679,17 +789,21 @@ Open or closed, the runs keep a white band. The far ranges keep their snow in su
 Everything the player builds takes some days of the game (REQ-25), and shows how far it is. `WorkRules` has the days and
 `Schedule` counts them, one by one when a day ends, so the speed of the game changes nothing.
 
-- **Days.** From 1 to 14 each, so what is planned on the first day of a game is ready for its first winter:
+- **Days.** From 1 to 14 each, so what is planned on the first day of a game is ready for its first winter. A part of a day counts for a whole one:
 
   | What | Days |
   |---|---|
-  | Lifts | From 2 for a moving carpet to 10 for a cable car, and 1.5 more for a kilometer of cable. One that only changes takes its days again |
+  | Moving carpet, rope tow | 2, and for every lift 1.5 more for a kilometer of cable. One that only changes takes its days again |
+  | Platter lift, T-bar | 4 |
+  | 2, 3 and 4-seat chairlift | 5, 6 and 6 |
+  | Fast 4-seat, fast 6-seat chairlift | 7 and 8 |
+  | Egg gondola, gondola, cable car | 8, 9 and 10 |
   | Ski runs | 2, and 2 more for a kilometer |
   | Ski routes, cross-country ski trails | 1, and 0.5 more for a kilometer |
   | Blasting lines | 2, and 2 more for a kilometer |
   | Snow cannons | 1, and 0.25 more for each |
-  | Buildings and roads of the town | From 5 for a small one to 14 for the swimming pool, 2 for a road |
-  | Car parks away from the town | From their places, more of them on the heights |
+  | Buildings and roads of the town | From 5 to 14 ([Town](#town)), 2 for a road |
+  | Car parks away from the town | 0.9 for 100 places in the valley, 2 on the heights |
   | Cable between two resorts | As a lift, or 2 for a path |
 
 - **Together.** All the works go on side by side: there is no team to share out.
@@ -733,6 +847,8 @@ ticked again, and followed again once it is not.
   its snow less and get hurt more often. A run that is not groomed costs no grooming and needs no [machine](#snow-groomers).
 - A new price starts with the next day. It is compared with the price the game would set: a dearer one keeps people away
   and makes the others less satisfied, a cheaper one draws more people, up to half as many again, and so longer queues.
+- **Balance.** Simulated, the price of the game is close to the one that earns the most. A price 40 % lower earns about the same with a quarter more visitors, and a
+  double price earns about a fifth of it. Grooming nothing earns 0.6 million Flakes less a winter, with 4 points of satisfaction less, 9 % fewer visitors and 40 % more accidents.
 - Snow cannons have their own modes ([Snow cannons](#snow-cannons)).
 
 The values are in `operation.json`, `visitors.json`, `staff.json`, `road.json`, `blasting.json`, `evening.json` and `budget.json` (P-22, P-23, P-74, P-80, P-89, P-95).
@@ -741,7 +857,7 @@ The values are in `operation.json`, `visitors.json`, `staff.json`, `road.json`, 
 
 Lifts wear, break down, are repaired by themselves, and need an overhaul after some years. `Maintenance` has the rules, once a day
 and without the engine renderer. Their values are in `season/maintenance.json`, and the prices in the part `repair` of
-`economy/budget.json` (P-50, P-51).
+`economy/budget.json` (REQ-68, P-50, P-51).
 
 - **Life.** A lift lasts a number of open days between two overhauls: 600 for a drag lift or a moving carpet, 500 for a fixed chairlift, 450
   for the egg gondola, 400 for the others. A day counts for 0.7 with an empty lift, up to 1.5 with a full one, and for
@@ -756,6 +872,8 @@ and without the engine renderer. Their values are in `season/maintenance.json`, 
 - **Cost of a repair.** 500 Flakes and 0.2 % of the price of the lift when it is short, 1.5 % when it is long. It is paid at once,
   in debt too. The budget has one line for the repairs and the overhauls.
 - **Same days.** The breakdowns come from the seed and the date, as the weather does: a continued game has the same ones.
+- **Figures.** With u the part of the life already used, the chance of a breakdown a day is 0.6 % x (1 + 4 u²), and 30 % x (1 + u) / 2 of the
+  repairs are long. The wear of a day is 0.7 + 0.8 x how full the lift is.
 
 `LiftGauges` draws a small gauge near the top of each lift that is built. Its level goes down with the life left: blue, orange
 once the overhaul is due before the next winter, and a red gauge with an exclamation mark when it is late. A white wrench on a
@@ -767,17 +885,29 @@ The report of the winter tells the breakdowns and the days lost.
 
 The resort hires people for the winter: those who run the lifts, and those who drive the groomers. `Staff` has the rules,
 `Roster` lives their days one by one, `Labor` tells how many people look for work, and `Operation` shares those who are there, once a day and without the
-engine renderer. The values are in `season/staff.json` (P-74 to P-76).
+engine renderer. The values are in `season/staff.json` (REQ-67, P-74 to P-76).
 
 - **People wanted.** Each lift needs a crew, from 2 people for a moving carpet or a rope tow to 9 for a gondola, and each [snow groomer](#snow-groomers) needs
   2 drivers, one for each half of the night: 5 km of runs each in a usual night. A whole resort needs about 70 to 110 people.
+  A lift needs:
+
+  | Lift | People |
+  |---|---|
+  | Moving carpet, rope tow | 2 |
+  | Platter lift, T-bar | 3 |
+  | 2-seat and 3-seat chairlifts | 5 |
+  | 4-seat chairlift | 6 |
+  | Fast chairlifts | 7 |
+  | Egg gondola, cable car | 8 |
+  | 12-seat gondola | 9 |
+
 - **Hiring.** They sign when the winter starts, for all that is built or being built, and leave at its end. They are paid each day of the
   winter, whatever is open: 90 Flakes for the lifts and 110 for the groomers, at the usual pay.
 - **Few workers.** Four winters in ten have too few people: 60 to 95 % of those wanted come at the usual pay. The others have
   enough, and some would even come for less. The first winter of a game always has enough. The next winter is known as
   soon as the last one is over. 12 people for the lifts and 2 drivers live there and always come, so a small resort never
   lacks anybody.
-- **Pay.** A pay 10 % higher brings 15 % more people. The game raises it by itself up to 115 %, which is not enough in the worst
+- **Pay.** A pay 10 % higher brings 15 % more people: those found are those who look for work x (1 + 1.5 x the raise). The game raises it by itself up to 115 %, which is not enough in the worst
   winters. The player who takes it over can go up to 150 %, or down to 80 %. In winter it can only go up, and those it
   brings come the next day.
 - **Too few people.** Each day the lifts that close the fewest runs with them stay closed, until the others have their crew.
@@ -794,6 +924,16 @@ engine renderer. The values are in `season/staff.json` (P-74 to P-76).
     people are off more often. Never more than 12 % of a trade, or one person, are off together.
 - **Work of a day.** Good people in form do more. Each one can do up to 15 % of the work of others, which tires much more,
   so some missing people close no lift at first. A few days in a winter, a lift stays closed even with everybody hired.
+- **Figures of a life.**
+  - The work of somebody is 0.7 + 0.25 x skill + 0.1 x form.
+  - A night gives back 10 % of the form that is missing. A day takes 1.5 % x the load to the sixth power, a load of 1 being the work
+    planned: a little too much work is nothing, a lot of it wears people out.
+  - A day of work teaches 0.4 % of the skill that is missing.
+  - The mood goes 5 % of the way each day to 70 % + the raise over the usual pay + 0.8 x (form - 85 %), and 10 points more or less with
+    the character of each one.
+  - The chance to be off is 1 % + 6 % x the form that is missing. Half are sick, a fifth have a family reason, a fifth another one, and a tenth are hurt. It lasts 1 to
+    4 days, or up to 8 when hurt.
+  - 60 % x the mood is the chance to come back the next winter.
 - **Coming back.** Those who live there come back each winter, and about 4 in 10 of the others, more with a good mood. They keep their
   skill, and make a winter with few workers easier.
 - **Missing people.** The visitors wait longer: the opinion of the day loses 0.8 % for each 1 % of the people missing.
@@ -827,6 +967,8 @@ runs of a night between them, and the values are in `season/groomers.json`, in t
 | Price of a machine, paid at once | 350 000 Flakes | `groomers.json`, `price` |
 | What a machine sold gives back | Half of its price | `groomers.json`, `resale` |
 | Price of a garage, and its works | 600 000 Flakes, 8 days | `town.json` |
+| Upkeep a year of a machine and of a garage, 3 % of their price | 10 500 and 18 000 Flakes | `budget.json` |
+| Cost of a kilometer of work | 160 Flakes | `budget.json` |
 
 - **Machines needed.** The kilometers of the runs built, divided by 10 and rounded up. The ski routes do not count, nor the runs the player
   does not want groomed. The garages are the machines divided by 3, rounded up:
@@ -870,7 +1012,7 @@ The pictures `images/groomers/*.png` are drawn by `python3 -I scripts/generate-g
 
 Unexpected things happen in winter, good and bad, beside the weather and the breakdowns. `Events` has the rules, once a day
 and without the engine renderer, and `ResortPlace` tells what is possible in the resort. The values are in
-`season/events.json` (P-68, P-69).
+`season/events.json` (REQ-69, P-68, P-69).
 
 | Event | When it can happen | Left alone | With an answer |
 |---|---|---|---|
@@ -887,6 +1029,27 @@ and without the engine renderer, and `ResortPlace` tells what is possible in the
 | A film team | An open run | Nothing | 90 000 Flakes 3 days later, and less room for the skiers for 3 to 5 days |
 | A concert in the snow | Visitors | Nothing | 9 days later, a crowd for 2 days and 60 000 Flakes, unless there is a storm |
 | School classes | No school holidays for 3 weeks | Nothing | 6 days later, full beds for 10 to 14 days |
+
+The figures of each one. A larger weight comes more often. People are the day visitors, then those who stay; the opinion is that of the day; the reputation is in points.
+
+| Event | Weight | Price of the answer | Left alone, or a success | With an answer, or a failure |
+|---|---|---|---|---|
+| Rocks on the road | 2 | 40 000 | People x 0.5 and x 0.7 | People x 0.8 and x 0.9 |
+| Danger of avalanches | 3 | 15 000, and 1 000 a lift | Steep runs closed | |
+| Power cut | 2 | 20 000, and 6 000 a lift | Lifts stopped | |
+| Strike | 2 | 30 000, and 8 000 a lift | Day visitors x 0.7, opinion x 0.7 | |
+| Winter flu | 1.5 | 50 000 | People x 0.8 and x 0.6, opinion x 0.85 | Opinion x 0.95 |
+| Dear electricity | 1.5 | 10 000, and 9 000 a lift | Electricity x 2 | |
+| Everyone watches you | 2 | | People x 1.6 and x 1.25, reputation + 2 | |
+| Help from the region | 4 | | 600 000 Flakes | |
+| A travel magazine | 1.5 | 25 000 | People x 1.3 and x 1.3, reputation + 6 | People x 0.85 and x 0.85, reputation - 5 |
+| A ski race | 1.5 | 120 000 | People x 1.9 and x 1.2, 80 000 Flakes, reputation + 5 | Reputation - 3 |
+| A film team | 1.5 | | 90 000 Flakes, opinion x 0.88 | |
+| A concert in the snow | 1.5 | 150 000 | People x 2.2 and x 1.3, 60 000 Flakes, reputation + 3 | Reputation - 1 |
+| School classes | 1.5 | 60 000 | Those who stay x 1.8, opinion x 0.96 | |
+
+In the first table, a thaw is over 2 °C in the town and a hard frost under -5 °C, visitors are more than 100 people, and many of them more than 300. Fine powder is a
+clear sky with powder at the highest lift for most of the day.
 
 - **One at a time.** All the resorts of the player live the same event, and the first one pays. On a day without any,
   one starts with 12 % of chance, among those that are possible; then five quiet days follow. The last five do not come back. It
@@ -924,6 +1087,7 @@ are fireworks over it (REQ-54, P-89). The rules are in the package `evening`, wi
   on a speed meanwhile goes on with the day. `EveningWatch` does it, and a saved game keeps the last evening shown. The
   time does not slow down in the snowpark, nor for the descent in the town, from where it is not seen.
 - **Snow report.** It tells the hour of the torches from the morning, then what goes on.
+- **Balance.** Simulated over two winters, 11 to 18 evenings are held.
 
 `EveningEffects` shows it, and changes nothing in the game. The night is darker, so that the lights shine. 24 to 64 torches, more with more
 people in the town, come down in two lines that cross each other, and wait for the fireworks in a bow at the bottom. From near,
@@ -1048,10 +1212,62 @@ rented. The rules are in
     queue reaches 10 minutes.
   - Too many skiers bring more accidents: twice as many as a place suits double them, up to 3 times. It changes nothing else.
   - `CrowdSign` shows it on the map as skiers seen from above: one, three or five dots, then nine white ones on red. It is on the badge of each run, beside the
-    gauge of the wear of each lift, and under the sign of the snowpark. It is the crowd of the whole day, and nobody is there at night.
+    gauge of the wear of each lift, and under the sign of the snowpark. It is the crowd of the whole day, and nobody is there at night. Without skiers there is no sign, and the badge of the run and the gauge of the lift are smaller.
   - A selected run tells its skiers by hectare among those it suits, and what too many of them change. A selected lift tells the seats taken.
 - **Reputation.** The satisfaction of those who go home changes the reputation of the resort, from 0 to 100 %, and the
   reputation changes how many come next. It starts at 50 %.
+
+The figures, in `visitors.json`:
+
+- **The market.** At most 3000 people think of coming for a day, and 6000 of staying, or 35 % of these out of the school holidays. 15 % of the day visitors
+  come on a weekday, 60 % on a Saturday, all on a Sunday and 50 % on a weekday of the holidays. The sky leaves 100 % of them when it is clear, 70 % under clouds,
+  35 % on a wet day and 10 % in a storm.
+- **How many come** is the market x the draw of the runs x the renown x the effect of the price:
+  - The draw is the mean over the levels of k / (k + 12), where k is the kilometers of open runs that the level likes.
+  - The renown is 0.4 + 1.2 x the reputation, so 1 at 50 %.
+  - The effect of the price is p to the power -0.8, and 1.5 at most, where p is the price divided by the one the game would set.
+  - On a Saturday the beds fill by 90 % of what is free and wished, and three parties in four stay a week. The other days it is 6 %, for 2 to 6 days.
+- **The levels.** The tastes say how much a level likes a run, from 0 to 1:
+
+  | Level | Share | Green | Blue | Red | Black | Ski route | Speed | Rent | On a snowboard | Lessons |
+  |---|---|---|---|---|---|---|---|---|---|---|
+  | Beginner | 25 % | 1 | 0.45 | 0.05 | 0.005 | 0.001 | 2.5 m/s | 85 % | 18 % | 50 % |
+  | Intermediate | 40 % | 0.5 | 1 | 0.55 | 0.05 | 0.01 | 4 m/s | 50 % | 20 % | 12 % |
+  | Advanced | 25 % | 0.25 | 0.7 | 1 | 0.6 | 0.7 | 5.5 m/s | 25 % | 24 % | 6 % |
+  | Expert | 10 % | 0.12 | 0.4 | 0.85 | 1 | 1 | 6.5 m/s | 12 % | 22 % | |
+
+- **The parties.** A budget is 60 to 260 Flakes a day for each person, small ones more often, x the one of the party, and x 0.7 for those who come for the day:
+
+  | Party | Share | People | Budget | On a snowboard |
+  |---|---|---|---|---|
+  | Family | 40 % | 3 to 5 | x 0.75 | x 0.6 |
+  | Couple | 25 % | 2 | x 1.15 | x 0.9 |
+  | Friends | 20 % | 3 to 6 | x 1 | x 1.6 |
+  | Alone | 15 % | 1 | x 1.1 | x 1.2 |
+
+- **On the slopes.** 75 % of the people ski at the same time. They choose a way by the square of its taste, divided by 1 + the queue / 10 minutes. A
+  full lift has 3 minutes of queue, before those that are too many.
+- **The opinion of a day** is a product: each thing has a mark from 0.05 to 1, to the power of its weight. One very bad mark is thus enough to spoil the day.
+
+  | Thing | Weight | Mark |
+  |---|---|---|
+  | Price of the lifts | 0.25 | The price of the game / the price paid, 1 at most |
+  | Level of the runs | 0.22 | The mean taste of the runs skied, x 0.6 on a run harder than it says |
+  | Queues | 0.22 | 1 / (1 + (minutes / 10)²) |
+  | Weather | 0.16 | Clear 1, clouds 0.85, wet 0.6, storm 0.3, and 0.04 less for each °C under -12 °C half way up |
+  | Services of the town | 0.15 | The share of the needs covered: meals count for 3, food shops 2, leisure 2 |
+  | Way to come | 0.15 | 1 / (1 + (minutes lost / 45)²) |
+  | Variety | 0.13 | 1 - exp(-k / (5 + day of the stay)), for k kilometers that the level likes |
+  | Snow | 0.12 | Powder 1, packed 0.9, soft 0.8, hard 0.75, wet 0.55, icy 0.45, x 0.6 on a rough run |
+
+  Other things multiply it: 0.6 without equipment to rent, 0.75 without a place in a class, 0.88 without room in the snowpark, and on a snowboard 0.6 with
+  drag lifts only, 0.94 on hard snow, 0.95 on wet and 0.8 on icy snow. A lesson gives back 12 % of what the day lacked, and a badge half of it.
+  A day when all is closed is 15 %. The complaint is the thing that costs the most.
+- **Accidents.** 1.2 a day for 1000 people on groomed runs of their level. A level too hard adds 4 times this, or nearly 7 times when the run is harder than it
+  says. Ice makes it x 1.7, a rough run or a ski route x 1.5, and the snowpark adds 2.4 for 1000 riders. A crowd multiplies both, up to x 3. Who gets hurt keeps 30 % of the opinion of the day.
+- **The reputation** moves to the opinion of those who go home, by their number / 5000, and by 20 % of the way a day at most.
+- **Balance.** Simulated, a ready-made resort has 55 000 to 145 000 visitors in most winters and 35 000 at most in a bad one, 70 to 85 % of satisfaction, and queues up to 40 minutes in the
+  holidays.
 
 The panel of the day has the visitors and their satisfaction. The button `tool.visitors` opens a card with the figures of
 the day, the main complaint and the longest queue. The panel of a selected lift or run has its skiers an hour, and the
@@ -1075,7 +1291,7 @@ The parties pay for the lifts, for the equipment they rent, for their lessons an
 ## Ski school
 
 The school of the town teaches skiing and snowboarding to children and to adults (REQ-50, REQ-60, P-87). The rules are in the
-package `school` and their values in `season/visitors.json`, in `school`, `people.lessons` and `opinion.school`.
+package `school` (REQ-38) and their values in `season/visitors.json`, in `school`, `people.lessons` and `opinion.school`.
 
 | Course | Runs it needs | Days | Badge of the children | Badge of the adults |
 |---|---|---|---|---|
@@ -1095,6 +1311,7 @@ package `school` and their values in `season/visitors.json`, in `school`, `peopl
   when all is closed.
 - **Badges.** At the end of a course the pupils earn its badge and start the next one if they stay. That day pleases them more. A party
   that learns together looks for harder runs after the second, fourth and fifth badges.
+- **Balance.** Simulated, a school brings 10 000 to 100 000 Flakes more a winter.
 
 The board of the school shows the badges given in the winter, those of the children and those of the adults, with how many were earned
 on skis and on a snowboard. A badge nobody earned yet is pale. Under them are the pupils of the day among the places, the classes, the badges, and one
@@ -1137,6 +1354,10 @@ The snowpark is a part of a run with rails, jumps and a halfpipe, for skiers and
   of boxes.
 - **What it changes.** A good park gives the riders back up to half of what the day lacked, and draws up to 8 % more visitors. Too many riders for its places
   leave some of them disappointed. Riding brings more accidents. The shapers cost 0.2 % of the price of the open features each day.
+- **Figures.** Each feature has an appeal: box, rainbow and rail 1, kinked rail 1.2, small jump 1.3, medium jump 1.7, big jump 2.2, halfpipe 3, x the
+  taste of the level for its color. The park pleases by 1 - exp(-sum / 4). The share of each level who ride is, on skis then on a snowboard, 2 and 15 % of the
+  beginners, 8 and 40 % of the intermediate ones, 14 and 55 % of the advanced ones, and 18 and 60 % of the experts. Simulated, a park with everything costs 0.4 to 0.7
+  million more than it brings.
 
 The card at the right has the snow, what is open, the riders among the places, the cost of the shapers, how much those who learn and the good riders like
 the park, and one sentence on what is missing; or the figures of the feature chosen or selected.
@@ -1171,11 +1392,29 @@ rest (P-17 to P-19).
   electricity of the snow cannons, the upkeep of all that is built, and the offices, in summer too. The repairs and the
   overhauls of the lifts come when they are needed ([Wear and breakdowns](#wear-and-breakdowns)), and so do the answers to
   the [events](#events).
+- **Figures of the income.** With k kilometers of open runs, a day costs 15 + 50 x k / (k + 25) Flakes, and nobody pays more than half of the budget. The
+  shops give the resort 17 % of what is left, x 0.4 to 1 with the share of the needs of the town that is covered.
+- **Figures of the costs.**
+
+  | Cost | Flakes |
+  |---|---|
+  | A run, a ski route, a cross-country ski trail | 150, 10 and 30 a meter |
+  | Power of an open lift | 0.02 % of its price a day |
+  | Grooming | For a run, 160 for each km of [work](#snow-groomers) of the night, so 80 to 264 a km with its [need](#calendar-snow-and-opening), and 30 % more on a steep one. 30 a km and a day for a trail |
+  | Blasting line | 120 a meter, then 60 a charge |
+  | [Snow groomer](#snow-groomers) | 350 000, with a place in a garage |
+  | Snow cannons | 1 a cubic meter of water, 0.15 a kilowatt-hour |
+  | Upkeep | 3 % a year of the price of all that is built, the town included |
+  | Offices | 900 a day |
+
+- **Money at the start.** 15 million on an empty mountain, 5 million with a whole resort, and in between in proportion to the share built.
+- **Balance.** Simulated, a first resort of about 15 million earns 0 to 6 million a winter. In most winters a whole ready-made one earns 2 to 11 million, one half
+  built 2 to 8, and one built to 20 % from -1 to +4. In a winter without snow they lose up to 7, 5 and 2.5 million.
 - **Partners.** The former owners of a resort that merged take their share of the lifts, the shops and the rents each day.
 - **Debt.** The money can go under 0. The resort goes on, but nothing more can be planned until it is over 0 again, and
   the bank does not wait for ever ([Bankruptcy](#bankruptcy)).
 
-- **Loans.** The bank lends 1 million at a time, up to 5 million and 30 % of the price of what is built. Each day the
+- **Loans.** The bank lends 1 million at a time, up to 5 million and 30 % of the price of what is built on the mountain, the town apart. Each day the
   resort pays 5 % a year of interest on what is left, and a part of the loan, so that it ends after 10 years. The player
   can pay back sooner. The money borrowed can be planned at once, and it is the way out of a debt. `LoanRules` holds the
   values, one for each thing a difficulty can scale (P-24).
@@ -1252,6 +1491,9 @@ engine renderer: `Marshal` sends each car somewhere, and `RoadMap` finds the roa
   snow, leave 35 % and cost half an hour. [Rocks on the road](#events) leave one half.
 - **The queue.** From 20 minutes some people turn back, and nobody waits 100 minutes. The time lost changes the
   opinion of the day: 45 minutes halve the part of the way in it, with the complaint `reason.road`.
+- **Figures of the road.** With more cars than it takes, the delay is that of its state + 75 minutes x (cars / cars it takes - 1), up to 240. The share
+  that turns back goes from 0 at 20 minutes to all at 100. A coach has 45 seats and counts as 3 cars. Rocks cost 20 minutes too. A shuttle makes 4 trips of 50 seats, and its
+  ride takes 15 minutes, more in the snow. The cars stop in the valley for up to 1.5 times what the shuttles can carry.
 - **Car parks.** There are three places to park, at three heights:
   - **The town.** Its car parks and garages ([Town](#town)). A car park at more than 17 cells of the lifts needs a shuttle.
   - **The valley.** On the road before the town. When the road is full, cars stop there and a shuttle takes
@@ -1292,9 +1534,29 @@ P-42).
   mountain has a village, with 1140 beds. A resort built at the start has a town that grows with the share built,
   up to 4140 beds. The slider of the building prices changes the prices here too.
 - **Buildings.** 14 types, each with one service: chalets, flats and hotel (beds), car park, garage and bus station
-  (places for the visitors of the day), restaurant and bar (meals), food shop, gear rental, ski school, ice rink and
+  (places for the visitors of the day), restaurant (meals), food shop, gear rental, ski school, bar, ice rink and
   swimming pool (leisure), and the garage of the [snow groomers](#snow-groomers). A building stands on free ground beside a road, and trees are cut for it. The church and the
   station of the lifts are always there.
+
+  | Building | Price | Gives | Cells | In the village | In a whole town | Days of works |
+  |---|---|---|---|---|---|---|
+  | Chalets | 300 000 | 40 beds, 8 Flakes a night each | 1 x 1 | 16 | 16 | 6 |
+  | Flats | 2 400 000 | 500 beds, 5 Flakes | 3 x 2 | 1 | 6 | 13 |
+  | Hotel | 2 200 000 | 250 beds, 14 Flakes | 2 x 2 | | 2 | 12 |
+  | Restaurant | 350 000 | 300 meals | 1 x 1 | 2 | 8 | 7 |
+  | Bar | 250 000 | 200 people having fun | 1 x 1 | 1 | 4 | 6 |
+  | Food shop | 450 000 | 900 people | 2 x 1 | 1 | 4 | 8 |
+  | Gear rental | 400 000 | 400 people | 1 x 1 | 1 | 5 | 6 |
+  | Ski school | 300 000 | 250 pupils | 1 x 1 | 1 | 2 | 6 |
+  | Car park | 400 000 | 300 day visitors | 2 x 2 | 2 | 3 | 5 |
+  | Garage | 2 200 000 | 1200 day visitors | 2 x 2 | | 1 | 13 |
+  | Bus station | 700 000 | 900 day visitors | 2 x 1 | | 1 | 8 |
+  | Ice rink | 900 000 | 300 people | 2 x 2 | | 1 | 10 |
+  | Swimming pool | 2 500 000 | 600 people | 2 x 2 | | | 14 |
+  | Garage of the snow groomers | 600 000 | 3 machines | 2 x 1 | 1 | For the machines needed and one more | 8 |
+
+  A cell of road costs 20 000. One visitor in two wants a meal at a time. Of those who stay, 80 % want a food shop and 35 % something to do, twice
+  more on a wet day. Everybody who rents or learns needs a place.
 - **Roads.** A click starts a road and each next click ends a part of it, with one corner. It must join another road.
   A road that something needs cannot be removed.
 - **Works.** They follow those of the mountain ([Works](#works)): what is planned is seen through, then rises from the ground,
@@ -1332,7 +1594,7 @@ add the lamps and the windows. The pictures `images/town/*.png` are drawn by
   32 vehicles. A few stay at night. Beside the buildings people sit and stand, the ice rink has skaters from 9:30 to
   22:00, chimneys smoke when it is cold, and choughs fly over the roofs in the day.
 - At night the vehicles have their lights, the streets their lamps, and the windows of the houses go dark one by one.
-- All move at a pace the eye can follow: up to 2.8 times faster at the fastest day, 2 times in a season, where the
+- All move at a pace the eye can follow: up to 2.8 times faster at the fast speed, 2 times when the days fly by, where the
   hours are too short and the same crowd is seen all day. They stop with the time.
 
 `LifeStage` sorts them with the buildings from the back to the front, and `LifePainter` draws them from the same texture, so
