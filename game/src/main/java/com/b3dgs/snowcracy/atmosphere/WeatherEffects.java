@@ -37,7 +37,7 @@ public final class WeatherEffects
     /** How fast it fades and comes back, in shares of what is left per second. */
     private static final double SPEED = 5;
 
-    /** How fast the weather changes when the days fly by, against the usual: nothing may blink, and each weather is read. */
+    /** How fast the weather changes when the days fly by, against the usual: each is read, and nothing blinks. */
     private static final double SLOWER = 0.5;
 
     /** The textures of the renderer. */
