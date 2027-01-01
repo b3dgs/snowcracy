@@ -54,6 +54,8 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
     private static final String REPORT_KEY = "report";
     /** The name of what is built in a saved game. */
     private static final String WORKS_KEY = "works";
+    /** The name of the grooming in a saved game. */
+    private static final String GROOMING_KEY = "grooming";
     /** The name of the snow made in a saved game. */
     private static final String SNOWMAKING_KEY = "snowmaking";
     /** The name of the money in a saved game. */
@@ -452,6 +454,7 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
         file.putPart(STAFF_KEY, staff::write);
         file.putPart(ROAD_KEY, getRoad()::write);
         file.putPart(ORDERS_KEY, part -> operation.getOrders().write(resort, part));
+        file.putPart(GROOMING_KEY, part -> operation.getCare().write(resort, part));
         file.putPart(SNOWMAKING_KEY, part -> snowmaking.write(resort, part));
         file.putPart(BUDGET_KEY, budget::write);
         file.putPart(TOWN_KEY, town::write);
@@ -484,6 +487,7 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
         getRoad().read(file.getPart(ROAD_KEY));
         editor.setEntrance(approach::findPlannedEntrance);
         operation.getOrders().read(resort, file.getPart(ORDERS_KEY));
+        operation.getCare().read(resort, file.getPart(GROOMING_KEY));
         snowmaking.read(resort, file.getPart(SNOWMAKING_KEY));
         budget.read(file.getPart(BUDGET_KEY));
         if (file.has(TOWN_KEY))
@@ -632,8 +636,9 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
             budget.happen(-evening.getCost());
             budget.hire(staff.getWages());
             budget.drive(getRoad().getCost());
-            staff.pass(operation.countCrew(), operation.getGroomed(), country.getDate().number());
+            staff.pass(operation.countCrew(), operation.getCare().getGroomed(), country.getDate().number());
         }
+        operation.getCare().endDay(snowDay);
         sites.pass(calendar.works().contains(country.getDate()), link);
     }
 
