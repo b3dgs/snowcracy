@@ -26,7 +26,6 @@ import com.b3dgs.snowcracy.calendar.DayHours;
 import com.b3dgs.snowcracy.calendar.GameDate;
 import com.b3dgs.snowcracy.calendar.Holiday;
 import com.b3dgs.snowcracy.calendar.Period;
-import com.b3dgs.snowcracy.construction.Progress;
 import com.b3dgs.snowcracy.evening.Act;
 import com.b3dgs.snowcracy.evening.Outlook;
 import com.b3dgs.snowcracy.operation.Operation;
@@ -412,7 +411,10 @@ final class SeasonText
         else if (work.status() == CannonStatus.PLANNED)
         {
             final Operation operation = season.getOperation();
-            addWorks(lines, season, operation.getWorks().getProgress(operation.getResort().cannons().get(index)));
+            new WorkText(strings).add(lines,
+                                      operation.getWorks()
+                                               .getProgress(operation.getResort().cannons().get(index)),
+                                      season.isWinter());
         }
         else
         {
@@ -446,10 +448,11 @@ final class SeasonText
         else if (status == Status.PLANNED)
         {
             final Resort resort = operation.getResort();
-            addWorks(lines,
-                     season,
-                     selection.lift() ? operation.getWorks().getProgress(resort, resort.lifts().get(index))
-                                      : operation.getWorks().getProgress(resort.runs().get(index)));
+            new WorkText(strings).add(lines,
+                                      selection.lift() ? operation.getWorks()
+                                                                  .getProgress(resort, resort.lifts().get(index))
+                                                       : operation.getWorks().getProgress(resort.runs().get(index)),
+                                      season.isWinter());
         }
         else if (status == Status.SEASON)
         {
@@ -467,18 +470,6 @@ final class SeasonText
         {
             lines.add(strings.get(status.getKey()));
         }
-    }
-
-    /**
-     * Tell how far works are.
-     * 
-     * @param lines The lines.
-     * @param season The days.
-     * @param progress How far they are, <code>null</code> once they are finished.
-     */
-    private void addWorks(List<String> lines, Season season, Progress progress)
-    {
-        new WorkText(strings).add(lines, progress, season.isWinter());
     }
 
     /**
