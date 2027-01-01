@@ -96,7 +96,12 @@ public final class Staff
     public void count(Resort resort, Predicate<Lift> lifts, Predicate<Run> runs)
     {
         final int crew = resort.lifts().stream().filter(lifts).mapToInt(lift -> rules.getCrew(lift.type())).sum();
-        final double length = resort.runs().stream().filter(runs).mapToDouble(run -> run.profile().length()).sum();
+        // Nobody grooms the ski routes.
+        final double length = resort.runs()
+                                    .stream()
+                                    .filter(run -> !run.grade().isRoute() && runs.test(run))
+                                    .mapToDouble(run -> run.profile().length())
+                                    .sum();
         needed.put(Trade.CREW, Integer.valueOf(crew));
         needed.put(Trade.DRIVERS, Integer.valueOf((int) Math.ceil(length / KILOMETER / rules.reach())));
         hire();

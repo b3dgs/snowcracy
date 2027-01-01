@@ -1074,9 +1074,9 @@ final class MapSceneTest
         final int[] keys =
         {
             Key.L, Key.R, Key.C, Key.T, Key.F, Key.V, Key.B, Key.W, Key.P, Key.K, Key.E, Key.A, Key.M, Key.DELETE, Key.U,
-            Key.N, Key.Q, Key.DIGIT_0, Key.DIGIT_1, Key.DIGIT_2, Key.DIGIT_3, Key.DIGIT_4, Key.SPACE, Key.DIGIT_5,
-            Key.DIGIT_6, Key.DIGIT_7, Key.DIGIT_8, Key.D, Key.S, Key.EQUAL, Key.MINUS, Key.PAGE_UP, Key.PAGE_DOWN,
-            Key.X
+            Key.N, Key.Q, Key.DIGIT_0, Key.DIGIT_1, Key.DIGIT_2, Key.DIGIT_3, Key.DIGIT_4, Key.I, Key.SPACE,
+            Key.DIGIT_5, Key.DIGIT_6, Key.DIGIT_7, Key.DIGIT_8, Key.D, Key.S, Key.EQUAL, Key.MINUS, Key.PAGE_UP,
+            Key.PAGE_DOWN, Key.X
         };
         final List<Command> commands = Arrays.stream(Command.values())
                                              .filter(command -> !command.isButtonOnly())

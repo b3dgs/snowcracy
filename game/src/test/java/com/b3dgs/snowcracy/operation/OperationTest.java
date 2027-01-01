@@ -21,9 +21,13 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.snowcracy.Game;
+import com.b3dgs.snowcracy.avalanche.DangerLevel;
 import com.b3dgs.snowcracy.maintenance.Maintenance;
 import com.b3dgs.snowcracy.map.Start;
 import com.b3dgs.snowcracy.map.TestArea;
@@ -32,6 +36,7 @@ import com.b3dgs.snowcracy.resort.Lift;
 import com.b3dgs.snowcracy.resort.LiftType;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.resort.Run;
+import com.b3dgs.snowcracy.resort.RunProfile;
 import com.b3dgs.snowcracy.season.SeasonRules;
 import com.b3dgs.snowcracy.staff.Team;
 import com.b3dgs.snowcracy.terrain.Terrain;
@@ -335,5 +340,93 @@ final class OperationTest
         operation.update(resort, true, FINE, snowpack);
         assertTrue(operation.isForgotten(0));
         assertEquals(resort.runs().size(), operation.countRuns(), "A rough run is open");
+    }
+
+    /**
+     * Get the resort with its first runs made ski routes.
+     * 
+     * @param slope The slope of the steepest part of each one, in percent.
+     * @return The resort.
+     */
+    private Resort route(double... slope)
+    {
+        final List<Run> runs = new ArrayList<>(resort.runs());
+        for (int i = 0; i < slope.length; i++)
+        {
+            final Run run = runs.get(i);
+            final RunProfile old = run.profile();
+            runs.set(i, new Run(run.name(),
+                                Grade.ROUTE,
+                                run.start(),
+                                run.end(),
+                                run.path(),
+                                new RunProfile(old.length(), old.drop(), old.averageSlope(), slope[i], old.climb())));
+        }
+        return new Resort(resort.name(),
+                          resort.stations(),
+                          resort.lifts(),
+                          runs,
+                          resort.services(),
+                          resort.town(),
+                          resort.peaks(),
+                          resort.cannons());
+    }
+
+    /**
+     * Test that a ski route closes when the danger of avalanches is high, and a steep one a level before, even when the
+     * player opens it.
+     */
+    @Test
+    void testRouteDanger()
+    {
+        final double steep = RULES.operation().routeSteep();
+        final Resort marked = route(steep - 1, steep);
+        works.build(marked);
+        snow(0);
+        operation.getOrders().toggle(Automation.OPENING);
+        marked.runs().forEach(run -> operation.getOrders().setRun(run, Order.OPEN));
+        for (final DangerLevel level : DangerLevel.values())
+        {
+            operation.setDanger(level);
+            operation.update(marked, true, FINE, snowpack);
+            assertEquals(level.isAtLeast(DangerLevel.HIGH) ? Status.AVALANCHE : Status.OPEN,
+                         operation.getRun(0),
+                         level.name());
+            assertEquals(level.isAtLeast(DangerLevel.CONSIDERABLE) ? Status.AVALANCHE : Status.OPEN,
+                         operation.getRun(1),
+                         level.name());
+            assertNotEquals(Status.AVALANCHE, operation.getRun(2), "The groomed runs are secured");
+        }
+    }
+
+    /**
+     * Test that a ski route needs more snow, and that nobody grooms it.
+     */
+    @Test
+    void testRouteSnow()
+    {
+        final Resort marked = route(40);
+        works.build(marked);
+        operation.update(marked, true, FINE, snowpack);
+        for (int i = 0; i < 100 && operation.getDepth(0) < RULES.operation().runDepth(); i++)
+        {
+            snowpack.update(new Weather(Sky.WET, 0, 6, 5, 0.35, 10));
+            operation.update(marked, true, FINE, snowpack);
+        }
+        assertEquals(Status.SNOW, operation.getRun(0));
+        assertEquals(RULES.operation().routeDepth(), operation.getNeeded(0));
+
+        snow(0);
+        operation.update(marked, true, FINE, snowpack);
+        assertEquals(Status.OPEN, operation.getRun(0));
+        assertFalse(operation.isGroomed(0));
+        assertFalse(operation.isForgotten(0), "It misses no driver");
+        assertFalse(operation.isRough(0), "Its skiers look for this snow");
+        final double groomed = operation.getGroomed();
+        operation.update(resort, true, FINE, snowpack);
+        assertEquals(Status.PLANNED, operation.getRun(0), "To make a run of it is one more work");
+        works.build(resort);
+        operation.update(resort, true, FINE, snowpack);
+        assertEquals(groomed + resort.runs().get(0).profile().length() / 1000, operation.getGroomed(), 1.0E-6);
     }
 }

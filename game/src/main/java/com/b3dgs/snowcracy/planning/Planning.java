@@ -294,8 +294,9 @@ public final class Planning
      * Give a level to the run selected, or to the ones drawn from now on.
      * 
      * @param grade The level, <code>null</code> for the one the ground suggests.
+     * @param allowed Tells whether a run may be made a ski route or the opposite, from its index: it is a new work.
      */
-    public void setGrade(Grade grade)
+    public void setGrade(Grade grade, IntPredicate allowed)
     {
         if (tool == Tool.RUN)
         {
@@ -304,8 +305,13 @@ public final class Planning
         }
         else if (getSelectedRun() != null)
         {
-            editor.setGrade(selection.index(), grade == null ? getSelectedRun().profile().getSuggestedGrade() : grade);
-            change();
+            final Run selected = getSelectedRun();
+            final Grade next = grade == null ? selected.profile().getSuggestedGrade() : grade;
+            if (next.isRoute() == selected.grade().isRoute() || allowed.test(selection.index()))
+            {
+                editor.setGrade(selection.index(), next);
+                change();
+            }
         }
     }
 

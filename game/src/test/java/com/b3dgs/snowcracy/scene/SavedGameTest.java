@@ -42,9 +42,11 @@ import com.b3dgs.snowcracy.map.TestArea;
 import com.b3dgs.snowcracy.operation.Automation;
 import com.b3dgs.snowcracy.operation.Order;
 import com.b3dgs.snowcracy.operation.Orders;
+import com.b3dgs.snowcracy.operation.Status;
 import com.b3dgs.snowcracy.resort.CannonDraft;
 import com.b3dgs.snowcracy.resort.CannonMode;
 import com.b3dgs.snowcracy.resort.CannonType;
+import com.b3dgs.snowcracy.resort.Grade;
 import com.b3dgs.snowcracy.resort.GroundPoint;
 import com.b3dgs.snowcracy.resort.LiftDraft;
 import com.b3dgs.snowcracy.resort.LiftType;
@@ -379,5 +381,21 @@ final class SavedGameTest
         }
         assertTrue(season.getPark().getToday().getRiders() > 0);
         check(map, Start.DEVELOPED, season, 10);
+    }
+
+    /**
+     * Test that the ski routes go on the same way, planned then built, as well as a run being made one.
+     */
+    @Test
+    void testRoute()
+    {
+        final PisteMap map = TestArea.create(Start.DEVELOPED);
+        final Season season = TestArea.createSeason(map, true);
+        map.getEditor().setGrade(0, Grade.ROUTE);
+        season.refresh();
+        assertEquals(Status.PLANNED, season.getOperation().getRun(0), "It is one more work");
+        check(map, Start.DEVELOPED, season, 60);
+        assertNotEquals(Status.PLANNED, season.getOperation().getRun(0));
+        assertEquals(Grade.ROUTE, map.getEditor().getResort().runs().get(0).grade());
     }
 }

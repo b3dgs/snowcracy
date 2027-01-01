@@ -772,4 +772,32 @@ final class VisitorsTest
         assertEquals(satisfactions[0], satisfactions[1]);
         assertTrue(satisfactions[2] < satisfactions[3]);
     }
+
+    /**
+     * Test that the ski routes are for good skiers, who like them as they are, and that they are more dangerous.
+     */
+    @Test
+    void testRoute()
+    {
+        final double before = new DayJudge(RULES.visitors().opinion(),
+                                           send(100),
+                                           terrain,
+                                           getSnow(FINE),
+                                           Offer.USUAL,
+                                           FULL).getDanger(SkiLevel.EXPERT);
+        for (int i = 0; i < editor.getResort().runs().size(); i++)
+        {
+            editor.setGrade(i, Grade.ROUTE);
+        }
+        works.build(editor.getResort());
+        open(true);
+        final Traffic traffic = send(100);
+        assertTrue(traffic.getTrails().getKilometers(SkiLevel.EXPERT) > 1);
+        assertTrue(traffic.getTrails().getKilometers(SkiLevel.BEGINNER) < 0.1);
+        final DayJudge judge =
+            new DayJudge(RULES.visitors().opinion(), traffic, terrain, getSnow(FINE), Offer.USUAL, FULL);
+        assertTrue(judge.getDanger(SkiLevel.EXPERT) > before);
+        assertTrue(judge.getDanger(SkiLevel.BEGINNER) > judge.getDanger(SkiLevel.EXPERT));
+        assertEquals(0, SkiLevel.EXPERT.getExcess(Grade.ROUTE));
+    }
 }

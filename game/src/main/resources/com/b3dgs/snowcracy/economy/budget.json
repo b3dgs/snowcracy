@@ -4,6 +4,7 @@
   "empty": 15000000.0,
   "developed": 5000000.0,
   "runMeter": 150.0,
+  "routeMeter": 10.0,
   "resort": 0.3,
   "concession": 3000000.0,
   "merger": {

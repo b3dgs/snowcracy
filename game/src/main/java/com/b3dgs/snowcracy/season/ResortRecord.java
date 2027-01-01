@@ -251,7 +251,12 @@ final class ResortRecord
         final Set<Grade> grades = EnumSet.noneOf(Grade.class);
         for (final ResortDays resort : resorts)
         {
-            resort.getResort().runs().stream().filter(resort::isBuilt).forEach(run -> grades.add(run.grade()));
+            // A ski route has no level of its own.
+            resort.getResort()
+                  .runs()
+                  .stream()
+                  .filter(run -> !run.grade().isRoute() && resort.isBuilt(run))
+                  .forEach(run -> grades.add(run.grade()));
         }
         return grades.size();
     }

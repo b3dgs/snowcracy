@@ -16,9 +16,9 @@
  */
 package com.b3dgs.snowcracy.operation;
 
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.IntPredicate;
 import java.util.stream.IntStream;
@@ -35,7 +35,8 @@ import com.b3dgs.snowcracy.save.StateWriter;
 
 /**
  * Knows what is built among what the player planned. A lift is known by its two stations, a run by its line, snow
- * cannons by their model and their place: another name, level or mode does not make another one.
+ * cannons by their model and their place: another name, level or mode does not make another one. But a run made a ski
+ * route, or the opposite, is one more work.
  */
 public final class Works
 {
@@ -48,8 +49,8 @@ public final class Works
 
     /** The lifts built. */
     private final Set<Cable> lifts = new HashSet<>();
-    /** The lines of the runs built. */
-    private final Set<Path> runs = Collections.newSetFromMap(new IdentityHashMap<>());
+    /** The lines of the runs built, and whether each one is a ski route. */
+    private final Map<Path, Boolean> runs = new IdentityHashMap<>();
     /** The snow cannons built, all in the same mode. */
     private final Set<CannonLine> cannons = new HashSet<>();
 
@@ -70,7 +71,7 @@ public final class Works
     {
         clear();
         resort.lifts().forEach(lift -> lifts.add(Cable.of(resort, lift)));
-        resort.runs().forEach(run -> runs.add(run.path()));
+        resort.runs().forEach(this::build);
         resort.cannons().forEach(line -> cannons.add(line.with(CannonMode.AUTOMATIC)));
     }
 
@@ -103,7 +104,7 @@ public final class Works
         }
         for (final int index : file.getInts(RUNS_KEY))
         {
-            runs.add(resort.runs().get(index).path());
+            build(resort.runs().get(index));
         }
         for (final int index : file.getInts(CANNONS_KEY))
         {
@@ -121,6 +122,16 @@ public final class Works
     private static int[] find(int count, IntPredicate built)
     {
         return IntStream.range(0, count).filter(built).toArray();
+    }
+
+    /**
+     * Build a run.
+     * 
+     * @param run The run.
+     */
+    private void build(Run run)
+    {
+        runs.put(run.path(), Boolean.valueOf(run.grade().isRoute()));
     }
 
     /**
@@ -153,7 +164,7 @@ public final class Works
      */
     public boolean isBuilt(Run run)
     {
-        return runs.contains(run.path());
+        return Boolean.valueOf(run.grade().isRoute()).equals(runs.get(run.path()));
     }
 
     /**

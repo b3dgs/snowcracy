@@ -154,7 +154,7 @@ final class Legend
      * @param x Its place from the first text, in units.
      * @param row The number of its line, from 1.
      */
-    private void drawText(String key, double x, int row)
+    private void drawText(String key, double x, double row)
     {
         sheet.write(sheet.words().get(key),
                     sheet.fonts().regular(),
@@ -171,7 +171,7 @@ final class Legend
      * @param row The number of its line, from 1.
      * @return The placement.
      */
-    private Placement getSymbol(double x, int row)
+    private Placement getSymbol(double x, double row)
     {
         return Placement.at(left + x * sheet.unit(),
                             top + (row * ROW - 4) * sheet.unit(),
@@ -184,13 +184,25 @@ final class Legend
     private void drawGrades()
     {
         final GradeSymbol symbol = new GradeSymbol(sheet.pen());
+        final boolean routes = sheet.resort().runs().stream().anyMatch(run -> run.grade().isRoute());
+        // One more row in the same height, only once there is a ski route.
+        final double step = routes ? (double) ROWS / Grade.values().length : 1;
         for (final Grade grade : Grade.values())
         {
-            final int row = grade.ordinal() + 1;
+            if (grade.isRoute() && !routes)
+            {
+                continue;
+            }
+            final double row = (grade.ordinal() + 1) * step;
             sheet.pen().draw(Outline.line(0, 0, 26 / SYMBOL, 0),
                              getSymbol(0, row),
                              2.6 * sheet.unit(),
-                             grade.getColor());
+                             grade.isRoute() ? Sheet.BLACK : grade.getColor());
+            if (grade.isRoute())
+            {
+                sheet.pen().draw(Outline.line(2, 0, 9, 0), getSymbol(0, row), 2.6 * sheet.unit(), grade.getColor());
+                sheet.pen().draw(Outline.line(23, 0, 30, 0), getSymbol(0, row), 2.6 * sheet.unit(), grade.getColor());
+            }
             symbol.draw(grade, getSymbol(13, row));
             drawText(grade.getKey(), 34, row);
         }

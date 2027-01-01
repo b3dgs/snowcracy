@@ -55,7 +55,7 @@ public record Descent(List<GroundPoint> points)
      * 
      * @param legs The lifts and the parts of runs that are open.
      * @param town Where the town is.
-     * @return The way, <code>null</code> if no run is open.
+     * @return The way, <code>null</code> if no run is open. Ski routes are too dangerous in the dark.
      */
     static Descent find(List<Leg> legs, GroundPoint town)
     {
@@ -63,7 +63,7 @@ public record Descent(List<GroundPoint> points)
         final List<Leg> easy = new ArrayList<>();
         for (final Leg leg : legs)
         {
-            if (leg.isRun())
+            if (leg.isRun() && !leg.grade().isRoute())
             {
                 runs.add(leg);
                 if (leg.real() != Grade.BLACK && leg.grade() != Grade.BLACK)

@@ -688,7 +688,7 @@ public final class Budget
         }
         for (final Run run : plan.runs())
         {
-            cost += works.isBuilt(run) == built ? prices.getRunCost(run.profile().length()) : 0;
+            cost += works.isBuilt(run) == built ? prices.getRunCost(run.grade(), run.profile().length()) : 0;
         }
         for (final CannonLine line : plan.cannons())
         {

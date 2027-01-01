@@ -993,10 +993,10 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
             case EXIT -> end();
             case BUY, MERGE, OPEN_AREA -> take(command);
             case LINK -> getSeason().getLink().toggle();
-            case GREEN, BLUE, RED, BLACK -> planning.setGrade(command.getGrade());
+            case GREEN, BLUE, RED, BLACK, ROUTE -> planning.setGrade(command.getGrade(), getSeason()::isRunRemovable);
             case SUGGESTED ->
             {
-                planning.setGrade(null);
+                planning.setGrade(null, getSeason()::isRunRemovable);
                 planning.setLiftType(null, getSeason()::isLiftRemovable);
             }
             default -> change(command);

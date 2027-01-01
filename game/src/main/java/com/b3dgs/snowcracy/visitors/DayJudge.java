@@ -217,7 +217,7 @@ final class DayJudge
                 excess += skied * level.getExcess(leg.real());
                 danger += skied * (1 + RISK * level.getExcess(leg.real()) / shock)
                           * getSnow(leg, terrain, day, DayJudge::getRisk)
-                          * (rough ? ROUGH : 1);
+                          * (rough || leg.grade().isRoute() ? ROUGH : 1);
             }
             else if (Traffic.isQueued(leg))
             {

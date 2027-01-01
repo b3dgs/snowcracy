@@ -22,6 +22,7 @@ import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.snowcracy.guide.Spot;
 import com.b3dgs.snowcracy.numeric.Maths;
+import com.b3dgs.snowcracy.resort.Grade;
 
 /**
  * A button: an icon and a text on a plate, with a frame around it when it is the one in use.
@@ -259,7 +260,10 @@ final class Button
         }
         if (used)
         {
-            shapes.color(FRAME).width(FRAME_WIDTH).rectangle(commands, left, top, (float) width, height);
+            // A yellow frame is not seen around the yellow plate of the ski routes.
+            shapes.color(ground == Grade.ROUTE.getColor() ? Hud.PLATE : FRAME)
+                  .width(FRAME_WIDTH)
+                  .rectangle(commands, left, top, (float) width, height);
         }
     }
 }

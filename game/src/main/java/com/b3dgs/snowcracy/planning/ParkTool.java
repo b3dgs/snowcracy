@@ -57,7 +57,7 @@ public final class ParkTool
     {
         final RunPlace place = park == null ? null : picker.findRunPlace(x, y);
         site = place == null ? null : ParkSite.find(resort, place.getPoint());
-        problem = site == null ? ParkProblem.NONE : park.check(site);
+        problem = place == null ? ParkProblem.NONE : park.check(site);
         return site == null ? null : site.getPlace();
     }
 

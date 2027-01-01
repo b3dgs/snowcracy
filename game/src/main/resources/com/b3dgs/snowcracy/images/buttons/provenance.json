@@ -255,6 +255,17 @@
       ],
       "comment": "Icon of a button, the sign of a black run, a black diamond edged with white, drawn by scripts/generate-button-icons.py"
     },
+    "grade-route.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow 13.0.0",
+        "NumPy 2.5.3"
+      ],
+      "comment": "Icon of a button, the sign of a ski route, a yellow pole with dark bands edged with white, drawn by scripts/generate-button-icons.py"
+    },
     "type-rope-tow.png": {
       "author": "Byron 3D Games Studio",
       "source": "generated",

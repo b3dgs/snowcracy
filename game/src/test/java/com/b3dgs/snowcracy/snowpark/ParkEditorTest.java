@@ -24,7 +24,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
@@ -32,8 +34,11 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.snowcracy.map.Start;
 import com.b3dgs.snowcracy.map.TestArea;
+import com.b3dgs.snowcracy.resort.Grade;
 import com.b3dgs.snowcracy.resort.GroundPoint;
+import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.resort.ResortEditor;
+import com.b3dgs.snowcracy.resort.Run;
 import com.b3dgs.snowcracy.save.StateReader;
 import com.b3dgs.snowcracy.save.StateWriter;
 
@@ -215,5 +220,30 @@ final class ParkEditorTest
         assertFalse(read("{}").isPlaced());
         final String full = content.replaceAll("\"x\"\\s*:\\s*\\d+", "\"x\": 5");
         assertThrows(IllegalArgumentException.class, () -> read(full));
+    }
+
+    /**
+     * Test that a ski route has no snowpark.
+     */
+    @Test
+    void testRoute()
+    {
+        final Resort resort = TestArea.create(Start.DEVELOPED).getEditor().getResort();
+        final List<Run> routes = new ArrayList<>();
+        for (final Run run : resort.runs())
+        {
+            routes.add(new Run(run.name(), Grade.ROUTE, run.start(), run.end(), run.path(), run.profile()));
+        }
+        final GroundPoint place = resort.runs().get(0).path().getPoint(5);
+        assertNotNull(ParkSite.find(resort, place));
+        assertNull(ParkSite.find(new Resort(resort.name(),
+                                            resort.stations(),
+                                            resort.lifts(),
+                                            routes,
+                                            resort.services(),
+                                            resort.town(),
+                                            resort.peaks(),
+                                            resort.cannons()),
+                                 place));
     }
 }

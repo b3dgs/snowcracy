@@ -28,6 +28,8 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.snowcracy.Game;
+import com.b3dgs.snowcracy.economy.Prices;
 import com.b3dgs.snowcracy.map.Start;
 import com.b3dgs.snowcracy.map.TestArea;
 import com.b3dgs.snowcracy.panorama.Panorama;
@@ -547,5 +549,41 @@ final class ResortEditorTest
         final ResortEditor other = new ResortPlanner(TestArea.TERRAIN, panorama).createEditor(two);
 
         assertEquals(Problem.NONE, other.redraftLift(0, LiftType.CABLE_CAR).problem());
+    }
+
+    /**
+     * Test that a ski route is drawn when asked only, goes down any slope, and costs much less than a run.
+     */
+    @Test
+    void testRoute()
+    {
+        final RunDraft run = editor.draftRun(List.of(top, town), null);
+        assertFalse(run.grade().isRoute());
+        final RunDraft route = editor.draftRun(List.of(top, town), Grade.ROUTE);
+        assertEquals(Problem.NONE, route.problem());
+        assertEquals(Grade.ROUTE, route.grade());
+        editor.add(route);
+        assertEquals(Grade.ROUTE, editor.getResort().runs().get(0).grade());
+        final Prices prices = Prices.load(Game.createResources());
+        final double length = route.profile().length();
+        assertTrue(10 * prices.getRunCost(Grade.ROUTE, length) < prices.getRunCost(Grade.BLACK, length));
+    }
+
+    /**
+     * Test that a ski route has no snow cannons: none can be placed, and a run made one loses its own until the undo.
+     */
+    @Test
+    void testRouteCannons()
+    {
+        editor.add(editor.draftRun(List.of(top, town), null));
+        final Path path = editor.getResort().runs().get(0).path();
+        editor.add(editor.draftCannons(path, 0, 5, CannonType.LANCE, CannonMode.AUTOMATIC));
+        editor.setGrade(0, Grade.ROUTE);
+        assertTrue(editor.getResort().cannons().isEmpty());
+        final CannonDraft draft = editor.draftCannons(path, 0, 5, CannonType.LANCE, CannonMode.AUTOMATIC);
+        assertEquals(Problem.ROUTE, draft.problem());
+
+        editor.undo();
+        assertEquals(1, editor.getResort().cannons().size());
     }
 }
