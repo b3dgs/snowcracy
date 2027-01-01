@@ -35,10 +35,11 @@ import com.b3dgs.snowcracy.difficulty.Weight;
  * What the buildings of the town cost and offer, read from a file.
  * 
  * @param road The price of a cell of road, in Flakes.
+ * @param roadDays The days the works of a road last.
  * @param buildings What each type the player can build is.
  * @param needs The part of the people of each service who use it in a day.
  */
-public record TownRules(long road, Map<StructureType, Building> buildings, Map<Service, Double> needs)
+public record TownRules(long road, int roadDays, Map<StructureType, Building> buildings, Map<Service, Double> needs)
 {
     /** The format of the file. */
     public static final String FORMAT = "game.town";
@@ -65,6 +66,16 @@ public record TownRules(long road, Map<StructureType, Building> buildings, Map<S
                                                           .description("What a bed brings for a night, in Flakes.")
                                                           .min(0.0)
                                                           .defaultValue(0.0);
+    /** The works. */
+    private static final Parameter<Integer> DAYS = BUILDING.integer("days")
+                                                           .description("Days its works last.")
+                                                           .min(1)
+                                                           .required();
+    /** The works of a road. */
+    private static final Parameter<Integer> ROAD_DAYS = SCHEMA.integer("road_days")
+                                                              .description("Days the works of a road last.")
+                                                              .min(1)
+                                                              .required();
     /** The price of a road. */
     private static final Parameter<Integer> ROAD_PRICE = SCHEMA.integer("road")
                                                          .description("Price of a cell of road, in Flakes.")
@@ -115,18 +126,22 @@ public record TownRules(long road, Map<StructureType, Building> buildings, Map<S
         final Configuration file = new Configuration(root.asObject());
         HEADER.read(file);
         final int road = ROAD_PRICE.readInt(file);
+        final int roadDays = ROAD_DAYS.readInt(file);
         final Map<StructureType, Building> buildings = new EnumMap<>(StructureType.class);
         TYPES.forEach((type, member) ->
         {
             final Configuration building = member.read(file);
             buildings.put(type,
-                          new Building(PRICE.readInt(building), CAPACITY.readInt(building), RENT.readDouble(building)));
+                          new Building(PRICE.readInt(building),
+                                       CAPACITY.readInt(building),
+                                       RENT.readDouble(building),
+                                       DAYS.readInt(building)));
         });
         final Configuration uses = USES_KEY.read(file);
         final Map<Service, Double> needs = new EnumMap<>(Service.class);
         USES.forEach((service, member) -> needs.put(service, member.read(uses)));
         file.checkAllRead();
-        return new TownRules(road, buildings, needs);
+        return new TownRules(road, roadDays, buildings, needs);
     }
 
     /**
@@ -142,8 +157,9 @@ public record TownRules(long road, Map<StructureType, Building> buildings, Map<S
         buildings.forEach((type, building) -> weighed.put(type,
                                                           new Building((int) Math.round(building.price() * factor),
                                                                        building.capacity(),
-                                                                       building.rent())));
-        return new TownRules(Math.round(road * factor), weighed, needs);
+                                                                       building.rent(),
+                                                                       building.days())));
+        return new TownRules(Math.round(road * factor), roadDays, weighed, needs);
     }
 
     /**
@@ -203,8 +219,9 @@ public record TownRules(long road, Map<StructureType, Building> buildings, Map<S
      * @param price What the resort pays to have it, in Flakes: its owners pay the rest.
      * @param capacity The people it can take.
      * @param rent What a bed brings to the resort for a night, in Flakes.
+     * @param days The days its works last.
      */
-    public record Building(int price, int capacity, double rent)
+    public record Building(int price, int capacity, double rent, int days)
     {
         // Values only.
     }

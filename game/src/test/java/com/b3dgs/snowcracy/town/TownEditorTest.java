@@ -27,6 +27,7 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.snowcracy.Game;
+import com.b3dgs.snowcracy.construction.Progress;
 import com.b3dgs.snowcracy.save.StateReader;
 import com.b3dgs.snowcracy.save.StateWriter;
 
@@ -128,7 +129,6 @@ final class TownEditorTest
     {
         final Structure hotel = find(town, StructureType.HOTEL);
         final int beds = town.getAmenities().getCapacity(Service.BEDS);
-        final long value = town.getValue();
         final int changes = town.getChanges();
         town.add(hotel);
         assertTrue(town.getChanges() > changes);
@@ -141,9 +141,32 @@ final class TownEditorTest
         town.undo();
         assertNull(town.getPlan().getStructure(hotel.tx(), hotel.ty()));
         assertFalse(town.isUndoable());
+    }
 
+    /**
+     * Test that a building takes some days, starts in the works season only, and then opens.
+     */
+    @Test
+    void testWorks()
+    {
+        final Structure hotel = find(town, StructureType.HOTEL);
+        final int beds = town.getAmenities().getCapacity(Service.BEDS);
+        final long value = town.getValue();
         town.add(hotel);
-        town.build();
+        final int days = RULES.buildings().get(StructureType.HOTEL).days();
+        assertFalse(town.pass(false), "New works wait for the works season");
+        assertFalse(town.getProgress(hotel).isStarted());
+        assertFalse(town.pass(true));
+        assertEquals(new Progress(1, days), town.getProgress(hotel));
+        assertFalse(town.isBuilt(hotel));
+        assertTrue(town.isWorking());
+        for (int i = 2; i < days; i++)
+        {
+            assertFalse(town.pass(false), "What is started goes on");
+        }
+        assertTrue(town.pass(false));
+        assertNull(town.getProgress(hotel));
+        assertFalse(town.isWorking());
         assertTrue(town.isBuilt(hotel));
         assertFalse(town.isUndoable());
         assertEquals(0, town.getPlanned());
@@ -227,6 +250,7 @@ final class TownEditorTest
         town.add(pool);
         final List<Cell> ends = findRoad();
         town.add(town.draftRoad(ends.get(0), ends.get(1)));
+        town.pass(true);
         final StateWriter writer = new StateWriter();
         town.write(writer);
         final TownEditor other = new TownEditor(SEED, RULES, 1);
@@ -236,6 +260,9 @@ final class TownEditorTest
         assertEquals(town.getPlanned(), other.getPlanned());
         assertEquals(town.getValue(), other.getValue());
         assertFalse(other.isBuilt(pool));
+        assertEquals(1, other.getProgress(pool).done());
         assertFalse(other.isUndoable());
+        assertTrue(other.pass(false), "The road takes two days");
+        assertTrue(other.getPlannedRoads().isEmpty());
     }
 }

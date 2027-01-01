@@ -20,6 +20,7 @@ import java.util.List;
 
 import com.b3dgs.lionengine.StringTable;
 import com.b3dgs.snowcracy.nordic.NordicDay;
+import com.b3dgs.snowcracy.operation.Operation;
 import com.b3dgs.snowcracy.operation.Status;
 import com.b3dgs.snowcracy.planning.Planning;
 import com.b3dgs.snowcracy.resort.GroundPoint;
@@ -125,9 +126,11 @@ final class NordicText
                              round(Math.floor(trail.depth())),
                              round(nordic.getRules().depth())));
         }
-        else if (status == Status.PLANNED && season.isWinter())
+        else if (status == Status.PLANNED)
         {
-            lines.add(strings.get("status.planned_late"));
+            final Operation operation = season.getOperation();
+            final NordicTrail planned = operation.getResort().trails().get(index);
+            new WorkText(strings).add(lines, operation.getWorks().getProgress(planned), season.isWinter());
         }
         else if (status == Status.SEASON)
         {

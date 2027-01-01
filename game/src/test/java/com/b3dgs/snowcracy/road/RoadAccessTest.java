@@ -18,14 +18,18 @@ package com.b3dgs.snowcracy.road;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.snowcracy.Game;
 import com.b3dgs.snowcracy.map.PisteMap;
 import com.b3dgs.snowcracy.map.Start;
 import com.b3dgs.snowcracy.map.TestArea;
+import com.b3dgs.snowcracy.save.StateReader;
+import com.b3dgs.snowcracy.save.StateWriter;
 import com.b3dgs.snowcracy.season.SeasonRules;
 import com.b3dgs.snowcracy.terrain.Terrain;
 
@@ -109,6 +113,45 @@ final class RoadAccessTest
     }
 
     /**
+     * Let the works go on until they are finished.
+     */
+    private void finish()
+    {
+        while (road.getPlanned() > 0)
+        {
+            road.pass(true);
+        }
+        assertFalse(road.isWorking());
+    }
+
+    /**
+     * Test how long the works of a car park last, and that they go on after the works season once started.
+     */
+    @Test
+    void testWorks()
+    {
+        assertNull(road.getProgress(CarPark.VALLEY));
+        road.change(CarPark.VALLEY, 5);
+        assertFalse(road.pass(false));
+        assertFalse(road.getProgress(CarPark.VALLEY).isStarted());
+        final int days = road.getProgress(CarPark.VALLEY).days();
+        assertEquals(5, days);
+        road.pass(true);
+        final StateWriter file = new StateWriter();
+        road.write(file);
+        final RoadAccess again = new RoadAccess(RULES, map, () -> automatic);
+        again.read(new StateReader(new JsonReader().read(file.end(), "test").asObject()));
+        assertEquals(1, again.getProgress(CarPark.VALLEY).done());
+        for (int i = 1; i < days - 1; i++)
+        {
+            assertFalse(again.pass(false));
+            assertEquals(0, again.getBuilt(CarPark.VALLEY));
+        }
+        assertTrue(again.pass(false));
+        assertEquals(500, again.getBuilt(CarPark.VALLEY));
+    }
+
+    /**
      * Test that those without a place do not come, and that a car park away from the town takes them.
      */
     @Test
@@ -120,7 +163,7 @@ final class RoadAccessTest
         assertTrue(road.change(CarPark.VALLEY, 5));
         assertEquals(500, road.getPlanned(CarPark.VALLEY));
         assertEquals(0, road.getBuilt(CarPark.VALLEY));
-        road.build();
+        finish();
         assertEquals(800, road.open(create(RoadState.CLEAR, 800, 300)));
         assertEquals(500, road.getDay().getPeople(CarPark.VALLEY));
         assertEquals(500, road.getDay().riders());
@@ -137,7 +180,7 @@ final class RoadAccessTest
         final int before = road.open(create(RoadState.CLEAR, 3000, TOWN));
         final double queue = road.getDay().delay();
         road.change(CarPark.VALLEY, 10);
-        road.build();
+        finish();
         assertTrue(road.open(create(RoadState.CLEAR, 3000, TOWN)) > before);
         assertTrue(road.getDay().delay() < queue);
     }
@@ -149,7 +192,7 @@ final class RoadAccessTest
     void testShuttles()
     {
         road.change(CarPark.VALLEY, 6);
-        road.build();
+        finish();
         automatic = false;
         road.changeShuttles(-1);
         assertEquals(0, road.getShuttles());
@@ -179,7 +222,7 @@ final class RoadAccessTest
     void testHeights()
     {
         road.change(CarPark.HEIGHTS, 3);
-        road.build();
+        finish();
         road.open(new Morning(RoadState.CLEAR, 500, 0, 200, TOWN, 0, 0, false, true));
         assertEquals(300, road.getDay().heights());
         assertEquals(200, road.getDay().town());
@@ -202,7 +245,7 @@ final class RoadAccessTest
         assertTrue(road.change(CarPark.VALLEY, 1));
         assertEquals(RULES.getPrice(CarPark.VALLEY, RULES.step()), road.getPlanned());
         assertEquals(0, road.getValue());
-        road.build();
+        finish();
         assertEquals(0, road.getPlanned());
         assertEquals(RULES.getPrice(CarPark.VALLEY, RULES.step()), road.getValue());
         road.setWorks(() -> false);

@@ -25,8 +25,9 @@ import com.b3dgs.lionengine.Schema;
  * 
  * @param price The price of a place for one visitor, in Flakes.
  * @param most The most visitors whose cars it takes.
+ * @param days The days of works for each place.
  */
-public record CarParkRule(double price, int most)
+public record CarParkRule(double price, int most, double days)
 {
     /** The members of the file. */
     static final Schema SCHEMA = new Schema();
@@ -40,6 +41,11 @@ public record CarParkRule(double price, int most)
                                                              .description("Most visitors whose cars it takes.")
                                                              .min(0)
                                                              .required();
+    /** The works. */
+    private static final Parameter<Double> DAYS_KEY = SCHEMA.real("days")
+                                                            .description("Days of works for each visitor.")
+                                                            .min(0.0)
+                                                            .required();
 
     /**
      * Read the rule.
@@ -50,7 +56,7 @@ public record CarParkRule(double price, int most)
      */
     static CarParkRule read(Configuration file)
     {
-        return new CarParkRule(PRICE_KEY.readDouble(file), MOST_KEY.readInt(file));
+        return new CarParkRule(PRICE_KEY.readDouble(file), MOST_KEY.readInt(file), DAYS_KEY.readDouble(file));
     }
 
     /**
@@ -61,6 +67,6 @@ public record CarParkRule(double price, int most)
      */
     CarParkRule weigh(double factor)
     {
-        return new CarParkRule(price * factor, most);
+        return new CarParkRule(price * factor, most, days);
     }
 }
