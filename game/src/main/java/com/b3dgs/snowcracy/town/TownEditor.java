@@ -19,14 +19,19 @@ package com.b3dgs.snowcracy.town;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.function.LongPredicate;
 
+import com.b3dgs.snowcracy.construction.Progress;
+import com.b3dgs.snowcracy.construction.Schedule;
 import com.b3dgs.snowcracy.save.StateReader;
 import com.b3dgs.snowcracy.save.StateWriter;
 
 /**
- * The town of a resort, which the player changes. What is planned is built when the winter starts; until then it offers
+ * The town of a resort, which the player changes. What is planned takes some days of works; until then it offers
  * nothing. What is removed is gone at once.
  */
 public final class TownEditor // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|TrailingComment
@@ -43,10 +48,14 @@ public final class TownEditor // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCou
     private static final String Y_KEY = "y";
     /** The name of what tells that a building is built in a saved game. */
     private static final String BUILT_KEY = "built";
+    /** The name of the days of works done on a building in a saved game. */
+    private static final String DAYS_KEY = "days";
     /** The name of the roads built in a saved game. */
     private static final String ROADS_KEY = "roads";
     /** The name of the roads planned in a saved game. */
     private static final String PLANNED_ROADS_KEY = "planned_roads";
+    /** The name of the days of works done on them in a saved game. */
+    private static final String ROAD_DAYS_KEY = "planned_roads_days";
 
     /** The ground. */
     private final TownGround ground;
@@ -60,10 +69,14 @@ public final class TownEditor // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCou
     private boolean changed;
     /** The town as it will be. */
     private TownPlan plan;
-    /** The town at the last works: what is also in the plan is built. */
+    /** What is built: the rest of the plan is not yet. */
     private TownPlan built;
     /** What the town offers. */
     private Amenities amenities;
+    /** The works of the buildings. */
+    private final Schedule<Structure> buildingWorks = new Schedule<>();
+    /** The works of the roads. */
+    private final Schedule<Cell> roadWorks = new Schedule<>();
     /** The roads that are not built yet. */
     private List<Cell> plannedRoads = List.of();
     /** Counts the changes. */
@@ -94,6 +107,8 @@ public final class TownEditor // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCou
         built = new TownFounder(ground).found(development);
         changed = false;
         past.clear();
+        buildingWorks.clear();
+        roadWorks.clear();
         show(built);
     }
 
@@ -379,14 +394,97 @@ public final class TownEditor // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCou
     }
 
     /**
-     * Build what is planned, for good.
+     * Work for a day on what is planned. Once something is finished, nothing before it can be undone.
+     * 
+     * @param open Whether new works can start.
+     * @return <code>true</code> if something is finished.
      */
-    public void build()
+    public boolean pass(boolean open)
+    {
+        final Map<Structure, Integer> buildings = new HashMap<>();
+        for (final Structure structure : plan.getStructures())
+        {
+            if (!isBuilt(structure))
+            {
+                buildings.put(structure, Integer.valueOf(rules.buildings().get(structure.type()).days()));
+            }
+        }
+        final Map<Cell, Integer> roads = new HashMap<>();
+        plannedRoads.forEach(cell -> roads.put(cell, Integer.valueOf(rules.roadDays())));
+        final Set<Structure> newBuildings = buildingWorks.pass(buildings, open);
+        final Set<Cell> newRoads = roadWorks.pass(roads, open);
+        final boolean finished = !newBuildings.isEmpty() || !newRoads.isEmpty();
+        if (finished)
+        {
+            settle(newBuildings, newRoads);
+        }
+        else if (isWorking())
+        {
+            // The works are seen growing.
+            changes++;
+        }
+        return finished;
+    }
+
+    /**
+     * Keep the changes for good, when the works season is over: what was removed is gone.
+     */
+    public void settle()
+    {
+        settle(Set.of(), Set.of());
+    }
+
+    /**
+     * Keep the changes for good.
+     * 
+     * @param newBuildings The buildings that are finished.
+     * @param newRoads The roads that are finished.
+     */
+    private void settle(Set<Structure> newBuildings, Set<Cell> newRoads)
     {
         changed = isChanged();
-        built = plan;
+        final List<Structure> structures = new ArrayList<>();
+        for (final Structure structure : plan.getStructures())
+        {
+            if (isBuilt(structure) || newBuildings.contains(structure))
+            {
+                structures.add(structure);
+            }
+        }
+        final List<Cell> roads = new ArrayList<>();
+        for (final Cell cell : plan.getRoads())
+        {
+            if (isRoadBuilt(cell.tx(), cell.ty()) || newRoads.contains(cell))
+            {
+                roads.add(cell);
+            }
+        }
+        built = new TownPlan(roads, structures);
         past.clear();
         show(plan);
+    }
+
+    /**
+     * Tell whether works are in progress.
+     * 
+     * @return <code>true</code> if some are.
+     */
+    public boolean isWorking()
+    {
+        return !buildingWorks.isEmpty() || !roadWorks.isEmpty();
+    }
+
+    /**
+     * Get how far the works of a building are.
+     * 
+     * @param structure A building of the plan.
+     * @return The progress, <code>null</code> once it is built.
+     */
+    public Progress getProgress(Structure structure)
+    {
+        return isBuilt(structure) ? null
+                                  : new Progress(buildingWorks.getDone(structure),
+                                                 rules.buildings().get(structure.type()).days());
     }
 
     /**
@@ -403,9 +501,11 @@ public final class TownEditor // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCou
             part.put(X_KEY, structure.tx());
             part.put(Y_KEY, structure.ty());
             part.put(BUILT_KEY, isBuilt(structure));
+            part.put(DAYS_KEY, buildingWorks.getDone(structure));
         });
         file.put(ROADS_KEY, getRoads(true));
         file.put(PLANNED_ROADS_KEY, getRoads(false));
+        file.put(ROAD_DAYS_KEY, plannedRoads.stream().mapToInt(roadWorks::getDone).toArray());
     }
 
     /**
@@ -418,6 +518,8 @@ public final class TownEditor // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCou
     {
         final List<Structure> all = new ArrayList<>();
         final List<Structure> done = new ArrayList<>();
+        buildingWorks.clear();
+        roadWorks.clear();
         for (final StateReader part : file.getList(STRUCTURES_KEY))
         {
             final Structure structure = new Structure(part.getEnum(TYPE_KEY, StructureType.CHALETS),
@@ -428,10 +530,17 @@ public final class TownEditor // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCou
             {
                 done.add(structure);
             }
+            buildingWorks.set(structure, part.getInt(DAYS_KEY, 0));
         }
         final List<Cell> doneRoads = getCells(file.getInts(ROADS_KEY));
         final List<Cell> roads = new ArrayList<>(doneRoads);
-        roads.addAll(getCells(file.getInts(PLANNED_ROADS_KEY)));
+        final List<Cell> nextRoads = getCells(file.getInts(PLANNED_ROADS_KEY));
+        roads.addAll(nextRoads);
+        final int[] roadDays = file.getInts(ROAD_DAYS_KEY);
+        for (int i = 0; i < roadDays.length; i++)
+        {
+            roadWorks.set(nextRoads.get(i), roadDays[i]);
+        }
         final TownPlan next = new TownPlan(roads, all);
         if (!next.isLinked(ground.getRoad()))
         {

@@ -34,6 +34,7 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.snowcracy.Game;
 import com.b3dgs.snowcracy.map.MapView;
 import com.b3dgs.snowcracy.calendar.Pace;
+import com.b3dgs.snowcracy.construction.Progress;
 import com.b3dgs.snowcracy.difficulty.Difficulty;
 import com.b3dgs.snowcracy.difficulty.Weight;
 import com.b3dgs.snowcracy.map.PisteMap;
@@ -415,5 +416,42 @@ final class SavedGameTest
             pass(season, 1);
         }
         check(map, Start.EMPTY, season, 3);
+    }
+
+    /**
+     * Test that the works go on from where they were, and start again in a file that does not tell their days.
+     */
+    @Test
+    void testWorks()
+    {
+        final PisteMap map = TestArea.create(Start.DEVELOPED);
+        final Season season = TestArea.createSeason(map, false);
+        season.refresh();
+        pass(season, 3);
+        final Resort resort = map.getEditor().getResort();
+        final Progress progress = season.getOperation().getWorks().getProgress(resort, resort.lifts().get(0));
+        assertTrue(progress.isStarted());
+
+        final String text = new String(SavedGame.of(map, Start.DEVELOPED, season, List.of()).getData(),
+                                       StandardCharsets.UTF_8);
+        assertEquals(progress, getFirst(text));
+        final String older = text.replace("_days\"", "_other\"");
+        assertNotEquals(text, older);
+        assertEquals(new Progress(0, progress.days()), getFirst(older));
+        check(map, Start.DEVELOPED, season, 15);
+    }
+
+    /**
+     * Get the works on the first lift of a saved game.
+     * 
+     * @param text The text of the file.
+     * @return How far they are.
+     */
+    private static Progress getFirst(String text)
+    {
+        final AreaRequest request = read(text.getBytes(StandardCharsets.UTF_8));
+        final PisteMap map = request.createMap(SOURCE);
+        final Resort resort = map.getEditor().getResort();
+        return request.createSeason(map, RULES).getOperation().getWorks().getProgress(resort, resort.lifts().get(0));
     }
 }

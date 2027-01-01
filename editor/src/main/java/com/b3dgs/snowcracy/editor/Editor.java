@@ -31,6 +31,7 @@ import com.b3dgs.snowcracy.goals.GoalRules;
 import com.b3dgs.snowcracy.maintenance.MaintenanceRules;
 import com.b3dgs.snowcracy.nordic.NordicRules;
 import com.b3dgs.snowcracy.operation.OperationRules;
+import com.b3dgs.snowcracy.operation.WorkRules;
 import com.b3dgs.snowcracy.road.RoadRules;
 import com.b3dgs.snowcracy.snowmaking.SnowmakingRules;
 import com.b3dgs.snowcracy.snowpark.ParkRules;
@@ -75,6 +76,7 @@ public final class Editor implements EditorExtension
         registry.addFormat(Climate.FORMAT, Climate.SCHEMA, file -> Climate.read(file.root()));
         registry.addFormat(AvalancheRules.FORMAT, AvalancheRules.SCHEMA, file -> AvalancheRules.read(file.root()));
         registry.addFormat(OperationRules.FORMAT, OperationRules.SCHEMA, file -> OperationRules.read(file.root()));
+        registry.addFormat(WorkRules.FORMAT, WorkRules.SCHEMA, file -> WorkRules.read(file.root()));
         registry.addFormat(MaintenanceRules.FORMAT,
                            MaintenanceRules.SCHEMA,
                            file -> MaintenanceRules.read(file.root()));
