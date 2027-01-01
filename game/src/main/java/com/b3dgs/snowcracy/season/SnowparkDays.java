@@ -98,6 +98,17 @@ public final class SnowparkDays
     }
 
     /**
+     * Get the altitude of the middle of the snowpark.
+     * 
+     * @return The altitude, in meters, not a number while it is not on a run.
+     */
+    public double getAltitude()
+    {
+        final ParkSite site = editor.getSite();
+        return site == null ? Double.NaN : site.getAltitude(terrain);
+    }
+
+    /**
      * Get what the player plans in it.
      * 
      * @return The snowpark, placed or not: the days have to be {@link Season#refresh refreshed} after a change.

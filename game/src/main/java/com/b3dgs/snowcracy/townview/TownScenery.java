@@ -19,6 +19,7 @@ package com.b3dgs.snowcracy.townview;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.b3dgs.snowcracy.construction.Progress;
 import com.b3dgs.snowcracy.town.Structure;
 import com.b3dgs.snowcracy.town.TownEditor;
 import com.b3dgs.snowcracy.town.TownGround;
@@ -55,7 +56,7 @@ final class TownScenery
                 final Structure structure = plan.getStructure(tx, ty);
                 if (structure != null)
                 {
-                    add(structure, tx, ty, !town.isBuilt(structure));
+                    add(structure, tx, ty, getShare(town, structure));
                 }
                 else if (hasLamp(town, tx, ty))
                 {
@@ -64,7 +65,7 @@ final class TownScenery
                                        tx + ty,
                                        tx + 1 - ty,
                                        depth,
-                                       false));
+                                       1));
                 }
                 else if (plan.isFree(tx, ty) && town.getGround().getNature(tx, ty) > 0)
                 {
@@ -73,10 +74,23 @@ final class TownScenery
                                        tx + ty,
                                        tx + 1 - ty,
                                        depth,
-                                       false));
+                                       1));
                 }
             }
         }
+    }
+
+    /**
+     * Get the part of a building that is built.
+     * 
+     * @param town The town.
+     * @param structure The building.
+     * @return From 0 to 1.
+     */
+    private static double getShare(TownEditor town, Structure structure)
+    {
+        final Progress progress = town.getProgress(structure);
+        return progress == null ? 1 : progress.getShare();
     }
 
     /**
@@ -140,18 +154,18 @@ final class TownScenery
      * @param structure The building.
      * @param tx The column of the cell.
      * @param ty Its row.
-     * @param planned Whether the building is only planned.
+     * @param share The part of the building that is built, from 0 to 1.
      */
-    private void add(Structure structure, int tx, int ty, boolean planned)
+    private void add(Structure structure, int tx, int ty, double share)
     {
         final int last = structure.tx() + structure.type().getWidth() - 1;
         if (ty == structure.ty())
         {
-            items.add(createStrip(structure, tx - structure.tx(), planned));
+            items.add(createStrip(structure, tx - structure.tx(), share));
         }
         if (tx == last)
         {
-            items.add(createStrip(structure, structure.type().getWidth() + ty - structure.ty(), planned));
+            items.add(createStrip(structure, structure.type().getWidth() + ty - structure.ty(), share));
         }
     }
 
@@ -160,10 +174,10 @@ final class TownScenery
      * 
      * @param structure The building.
      * @param strip The index of the strip, from the left.
-     * @param planned Whether the building is only planned.
+     * @param share The part of the building that is built, from 0 to 1.
      * @return The strip.
      */
-    static Item createStrip(Structure structure, int strip, boolean planned)
+    static Item createStrip(Structure structure, int strip, double share)
     {
         final int width = structure.type().getWidth();
         return new Item(structure.type().ordinal(),
@@ -171,7 +185,7 @@ final class TownScenery
                         structure.tx() + structure.ty() + strip,
                         structure.tx() + width - structure.ty(),
                         structure.tx() - structure.ty() + (strip < width ? strip : 2 * width - 1 - strip),
-                        planned);
+                        share);
     }
 
     /**
@@ -192,9 +206,9 @@ final class TownScenery
      * @param across The place of its left side, in half cells.
      * @param down The place of its foot, in half cells.
      * @param depth The depth of its cell, the farthest first.
-     * @param planned Whether it is only planned.
+     * @param share The part of it that is built, from 0 to 1.
      */
-    record Item(int thing, int strip, int across, int down, int depth, boolean planned)
+    record Item(int thing, int strip, int across, int down, int depth, double share)
     {
         // Values only.
     }

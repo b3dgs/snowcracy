@@ -18,7 +18,6 @@ package com.b3dgs.snowcracy.hud;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 import com.b3dgs.lionengine.StringTable;
 import com.b3dgs.snowcracy.calendar.Calendar;
@@ -40,7 +39,6 @@ import com.b3dgs.snowcracy.snowmaking.CannonWork;
 import com.b3dgs.snowcracy.visitors.Attendance;
 import com.b3dgs.snowcracy.visitors.Reason;
 import com.b3dgs.snowcracy.visitors.Summary;
-import com.b3dgs.snowcracy.visitors.Traffic;
 import com.b3dgs.snowcracy.weather.SnowDay;
 import com.b3dgs.snowcracy.weather.SnowQuality;
 import com.b3dgs.snowcracy.weather.Weather;
@@ -62,14 +60,10 @@ final class SeasonText
     private static final String TONIGHT = "evening.tonight";
     /** The widest hour of the torches. */
     private static final String LATEST = "20";
-    /** The key of what waits for next summer. */
-    private static final String LATE = "status.planned_late";
     /** The kilowatt hours of a megawatt hour. */
     private static final double MEGA = 1000;
     /** The percents of a whole. */
     private static final double PERCENT = 100;
-    /** The seconds of a minute. */
-    private static final double MINUTE = 60;
     /** The key of the snow at the top. */
     private static final String TOP = "board.top";
     /** The key of the snow in the town. */
@@ -335,17 +329,6 @@ final class SeasonText
     }
 
     /**
-     * Get the last day of the works.
-     * 
-     * @param season The days.
-     * @return The day and the month.
-     */
-    String getEndOfWorks(Season season)
-    {
-        return getDay(season.getRules().calendar().works().last());
-    }
-
-    /**
      * Get the lines that tell why the time stopped.
      * 
      * @param season The days.
@@ -359,7 +342,7 @@ final class SeasonText
         {
             switch (season.getNotice())
             {
-                case START -> lines.add(format("notice.start", getEndOfWorks(season)));
+                case START -> lines.add(strings.get("notice.start"));
                 case WINTER_STARTS -> addStart(lines, season, resort);
                 case FIRST_RUNS -> lines.add(strings.get("notice.first_runs"));
                 case EVENT -> lines.add(strings.get("notice.event"));
@@ -421,9 +404,13 @@ final class SeasonText
             final Period period = season.getSnowmaking().getRules().season();
             lines.add(format(work.status().getKey(), getDay(period.first()), getDay(period.last())));
         }
-        else if (work.status() == CannonStatus.PLANNED && season.isWinter())
+        else if (work.status() == CannonStatus.PLANNED)
         {
-            lines.add(strings.get(LATE));
+            final Operation operation = season.getOperation();
+            new WorkText(strings).add(lines,
+                                      operation.getWorks()
+                                               .getProgress(operation.getResort().cannons().get(index)),
+                                      season.isWinter());
         }
         else
         {
@@ -454,9 +441,14 @@ final class SeasonText
                              round(Math.floor(operation.getDepth(index))),
                              round(operation.getNeeded(index))));
         }
-        else if (status == Status.PLANNED && season.isWinter())
+        else if (status == Status.PLANNED)
         {
-            lines.add(strings.get(LATE));
+            final Resort resort = operation.getResort();
+            new WorkText(strings).add(lines,
+                                      selection.lift() ? operation.getWorks()
+                                                                  .getProgress(resort, resort.lifts().get(index))
+                                                       : operation.getWorks().getProgress(resort.runs().get(index)),
+                                      season.isWinter());
         }
         else if (status == Status.SEASON)
         {
@@ -490,7 +482,7 @@ final class SeasonText
             lines.add(getNight());
             if (!selection.lift())
             {
-                new GroomingText(strings).add(lines, season, selection.index());
+                new CrowdingText(strings).addRun(lines, season, selection.index());
             }
         }
         else
@@ -640,24 +632,17 @@ final class SeasonText
      */
     private void addSkiers(List<String> lines, Season season, Selection selection)
     {
-        final Traffic traffic = season.getVisitors().getTraffic();
+        final CrowdingText skiers = new CrowdingText(strings);
         final int index = selection.index();
         if (selection.lift())
         {
-            lines.add(format("status.queue",
-                             round(traffic.getWait(index) / MINUTE),
-                             CardText.group(Math.round(traffic.getLoad(index)))));
-            new CrowdingText(strings).addLift(lines, traffic.getCrowding(), index);
+            skiers.addLift(lines, season, index);
         }
         else
         {
-            final String side = season.getOperation().getExposure(index).name().toLowerCase(Locale.ENGLISH);
-            lines.add(format("status.skiers",
-                             CardText.group(Math.round(traffic.getFlow(index))),
-                             strings.get("exposure." + side)));
+            skiers.addFlow(lines, season, index);
             lines.add(getSnow(season, index));
-            new CrowdingText(strings).addRun(lines, traffic.getCrowding(), index);
-            new GroomingText(strings).add(lines, season, index);
+            skiers.addRun(lines, season, index);
         }
     }
 

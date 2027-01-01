@@ -85,7 +85,7 @@ final class VisitorsTest
     /** Changes the resort. */
     private final ResortEditor editor = TestArea.create(Start.DEVELOPED).getEditor();
     /** What is built. */
-    private final Works works = new Works();
+    private final Works works = new Works(SeasonRules.load(Game.createResources()).works());
     /** What is open. */
     private final Operation operation = new Operation(terrain,
                                                       RULES.operation(),

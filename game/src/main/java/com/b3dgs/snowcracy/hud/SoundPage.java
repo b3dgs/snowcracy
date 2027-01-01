@@ -201,6 +201,17 @@ final class SoundPage
     }
 
     /**
+     * Tell whether a button is there and does nothing now.
+     * 
+     * @param command Its command.
+     * @return <code>true</code> if so.
+     */
+    boolean isOff(Command command)
+    {
+        return row.isOff(command);
+    }
+
+    /**
      * Draw the buttons.
      * 
      * @param commands The frame.

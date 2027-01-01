@@ -25,8 +25,9 @@ package com.b3dgs.snowcracy.traffic;
  * @param used The part of the places that are taken, from 0 to 1.
  * @param lot Whether the car park is drawn under the sign.
  * @param snow Whether it is under the snow.
+ * @param works The part of its works that is done, from 0 to 1, negative without any.
  */
-record Sign(double x, double y, int places, double used, boolean lot, boolean snow)
+record Sign(double x, double y, int places, double used, boolean lot, boolean snow, double works)
 {
     // Values only.
 }

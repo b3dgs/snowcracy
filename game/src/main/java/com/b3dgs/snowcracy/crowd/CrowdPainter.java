@@ -65,23 +65,14 @@ public final class CrowdPainter
     /** The width of an edge, in sides of a skier. */
     private static final double EDGE_WIDTH = 0.08;
 
-    /** The color of a trail: a lamp at dusk, seen on the snow as on a run of any level. */
-    private static final int TRAIL = 0xFF9A1F;
-    /** How much the newest part of a trail is seen, from 0 to 255. */
-    private static final int TRAIL_ALPHA = 230;
-    /** The bits of a color before its opacity. */
-    private static final int OPACITY = 24;
-    /** The width of a trail, in shares of a skier. */
-    private static final double TRAIL_WIDTH = 0.2;
-    /** The width of the thinnest trail, in pixels: it stands out of the line of a run. */
-    private static final double THIN = 2;
-
     /** The skiers. */
     private final Crowd crowd;
     /** Their pictures. */
     private final Outfits outfits;
     /** Where the one that is drawn is. */
     private final Spot spot = new Spot();
+    /** Draws the trails the fast ones leave. */
+    private final StreakPainter streaks;
     /** Draws the glass over those on the moving carpets. */
     private final TunnelPainter tunnels = new TunnelPainter();
     /** The column drawn, in pixels. */
@@ -101,6 +92,7 @@ public final class CrowdPainter
         super();
         this.crowd = crowd;
         outfits = new Outfits(files, textures);
+        streaks = new StreakPainter(textures);
     }
 
     /**
@@ -119,7 +111,7 @@ public final class CrowdPainter
             final int side = getSide(unit);
             final boolean near = camera.getCloseness() >= CLICKED;
             outfits.setSize(side);
-            drawTrails(commands, shapes, camera, side);
+            streaks.draw(commands, camera, crowd, unit);
             for (int i = 0; i < crowd.getWalkers().size(); i++)
             {
                 final Walker walker = crowd.getWalkers().get(i);
@@ -200,6 +192,7 @@ public final class CrowdPainter
     public void close()
     {
         outfits.close();
+        streaks.close();
     }
 
     /**
@@ -277,8 +270,20 @@ public final class CrowdPainter
         {
             final int outfit = walker.getOutfit(member, Outfits.ADULTS, Outfits.CHILDREN);
             final int gear = walker.isBoarder(member) ? Outfits.BOARD : Outfits.SKIS;
-            outfits.draw(commands, outfit, getPose(), gear, x, y, alpha);
+            outfits.draw(commands, outfit, getPose(), gear, x, y, alpha * getShare(walker));
         }
+    }
+
+    /**
+     * Get how much of the skier is left where a trail takes its place: the one followed is always seen.
+     * 
+     * @param walker The party.
+     * @return From 0 to 1.
+     */
+    private double getShare(Walker walker)
+    {
+        final boolean skiing = spot.family == null && !spot.waiting;
+        return skiing && walker.getParty() != crowd.getFollowed() ? 1 - crowd.getStreaks().getStrength() : 1;
     }
 
     /**
@@ -330,51 +335,6 @@ public final class CrowdPainter
                              (float) (top + 2 * edge),
                              (float) (width - 2 * edge),
                              (float) (width / 2 - edge));
-    }
-
-    /**
-     * Draw where those who are too fast to be followed come from.
-     * 
-     * @param commands The frame.
-     * @param shapes Draws shapes.
-     * @param camera How the map is seen.
-     * @param side The side of a skier, in pixels.
-     */
-    private void drawTrails(CommandBuffer commands, Shapes shapes, MapCamera camera, int side)
-    {
-        shapes.width((float) Math.max(THIN, TRAIL_WIDTH * side));
-        for (int i = 0; i < crowd.getWalkers().size(); i++)
-        {
-            final Walker walker = crowd.getWalkers().get(i);
-            drawTrail(commands, shapes, camera, walker.getTrail(), walker.getAlpha() * crowd.getAlpha());
-        }
-    }
-
-    /**
-     * Draw where somebody too fast to be followed comes from.
-     * 
-     * @param commands The frame.
-     * @param shapes Draws the shapes, with the width of the trail.
-     * @param camera How the map is seen.
-     * @param trail The last places.
-     * @param alpha How much it is seen, from 0 to 1.
-     */
-    private static void drawTrail(CommandBuffer commands,
-                                  Shapes shapes,
-                                  MapCamera camera,
-                                  Trail trail,
-                                  double alpha)
-    {
-        for (int i = 1; i < trail.getCount(); i++)
-        {
-            final int seen = (int) (TRAIL_ALPHA * alpha * i / (Trail.MOST - 1));
-            shapes.color(seen << OPACITY | TRAIL)
-                  .line(commands,
-                        (float) (camera.getLeft() + trail.getX(i - 1) * camera.getScale()),
-                        (float) (camera.getTop() + trail.getY(i - 1) * camera.getScale()),
-                        (float) (camera.getLeft() + trail.getX(i) * camera.getScale()),
-                        (float) (camera.getTop() + trail.getY(i) * camera.getScale()));
-        }
     }
 
     /**

@@ -54,6 +54,21 @@ record InnerScreens(TownScreen town, ParkScreen park)
     }
 
     /**
+     * Get the altitude of the place shown.
+     * 
+     * @param season The days.
+     * @return The altitude, in meters, not a number on the map.
+     */
+    double getAltitude(Season season)
+    {
+        if (park.isOpen())
+        {
+            return season.getPark().getAltitude();
+        }
+        return town.isOpen() ? season.getTown().altitude() : Double.NaN;
+    }
+
+    /**
      * Let the time pass in the place shown.
      * 
      * @param place Its screen.
@@ -68,6 +83,17 @@ record InnerScreens(TownScreen town, ParkScreen park)
         season.getEvening().watch(town.isOpen() ? Act.FIREWORKS : null);
         season.update(stepSeconds, place.isPlacing());
         return season.getBudget().isLost() && !lost;
+    }
+
+    /**
+     * Set the keys told by the explanations of the buttons.
+     * 
+     * @param keys Gives the name of the key of a button.
+     */
+    void setKeys(KeyNames keys)
+    {
+        town.setKeys(keys);
+        park.setKeys(keys);
     }
 
     /**

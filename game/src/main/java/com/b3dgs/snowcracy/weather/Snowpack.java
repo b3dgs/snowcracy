@@ -42,6 +42,8 @@ public final class Snowpack
     private static final String BOUGHS_KEY = "boughs";
     /** The name in a saved game of: hard. */
     private static final String HARD_KEY = "hard";
+    /** The snow that makes the ground white, in centimeters. */
+    private static final double WHITE = 5;
     /** The height of a band, in meters. */
     private static final double BAND = 50;
     /** The exposures. */
@@ -155,6 +157,24 @@ public final class Snowpack
     public double getDepth(double altitude, Exposure exposure)
     {
         return read(depths, altitude, exposure);
+    }
+
+    /**
+     * Get the altitude from which the ground is white.
+     * 
+     * @param exposure The direction the slope looks at.
+     * @return The altitude, in meters, infinite without snow.
+     */
+    public double getLine(Exposure exposure)
+    {
+        for (int band = 0; band < bands; band++)
+        {
+            if (depths[exposure.ordinal() * bands + band] >= WHITE)
+            {
+                return base + band * BAND;
+            }
+        }
+        return Double.POSITIVE_INFINITY;
     }
 
     /**

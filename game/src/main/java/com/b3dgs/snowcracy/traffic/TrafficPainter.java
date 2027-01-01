@@ -23,6 +23,8 @@ import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceKey;
+import com.b3dgs.snowcracy.construction.Progress;
+import com.b3dgs.snowcracy.construction.WorkBar;
 import com.b3dgs.snowcracy.crowd.CrowdPainter;
 import com.b3dgs.snowcracy.crowd.PictureFiles;
 import com.b3dgs.snowcracy.crowd.PictureSheet;
@@ -77,6 +79,10 @@ public final class TrafficPainter
     private static final double DEPTH = 0.03;
     /** The blue of the signs. */
     private static final int BLUE = 0xFF1F57B8;
+    /** How high the bar of the works is over the middle of a sign, in halves of its side. */
+    private static final double BAR_RISE = 1.9;
+    /** The size of a unit of this bar, in halves of the side of a sign. */
+    private static final double BAR = 0.13;
     /** The color of a sign without any car park. */
     private static final int PLANNED = 0xFF7888A0;
     /** The white of the signs. */
@@ -147,17 +153,18 @@ public final class TrafficPainter
         for (final CarPark park : CarPark.values())
         {
             final int places = road.getBuilt(park);
-            if (map.has(park) && (all || places > 0))
+            final Progress works = road.getProgress(park);
+            if (map.has(park) && (all || places > 0 || works != null))
             {
                 final double altitude = map.getAltitude(park);
                 final boolean snow = season.getSnowpack().getDepth(altitude, season.getTown().exposure()) > DEPTH;
-                add(map.getPlace(park), places, day.getPeople(park), places > 0, snow);
+                add(map.getPlace(park), places, day.getPeople(park), places > 0, snow, works);
             }
         }
         if (all)
         {
             final Parking town = Parking.of(season.getTownEditor(), road.getRules().walk());
-            add(map.getTown(), town.places(), day.town(), false, false);
+            add(map.getTown(), town.places(), day.town(), false, false, null);
         }
     }
 
@@ -169,15 +176,17 @@ public final class TrafficPainter
      * @param used Those who left theirs there.
      * @param lot Whether the car park is drawn.
      * @param snow Whether it is under the snow.
+     * @param works How far its works are, <code>null</code> without any.
      */
-    private void add(GroundPoint point, int places, int used, boolean lot, boolean snow)
+    private void add(GroundPoint point, int places, int used, boolean lot, boolean snow, Progress works)
     {
         signs.add(new Sign(view.getX(point),
                            view.getY(point),
                            places,
                            Math.min(1, used / Math.max(1.0, places)),
                            lot,
-                           snow));
+                           snow,
+                           works == null ? -1 : works.getShare()));
     }
 
     /**
@@ -307,6 +316,10 @@ public final class TrafficPainter
         final double y = Math.rint(getMiddle(camera, sign));
         final double foot = camera.getTop() + sign.y() * camera.getScale();
         ParkSign.draw(commands, shapes, x, y, half, foot, sign.places() > 0 ? BLUE : PLANNED);
+        if (sign.works() >= 0)
+        {
+            WorkBar.draw(commands, shapes, x, y - half * BAR_RISE, half * BAR, sign.works());
+        }
         if (sign.places() > 0)
         {
             final double top = y + half * ParkSign.EDGE;

@@ -120,10 +120,10 @@ holidays and attendance, what is open or closed, available workers, the layout a
   beautiful to look at, and fireworks after it.
 - **REQ-55 Danger of avalanches.** The risk level of the day is shown close to the weather, as on the international scale.
 - **REQ-57 Avalanches on the map.** The player sees avalanches come down the mountain, as an effect.
-- **REQ-59 Snow and grooming of each run.** The map shows the quality of the snow of each run and how much it needs the groomers. The
-  need rises a lot with the snowfall, the rain, the sun and the heat.
 - **REQ-58 Crowding.** The map shows over each run how dense its skiers are, over each lift how full it is, and how crowded the snowpark is.
   Too many skiers raise the risk of accidents.
+- **REQ-59 Snow and grooming of each run.** The map shows the quality of the snow of each run and how much it needs the groomers. The
+  need rises a lot with the snowfall, the rain, the sun and the heat.
 
 ### Skiers
 
@@ -190,8 +190,9 @@ holidays and attendance, what is open or closed, available workers, the layout a
 - **P-04 First calendar** for REQ-40: an invented northern one, in a data file. The game starts on 15 November, the
   winter season goes from 1 December to 25 April, and the works take the rest of the year. School holidays: Christmas,
   winter, spring and summer.
-- **P-05 Works.** Everything planned is built at once when the winter starts, and what is built is removed only in the
-  works season. The time stops at the start and at the end of the winter.
+- **P-05 Works.** Everything planned takes 1 to 14 days, all at the same time, and is paid when finished. The works start in the works season
+  only and those started go on in winter. What is built is removed only in the works season. The map and the town show
+  how far each one is ([Works](game.md#works)). The time stops at the start and at the end of the winter.
 - **P-06 Automatic opening** for REQ-60: a run opens with 20 cm of snow, a drag lift with 10 cm, and each type of lift
   stops in its own wind, from 55 to 90 km/h.
 - **P-07 Forecast.** The player knows the weather of the three next days, and it is always right.
@@ -211,8 +212,8 @@ holidays and attendance, what is open or closed, available workers, the layout a
   6 000 of staying, with 4 000 beds. A developed resort gets 20 000 to 170 000 people a winter. The reputation starts at
   50 % and follows the satisfaction of those who go home.
 - **P-13 Skiers on the map** for REQ-51: at most 160 parties are drawn, 30 times faster than real ones at the normal
-  speed and 60 times faster still at the fast one, with a trail behind them. They are hidden when the days fly by, and
-  the player follows one with a click, only from close enough.
+  speed and 60 times faster still at the fast one, where those who ski down become smooth colored trails. They are
+  hidden when the days fly by, and the player follows one with a click, only from close enough.
 - **P-14 Satisfaction** for REQ-26 and REQ-50: the level of the runs and the queues weigh a quarter each, the weather a
   fifth, the variety and the snow the rest. There are about 1.2 accidents for 1 000 skiers a day on runs of their level,
   more on harder ones and on ice.
@@ -257,7 +258,7 @@ holidays and attendance, what is open or closed, available workers, the layout a
   the weather and the light of the same day. The player opens it with a button, and the time goes on.
 - **P-41 What the town gives** for REQ-30, REQ-42 and REQ-60: 13 buildings with seven services. Beds and places to park
   limit how many visitors come, the others change their satisfaction and what they spend. Buildings are planned at any
-  time and built when the winter starts, as lifts are, beside a road. Nothing has to be managed after that.
+  time and built in some days of works, as lifts are, beside a road. Nothing has to be managed after that.
 - **P-42 Town at the start** for REQ-11: a village of about 1100 beds on an empty mountain, a town of about 4100 beds
   with a whole resort, and in between for the shares in between (P-31). With the village only, a large mountain has about half of the visitors it could have.
 - **P-43 Town on the piste map** for REQ-22 and REQ-30: the town painted at the bottom of the map has more or fewer

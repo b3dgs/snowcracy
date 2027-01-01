@@ -96,7 +96,7 @@ final class CrowdSignTest
         gauges.setSnow(season.getSnowDay(), 12);
         gauges.setTraffic(season.getVisitors().getTraffic());
         gauges.show(map.getEditor().getResort(), season.getOperation(), view);
-        gauges.draw(commands, shapes, 0, 0, 1, 1);
+        gauges.drawBars(commands, shapes, 0, 0, 1, 1);
         assertTrue(commands.size() > 0);
 
         final int before = commands.size();

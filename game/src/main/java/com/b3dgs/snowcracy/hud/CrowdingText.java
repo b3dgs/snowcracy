@@ -17,15 +17,20 @@
 package com.b3dgs.snowcracy.hud;
 
 import java.util.List;
+import java.util.Locale;
 
 import com.b3dgs.lionengine.StringTable;
+import com.b3dgs.snowcracy.season.Season;
 import com.b3dgs.snowcracy.visitors.DayCrowding;
+import com.b3dgs.snowcracy.visitors.Traffic;
 
 /**
- * Tells how crowded a lift or a run is.
+ * Tells about the skiers of a lift or of a run that is open.
  */
 final class CrowdingText
 {
+    /** The seconds of a minute. */
+    private static final double MINUTE = 60;
     /** The percents in a whole. */
     private static final double PERCENT = 100;
     /** The tenths in one. */
@@ -46,27 +51,63 @@ final class CrowdingText
     }
 
     /**
-     * Tell how full an open lift is.
+     * Tell how long the skiers wait for a lift, and how full it is.
      * 
      * @param lines The lines, completed.
-     * @param crowding Where the skiers are.
+     * @param season The days.
      * @param index The index of the lift.
      */
-    void addLift(List<String> lines, DayCrowding crowding, int index)
+    void addLift(List<String> lines, Season season, int index)
     {
+        final Traffic traffic = season.getVisitors().getTraffic();
+        final DayCrowding crowding = traffic.getCrowding();
+        lines.add(format("status.queue",
+                         Long.toString(Math.round(traffic.getWait(index) / MINUTE)),
+                         CardText.group(Math.round(traffic.getLoad(index)))));
         lines.add(format("crowding.lift",
                          Long.toString(Math.round(crowding.getUse(index) * PERCENT)),
                          strings.get(crowding.getLift(index).getKey())));
     }
 
     /**
-     * Tell how close the skiers of an open run are, how close they can be, and what too many of them change.
+     * Tell how many skiers go down a run, and the side it faces.
+     * 
+     * @param lines The lines, completed.
+     * @param season The days.
+     * @param index The index of the run.
+     */
+    void addFlow(List<String> lines, Season season, int index)
+    {
+        final String side = season.getOperation().getExposure(index).name().toLowerCase(Locale.ENGLISH);
+        lines.add(format("status.skiers",
+                         CardText.group(Math.round(season.getVisitors().getTraffic().getFlow(index))),
+                         strings.get("exposure." + side)));
+    }
+
+    /**
+     * Tell how crowded an open run is during the day, then how much it needs the groomers.
+     * 
+     * @param lines The lines, completed.
+     * @param season The days.
+     * @param index The index of the run.
+     */
+    void addRun(List<String> lines, Season season, int index)
+    {
+        if (!season.isNight())
+        {
+            addDensity(lines, season.getVisitors().getTraffic().getCrowding(), index);
+        }
+        new GroomingText(strings).add(lines, season, index);
+    }
+
+    /**
+     * Tell how close the skiers of a run are, how close they can be, and what too many of them change.
      * 
      * @param lines The lines, completed.
      * @param crowding Where the skiers are.
      * @param index The index of the run.
      */
-    void addRun(List<String> lines, DayCrowding crowding, int index)
+    private void addDensity(List<String> lines, DayCrowding crowding, int index)
     {
         lines.add(format("crowding.run",
                          Long.toString(Math.round(crowding.getDensity(index))),

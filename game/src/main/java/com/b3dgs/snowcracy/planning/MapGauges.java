@@ -26,8 +26,8 @@ import com.b3dgs.snowcracy.visitors.Traffic;
 import com.b3dgs.snowcracy.weather.SnowDay;
 
 /**
- * What the map tells of the state of the lifts and of the runs: the gauges of the lifts, the badges of the runs
- * and the riders of the snowpark.
+ * What the map tells of the state of the lifts and of the runs: how far the works are,
+ * the gauges of the lifts, the badges of the runs and the riders of the snowpark.
  */
 public final class MapGauges
 {
@@ -40,8 +40,8 @@ public final class MapGauges
     /** The color of this edge. */
     private static final int EDGE = 0xFF14161E;
 
-    /** The life left of the lifts. */
-    private final LiftGauges lifts = new LiftGauges();
+    /** How far the works are, and the life left of the lifts. */
+    private final WorkMarks works = new WorkMarks();
     /** The snow of the runs, and how much they need the groomers. */
     private final RunBadges runs = new RunBadges();
     /** The snow of the day, <code>null</code> until it is known. */
@@ -86,12 +86,12 @@ public final class MapGauges
      */
     void clear()
     {
-        lifts.clear();
+        works.clear();
         runs.clear();
     }
 
     /**
-     * Set the gauges of the lifts that are built and the badges of the open runs.
+     * Set the works, the gauges of the lifts that are built and the badges of the open runs.
      * 
      * @param resort The resort.
      * @param operation What is open, and the state of the lifts and of the runs.
@@ -99,7 +99,7 @@ public final class MapGauges
      */
     void show(Resort resort, Operation operation, MapView view)
     {
-        lifts.show(resort, operation, crowding, view);
+        works.show(resort, operation, crowding, view);
         if (snow != null)
         {
             runs.show(resort, operation, snow, hour, crowding, view);
@@ -107,7 +107,7 @@ public final class MapGauges
     }
 
     /**
-     * Draw the gauges.
+     * Draw the dashes on what is left to build.
      * 
      * @param commands The commands of the frame.
      * @param shapes The shapes.
@@ -116,10 +116,25 @@ public final class MapGauges
      * @param scale The size of a pixel of the picture on the display.
      * @param unit The size of a unit of the map on the display.
      */
-    void draw(CommandBuffer commands, Shapes shapes, double left, double top, double scale, double unit)
+    void drawLines(CommandBuffer commands, Shapes shapes, double left, double top, double scale, double unit)
+    {
+        works.drawLines(commands, shapes, left, top, scale, unit);
+    }
+
+    /**
+     * Draw the gauges, the bars of the works over them.
+     * 
+     * @param commands The commands of the frame.
+     * @param shapes The shapes.
+     * @param left The left of the picture on the display.
+     * @param top The top of the picture on the display.
+     * @param scale The size of a pixel of the picture on the display.
+     * @param unit The size of a unit of the map on the display.
+     */
+    void drawBars(CommandBuffer commands, Shapes shapes, double left, double top, double scale, double unit)
     {
         runs.draw(commands, shapes, left, top, scale, unit);
-        lifts.draw(commands, shapes, left, top, scale, unit);
+        works.drawBars(commands, shapes, left, top, scale, unit);
     }
 
     /**

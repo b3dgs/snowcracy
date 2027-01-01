@@ -25,6 +25,7 @@ import java.util.Set;
 
 import com.b3dgs.lionengine.RandomSource;
 import com.b3dgs.snowcracy.map.MapView;
+import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.resort.GroundPoint;
 import com.b3dgs.snowcracy.resort.LiftFamily;
 import com.b3dgs.snowcracy.visitors.Leg;
@@ -83,8 +84,8 @@ public final class Crowd
     private boolean deserted;
     /** Whether nobody came yet since the night. */
     private boolean rested;
-    /** Where somebody is, for the trails. */
-    private final Spot place = new Spot();
+    /** The trails they leave when they are too fast to be followed. */
+    private final Streaks streaks = new Streaks();
 
     /**
      * Create an empty crowd.
@@ -178,6 +179,7 @@ public final class Crowd
             }
         }
         rested &= night || walkers.isEmpty();
+        streaks.update(seconds, haste >= TRAILED && !paused);
     }
 
     /**
@@ -218,6 +220,26 @@ public final class Crowd
     List<Walker> getWalkers()
     {
         return walkers;
+    }
+
+    /**
+     * Get the trails they leave when they are too fast to be followed.
+     * 
+     * @return The trails.
+     */
+    Streaks getStreaks()
+    {
+        return streaks;
+    }
+
+    /**
+     * Get the lines of the legs.
+     * 
+     * @return The line of each leg.
+     */
+    Track[] getTracks()
+    {
+        return tracks;
     }
 
     /**
@@ -322,11 +344,8 @@ public final class Crowd
                 tunnels.add(tracks[i]);
             }
         }
-        walkers.forEach(walker ->
-        {
-            walker.change(indexes);
-            walker.getTrail().clear();
-        });
+        walkers.forEach(walker -> walker.change(indexes));
+        streaks.open(tracks);
     }
 
     /**
@@ -426,17 +445,39 @@ public final class Crowd
         final int moves = Math.max(1, (int) Math.ceil(time / LONGEST));
         for (int i = 0; i < moves; i++)
         {
+            final int leg = walker.getLeg();
+            final double before = walker.getTime();
             walker.pass(time / moves);
+            final double after = walker.getTime();
             move(walker);
-            if (trailed && walker.getLeg() != Walker.NONE)
+            if (trailed && leg != Walker.NONE)
             {
-                locate(walker, 0, place);
-                walker.getTrail().add(place.x, place.y);
+                mark(walker, leg, before, after);
+                if (walker.getLeg() != leg)
+                {
+                    mark(walker, walker.getLeg(), 0, walker.getTime());
+                }
             }
-            else
-            {
-                walker.getTrail().clear();
-            }
+        }
+    }
+
+    /**
+     * Leave a trail on a part of a leg, when it is a run.
+     * 
+     * @param walker The party.
+     * @param leg The index of the leg, {@link Walker#NONE} for the town.
+     * @param from The time on it before, in seconds of the normal speed, under 0 in the queue.
+     * @param to The time on it after.
+     */
+    private void mark(Walker walker, int leg, double from, double to)
+    {
+        if (leg != Walker.NONE && to > 0 && legs[leg].isRun())
+        {
+            final double whole = getTime(walker, leg);
+            streaks.pass(leg,
+                         walker.getParty().getNumber(),
+                         Maths.clamp(from / whole, 0, 1),
+                         Maths.clamp(to / whole, 0, 1));
         }
     }
 

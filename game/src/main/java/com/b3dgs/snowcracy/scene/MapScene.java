@@ -30,7 +30,6 @@ import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.runtime.Scene;
 import com.b3dgs.snowcracy.audio.Soundscape;
-import com.b3dgs.snowcracy.calendar.DayHours;
 import com.b3dgs.snowcracy.evening.Act;
 import com.b3dgs.snowcracy.hud.Command;
 import com.b3dgs.snowcracy.hud.Hud;
@@ -45,7 +44,6 @@ import com.b3dgs.snowcracy.setup.NewGame;
 import com.b3dgs.snowcracy.strings.Strings;
 import com.b3dgs.snowcracy.viewer.MapViewer;
 import com.b3dgs.snowcracy.viewer.Workers;
-import com.b3dgs.snowcracy.weather.SnowDay;
 
 /**
  * The initial scene: the piste map of a random ski area, on which the player places lifts and runs. The map is painted
@@ -202,6 +200,10 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         setup = new SetupScreen(game, panel, new AreaPictures(workers, game, panel)::update);
         places = new InnerScreens(new TownScreen(context, workers, input, fonts, strings, sounds, exit),
                                   new ParkScreen(context, workers, input, fonts, strings, sounds, exit));
+        final KeyNames keys = new KeyNames(context.getDevice(), strings);
+        hud.setKeys(keys);
+        panel.setKeys(keys);
+        places.setKeys(keys);
         fit();
         context.addInput(input);
         save.attach();
@@ -239,7 +241,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
             if (viewer.isOpen())
             {
                 surroundings.turn(viewer.isTurned());
-                surroundings.update(stepSeconds, getSeason(), isPlacing());
+                surroundings.update(stepSeconds, getSeason(), isPlacing(), places.getAltitude(getSeason()));
                 final double nearness = places.park().isOpen() ? 1 : viewer.getCamera().getNearness();
                 answers.getSounds()
                        .update(stepSeconds, getSeason(), places.town().isOpen(), nearness, isPlacing());
@@ -320,6 +322,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
             {
                 crowd.draw(commands, shapes, viewer.getCamera(getUsed()));
             }
+            surroundings.drawVeil(commands);
             surroundings.drawFront(commands, alpha);
         }
         if (loader.isPending())
@@ -952,12 +955,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
      */
     private void show()
     {
-        shown.set(planning, getSeason());
-        final Season days = getSeason();
-        final SnowDay snow = days.getSnowDay();
-        marks.getGauges().setSnow(snow, days.isFlying() ? snow.getClosing() : DayHours.getHour(days.getTime()));
-        marks.getGauges().setTraffic(days.isNight() ? null : days.getVisitors().getTraffic());
-        marks.show(planning, getSeason().getOperation(), getSeason().getNordic().getToday());
+        shown.set(planning, getSeason(), marks);
         hud.setSale(loader.getEstate().getSale());
         guide.show(hud, planning, getSeason());
         hud.show(planning, getSeason(), confirmation.getCommand(), save.getWarning());

@@ -21,8 +21,8 @@
     "rocks": { "flow": 0.5, "delay": 20.0 }
   },
   "parks": {
-    "valley": { "price": 400.0, "most": 1500 },
-    "heights": { "price": 1200.0, "most": 400 }
+    "valley": { "price": 400.0, "most": 1500, "days": 0.009 },
+    "heights": { "price": 1200.0, "most": 400, "days": 0.02 }
   },
   "shuttle": {
     "seats": 50,

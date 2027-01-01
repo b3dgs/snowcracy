@@ -114,4 +114,43 @@ final class AirTest
         assertEquals(1, air.getSnowShare(2000));
         assertEquals(0.5, air.getSnowShare(1500), 0.001);
     }
+
+    /**
+     * Test that a weather is shown for a while when the days pass too fast to be seen.
+     */
+    @Test
+    void testFastDays()
+    {
+        final Weather fine = Days.create(Sky.CLEAR, 5, 0, 20);
+        final Weather storm = Days.create(Sky.STORM, 5, 20, 80);
+        air.setWeather(fine);
+        air.setWeather(storm);
+        for (int i = 0; i < 10; i++)
+        {
+            air.update(0.1);
+            air.setWeather(i % 2 == 0 ? fine : storm);
+        }
+        assertTrue(air.get(AirValue.CLOUDS) > 0.7, "The storm is still shown");
+        for (int i = 0; i < 20; i++)
+        {
+            air.update(0.1);
+            air.setWeather(fine);
+        }
+        assertTrue(air.get(AirValue.CLOUDS) < 0.5, "Its time is over");
+    }
+
+    /**
+     * Test that the wind is seen up there before it is in the valley.
+     */
+    @Test
+    void testWind()
+    {
+        air.setWeather(Days.create(Sky.CLEAR, 5, 0, 30));
+        assertTrue(air.getWind(1000) < 0);
+        assertEquals(0, air.getWind(1500), 0.001);
+        assertTrue(air.getWind(2500) > 0);
+        air.clear();
+        air.setWeather(Days.create(Sky.STORM, 5, 0, 90));
+        assertEquals(1, air.getWind(1500), 0.001);
+    }
 }
