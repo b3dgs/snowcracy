@@ -153,6 +153,18 @@ public final class RunCare
     }
 
     /**
+     * Tell whether a run is left with deep ruts, which freeze in the night.
+     * 
+     * @param run The run.
+     * @param asked What the player asks.
+     * @return <code>true</code> if it needs the groomers and the player does not want them there.
+     */
+    boolean isRutted(Run run, Orders asked)
+    {
+        return !run.grade().isRoute() && !asked.isGroomed(run) && getNeed(run) >= rules.rough();
+    }
+
+    /**
      * Get how much a run needs the groomers when the lifts open.
      * 
      * @param index The index of the run.

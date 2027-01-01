@@ -255,14 +255,14 @@ final class SeasonTest
         final PisteMap area = TestArea.create(Start.EMPTY);
         final Season days = TestArea.createSeason(area, false);
         final GroundPoint town = area.getEditor().getResort().stations().get(0).getPoint();
-        assertEquals(TestArea.TERRAIN.getBase() + TestArea.TERRAIN.getRise(), days.getTop().altitude());
+        assertEquals(TestArea.TERRAIN.getBase() + TestArea.TERRAIN.getRise(), days.getSites().top().altitude());
         area.getEditor().add(area.getEditor().draftLift(List.of(town, new GroundPoint(town.x(), town.y() + 1500)), null));
         final int revision = days.getRevision();
         days.refresh();
         assertNotEquals(revision, days.getRevision());
         assertEquals(Status.PLANNED, days.getOperation().getLift(0));
         assertTrue(days.isLiftRemovable(0));
-        assertTrue(days.getTop().altitude() > days.getTown().altitude());
+        assertTrue(days.getSites().top().altitude() > days.getSites().town().altitude());
 
         run(days);
         assertNotEquals(Status.PLANNED, days.getOperation().getLift(0));

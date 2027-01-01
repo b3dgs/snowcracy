@@ -100,6 +100,7 @@ final class WorkMarks
         {
             addWork(trail.path(), works.getProgress(trail));
         }
+        resort.blasts().forEach(line -> addWork(line.getPylons(), works.getProgress(line), true));
         for (final CannonLine line : resort.cannons())
         {
             // The run under them has its own works.

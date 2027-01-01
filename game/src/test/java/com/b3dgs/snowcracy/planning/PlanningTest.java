@@ -43,6 +43,7 @@ import com.b3dgs.snowcracy.resort.Path;
 import com.b3dgs.snowcracy.resort.Problem;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.resort.Run;
+import com.b3dgs.snowcracy.resort.TestBlast;
 import com.b3dgs.snowcracy.resort.TestTrail;
 import com.b3dgs.snowcracy.snowpark.ParkEditor;
 import com.b3dgs.snowcracy.snowpark.TestPark;
@@ -328,9 +329,9 @@ final class PlanningTest
         planning.setCannonMode(CannonMode.STOPPED);
         assertEquals(CannonMode.STOPPED, planning.getSelectedCannons().mode());
 
-        planning.remove(i -> true, i -> true, i -> false, i -> false);
+        planning.remove(i -> true, i -> true, i -> false, i -> false, i -> false);
         assertEquals(1, getResort().cannons().size());
-        planning.remove(i -> false, i -> false, i -> true, i -> false);
+        planning.remove(i -> false, i -> false, i -> true, i -> false, i -> false);
         assertTrue(getResort().cannons().isEmpty());
         planning.undo();
         assertEquals(1, getResort().cannons().size());
@@ -380,9 +381,9 @@ final class PlanningTest
         planning.setGrade(null, i -> false);
         assertEquals(run.grade(), planning.getSelectedRun().grade());
 
-        planning.remove(i -> true, i -> false, i -> false, i -> false);
+        planning.remove(i -> true, i -> false, i -> false, i -> false, i -> false);
         assertEquals(1, getResort().runs().size());
-        planning.remove(i -> false, i -> true, i -> false, i -> false);
+        planning.remove(i -> false, i -> true, i -> false, i -> false, i -> false);
         assertTrue(getResort().runs().isEmpty());
         assertNull(planning.getSelection());
 
@@ -663,11 +664,65 @@ final class PlanningTest
         final Path path = getResort().trails().get(0).path();
         click(path.getPoint(path.size() / 2));
         assertEquals(new Selection(Selection.Kind.TRAIL, 0), planning.getSelection());
-        planning.remove(i -> true, i -> true, i -> true, i -> false);
+        planning.remove(i -> true, i -> true, i -> true, i -> false, i -> false);
         assertEquals(1, getResort().trails().size());
-        planning.remove(i -> false, i -> false, i -> false, i -> true);
+        planning.remove(i -> false, i -> false, i -> false, i -> true, i -> false);
         assertTrue(getResort().trails().isEmpty());
         planning.undo();
         assertEquals(1, getResort().trails().size());
+    }
+
+    /**
+     * Test that the clicks place the turns of a blasting line, that a click on the last one plans it, and that it is then
+     * selected and removed.
+     */
+    @Test
+    void testBlast()
+    {
+        final PisteMap developed = TestArea.create(Start.DEVELOPED);
+        final MapView shown = TestArea.open(developed, WIDTH, HEIGHT);
+        final Planning drawn = new Planning(developed.getEditor(), shown);
+        final List<GroundPoint> ends = TestBlast.findEnds(developed.getEditor(),
+                                                          TestArea.TERRAIN,
+                                                          line -> line.drops().size());
+        final GroundPoint last = ends.get(1);
+        drawn.choose(Tool.LIFT);
+        drawn.choose(Tool.BLAST);
+        drawn.choose(Tool.BLAST);
+        assertEquals(Tool.BLAST, drawn.getTool(), "It stays in hand");
+        drawn.move(shown.getX(ends.get(0)), shown.getY(ends.get(0)));
+        drawn.click();
+        assertNull(drawn.getEnd());
+        drawn.move(shown.getX(last), shown.getY(last));
+        assertEquals(Problem.NONE, drawn.getBlast().problem());
+        drawn.click();
+        assertEquals(2, drawn.getPoints().size());
+        assertTrue(drawn.isCaught(), "On the end");
+        final GroundPoint far = developed.getEditor().getResort().stations().get(0).getPoint();
+        drawn.move(shown.getX(far), shown.getY(far));
+        assertTrue(drawn.isStopped());
+        drawn.cancel();
+        assertEquals(1, drawn.getPoints().size());
+        drawn.move(shown.getX(last), shown.getY(last));
+        drawn.click();
+        drawn.click();
+        final Resort resort = developed.getEditor().getResort();
+        assertEquals(1, resort.blasts().size());
+        assertTrue(drawn.getPoints().isEmpty());
+
+        drawn.setLiftType(null, i -> true);
+        assertEquals(Tool.LIFT, drawn.getTool(), "Back to the lifts");
+        drawn.choose(Tool.BLAST);
+        drawn.choose(Tool.LIFT);
+        assertEquals(Tool.SELECT, drawn.getTool(), "The button of the lifts puts it down");
+        drawn.move((shown.getX(ends.get(0)) * 9 + shown.getX(last)) / 10,
+                   (shown.getY(ends.get(0)) * 9 + shown.getY(last)) / 10);
+        drawn.click();
+        assertEquals(new Selection(Selection.Kind.BLAST, 0), drawn.getSelection());
+        assertEquals(resort.blasts().get(0), BlastTool.getSelected(drawn));
+        drawn.remove(i -> true, i -> true, i -> true, i -> true, i -> false);
+        assertEquals(1, developed.getEditor().getResort().blasts().size());
+        drawn.remove(i -> false, i -> false, i -> false, i -> false, i -> true);
+        assertTrue(developed.getEditor().getResort().blasts().isEmpty());
     }
 }

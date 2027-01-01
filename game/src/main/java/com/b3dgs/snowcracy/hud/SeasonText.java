@@ -181,8 +181,8 @@ final class SeasonText
     List<Figure> getFigures(Season season, Resort resort)
     {
         final Operation operation = season.getOperation();
-        return List.of(getSite(TOP, season, season.getTop()),
-                       getSite(TOWN, season, season.getTown()),
+        return List.of(getSite(TOP, season, season.getSites().top()),
+                       getSite(TOWN, season, season.getSites().town()),
                        getOpen(RUNS, operation.countRuns(), resort.runs().size()),
                        getOpen(LIFTS, operation.countLifts(), resort.lifts().size()));
     }
@@ -325,7 +325,7 @@ final class SeasonText
      */
     static double getMiddle(Season season)
     {
-        return (season.getTown().altitude() + season.getTop().altitude()) / 2;
+        return (season.getSites().town().altitude() + season.getSites().top().altitude()) / 2;
     }
 
     /**
@@ -370,13 +370,14 @@ final class SeasonText
         {
             addWork(lines, season, selection.index());
         }
-        else if (selection.kind() == Selection.Kind.TRAIL)
+        else if (selection.kind() == Selection.Kind.TRAIL || selection.kind() == Selection.Kind.BLAST)
         {
-            new NordicText(strings).addStatus(lines, season, selection.index());
+            new LineNotes(strings).addStatus(lines, season, selection);
         }
         else
         {
             addOpening(lines, season, selection);
+            new LineNotes(strings).addRun(lines, season, selection);
         }
         if (!isRemovable(season, selection))
         {
@@ -506,6 +507,7 @@ final class SeasonText
             case LIFT -> season.getOperation().getLift(selection.index()) != Status.PLANNED;
             case RUN -> season.getOperation().getRun(selection.index()) != Status.PLANNED;
             case TRAIL -> season.getNordic().getToday().getTrail(selection.index()).status() != Status.PLANNED;
+            case BLAST -> season.getBlasts().getStatus(selection.index()) != Status.PLANNED;
             case CANNONS -> false;
         };
     }
@@ -525,6 +527,7 @@ final class SeasonText
             case RUN -> season.isRunRemovable(selection.index());
             case CANNONS -> season.getSnowmaking().isRemovable(selection.index());
             case TRAIL -> season.getNordic().isRemovable(selection.index());
+            case BLAST -> season.getBlasts().isRemovable(selection.index());
         };
     }
 

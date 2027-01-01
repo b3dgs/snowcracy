@@ -43,6 +43,8 @@ public enum Entry
     LIFTS("budget.lifts", false),
     /** The machines that groom the open runs. */
     RUNS("budget.runs", false),
+    /** The charges of the blasting lines. */
+    BLASTS("budget.blasts", false),
     /** The water and the electricity of the snow cannons. */
     SNOW("budget.snow", false),
     /** The upkeep of all that is built. */

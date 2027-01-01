@@ -96,7 +96,7 @@ public final class Moment
             shuttles = season.getRoad().getDay().shuttles();
             skiing = season.isWinter() && season.getOperation().countLifts() > 0;
             beds = season.getTownEditor().getAmenities().getCapacity(Service.BEDS);
-            final Site site = season.getTown();
+            final Site site = season.getSites().town();
             set(season.getWeather(0),
                 site.altitude(),
                 season.getSnowpack().getDepth(site.altitude(), site.exposure()));

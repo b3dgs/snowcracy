@@ -35,13 +35,19 @@ final class SlidePictures
 {
     /** The pictures with several looks have this number of them, beside each other. */
     static final int LOOKS = 4;
+    /** The pictures of a charge that goes off. */
+    static final int BLASTS = 8;
+    /** The light of what shines by itself. */
+    static final int BRIGHT = 0xFFFFFFFF;
     /** The folder of the files. */
     private static final String FOLDER = "images/avalanche/";
     /** The file of each picture, in the order of {@link Kind}. */
     static final List<ResourceKey> FILES = List.of(new ResourceKey(FOLDER + "crown.png"),
                                                    new ResourceKey(FOLDER + "track.png"),
                                                    new ResourceKey(FOLDER + "debris.png"),
-                                                   new ResourceKey(FOLDER + "powder.png"));
+                                                   new ResourceKey(FOLDER + "powder.png"),
+                                                   new ResourceKey(FOLDER + "blast.png"),
+                                                   new ResourceKey(FOLDER + "carrier.png"));
     /** The least that can be seen. */
     private static final double SEEN = 0.01;
     /** The center of a picture, as a share of its size. */
@@ -76,7 +82,7 @@ final class SlidePictures
             final int index = kind.ordinal();
             final PixelBuffer pixels = files.get(FILES.get(index));
             ids[index] = textures.create(pixels.getWidth(), pixels.getHeight(), pixels.copyPixels());
-            widths[index] = pixels.getWidth() / (kind == Kind.CROWN ? 1 : LOOKS);
+            widths[index] = pixels.getWidth() / kind.looks;
             heights[index] = pixels.getHeight();
         }
     }
@@ -150,12 +156,29 @@ final class SlidePictures
     enum Kind
     {
         /** Where the snow broke. */
-        CROWN,
+        CROWN(1),
         /** The snow swept on the way. */
-        TRACK,
+        TRACK(LOOKS),
         /** The snow stopped at the bottom. */
-        DEBRIS,
+        DEBRIS(LOOKS),
         /** The cloud. */
-        POWDER
+        POWDER(LOOKS),
+        /** A charge that goes off, from the flash to the last of the smoke. */
+        BLAST(BLASTS),
+        /** What takes the charges along the cable. */
+        CARRIER(1);
+
+        /** The number of looks beside each other. */
+        private final int looks;
+
+        /**
+         * Create a picture.
+         * 
+         * @param looks The number of looks beside each other.
+         */
+        Kind(int looks)
+        {
+            this.looks = looks;
+        }
     }
 }

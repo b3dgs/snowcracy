@@ -33,5 +33,9 @@
   "cannons": {
     "start": 1.0,
     "more": 0.25
+  },
+  "blast": {
+    "start": 2.0,
+    "more": 2.0
   }
 }

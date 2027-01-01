@@ -55,6 +55,7 @@ import com.b3dgs.snowcracy.weather.Climate;
  * @param town What the buildings of the town cost and offer.
  * @param park What the snowpark follows.
  * @param nordic What the cross-country ski trails follow.
+ * @param blasting What the blasting lines follow.
  * @param evening What the torchlight descent follows.
  * @param events What happens by chance.
  * @param goals What the player can aim for.
@@ -74,6 +75,7 @@ public record SeasonRules(Calendar calendar,
                           TownRules town,
                           ParkRules park,
                           NordicRules nordic,
+                          BlastRules blasting,
                           EveningRules evening,
                           EventRules events,
                           GoalRules goals,
@@ -108,6 +110,7 @@ public record SeasonRules(Calendar calendar,
                                TownRules.load(resources),
                                ParkRules.read(resources.readJson(new ResourceKey("season/snowpark.json"), reader)),
                                NordicRules.read(resources.readJson(new ResourceKey("season/nordic.json"), reader)),
+                               BlastRules.read(resources.readJson(new ResourceKey("season/blasting.json"), reader)),
                                EveningRules.read(resources.readJson(new ResourceKey("season/evening.json"), reader)),
                                EventRules.read(resources.readJson(new ResourceKey("season/events.json"), reader)),
                                GoalRules.read(resources.readJson(new ResourceKey("season/goals.json"), reader)),
@@ -136,6 +139,7 @@ public record SeasonRules(Calendar calendar,
                                town.weigh(weights),
                                park.weigh(weights),
                                nordic.weigh(weights),
+                               blasting.weigh(weights),
                                evening.weigh(weights),
                                events.weigh(weights),
                                goals,

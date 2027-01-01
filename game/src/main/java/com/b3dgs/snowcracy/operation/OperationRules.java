@@ -26,6 +26,7 @@ import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.Parameter;
 import com.b3dgs.lionengine.Schema;
 import com.b3dgs.snowcracy.avalanche.DangerLevel;
+import com.b3dgs.snowcracy.resort.Grade;
 import com.b3dgs.snowcracy.resort.LiftFamily;
 import com.b3dgs.snowcracy.resort.LiftType;
 import com.b3dgs.snowcracy.resort.Run;
@@ -41,6 +42,8 @@ import com.b3dgs.snowcracy.resort.RunProfile;
  * @param dragDepth The snow a drag lift needs on its way, in centimeters.
  * @param cover The share of a run that must have this snow, from 0 to 1: the grooming brings some to the rest.
  * @param grooming What makes the runs need the groomers.
+ * @param icyShare The share of the hours of skiing with ice from which a run can be dangerous, from 0 to 1.
+ * @param icySlopes The steepest slope the skiers of each level hold on when it is icy, in percent.
  * @param gusts The strongest gusts each kind of lift runs in, in kilometers per hour.
  */
 public record OperationRules(double runDepth,
@@ -50,6 +53,8 @@ public record OperationRules(double runDepth,
                              double dragDepth,
                              double cover,
                              GroomingRules grooming,
+                             double icyShare,
+                             Map<Grade, Double> icySlopes,
                              Map<LiftType, Double> gusts)
 {
     /** The format of the file. */
@@ -97,6 +102,20 @@ public record OperationRules(double runDepth,
     private static final Parameter<Configuration> GROOMING_KEY = SCHEMA.object("grooming", GroomingRules.SCHEMA)
                                                                        .description("Need of grooming of the runs.")
                                                                        .required();
+    /** The share of the day with ice. */
+    private static final Parameter<Double> ICY_SHARE = SCHEMA.real("icyShare")
+                                                             .description("Share of the day with ice to be dangerous.")
+                                                             .min(0.0)
+                                                             .max(1.0)
+                                                             .required();
+    /** The members of the slopes on ice. */
+    private static final Schema ICY_SCHEMA = new Schema();
+    /** The steepest slope of each level on ice, each level under its name in lower case. */
+    private static final Map<Grade, Parameter<Double>> ICY_LIMITS = createSlopes();
+    /** The steepest slopes on ice. */
+    private static final Parameter<Configuration> ICY_KEY = SCHEMA.object("icySlopes", ICY_SCHEMA)
+                                                                  .description("Steepest icy slope by level, in %.")
+                                                                  .required();
     /** The gusts each kind of lift runs in. */
     private static final Parameter<Configuration> GUSTS_KEY = SCHEMA.object("gusts", GUSTS_SCHEMA)
                                                                     .description("Gusts each lift runs in, in km/h.")
@@ -107,6 +126,7 @@ public record OperationRules(double runDepth,
      */
     public OperationRules
     {
+        icySlopes = Map.copyOf(icySlopes);
         gusts = Map.copyOf(gusts);
     }
 
@@ -124,6 +144,9 @@ public record OperationRules(double runDepth,
         final Configuration limits = GUSTS_KEY.read(file);
         final Map<LiftType, Double> gusts = new EnumMap<>(LiftType.class);
         LIMITS.forEach((type, limit) -> gusts.put(type, limit.read(limits)));
+        final Configuration slopes = ICY_KEY.read(file);
+        final Map<Grade, Double> icy = new EnumMap<>(Grade.class);
+        ICY_LIMITS.forEach((grade, limit) -> icy.put(grade, limit.read(slopes)));
         final OperationRules rules = new OperationRules(RUN_DEPTH.readDouble(file),
                                                         ORDER_DEPTH.readDouble(file),
                                                         ROUTE_DEPTH.readDouble(file),
@@ -131,6 +154,8 @@ public record OperationRules(double runDepth,
                                                         DRAG_DEPTH.readDouble(file),
                                                         COVER_KEY.readDouble(file),
                                                         GroomingRules.read(GROOMING_KEY.read(file)),
+                                                        ICY_SHARE.readDouble(file),
+                                                        icy,
                                                         gusts);
         file.checkAllRead();
         return rules;
@@ -153,6 +178,36 @@ public record OperationRules(double runDepth,
                                    .required());
         }
         return limits;
+    }
+
+    /**
+     * Declare the steepest slope of each level on ice.
+     * 
+     * @return The members.
+     */
+    private static Map<Grade, Parameter<Double>> createSlopes()
+    {
+        final Map<Grade, Parameter<Double>> slopes = new EnumMap<>(Grade.class);
+        for (final Grade grade : Grade.values())
+        {
+            slopes.put(grade,
+                       ICY_SCHEMA.real(grade.name().toLowerCase(Locale.ENGLISH))
+                                 .description("Steepest icy slope its skiers hold on, in %.")
+                                 .min(0.0)
+                                 .required());
+        }
+        return slopes;
+    }
+
+    /**
+     * Get the steepest slope the skiers of a level hold on when it is icy.
+     * 
+     * @param grade The level.
+     * @return The slope, in percent.
+     */
+    public double getIcySlope(Grade grade)
+    {
+        return icySlopes.get(grade).doubleValue();
     }
 
     /**

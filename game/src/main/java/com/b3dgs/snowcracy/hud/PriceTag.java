@@ -26,6 +26,7 @@ import com.b3dgs.snowcracy.economy.Prices;
 import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.overlay.Fonts;
 import com.b3dgs.snowcracy.planning.Planning;
+import com.b3dgs.snowcracy.resort.BlastDraft;
 import com.b3dgs.snowcracy.resort.CannonDraft;
 import com.b3dgs.snowcracy.resort.LiftDraft;
 import com.b3dgs.snowcracy.resort.NordicDraft;
@@ -147,6 +148,7 @@ final class PriceTag
         final RunDraft run = planning.getRun();
         final CannonDraft cannons = planning.getCannons();
         final NordicDraft trail = planning.getTrail();
+        final BlastDraft blast = planning.getBlast();
         Problem problem = null;
         if (lift != null && lift.length() >= 1)
         {
@@ -163,6 +165,10 @@ final class PriceTag
         else if (trail != null && trail.length() >= 1)
         {
             problem = trail.problem();
+        }
+        else if (blast != null)
+        {
+            problem = blast.problem();
         }
         return problem;
     }
@@ -190,6 +196,10 @@ final class PriceTag
         else if (planning.getTrail() != null)
         {
             cost = prices.getTrailCost(planning.getTrail().length());
+        }
+        else if (planning.getBlast() != null)
+        {
+            cost = prices.getBlastCost(planning.getBlast().line().length());
         }
         else
         {

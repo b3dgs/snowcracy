@@ -6,6 +6,7 @@
   "runMeter": 150.0,
   "routeMeter": 10.0,
   "trailMeter": 30.0,
+  "blastMeter": 120.0,
   "resort": 0.3,
   "concession": 3000000.0,
   "merger": {

@@ -55,6 +55,10 @@ public enum Problem
     TAKEN("problem.taken"),
     /** Ski routes have no snow cannons. */
     ROUTE("problem.route"),
+    /** The cable is too long. */
+    LONG_CABLE("problem.long_cable"),
+    /** No charge would set off an avalanche. */
+    NO_SLOPE("problem.no_slope"),
     /** The resort has not enough money. */
     MONEY("problem.money");
 
