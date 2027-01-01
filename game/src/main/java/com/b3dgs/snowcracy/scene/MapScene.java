@@ -307,6 +307,13 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         {
             viewer.drawGround(commands);
             surroundings.drawBehind(commands);
+            if (viewer.isSeen(getUsed()))
+            {
+                crowd.drawBehind(commands,
+                                 viewer.getCamera(getUsed()),
+                                 surroundings.getLight().getTint(),
+                                 alpha);
+            }
             viewer.drawResort(commands);
             crowd.drawLinks(commands, shapes, viewer);
             if (viewer.isSeen(getUsed()))
