@@ -95,7 +95,7 @@ public final class WeatherEffects
         {
             falls[i] = new FallLayer(kinds[i], kinds[i].isSnow() ? flakes : rain, smooth, view, air, textures);
         }
-        gusts = new GustLayer(wind, smooth, view, textures);
+        gusts = new GustLayer(wind, smooth, view, air, textures);
     }
 
     /**
@@ -188,6 +188,16 @@ public final class WeatherEffects
     }
 
     /**
+     * Show the weather of a place instead of the one of the map.
+     * 
+     * @param altitude The altitude of the place, in meters, not a number on the map.
+     */
+    public void setInside(double altitude)
+    {
+        view.setInside(altitude);
+    }
+
+    /**
      * Move the weather, also when the days are stopped.
      * 
      * @param seconds The duration of the step, in seconds.
@@ -204,7 +214,7 @@ public final class WeatherEffects
         {
             fall.update(seconds);
         }
-        gusts.update(seconds, air.get(AirValue.GUSTS));
+        gusts.update(seconds);
     }
 
     /**
@@ -215,6 +225,16 @@ public final class WeatherEffects
     public void drawFog(CommandBuffer commands)
     {
         fog.draw(commands, air, light, strength);
+    }
+
+    /**
+     * Draw the part of the fog and of the blowing snow that is in front of the runs, the lifts and the skiers.
+     * 
+     * @param commands The frame.
+     */
+    public void drawVeil(CommandBuffer commands)
+    {
+        fog.drawVeil(commands, air, light, strength);
     }
 
     /**

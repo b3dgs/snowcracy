@@ -51,6 +51,14 @@ final class FogShader implements CustomShader
     static final String REACH = "reach";
     /** The number of the panel of the map, whose clouds go on from the one beside it. */
     static final String PANEL = "panel";
+    /** The share of the wind that is seen on the lowest ground. */
+    static final String WIND_LOW = "windLow";
+    /** The share of the wind that is seen on the highest ground. */
+    static final String WIND_HIGH = "windHigh";
+    /** How much of the snow the wind takes is shown. */
+    static final String SNOW = "snow";
+    /** 1 for what is in front of the runs and the lifts, 0 for what is behind them. */
+    static final String FRONT = "front";
     /** The largest value of the shadow. */
     private static final float MOST = 2;
     /** The file of the shader. */
@@ -71,7 +79,11 @@ final class FogShader implements CustomShader
                                                                     create(SHADE.get(1)),
                                                                     create(SHADE.get(2)),
                                                                     new FilterParameter(REACH, 0, -MOST, MOST),
-                                                                    new FilterParameter(PANEL, 0, -1, 1));
+                                                                    new FilterParameter(PANEL, 0, -1, 1),
+                                                                    new FilterParameter(WIND_LOW, 0, -MOST, MOST),
+                                                                    new FilterParameter(WIND_HIGH, 0, -MOST, MOST),
+                                                                    create(SNOW),
+                                                                    create(FRONT));
 
     /**
      * Create the shader.
