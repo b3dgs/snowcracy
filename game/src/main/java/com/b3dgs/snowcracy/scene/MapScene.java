@@ -202,6 +202,10 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         setup = new SetupScreen(game, panel, new AreaPictures(workers, game, panel)::update);
         places = new InnerScreens(new TownScreen(context, workers, input, fonts, strings, sounds, exit),
                                   new ParkScreen(context, workers, input, fonts, strings, sounds, exit));
+        final KeyNames keys = new KeyNames(context.getDevice(), strings);
+        hud.setKeys(keys);
+        panel.setKeys(keys);
+        places.setKeys(keys);
         fit();
         context.addInput(input);
         save.attach();

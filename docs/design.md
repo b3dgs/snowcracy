@@ -209,8 +209,8 @@ holidays and attendance, what is open or closed, available workers, the layout a
   6 000 of staying, with 4 000 beds. A developed resort gets 20 000 to 170 000 people a winter. The reputation starts at
   50 % and follows the satisfaction of those who go home.
 - **P-13 Skiers on the map** for REQ-51: at most 160 parties are drawn, 30 times faster than real ones at the normal
-  speed and 60 times faster still at the fast one, with a trail behind them. They are hidden when the days fly by, and
-  the player follows one with a click, only from close enough.
+  speed and 60 times faster still at the fast one, where those who ski down become smooth colored trails. They are
+  hidden when the days fly by, and the player follows one with a click, only from close enough.
 - **P-14 Satisfaction** for REQ-26 and REQ-50: the level of the runs and the queues weigh a quarter each, the weather a
   fifth, the variety and the snow the rest. There are about 1.2 accidents for 1 000 skiers a day on runs of their level,
   more on harder ones and on ice.
