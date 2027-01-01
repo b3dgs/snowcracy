@@ -16,6 +16,7 @@
  */
 package com.b3dgs.snowcracy.season;
 
+import com.b3dgs.snowcracy.calendar.DayHours;
 import com.b3dgs.snowcracy.calendar.GameDate;
 import com.b3dgs.snowcracy.economy.Budget;
 import com.b3dgs.snowcracy.evening.Evening;
@@ -388,6 +389,16 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
     public boolean isDeserted()
     {
         return country.isDeserted();
+    }
+
+    /**
+     * Get the hour of the snow to show on the runs.
+     * 
+     * @return The hour of the day, the one after the last of skiing when the days fly by.
+     */
+    public int getSnowHour()
+    {
+        return isFlying() ? getSnowDay().getClosing() : DayHours.getHour(getTime());
     }
 
     /**

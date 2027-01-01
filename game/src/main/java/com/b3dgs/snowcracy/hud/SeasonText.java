@@ -488,6 +488,10 @@ final class SeasonText
         if (season.isNight())
         {
             lines.add(getNight());
+            if (!selection.lift())
+            {
+                new GroomingText(strings).add(lines, season, selection.index());
+            }
         }
         else
         {
@@ -651,10 +655,7 @@ final class SeasonText
                              CardText.group(Math.round(traffic.getFlow(index))),
                              strings.get("exposure." + side)));
             lines.add(getSnow(season, index));
-            if (season.getOperation().isForgotten(index))
-            {
-                lines.add(strings.get("status.forgotten"));
-            }
+            new GroomingText(strings).add(lines, season, index);
         }
     }
 

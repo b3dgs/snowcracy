@@ -26,8 +26,10 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.snowcracy.Game;
 import com.b3dgs.snowcracy.avalanche.DangerLevel;
+import com.b3dgs.snowcracy.calendar.GameDate;
 import com.b3dgs.snowcracy.maintenance.Maintenance;
 import com.b3dgs.snowcracy.map.Start;
 import com.b3dgs.snowcracy.map.TestArea;
@@ -37,10 +39,13 @@ import com.b3dgs.snowcracy.resort.LiftType;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.resort.Run;
 import com.b3dgs.snowcracy.resort.RunProfile;
+import com.b3dgs.snowcracy.save.StateReader;
+import com.b3dgs.snowcracy.save.StateWriter;
 import com.b3dgs.snowcracy.season.SeasonRules;
 import com.b3dgs.snowcracy.staff.Team;
 import com.b3dgs.snowcracy.terrain.Terrain;
 import com.b3dgs.snowcracy.weather.Sky;
+import com.b3dgs.snowcracy.weather.SnowDay;
 import com.b3dgs.snowcracy.weather.Snowpack;
 import com.b3dgs.snowcracy.weather.Weather;
 
@@ -429,5 +434,101 @@ final class OperationTest
         works.build(resort);
         operation.update(resort, true, FINE, snowpack);
         assertEquals(groomed + resort.runs().get(0).profile().length() / 1000, operation.getGroomed(), 1.0E-6);
+    }
+
+    /**
+     * Get what a whole day without any groomer makes of the first run.
+     * 
+     * @param weather The weather of the day.
+     * @param dayOfYear The day of the year.
+     * @return Its need at the end of the day, from a smooth run.
+     */
+    private double spoil(Weather weather, int dayOfYear)
+    {
+        final SnowDay day = new SnowDay(snowpack, weather, new GameDate(dayOfYear), 17);
+        assertEquals(0, operation.getNeed(0, day, SnowDay.FIRST), "Groomed in the night");
+        final double noon = operation.getNeed(0, day, 13);
+        final double end = operation.getNeed(0, day, 17);
+        assertTrue(noon > 0 && noon < end, "It comes little by little");
+        assertEquals(end, operation.getNeed(0, day, 22));
+        return end;
+    }
+
+    /**
+     * Test that snow, rain, sun and heat make a run need the groomers a lot more than a cold grey day.
+     */
+    @Test
+    void testNeed()
+    {
+        works.build(resort);
+        snow(0);
+        operation.update(resort, true, FINE, snowpack);
+        final double quiet = spoil(new Weather(Sky.CLOUDY, 0, 6, 0, 0.35, 10), 15);
+        assertEquals(Need.LOW, Need.of(quiet));
+        assertEquals(Need.URGENT, Need.of(spoil(new Weather(Sky.WET, 0, 6, 12, 0.35, 10), 15)), "Snow");
+        assertEquals(Need.URGENT, Need.of(spoil(new Weather(Sky.WET, 20, 6, 8, 0.35, 10), 15)), "Rain");
+        assertTrue(spoil(new Weather(Sky.CLOUDY, 18, 6, 0, 0.35, 10), 15) > quiet + 0.2, "Heat");
+        final double spring = spoil(new Weather(Sky.CLEAR, 0, 6, 0, 0.35, 10), 80);
+        assertTrue(spring > quiet, "Sun");
+        assertTrue(spring > spoil(new Weather(Sky.CLEAR, 0, 6, 0, 0.35, 10), 1), "The sun of March is stronger");
+    }
+
+    /**
+     * Test that a run nobody grooms gets rough after some days, that the drivers then go there first, and that the needs
+     * are in the saved game.
+     */
+    @Test
+    void testCare()
+    {
+        works.build(resort);
+        snow(0);
+        operation.update(resort, true, FINE, snowpack);
+        final SnowDay quiet = new SnowDay(snowpack, new Weather(Sky.CLOUDY, 0, 6, 0, 0.35, 10), new GameDate(15), 17);
+        operation.endDay(quiet);
+        operation.setTeam(new Team(RULES.staff(), 1000, 0));
+        operation.update(resort, true, FINE, snowpack);
+        assertTrue(operation.isForgotten(0));
+        assertFalse(operation.isRough(0), "Still good after one day");
+        final double once = operation.getNightNeed(0);
+        operation.endDay(quiet);
+        operation.endDay(quiet);
+        operation.update(resort, true, FINE, snowpack);
+        assertTrue(operation.getNightNeed(0) > once);
+        assertTrue(operation.isRough(0));
+
+        final StateWriter file = new StateWriter();
+        operation.getCare().write(resort, file);
+        final double kept = operation.getNightNeed(0);
+        operation.endDay(quiet);
+        operation.getCare()
+                 .read(resort, new StateReader(new JsonReader().read(file.end(), "test").asObject()));
+        assertEquals(kept, operation.getNightNeed(0), 1.0E-3);
+
+        operation.setTeam(Team.WHOLE);
+        operation.update(resort, true, FINE, snowpack);
+        operation.endDay(quiet);
+        int last = resort.runs().size() - 1;
+        while (resort.runs().get(last).grade() != Grade.RED && resort.runs().get(last).grade() != Grade.BLACK)
+        {
+            last--;
+        }
+        operation.getOrders().toggle(Automation.GROOMING);
+        operation.getOrders().toggleGrooming(resort.runs().get(last));
+        for (int i = 0; i < 3; i++)
+        {
+            operation.update(resort, true, FINE, snowpack);
+            operation.endDay(quiet);
+        }
+        operation.getOrders().toggle(Automation.GROOMING);
+        final double work = operation.getWork(last, operation.getNightNeed(last));
+        assertTrue(work > operation.getWork(last, 0));
+        operation.setTeam(new Team(RULES.staff(), 1000, work));
+        operation.update(resort, true, FINE, snowpack);
+        assertTrue(operation.isGroomed(last), "Hard, but it needs it most");
+        assertEquals(work, operation.getGroomed(), 1.0E-9);
+
+        operation.update(resort, false, FINE, snowpack);
+        operation.endDay(quiet);
+        assertEquals(RULES.operation().grooming().start(), operation.getNightNeed(last), "Forgotten in summer");
     }
 }

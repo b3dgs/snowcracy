@@ -103,8 +103,8 @@ public final class PlanningMarks
     private final List<Stroke> strokes = new ArrayList<>();
     /** The round marks, over the lines. */
     private final List<Dot> dots = new ArrayList<>();
-    /** The life left of the lifts. */
-    private final LiftGauges gauges = new LiftGauges();
+    /** The state of the lifts and of the runs. */
+    private final MapGauges gauges = new MapGauges();
     /** The sign of the snowpark. */
     private final ParkMark parkSign = new ParkMark();
     /** Where the snowpark is, <code>null</code> without any. */
@@ -167,6 +167,16 @@ public final class PlanningMarks
             }
             addPoint(target, LIFT, POINT);
         }
+    }
+
+    /**
+     * Get the gauges, to give them the snow before the marks are made.
+     * 
+     * @return The state of the lifts and of the runs.
+     */
+    public MapGauges getGauges()
+    {
+        return gauges;
     }
 
     /**

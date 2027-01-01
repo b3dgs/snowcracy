@@ -944,6 +944,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     private void show()
     {
         shown.set(planning, getSeason());
+        marks.getGauges().setSnow(getSeason().getSnowDay(), getSeason().getSnowHour());
         marks.show(planning, getSeason().getOperation(), getSeason().getNordic().getToday());
         hud.setSale(loader.getEstate().getSale());
         guide.show(hud, planning, getSeason());

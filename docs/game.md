@@ -491,7 +491,7 @@ values are data, in the folder `season/` of the resources, which the editor chec
 | `calendar.json` | First day, winter season (1 December to 25 April), works season (the rest of the year), school holidays, closing hour of the lifts, speeds |
 | `climate.json` | Temperatures, snow and rain, dry spells, storms |
 | `avalanche.json` | How long the fresh snow stays unstable, what the wind, the thaw and the steep slopes add, and the levels of the danger of avalanches |
-| `operation.json` | Snow a run, a ski route and a drag lift need, slope of the ski routes that close first, wind each type of lift runs in |
+| `operation.json` | Snow a run, a ski route and a drag lift need, what makes the runs need the groomers and the work it takes, slope of the ski routes that close first, wind each type of lift runs in |
 | `nordic.json` | Snow a cross-country ski trail needs, who comes for it, its room, its prices ([Cross-country ski trails](#cross-country-ski-trails)) |
 | `snowmaking.json` | Season and depths of the snow cannons, width and density of their snow, humidity of the air |
 | `maintenance.json` | Life of each type of lift between two overhauls, breakdowns and their repairs ([Wear and breakdowns](#wear-and-breakdowns)) |
@@ -543,6 +543,21 @@ values are data, in the folder `season/` of the resources, which the editor chec
   - A selected open run tells the side it mostly faces, then the hours its snow changes in the middle of this side, as
     "9:00 hard · 10:00 packed · 13:00 soft". It leaves out what is passed. The snow report has the snow of the hour. When the
     days fly by, both tell the whole day.
+- **Grooming need.** Each open run needs the groomers more or less, from 0 to 100 % (REQ-57, P-99). `RunCare` keeps it, and the
+  values are in the part `grooming` of `operation.json`.
+  - A groomed run starts the day at 0 %. The need then rises little by little until the lifts close: 20 % for the skiers of a day,
+    5 % for each centimeter of new snow, 8 % for each millimeter of rain, up to 50 % for a whole day right under the sun, and 5 % for
+    each degree over 0 in the afternoon. The sides and the heights so differ: in spring a south side needs far more than a high north one.
+  - Each night the drivers go first where the need is the highest, by quarters, then to the easiest runs. A
+    smooth run takes them 30 % less than usual, and a run at 100 % takes 30 % more. So after a big snowfall they cannot always do
+    everything, and the last runs wait for the next night.
+  - A run that is not groomed keeps its need, and adds the next day to it. From 50 % in the morning it is rough. A
+    run that opens for the first time is at 50 %. A run closed by the wind or by the player needs more with the weather, without skiers.
+  - `RunBadges` draws a badge in the middle of each open run. Its sign is the snow of the hour: a flake for the powder, the
+    tracks of a groomer for the packed snow, a slab for the hard one, a crystal for the ice, a sun for the soft one, a drop for the
+    wet one. Its gauge fills with the need: green, yellow from 25 %, orange from 50 %, red from 75 %, and from 50 % the edge of the
+    badge has this color too. When the days fly by, it is the need of the evening. A ski route has its snow only.
+  - A selected open run tells its need, its level, and the drivers it takes for a night, at night too.
 - **Danger of avalanches.** `Avalanches` gives the level of each day on the European scale: 1 low, 2 moderate, 3 considerable,
   4 high, 5 very high (REQ-55, P-90). It is one level for the whole area, the one of its most dangerous slopes, read on every
   side at 60 and 90 % of the height of the mountain.
@@ -605,8 +620,8 @@ ticked again, and followed again once it is not.
 
 - The wind and the snow under a drag lift are never for the player to judge, and a run still has to be linked with the
   town.
-- A run opened with less than 20 cm of snow, or not groomed, is rough: visitors like its snow less and get hurt more
-  often. A run that is not groomed costs no grooming.
+- A run opened with less than 20 cm of snow, or that needed the groomers by 50 % and did not have them, is rough: visitors like
+  its snow less and get hurt more often. A run that is not groomed costs no grooming.
 - A new price starts with the next day. It is compared with the price the game would set: a dearer one keeps people away
   and makes the others less satisfied, a cheaper one draws more people, up to half as many again, and so longer queues.
 - Snow cannons have their own modes ([Snow cannons](#snow-cannons)).
@@ -646,7 +661,7 @@ The resort hires people for the winter: those who run the lifts, and those who d
 engine renderer. The values are in `season/staff.json` (P-74 to P-76).
 
 - **People wanted.** Each lift needs a crew, from 2 people for a moving carpet or a rope tow to 9 for a gondola, and each driver grooms 5 km of
-  runs in a night. A whole resort needs about 70 to 110 people.
+  runs in a usual night. A whole resort needs about 70 to 110 people.
 - **Hiring.** They sign when the winter starts, for all that is built, and leave at its end. They are paid each day of the
   winter, whatever is open: 90 Flakes for the lifts and 110 for the groomers, at the usual pay.
 - **Few workers.** Four winters in ten have too few people: 60 to 95 % of those wanted come at the usual pay. The others have
@@ -658,7 +673,7 @@ engine renderer. The values are in `season/staff.json` (P-74 to P-76).
   brings come the next day.
 - **Too few people.** Each day the lifts that close the fewest runs with them stay closed, until the others have their crew.
   A lift stopped by the wind, a breakdown or an order of the player leaves its people to the others: closing one is the
-  way to choose. The drivers groom the easiest runs first, and the last ones stay rough.
+  way to choose. The drivers groom the runs that [need it most](#calendar-snow-and-opening) first, then the easiest, and the last ones stay as they were.
 - **Each worker.** Everybody has a name, a skill, a form, a mood and a salary, which change day after day (P-76):
   - **Form.** A day of work takes some and a night gives a part back: about 85 % as planned, and down to 65 % when they do
     the work of others. A day without open lifts rests everybody.
@@ -1230,7 +1245,7 @@ the class it tests. The shared logic of the `game` module:
 | `com.b3dgs.snowcracy.guide` | What a new player should do next, and its marks on the map: `Guide`, `Advice`, `LiftIdea`, `GuideMarks` | `planning`, `season`, `resort`, `viewer`, `map`, `overlay`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.audio` | What is heard: `Soundscape`, `Effect`, `Ambience`, `Tune`, `Volumes` | `townlife`, `season`, `events`, `calendar`, `weather`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.setup` | The settings the player chooses for a new game: `NewGame`, `Setting`, `Section` | `difficulty`, `map`, `terrain`, `numeric` |
-| `com.b3dgs.snowcracy.planning` | What the player does on the map, and its marks: `Planning`, `PlanningMarks`, `ParkTool` | `snowpark`, `nordic`, `viewer`, `map`, `overlay`, `operation`, `maintenance`, `resort`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.planning` | What the player does on the map, and its marks: `Planning`, `PlanningMarks`, `MapGauges`, `ParkTool` | `snowpark`, `nordic`, `viewer`, `map`, `overlay`, `operation`, `maintenance`, `weather`, `resort`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.townlife` | Who goes through the streets of the town, why and when: `TownLife`, `Moment`, `Errand` | `season`, `town`, `calendar`, `weather`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.townview` | The picture of the town and how close it is seen: `TownView`, `TownCamera`, `TownSheet`, `LifePainter` | `isometric`, `town`, `townlife`, `viewer`, `daylight`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.isometric` | What the views from above at an angle share: `IsometricCamera`, `IsometricLight`, `Atlas`, `Bitmap` | `viewer`, `daylight`, `numeric`, the engine |

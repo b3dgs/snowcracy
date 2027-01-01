@@ -40,6 +40,7 @@ import com.b3dgs.snowcracy.resort.RunProfile;
  * @param routeSteep The slope from which a ski route closes one level of danger of avalanches earlier, in percent.
  * @param dragDepth The snow a drag lift needs on its way, in centimeters.
  * @param cover The share of a run that must have this snow, from 0 to 1: the grooming brings some to the rest.
+ * @param grooming What makes the runs need the groomers.
  * @param gusts The strongest gusts each kind of lift runs in, in kilometers per hour.
  */
 public record OperationRules(double runDepth,
@@ -48,6 +49,7 @@ public record OperationRules(double runDepth,
                              double routeSteep,
                              double dragDepth,
                              double cover,
+                             GroomingRules grooming,
                              Map<LiftType, Double> gusts)
 {
     /** The format of the file. */
@@ -91,6 +93,10 @@ public record OperationRules(double runDepth,
                                                              .min(0.0)
                                                              .max(1.0)
                                                              .required();
+    /** What makes the runs need the groomers. */
+    private static final Parameter<Configuration> GROOMING_KEY = SCHEMA.object("grooming", GroomingRules.SCHEMA)
+                                                                       .description("Need of grooming of the runs.")
+                                                                       .required();
     /** The gusts each kind of lift runs in. */
     private static final Parameter<Configuration> GUSTS_KEY = SCHEMA.object("gusts", GUSTS_SCHEMA)
                                                                     .description("Gusts each lift runs in, in km/h.")
@@ -124,6 +130,7 @@ public record OperationRules(double runDepth,
                                                         ROUTE_STEEP.readDouble(file),
                                                         DRAG_DEPTH.readDouble(file),
                                                         COVER_KEY.readDouble(file),
+                                                        GroomingRules.read(GROOMING_KEY.read(file)),
                                                         gusts);
         file.checkAllRead();
         return rules;

@@ -70,6 +70,8 @@ public final class Operation
     private final Maintenance maintenance;
     /** What the player asks. */
     private final Orders orders = new Orders();
+    /** How much the runs need the groomers. */
+    private final RunCare care;
     /** The ground under the runs, by their line. */
     private final Map<Path, Slope> slopes = new IdentityHashMap<>();
     /** The resort. */
@@ -118,6 +120,7 @@ public final class Operation
         this.works = works;
         this.snowmaking = snowmaking;
         this.maintenance = maintenance;
+        care = new RunCare(rules.grooming());
     }
 
     /**
@@ -368,8 +371,8 @@ public final class Operation
     }
 
     /**
-     * Tell whether a run is bad to ski on: it is not groomed, or it has less snow than the game opens it with. On a
-     * ski route, skiers look for a snow nobody groomed.
+     * Tell whether a run is bad to ski on: it needed the groomers and they did not come, or it has less snow than the
+     * game opens it with. On a ski route, skiers look for a snow nobody groomed.
      * 
      * @param index The index of the run.
      * @return <code>true</code> if it is.
@@ -377,30 +380,110 @@ public final class Operation
     public boolean isRough(int index)
     {
         final Run run = resort.runs().get(index);
-        return depths[index] < rules.getDepth(run) || !run.grade().isRoute() && !isGroomed(index);
+        return depths[index] < rules.getDepth(run)
+               || !run.grade().isRoute() && getMorningNeed(index) >= rules.grooming().rough();
     }
 
     /**
-     * Tell whether a run is groomed when it is open.
+     * Get how much a run needs the groomers before the last night of work.
      * 
      * @param index The index of the run.
-     * @return <code>false</code> for a ski route, if the player does not want it, or if nobody has the time.
+     * @return The need, from 0 to 1.
+     */
+    public double getNightNeed(int index)
+    {
+        return care.getNeed(resort.runs().get(index));
+    }
+
+    /**
+     * Get how much a run needs the groomers when the lifts open.
+     * 
+     * @param index The index of the run.
+     * @return The need, from 0 to 1: none once groomed.
+     */
+    private double getMorningNeed(int index)
+    {
+        return isGroomed(index) ? 0 : getNightNeed(index);
+    }
+
+    /**
+     * Get how much an open run needs the groomers at an hour.
+     * 
+     * @param index The index of the run.
+     * @param snow The snow, hour by hour.
+     * @param hour The hour.
+     * @return The need, from 0 to 1.
+     */
+    public double getNeed(int index, SnowDay snow, int hour)
+    {
+        final Slope slope = getSlope(resort.runs().get(index).path());
+        final double wear = care.getWear(slope, snow, runs[index] == Status.OPEN);
+        return RunCare.getNeed(getMorningNeed(index), wear, snow, hour);
+    }
+
+    /**
+     * Tell whether a run is a ski route.
+     * 
+     * @param index The index of the run.
+     * @return <code>true</code> if it is: nobody grooms it.
+     */
+    public boolean isRoute(int index)
+    {
+        return resort.runs().get(index).grade().isRoute();
+    }
+
+    /**
+     * Get the work of the groomers on a run.
+     * 
+     * @param index The index of the run.
+     * @param need Its need, from 0 to 1.
+     * @return The work, in kilometers of a usual night.
+     */
+    public double getWork(int index, double need)
+    {
+        return resort.runs().get(index).profile().length() / KILOMETER * rules.grooming().getWork(need);
+    }
+
+    /**
+     * End a day: what it did to the runs is for the groomers of the night.
+     * 
+     * @param snow The snow of the day.
+     */
+    public void endDay(SnowDay snow)
+    {
+        for (int i = 0; i < runs.length; i++)
+        {
+            final Run run = resort.runs().get(i);
+            switch (runs[i])
+            {
+                case PLANNED, SEASON, SNOW -> care.forget(run);
+                default -> care.setNeed(run, getNeed(i, snow, snow.getClosing()));
+            }
+        }
+    }
+
+    /**
+     * Tell whether a run was groomed in the last night.
+     * 
+     * @param index The index of the run.
+     * @return <code>false</code> for a closed run or a ski route, if the player does not want it or if nobody has
+     *         the time.
      */
     public boolean isGroomed(int index)
     {
-        return orders.isGroomed(resort.runs().get(index)) && !forgotten[index];
+        return runs[index] == Status.OPEN && !forgotten[index] && orders.isGroomed(resort.runs().get(index));
     }
 
     /**
-     * Get the length of the open runs that are groomed.
+     * Get the work of the groomers in the last night.
      * 
-     * @return The length, in kilometers.
+     * @return The work, in kilometers of a usual night: more when the runs need it more.
      */
     public double getGroomed()
     {
         return IntStream.range(0, runs.length)
-                        .filter(i -> runs[i] == Status.OPEN && isGroomed(i))
-                        .mapToDouble(i -> resort.runs().get(i).profile().length() / KILOMETER)
+                        .filter(this::isGroomed)
+                        .mapToDouble(i -> getWork(i, getNightNeed(i)))
                         .sum();
     }
 
@@ -447,6 +530,16 @@ public final class Operation
         final boolean asked = orders.isAutomatic(Automation.OVERHAUL) ? maintenance.isDue(plan, lift)
                                                                       : orders.isOverhauled(plan, lift);
         return asked && works.isBuilt(plan, lift);
+    }
+
+    /**
+     * Get the state of the runs.
+     * 
+     * @return How much they need the groomers.
+     */
+    public RunCare getCare()
+    {
+        return care;
     }
 
     /**
@@ -685,7 +778,8 @@ public final class Operation
     }
 
     /**
-     * Share the open runs between the drivers, the easiest first: good skiers mind rough snow the least.
+     * Share the open runs between the drivers: those that need it most first, then the easiest, as good skiers
+     * mind rough snow the least.
      */
     private void groom()
     {
@@ -698,13 +792,15 @@ public final class Operation
                 open.add(Integer.valueOf(i));
             }
         }
-        open.sort(Comparator.comparing(i -> resort.runs().get(i.intValue()).grade()));
+        open.sort(Comparator.comparing((Integer i) -> Need.of(getNightNeed(i.intValue())))
+                            .reversed()
+                            .thenComparing(i -> resort.runs().get(i.intValue()).grade()));
         double left = team.reach();
         for (final Integer index : open)
         {
-            final double length = resort.runs().get(index.intValue()).profile().length() / KILOMETER;
-            forgotten[index.intValue()] = length > left;
-            left -= length > left ? 0 : length;
+            final double work = getWork(index.intValue(), getNightNeed(index.intValue()));
+            forgotten[index.intValue()] = work > left;
+            left -= work > left ? 0 : work;
         }
     }
 

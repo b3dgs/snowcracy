@@ -109,6 +109,7 @@ public final class MapOverlay // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCou
         lifts.drawLines();
         runs.drawArrows();
         lifts.drawStations();
+        runs.keepBadges();
         runs.drawSigns();
         trails.drawSigns();
         new CannonLayer(sheet).draw();

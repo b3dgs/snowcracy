@@ -7,6 +7,17 @@
   "routeSteep": 58.0,
   "dragLiftDepth": 10.0,
   "cover": 0.9,
+  "grooming": {
+    "start": 0.5,
+    "skiers": 0.2,
+    "snow": 0.05,
+    "rain": 0.08,
+    "sun": 0.5,
+    "heat": 0.05,
+    "rough": 0.5,
+    "least": 0.7,
+    "work": 0.6
+  },
   "gusts": {
     "carpet": 100.0,
     "rope_tow": 90.0,
