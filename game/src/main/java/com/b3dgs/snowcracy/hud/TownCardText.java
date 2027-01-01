@@ -20,6 +20,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.b3dgs.lionengine.StringTable;
+import com.b3dgs.snowcracy.construction.Progress;
 import com.b3dgs.snowcracy.season.Season;
 import com.b3dgs.snowcracy.town.Amenities;
 import com.b3dgs.snowcracy.town.Service;
@@ -55,8 +56,6 @@ final class TownCardText extends FigureText
     private static final String REMOVABLE = "town.no_refund";
     /** What is built. */
     private static final String BUILT = "town.built";
-    /** What is not built yet. */
-    private static final String PLANNED = "town.planned";
     /** An empty resort. */
     private static final String NOBODY = "town.nobody";
     /** Nothing is missing. */
@@ -68,7 +67,10 @@ final class TownCardText extends FigureText
     /** The title of the day. */
     private static final String HEADING = "town.title";
     /** The sentences there can be under the figures. */
-    private static final List<String> NOTES = List.of(RULE, LANDMARK, REMOVABLE, BUILT, PLANNED, NOBODY, FINE);
+    private static final List<String> NOTES = List.of(RULE, LANDMARK, REMOVABLE, BUILT, NOBODY, FINE);
+
+    /** How far the works are. */
+    private final WorkText works;
 
     /**
      * Create the texts.
@@ -78,6 +80,7 @@ final class TownCardText extends FigureText
     TownCardText(StringTable strings)
     {
         super(strings, SERVICES.length);
+        works = new WorkText(strings);
     }
 
     /**
@@ -97,7 +100,8 @@ final class TownCardText extends FigureText
         else if (selected != null)
         {
             read(selected.type(), planning.getTown().getRules());
-            end(get(getState(planning, selected, season)));
+            final Progress progress = selected.type().isLandmark() ? null : planning.getTown().getProgress(selected);
+            end(progress == null ? get(getState(selected, season)) : works.get(progress, season.isWinter()));
         }
         else
         {
@@ -108,25 +112,20 @@ final class TownCardText extends FigureText
     /**
      * Get the key of what can be told of a building.
      * 
-     * @param planning What the player does in the town.
-     * @param structure The building.
+     * @param structure The building, which is built.
      * @param season The days.
      * @return The key.
      */
-    private static String getState(TownPlanning planning, Structure structure, Season season)
+    private static String getState(Structure structure, Season season)
     {
         final String key;
         if (structure.type().isLandmark())
         {
             key = LANDMARK;
         }
-        else if (planning.getTown().isBuilt(structure))
-        {
-            key = season.getRules().calendar().works().contains(season.getDate()) ? REMOVABLE : BUILT;
-        }
         else
         {
-            key = PLANNED;
+            key = season.getRules().calendar().works().contains(season.getDate()) ? REMOVABLE : BUILT;
         }
         return key;
     }
@@ -248,6 +247,7 @@ final class TownCardText extends FigureText
         {
             all.add(get(key));
         }
+        all.addAll(works.getWidest());
         for (final Service service : SERVICES)
         {
             all.add(write(MISSING, get(service.getKey())));

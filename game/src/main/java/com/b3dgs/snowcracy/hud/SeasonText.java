@@ -26,6 +26,7 @@ import com.b3dgs.snowcracy.calendar.DayHours;
 import com.b3dgs.snowcracy.calendar.GameDate;
 import com.b3dgs.snowcracy.calendar.Holiday;
 import com.b3dgs.snowcracy.calendar.Period;
+import com.b3dgs.snowcracy.construction.Progress;
 import com.b3dgs.snowcracy.evening.Act;
 import com.b3dgs.snowcracy.evening.Outlook;
 import com.b3dgs.snowcracy.operation.Operation;
@@ -62,8 +63,6 @@ final class SeasonText
     private static final String TONIGHT = "evening.tonight";
     /** The widest hour of the torches. */
     private static final String LATEST = "20";
-    /** The key of what waits for next summer. */
-    private static final String LATE = "status.planned_late";
     /** The kilowatt hours of a megawatt hour. */
     private static final double MEGA = 1000;
     /** The percents of a whole. */
@@ -335,17 +334,6 @@ final class SeasonText
     }
 
     /**
-     * Get the last day of the works.
-     * 
-     * @param season The days.
-     * @return The day and the month.
-     */
-    String getEndOfWorks(Season season)
-    {
-        return getDay(season.getRules().calendar().works().last());
-    }
-
-    /**
      * Get the lines that tell why the time stopped.
      * 
      * @param season The days.
@@ -359,7 +347,7 @@ final class SeasonText
         {
             switch (season.getNotice())
             {
-                case START -> lines.add(format("notice.start", getEndOfWorks(season)));
+                case START -> lines.add(strings.get("notice.start"));
                 case WINTER_STARTS -> addStart(lines, season, resort);
                 case FIRST_RUNS -> lines.add(strings.get("notice.first_runs"));
                 case EVENT -> lines.add(strings.get("notice.event"));
@@ -421,9 +409,10 @@ final class SeasonText
             final Period period = season.getSnowmaking().getRules().season();
             lines.add(format(work.status().getKey(), getDay(period.first()), getDay(period.last())));
         }
-        else if (work.status() == CannonStatus.PLANNED && season.isWinter())
+        else if (work.status() == CannonStatus.PLANNED)
         {
-            lines.add(strings.get(LATE));
+            final Operation operation = season.getOperation();
+            addWorks(lines, season, operation.getWorks().getProgress(operation.getResort().cannons().get(index)));
         }
         else
         {
@@ -454,9 +443,13 @@ final class SeasonText
                              round(Math.floor(operation.getDepth(index))),
                              round(operation.getNeeded(index))));
         }
-        else if (status == Status.PLANNED && season.isWinter())
+        else if (status == Status.PLANNED)
         {
-            lines.add(strings.get(LATE));
+            final Resort resort = operation.getResort();
+            addWorks(lines,
+                     season,
+                     selection.lift() ? operation.getWorks().getProgress(resort, resort.lifts().get(index))
+                                      : operation.getWorks().getProgress(resort.runs().get(index)));
         }
         else if (status == Status.SEASON)
         {
@@ -474,6 +467,18 @@ final class SeasonText
         {
             lines.add(strings.get(status.getKey()));
         }
+    }
+
+    /**
+     * Tell how far works are.
+     * 
+     * @param lines The lines.
+     * @param season The days.
+     * @param progress How far they are, <code>null</code> once they are finished.
+     */
+    private void addWorks(List<String> lines, Season season, Progress progress)
+    {
+        new WorkText(strings).add(lines, progress, season.isWinter());
     }
 
     /**

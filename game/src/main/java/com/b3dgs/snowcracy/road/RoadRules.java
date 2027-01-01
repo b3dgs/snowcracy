@@ -238,4 +238,16 @@ public record RoadRules(TrafficRule traffic,
     {
         return Math.round(parks.get(park).price() * places);
     }
+
+    /**
+     * Get how long the works of some places of a car park last.
+     * 
+     * @param park The car park.
+     * @param places The visitors whose cars they take.
+     * @return The days, one at least.
+     */
+    int getDays(CarPark park, int places)
+    {
+        return Math.max(1, (int) Math.ceil(parks.get(park).days() * places));
+    }
 }

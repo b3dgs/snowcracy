@@ -20,6 +20,8 @@ import java.util.List;
 
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
+import com.b3dgs.snowcracy.construction.Progress;
+import com.b3dgs.snowcracy.construction.WorkBar;
 import com.b3dgs.snowcracy.link.LinkPlan;
 import com.b3dgs.snowcracy.map.MapView;
 import com.b3dgs.snowcracy.map.Neighbor;
@@ -59,6 +61,9 @@ final class LinkLayer
     private static final double PACE = 0.05;
     /** The meters between two cabins of a gondola lift that are drawn. */
     private static final double GAP = 900;
+
+    /** How high the bar of the works is over a link. */
+    private static final double BAR_RISE = 13;
 
     /** The resorts. */
     private final Estate estate;
@@ -137,6 +142,7 @@ final class LinkLayer
                 sight.getY(part.get(0), part.get(1), 1),
                 STATION * sight.getUnit(),
                 link.isPlanned() ? PLANNED : CABIN);
+        drawWorks(commands, shapes, link, sight, 1);
     }
 
     /**
@@ -159,6 +165,7 @@ final class LinkLayer
         drawLine(commands, shapes.color(color).width((float) (WIDTH * unit)), sight, from, to);
         drawBox(commands, shapes, sight.getX(from, to, 0), sight.getY(from, to, 0), STATION * unit, color);
         drawBox(commands, shapes, sight.getX(from, to, 1), sight.getY(from, to, 1), STATION * unit, color);
+        drawWorks(commands, shapes, link, sight, 1.0 / 2);
         if (link.isRunning())
         {
             final int count = plan.type() == LiftType.GONDOLA ? (int) Math.ceil(plan.getLength() / GAP) : 1;
@@ -173,6 +180,31 @@ final class LinkLayer
                     drawBox(commands, shapes, sight.getX(from, to, way), sight.getY(from, to, way), SIDE * unit, CABIN);
                 }
             }
+        }
+    }
+
+    /**
+     * Draw how far the works of a link are.
+     * 
+     * @param commands The frame.
+     * @param shapes Draws the bar.
+     * @param link The link.
+     * @param sight The map.
+     * @param place The place of the bar, from 0 to 1 along the link.
+     */
+    private static void drawWorks(CommandBuffer commands, Shapes shapes, ResortLink link, Sight sight, double place)
+    {
+        final Progress progress = link.getProgress();
+        if (progress != null)
+        {
+            final List<Station> part = sight.getPart(link.getPlan());
+            final double unit = sight.getUnit();
+            WorkBar.draw(commands,
+                         shapes,
+                         sight.getX(part.get(0), part.get(1), place),
+                         sight.getY(part.get(0), part.get(1), place) - BAR_RISE * unit,
+                         unit,
+                         progress.getShare());
         }
     }
 

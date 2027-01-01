@@ -30,10 +30,8 @@ import com.b3dgs.snowcracy.maintenance.Maintenance;
 import com.b3dgs.snowcracy.operation.Automation;
 import com.b3dgs.snowcracy.operation.Operation;
 import com.b3dgs.snowcracy.operation.Works;
-import com.b3dgs.snowcracy.resort.Lift;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.resort.ResortEditor;
-import com.b3dgs.snowcracy.resort.Run;
 import com.b3dgs.snowcracy.road.RoadAccess;
 import com.b3dgs.snowcracy.save.StateReader;
 import com.b3dgs.snowcracy.save.StateWriter;
@@ -94,7 +92,7 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
     /** The snow made by the cannons. */
     private final Snowmaking snowmaking;
     /** What is built. */
-    private final Works works = new Works();
+    private final Works works;
     /** The state of the lifts. */
     private final Maintenance maintenance;
     /** What is open. */
@@ -103,6 +101,8 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
     private final Staff staff;
     /** The wear, the repairs and the works of the lifts. */
     private final LiftCare lifts;
+    /** What is being built. */
+    private final Sites sites;
     /** The money. */
     private final Budget budget;
     /** The town. */
@@ -151,6 +151,7 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
         maintenance = new Maintenance(rules.maintenance(),
                                       terrain.getSettings().seed(),
                                       calendar.winter().getLength());
+        works = new Works(rules.works());
         operation = new Operation(terrain, rules.operation(), works, snowmaking, maintenance);
         staff = new Staff(rules.staff(),
                           terrain.getSettings().seed(),
@@ -173,8 +174,8 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
         approach = new Approach(rules.road(), terrain, editor, country, town, operation);
         final RoadAccess road = approach.getRoad();
         prepare(road);
+        sites = new Sites(editor, works, budget, lifts, town, road);
         editor.setEntrance(approach::findPlannedEntrance);
-        visitors.setWay(approach::bring);
         budget.setTown(new TownBooks(town, road, park.getEditor(), visitors));
         report = new WinterReport(visitors.getAttendance());
         develop(development);
@@ -187,6 +188,7 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
      */
     private void prepare(RoadAccess road)
     {
+        visitors.setWay(approach::bring);
         road.setPurse(cost -> budget.isPayable(editor.getResort(), cost));
         road.setWorks(() -> calendar.works().contains(country.getDate()));
         road.setListener(this::changeRoad);
@@ -293,28 +295,6 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
     Resort getResort()
     {
         return editor.getResort();
-    }
-
-    /**
-     * Tell whether a run is built.
-     * 
-     * @param run The run.
-     * @return <code>true</code> if it is.
-     */
-    boolean isBuilt(Run run)
-    {
-        return works.isBuilt(run);
-    }
-
-    /**
-     * Tell whether a lift is built.
-     * 
-     * @param lift The lift.
-     * @return <code>true</code> if it is.
-     */
-    boolean isBuilt(Lift lift)
-    {
-        return works.isBuilt(editor.getResort(), lift);
     }
 
     /**
@@ -659,20 +639,16 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
             staff.pass(operation.countCrew(), operation.getCare().getGroomed(), country.getDate().number());
         }
         operation.getCare().endDay(snowDay);
+        sites.pass(calendar.works().contains(country.getDate()), link);
     }
 
     /**
-     * Start the winter: what was planned is built.
+     * Start the winter: the lifts are overhauled, and the people come to work.
      */
     void startWinter()
     {
-        lifts.build();
-        town.build();
-        getRoad().build();
-        if (link != null)
-        {
-            link.build();
-        }
+        lifts.overhaul();
+        town.settle();
         visitors.setAmenities(town.getAmenities());
         visitors.start();
         staff.start();
@@ -786,10 +762,10 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
                               events.getRules().steep());
         operation.setDanger(country.getDanger());
         final Resort resort = editor.getResort();
-        // Before the winter, what is planned is counted too: it is built when the people come.
+        // Before the winter, what is planned is counted too, and in winter what is being built.
         staff.count(resort,
-                    lift -> !isWinter() || works.isBuilt(resort, lift),
-                    run -> !isWinter() || works.isBuilt(run));
+                    lift -> !isWinter() || Sites.isTended(works.getProgress(resort, lift)),
+                    run -> !isWinter() || Sites.isTended(works.getProgress(run)));
         operation.setTeam(staff.getTeam());
         approach.open(resort);
         operation.update(editor.getResort(), isWinter(), country.getWeather(0), country.getSnowpack());

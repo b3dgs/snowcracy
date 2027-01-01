@@ -126,7 +126,14 @@ final class SeasonTextTest
         assertTrue(SeasonText.isRemovable(season, cannons));
         final StringTable strings = Strings.load(Game.createResources(), Strings.REFERENCE);
         final SeasonText text = new SeasonText(strings);
-        assertEquals(List.of(strings.get("status.planned")), text.getStatus(season, cannons));
+        assertTrue(text.getStatus(season, cannons).get(0).startsWith("Planned. Days of works: "));
+        season.togglePause();
+        while (text.getStatus(season, cannons).get(0).startsWith("Planned"))
+        {
+            season.update(DAY, true);
+        }
+        assertTrue(text.getStatus(season, cannons).get(0).startsWith("Under construction: "));
+        season.togglePause();
 
         run(text);
         assertFalse(SeasonText.isRemovable(season, cannons));
@@ -158,7 +165,6 @@ final class SeasonTextTest
         final StringTable strings = Strings.load(Game.createResources(), Strings.REFERENCE);
         final SeasonText text = new SeasonText(strings);
         assertEquals(1, text.getNotice(season, resort).size());
-        assertTrue(text.getNotice(season, resort).get(0).contains("30 November"));
         assertTrue(text.getLines(season).get(0).contains("15 November"));
 
         run(text);
