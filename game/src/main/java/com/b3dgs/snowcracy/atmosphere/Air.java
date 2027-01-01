@@ -109,6 +109,14 @@ final class Air
     }
 
     /**
+     * Follow the next weather without waiting: the days can be seen again.
+     */
+    void hurry()
+    {
+        age = SHOWN;
+    }
+
+    /**
      * Forget the weather: the next one is seen at once.
      */
     void clear()

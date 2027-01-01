@@ -375,4 +375,37 @@ final class WeatherEffectsTest
         show(FINE, false, 10);
         assertTrue(drawVeil().isEmpty());
     }
+
+    /**
+     * Test that the wind takes no snow from a green mountain, while it is still seen.
+     */
+    @Test
+    void testGreen()
+    {
+        final Weather gale = Days.create(Sky.CLEAR, 20, 0, 80);
+        effects.open(ground, gale);
+        effects.setSnowLine(Double.POSITIVE_INFINITY);
+        show(gale, false, 120);
+        assertTrue(drawFog().isEmpty());
+        assertTrue(drawVeil().isEmpty());
+        assertFalse(drawFall().isEmpty());
+    }
+
+    /**
+     * Test that the weather of the day is taken as soon as the days do not fly by any more.
+     */
+    @Test
+    void testFlying()
+    {
+        effects.open(ground, FINE);
+        effects.setFlying(true);
+        show(STORM, false, 30);
+        show(FINE, false, 30);
+        final double clouds = effects.getClouds();
+        show(FINE, false, 30);
+        assertTrue(effects.getClouds() > clouds, "The storm is shown for a while");
+        effects.setFlying(false);
+        show(FINE, false, 30);
+        assertTrue(effects.getClouds() < clouds);
+    }
 }

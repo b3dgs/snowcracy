@@ -760,7 +760,7 @@ pictures `images/evening/*.png` are drawn by `python3 -I scripts/generate-evenin
 | Weather | What is seen |
 |---|---|
 | Snow, rain | Flakes over the high ground and drops over the low one, both around the freezing altitude, as many as the water of the day |
-| Wind | Only at the heights where the gusts pass 33 km/h, whole from 60 km/h: long strokes, bands of snow that run over the ground, plumes behind the near ridges. The flakes and the drops lean, the clouds go faster |
+| Wind | Only at the heights where the gusts pass 33 km/h, whole from 60 km/h: long strokes, bands of snow that run over the white ground, plumes behind the near ridges that are white. The flakes and the drops lean, the clouds go faster |
 | Fog | It fills the valley on a day without snow or rain, with gusts under 16 km/h and less than 14 °C at sea level |
 | Clouds | They cover the sky, and hide the summits when it snows or rains, lower and darker in a storm |
 
@@ -773,6 +773,7 @@ pictures `images/evening/*.png` are drawn by `python3 -I scripts/generate-evenin
 - While the player places something, only 35 % of the weather is left, but for the sky. It goes on while the time is
   stopped, and follows a change of the days in about a second. When the days fly by, the weather of one day is shown for four
   seconds, then the one of that moment, and it changes in about two seconds: each is read, and nothing blinks.
+  As soon as the time slows down or stops, the weather of the day reached comes.
 - The flakes and the drops keep their size and their speed at every closeness, and go with the map when it is dragged.
 - `Elevations` measures how high and how far the ground of each pixel is, once for a size of the display. The graphics card
   draws the fog from it in one picture (`shaders/fog.frag`), so no tile is painted again. The renderer without a graphics

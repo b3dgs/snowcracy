@@ -55,6 +55,8 @@ final class FogShader implements CustomShader
     static final String WIND_LOW = "windLow";
     /** The share of the wind that is seen on the highest ground. */
     static final String WIND_HIGH = "windHigh";
+    /** The height from which there is snow on the ground. */
+    static final String SNOW_LINE = "snowLine";
     /** How much of the snow the wind takes is shown. */
     static final String SNOW = "snow";
     /** 1 for what is in front of the runs and the lifts, 0 for what is behind them. */
@@ -82,6 +84,7 @@ final class FogShader implements CustomShader
                                                                     new FilterParameter(PANEL, 0, -1, 1),
                                                                     new FilterParameter(WIND_LOW, 0, -MOST, MOST),
                                                                     new FilterParameter(WIND_HIGH, 0, -MOST, MOST),
+                                                                    new FilterParameter(SNOW_LINE, 0, -MOST, MOST),
                                                                     create(SNOW),
                                                                     create(FRONT));
 

@@ -54,6 +54,8 @@ final class FogLayer
     private final List<GroundPicture> grounds = new ArrayList<>();
     /** How far the wind carried the clouds. */
     private double drift;
+    /** The altitude from which there is snow on the ground, in meters: the wind takes it from there. */
+    private double snowLine;
 
     /**
      * Create the layer.
@@ -126,6 +128,16 @@ final class FogLayer
     {
         close();
         textures.release(clouds.texture());
+    }
+
+    /**
+     * Take the snow on the ground.
+     * 
+     * @param altitude The altitude from which there is some, in meters.
+     */
+    void setSnowLine(double altitude)
+    {
+        snowLine = altitude;
     }
 
     /**
@@ -204,11 +216,14 @@ final class FogLayer
             if (grounds.get(i).isShown())
             {
                 final Elevations ground = grounds.get(i).getGround();
-                final double wind = air.getWind(ground.getTop());
+                final double wind = snowLine < ground.getTop() ? air.getWind(ground.getTop()) : 0;
                 if (wind > 0 || fog)
                 {
                     set(shader, FogShader.WIND_LOW, air.getWind(ground.getBase()));
                     set(shader, FogShader.WIND_HIGH, wind);
+                    set(shader,
+                        FogShader.SNOW_LINE,
+                        (snowLine - ground.getBase()) / (ground.getTop() - ground.getBase()));
                     set(shader, FogShader.PANEL, grounds.get(i).getPanel());
                     grounds.get(i).draw(commands);
                     commands.material(shader);

@@ -31,6 +31,12 @@ float blow(float height)
     return smoothstep(0.05, 0.5, mix(windLow, windHigh, height));
 }
 
+// Whether there is snow on the ground at a height.
+float white(float height)
+{
+    return smoothstep(snowLine - 0.02, snowLine + 0.08, height);
+}
+
 // The snow the wind takes from a ridge, on the sky or on a mountain farther behind: how much of it comes here from the
 // ridges on the left. The far range has none.
 float plume(vec2 pixel, vec4 ground, float thin)
@@ -44,7 +50,7 @@ float plume(vec2 pixel, vec4 ground, float thin)
         vec4 ridge = place(max(from, vec2(0.5)));
         float apart = max(smoothstep(0.3, 0.7, ground.b), smoothstep(0.02, 0.06, ground.g - ridge.g));
         float solid = 1.0 - smoothstep(0.3, 0.7, ridge.b);
-        most = max(most, apart * solid * blow(ridge.r) * (1.0 - far) * (1.0 - smoothstep(0.26, 0.42, ridge.g)));
+        most = max(most, apart * solid * blow(ridge.r) * white(ridge.r) * (1.0 - far) * (1.0 - smoothstep(0.26, 0.42, ridge.g)));
     }
     return most;
 }
@@ -77,7 +83,7 @@ vec4 shade(vec2 pixel, vec4 color)
     {
         vec2 run = vec2(coord.x * 1.5 - drift * 8.0, coord.y * 11.0 + large * 0.6);
         band = smoothstep(0.35, 0.75, cloud(run).g);
-        wind = blow(height) * (1.0 - sky) * (0.5 + 0.5 * band);
+        wind = blow(height) * white(height) * (1.0 - sky) * (0.5 + 0.5 * band);
         float gust = cloud(run * vec2(2.0, 1.0)).g;
         wind = max(wind, min(1.0, 3.0 * plume(pixel, ground, gust)) * (0.45 + 0.55 * smoothstep(0.3, 0.6, gust)));
     }

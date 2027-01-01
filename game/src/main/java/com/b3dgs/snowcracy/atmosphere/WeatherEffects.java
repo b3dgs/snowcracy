@@ -194,7 +194,21 @@ public final class WeatherEffects
      */
     public void setFlying(boolean fast)
     {
+        if (flying && !fast)
+        {
+            air.hurry();
+        }
         flying = fast;
+    }
+
+    /**
+     * Take the snow on the ground: the wind takes it from there.
+     * 
+     * @param altitude The altitude from which there is some, in meters.
+     */
+    public void setSnowLine(double altitude)
+    {
+        fog.setSnowLine(altitude);
     }
 
     /**
