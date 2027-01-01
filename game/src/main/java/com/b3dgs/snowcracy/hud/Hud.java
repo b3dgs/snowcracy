@@ -294,7 +294,7 @@ public final class Hud // CHECKSTYLE IGNORE LINE: ClassDataAbstraction|ClassFanO
                         ground,
                         on ? TEXT : OFF);
             button.setOn(on);
-            button.setLook(ground, command.getTool() == planning.getTool() && planning.getTool() != Tool.SELECT);
+            button.setLook(ground, command.isUsed(planning.getTool()));
         }
         place(tools);
         day.setTools(width, toolsX - getSpace(), toolsY);

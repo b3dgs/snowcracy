@@ -103,14 +103,17 @@ public final class MapOverlay // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCou
         final RunLayer runs = new RunLayer(sheet);
         final LiftLayer lifts = new LiftLayer(sheet);
         final NordicLayer trails = new NordicLayer(sheet);
+        final BlastLayer blasts = new BlastLayer(sheet);
         final TownLayer town = new TownLayer(sheet);
         trails.drawLines();
         runs.drawLines();
+        blasts.drawLines();
         lifts.drawLines();
         runs.drawArrows();
         lifts.drawStations();
         runs.drawSigns();
         trails.drawSigns();
+        blasts.drawSigns();
         new CannonLayer(sheet).draw();
         town.drawTown();
         town.drawServices();

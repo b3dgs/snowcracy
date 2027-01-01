@@ -686,7 +686,7 @@ public final class Budget
      * @param entry Why.
      * @param amount The amount, in Flakes.
      */
-    private void spend(Entry entry, long amount)
+    public void spend(Entry entry, long amount)
     {
         treasury.spend(entry, amount);
     }
@@ -717,7 +717,12 @@ public final class Budget
         {
             cost += works.isBuilt(trail) == built ? prices.getTrailCost(trail.length()) : 0;
         }
-        return cost;
+        return cost
+               + plan.blasts()
+                     .stream()
+                     .filter(line -> works.isBuilt(line) == built)
+                     .mapToLong(line -> prices.getBlastCost(line.length()))
+                     .sum();
     }
 
     /**

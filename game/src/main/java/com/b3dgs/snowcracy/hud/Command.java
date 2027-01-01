@@ -130,6 +130,10 @@ public enum Command
     GONDOLA(LiftType.GONDOLA),
     /** Makes a cable car of the lift. */
     CABLE_CAR(LiftType.CABLE_CAR),
+    /** Draws a blasting line instead of a lift. */
+    BLAST("type.blast"),
+    /** Has the selected blasting line drop its charges now. */
+    BLAST_FIRE("blast.fire"),
     /** Makes old guns of the snow cannons. */
     AIR_WATER_GUN(CannonType.AIR_WATER_GUN),
     /** Makes lances of the snow cannons. */
@@ -158,6 +162,8 @@ public enum Command
     HIRING(Automation.HIRING),
     /** Sends the shuttles that are needed, or lets the player choose. */
     SHUTTLES(Automation.SHUTTLES),
+    /** Has the blasting lines drop their charges when avalanches threaten, or lets the player do it. */
+    BLASTING(Automation.BLASTING),
     /** Offers the torches and the fireworks of the holidays, or not. */
     EVENING(Automation.EVENING),
     /** Lets the time go on when something happens, or stops it. */
@@ -361,7 +367,8 @@ public enum Command
                                                EXPRESS_6,
                                                EGG,
                                                GONDOLA,
-                                               CABLE_CAR);
+                                               CABLE_CAR,
+                                               BLAST);
     /** The buttons of the snow cannons, from left to right: their models, then how much snow they make. */
     static final List<Command> SNOW = List.of(AIR_WATER_GUN,
                                               LANCE,
@@ -372,11 +379,17 @@ public enum Command
                                               FULL,
                                               STOPPED);
     /** The buttons of what the player asks of a lift or of a run, from left to right. */
-    static final List<Command> ORDERS = List.of(ORDER_AUTOMATIC, ORDER_OPEN, ORDER_CLOSED, GROOMED, OVERHAULED);
+    static final List<Command> ORDERS = List.of(ORDER_AUTOMATIC,
+                                                ORDER_OPEN,
+                                                ORDER_CLOSED,
+                                                GROOMED,
+                                                OVERHAULED,
+                                                BLAST_FIRE);
     /** The buttons of what the game does by itself, from left to right, with the price the player chooses. */
     static final List<Command> AUTOMATIONS = List.of(OPENING,
                                                      GROOMING,
                                                      OVERHAUL,
+                                                     BLASTING,
                                                      EVENING,
                                                      EVENTS,
                                                      PRICE,
@@ -415,7 +428,12 @@ public enum Command
                                                  SOUNDS_LOWER,
                                                  SOUNDS_HIGHER);
     /** The buttons without a key that are in no row. */
-    private static final List<Command> UNTAUGHT = List.of(ROAD, PARK_MOVE, EVENT_FOLD, GUIDE_CLOSE);
+    private static final List<Command> UNTAUGHT = List.of(ROAD,
+                                                          PARK_MOVE,
+                                                          BLAST,
+                                                          BLAST_FIRE,
+                                                          EVENT_FOLD,
+                                                          GUIDE_CLOSE);
     /** The answers to what happens, from left to right. */
     static final List<Command> ANSWERS = List.of(EVENT_ACT, EVENT_LEAVE);
     /** The buttons of a resort for sale. */
@@ -590,9 +608,23 @@ public enum Command
             case RUN -> Tool.RUN;
             case CANNONS -> Tool.CANNONS;
             case NORDIC -> Tool.NORDIC;
+            case BLAST -> Tool.BLAST;
             case SNOWPARK -> Tool.SNOWPARK;
             default -> Tool.SELECT;
         };
+    }
+
+    /**
+     * Tell whether this is the button of a tool.
+     * 
+     * @param used The tool in hand.
+     * @return <code>true</code> if it is.
+     */
+    boolean isUsed(Tool used)
+    {
+        // The blasting lines are drawn from the row of the lifts.
+        final Tool shown = used == Tool.BLAST ? Tool.LIFT : used;
+        return getTool() == shown && used != Tool.SELECT;
     }
 
     /**

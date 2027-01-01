@@ -98,10 +98,12 @@ final class DataCard
     {
         super();
         this.fonts = fonts;
+        final SeasonRules rules = SeasonRules.load(resources);
         texts = List.of(new LiftText(strings, LiftCosts.load(resources)),
                         new CannonText(strings,
                                        CannonCosts.load(resources),
-                                       SeasonRules.load(resources).snowmaking()));
+                                       rules.snowmaking()),
+                        new BlastText(strings, rules.blasting()));
         pictures = new CardPictures(resources, textures);
         title = new Label(textures, fonts);
         names = new Label(textures, fonts);

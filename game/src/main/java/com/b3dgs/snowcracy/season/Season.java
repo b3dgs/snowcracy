@@ -482,6 +482,16 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
     }
 
     /**
+     * Get the blasting lines.
+     * 
+     * @return The blasting lines.
+     */
+    public BlastDays getBlasts()
+    {
+        return days.getBlasts();
+    }
+
+    /**
      * Get how the visitors reach the resort.
      * 
      * @return The road, the car parks away from the town and the shuttles.

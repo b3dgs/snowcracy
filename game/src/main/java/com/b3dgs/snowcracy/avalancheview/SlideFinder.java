@@ -25,6 +25,7 @@ import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.resort.GroundPoint;
 import com.b3dgs.snowcracy.resort.Lift;
 import com.b3dgs.snowcracy.resort.NordicTrail;
+import com.b3dgs.snowcracy.resort.Path;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.resort.Run;
 import com.b3dgs.snowcracy.resort.Station;
@@ -59,6 +60,10 @@ final class SlideFinder
     private static final double REACH = 0.003;
     /** How far from a lift, a run or a trail an avalanche passes, in meters. */
     private static final double SAFE = 190;
+    /** The shortest way of the snow a charge sets off, in meters. */
+    private static final double BLASTED = 100;
+    /** How far from a run or a trail this snow stops, in meters. */
+    private static final double CLOSE = 60;
 
     /** The view of the area. */
     private final MapView view;
@@ -99,6 +104,50 @@ final class SlideFinder
             finder.add(new GroundPoint(u * Terrain.SIZE, v * Terrain.SIZE));
         }
         return finder.paths;
+    }
+
+    /**
+     * Find the way of the snow that a charge sets off. It stops before the runs and the trails.
+     * 
+     * @param view The view of the area.
+     * @param start Where the charge goes off.
+     * @param resort The resort.
+     * @return The way, <code>null</code> if it is too short to be seen.
+     */
+    static SlidePath findBlasted(MapView view, GroundPoint start, Resort resort)
+    {
+        final List<GroundPoint> points = new SlideFinder(view).follow(start);
+        int count = 0;
+        while (count < points.size() && isFree(points.get(count), resort))
+        {
+            count++;
+        }
+        return (count - 1) * SlidePath.STEP < BLASTED ? null : new SlidePath(points.subList(0, count), view);
+    }
+
+    /**
+     * Tell whether no run nor trail is close to a place.
+     * 
+     * @param place The place.
+     * @param resort The resort.
+     * @return <code>true</code> if none is.
+     */
+    private static boolean isFree(GroundPoint place, Resort resort)
+    {
+        return resort.runs().stream().noneMatch(run -> isNear(place, run.path()))
+               && resort.trails().stream().noneMatch(trail -> isNear(place, trail.path()));
+    }
+
+    /**
+     * Tell whether a line is close to a place.
+     * 
+     * @param place The place.
+     * @param line The line.
+     * @return <code>true</code> if it is.
+     */
+    private static boolean isNear(GroundPoint place, Path line)
+    {
+        return line.getPoint(line.getNearest(place)).getDistance(place) < CLOSE;
     }
 
     /**

@@ -32,5 +32,7 @@ public enum Tool
     /** It places the snowpark on a run. */
     SNOWPARK,
     /** It places the start or a point of a cross-country ski trail, or closes its loop. */
-    NORDIC
+    NORDIC,
+    /** It places the ends and the turns of a blasting line. */
+    BLAST
 }

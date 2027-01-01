@@ -36,7 +36,7 @@ public final class ResortEditor
     /** The name in a saved game of: changed. */
     private static final String CHANGED_KEY = "changed";
 
-    /** Find the lifts, the runs and the trails. */
+    /** Find the lifts, the runs, the trails and the blasting lines. */
     private final Surveyors surveyors;
     /** Gives the names. */
     private final Names names;
@@ -231,22 +231,9 @@ public final class ResortEditor
      */
     public void setGrade(int index, Grade grade)
     {
-        final Run run = resort.runs().get(index);
-        if (run.grade() != grade)
+        if (resort.runs().get(index).grade() != grade)
         {
-            final List<Run> graded = new ArrayList<>(resort.runs());
-            graded.set(index, new Run(run.name(), grade, run.start(), run.end(), run.path(), run.profile()));
-            final List<CannonLine> cannons = new ArrayList<>(resort.cannons());
-            cannons.removeIf(line -> grade.isRoute() && line.path() == run.path());
-            change(new Resort(resort.name(),
-                              resort.stations(),
-                              resort.lifts(),
-                              graded,
-                              resort.services(),
-                              resort.town(),
-                              resort.peaks(),
-                              cannons,
-                              resort.trails()));
+            change(resort.with(index, grade));
         }
     }
 
@@ -386,6 +373,41 @@ public final class ResortEditor
     public void removeTrail(int index)
     {
         change(resort.withoutTrail(index));
+    }
+
+    /**
+     * Draw a blasting line, without planning it.
+     * 
+     * @param points The places where the cable turns or ends, two at least.
+     * @return The line, and why it cannot be planned.
+     */
+    public BlastDraft draftBlast(List<GroundPoint> points)
+    {
+        final BlastDraft draft = surveyors.blasts().measure(points, resort);
+        final boolean paid = draft.problem() != Problem.NONE || purse.test(resort, resort.with(draft.line()));
+        return paid ? draft : draft.refuseMoney();
+    }
+
+    /**
+     * Plan a blasting line.
+     * 
+     * @param draft The line.
+     * @throws IllegalArgumentException If it cannot be planned.
+     */
+    public void add(BlastDraft draft)
+    {
+        check(draft.problem());
+        change(resort.with(draft.line()));
+    }
+
+    /**
+     * Remove a blasting line.
+     * 
+     * @param index The index of the line.
+     */
+    public void removeBlast(int index)
+    {
+        change(resort.withoutBlast(index));
     }
 
     /**

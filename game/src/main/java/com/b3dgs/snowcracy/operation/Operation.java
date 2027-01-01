@@ -22,6 +22,7 @@ import java.util.Comparator;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 import java.util.stream.IntStream;
 
 import com.b3dgs.snowcracy.avalanche.DangerLevel;
@@ -88,6 +89,8 @@ public final class Operation
     private DangerLevel danger = DangerLevel.LOW;
     /** The slope of the steep runs, in percent. */
     private double steepest = Double.MAX_VALUE;
+    /** Tells which runs the blasting lines make safe today. */
+    private Predicate<Run> shield = run -> false;
     /** The people at work. */
     private Team team = Team.WHOLE;
     /** Whether each run is not groomed because nobody has the time. */
@@ -138,10 +141,12 @@ public final class Operation
      * Set the danger of avalanches on the mountain.
      * 
      * @param level The level of the day.
+     * @param safe Tells the runs they do not threaten, as a blasting line makes them safe.
      */
-    public void setDanger(DangerLevel level)
+    public void setDanger(DangerLevel level, Predicate<Run> safe)
     {
         danger = level;
+        shield = safe;
     }
 
     /**
@@ -279,6 +284,10 @@ public final class Operation
      */
     private Status secure(Run run)
     {
+        if (shield.test(run))
+        {
+            return Status.OPEN;
+        }
         final boolean sheer = run.profile().steepestSlope() >= steepest;
         steep += sheer ? 1 : 0;
         final boolean closed = run.grade().isRoute() && danger.isAtLeast(rules.getLimit(run.profile()));

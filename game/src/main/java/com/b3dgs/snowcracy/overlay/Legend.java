@@ -18,10 +18,14 @@ package com.b3dgs.snowcracy.overlay;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
 
 import com.b3dgs.snowcracy.resort.Grade;
 import com.b3dgs.snowcracy.resort.LiftType;
+import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.resort.Service;
 import com.b3dgs.snowcracy.resort.Station;
 import com.b3dgs.snowcracy.terrain.Exposure;
@@ -253,37 +257,52 @@ final class Legend
     private void drawServices()
     {
         final ServiceSymbol symbol = new ServiceSymbol(sheet.pen(), sheet.fonts().bold());
-        int count = 0;
-        final List<Service> places = sheet.resort().services();
-        for (final Service.Kind kind : Service.Kind.values())
+        final Resort resort = sheet.resort();
+        final List<Service.Kind> kinds = new ArrayList<>(List.of(Service.Kind.values()));
+        kinds.removeIf(kind -> resort.services().stream().noneMatch(service -> service.kind() == kind));
+        final Map<String, Consumer<Placement>> others = new LinkedHashMap<>();
+        if (!resort.cannons().isEmpty())
         {
-            if (places.stream().anyMatch(service -> service.kind() == kind))
-            {
-                final int column = count / ROWS;
-                final double x = services + column * 150;
-                final int row = count % ROWS + 1;
-                symbol.draw(kind, getSymbol(x + 7, row));
-                drawText(kind.getKey(), x + 19, row);
-                count++;
-            }
+            others.put("legend.cannons", new CannonSymbol(sheet.pen())::draw);
         }
-        if (!sheet.resort().cannons().isEmpty())
+        if (!resort.trails().isEmpty())
         {
-            final int column = count / ROWS;
-            final double x = services + column * 150;
-            final int row = count % ROWS + 1;
-            new CannonSymbol(sheet.pen()).draw(getSymbol(x + 7, row));
-            drawText("legend.cannons", x + 19, row);
+            others.put("legend.trails", place -> NordicSymbol.draw(sheet.pen(), place));
+        }
+        if (!resort.blasts().isEmpty())
+        {
+            others.put("legend.blasts", place -> BlastSymbol.draw(sheet.pen(), place));
+        }
+        // One more row in the same height, only once all of them are there.
+        final int rows = Math.max(ROWS, (kinds.size() + others.size() + 1) / 2);
+        int count = 0;
+        for (final Service.Kind kind : kinds)
+        {
+            drawService(kind.getKey(), place -> symbol.draw(kind, place), count, rows);
             count++;
         }
-        if (!sheet.resort().trails().isEmpty())
+        for (final Map.Entry<String, Consumer<Placement>> other : others.entrySet())
         {
-            final int column = count / ROWS;
-            final double x = services + column * 150;
-            final int row = count % ROWS + 1;
-            NordicSymbol.draw(sheet.pen(), getSymbol(x + 7, row));
-            drawText("legend.trails", x + 19, row);
+            drawService(other.getKey(), other.getValue(), count, rows);
+            count++;
         }
+    }
+
+    /**
+     * Draw a service.
+     * 
+     * @param key The key of its name.
+     * @param symbol Draws its symbol.
+     * @param index Its index among the ones drawn.
+     * @param rows The count of rows.
+     */
+    private void drawService(String key, Consumer<Placement> symbol, int index, int rows)
+    {
+        final int column = index / rows;
+        final double x = services + column * 150.0;
+        final double row = (index % rows + 1) * (double) ROWS / rows;
+        symbol.accept(getSymbol(x + 7, row));
+        drawText(key, x + 19, row);
     }
 
     /**

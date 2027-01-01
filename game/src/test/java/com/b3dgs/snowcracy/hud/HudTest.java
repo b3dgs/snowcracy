@@ -36,6 +36,7 @@ import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 import com.b3dgs.snowcracy.Game;
 import com.b3dgs.snowcracy.audio.Volumes;
+import com.b3dgs.snowcracy.calendar.Pace;
 import com.b3dgs.snowcracy.guide.Advice;
 import com.b3dgs.snowcracy.guide.GuideMarks;
 import com.b3dgs.snowcracy.map.MapView;
@@ -47,6 +48,7 @@ import com.b3dgs.snowcracy.overlay.Fonts;
 import com.b3dgs.snowcracy.planning.Planning;
 import com.b3dgs.snowcracy.planning.Tool;
 import com.b3dgs.snowcracy.resort.GroundPoint;
+import com.b3dgs.snowcracy.resort.TestBlast;
 import com.b3dgs.snowcracy.season.Season;
 import com.b3dgs.snowcracy.strings.Strings;
 
@@ -616,7 +618,7 @@ final class HudTest
             {
                 days.toggle(automation);
             }
-            assertEquals(10, text.getLines(planning, days, Page.RULES, null).size());
+            assertEquals(11, text.getLines(planning, days, Page.RULES, null).size());
             assertEquals(3, text.getLines(planning, days, Page.MONEY, null).size());
             assertTrue(text.getLines(planning, days, Page.STAFF, null).size() >= 4);
         }
@@ -637,6 +639,7 @@ final class HudTest
         assertEquals(EnumSet.of(Command.OPENING,
                                 Command.GROOMING,
                                 Command.OVERHAUL,
+                                Command.BLASTING,
                                 Command.EVENING,
                                 Command.EVENTS,
                                 Command.PRICE,
@@ -801,7 +804,7 @@ final class HudTest
         final Set<Command> found = EnumSet.noneOf(Command.class);
         for (int y = 0; y < HEIGHT; y += 8)
         {
-            for (int x = 0; x < WIDTH * 3 / 4; x += 8)
+            for (int x = 0; x < WIDTH * 4 / 5; x += 8)
             {
                 final Command command = hud.find(x, y);
                 if (command != null && !Command.SPEEDS.contains(command))
@@ -882,5 +885,60 @@ final class HudTest
             }
         }
         return count;
+    }
+
+    /**
+     * Tell whether a button is lit under the pointer.
+     * 
+     * @param command The command of the button, shown.
+     * @return <code>true</code> if it does something.
+     */
+    private boolean isLit(Command command)
+    {
+        final int plain = count();
+        for (int x = 0; x < WIDTH; x += 10)
+        {
+            for (int y = 0; y < HEIGHT; y += 10)
+            {
+                if (hud.find(x, y) == command)
+                {
+                    hud.light(x, y, Hover.DURATION);
+                    hud.light(x, y, Hover.DURATION);
+                    final int lit = count();
+                    hud.unlight();
+                    return lit > plain;
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Test that a blasting line has a button to drop its charges, used only when the line waits for the player.
+     */
+    @Test
+    void testFire()
+    {
+        final PisteMap blasted = TestArea.create(Start.DEVELOPED);
+        final MapView shown = TestArea.open(blasted, WIDTH, HEIGHT);
+        TestBlast.add(blasted.getEditor(), TestArea.TERRAIN);
+        final Season days = TestArea.createSeason(blasted, true);
+        final Planning other = new Planning(blasted.getEditor(), shown);
+        TestBlast.select(other, shown);
+        days.toggle(Automation.BLASTING);
+        hud.show(other, days, null, null);
+        assertFalse(findAll().contains(Command.BLAST_FIRE), "Not before the winter");
+        while (!days.getBlasts().isReady(0))
+        {
+            days.setSpeed(Pace.FLYING);
+            days.update(0.1, false);
+        }
+        hud.show(other, days, null, null);
+        assertTrue(isLit(Command.BLAST_FIRE));
+        days.getBlasts().fire(0);
+        hud.show(other, days, null, null);
+        assertTrue(findAll().contains(Command.BLAST_FIRE));
+        assertFalse(isLit(Command.BLAST_FIRE), "Once a day");
+        hud.close();
     }
 }

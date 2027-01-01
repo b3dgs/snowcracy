@@ -152,6 +152,17 @@ public record Prices(LiftCosts lifts, CannonCosts cannons, BudgetRules budget)
     }
 
     /**
+     * Get what a blasting line costs.
+     * 
+     * @param length Its length, in meters.
+     * @return The cost, in Flakes.
+     */
+    public long getBlastCost(double length)
+    {
+        return Math.round(budget.blastMeter() * length / ROUND) * (long) ROUND;
+    }
+
+    /**
      * Get what the overhaul of a lift costs.
      * 
      * @param lift The lift.

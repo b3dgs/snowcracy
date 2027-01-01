@@ -55,6 +55,7 @@ import com.b3dgs.snowcracy.resort.Path;
 import com.b3dgs.snowcracy.resort.Problem;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.resort.ResortEditor;
+import com.b3dgs.snowcracy.resort.TestBlast;
 import com.b3dgs.snowcracy.resort.TestTrail;
 import com.b3dgs.snowcracy.season.Season;
 import com.b3dgs.snowcracy.season.SeasonRules;
@@ -416,6 +417,26 @@ final class SavedGameTest
             pass(season, 1);
         }
         check(map, Start.EMPTY, season, 3);
+    }
+
+    /**
+     * Test that a blasting line, its works and the charges it dropped today are kept.
+     */
+    @Test
+    void testBlast()
+    {
+        final PisteMap map = TestArea.create(Start.DEVELOPED);
+        TestBlast.add(map.getEditor(), TestArea.TERRAIN);
+        final Season season = TestArea.createSeason(map, false);
+        season.refresh();
+        pass(season, 1);
+        check(map, Start.DEVELOPED, season, 15);
+        assertEquals(1, map.getEditor().getResort().blasts().size());
+        while (!season.getBlasts().isFired(0))
+        {
+            pass(season, 1);
+        }
+        check(map, Start.DEVELOPED, season, 3);
     }
 
     /**

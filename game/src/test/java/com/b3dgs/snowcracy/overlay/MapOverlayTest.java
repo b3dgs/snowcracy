@@ -41,6 +41,7 @@ import com.b3dgs.snowcracy.resort.ResortEditor;
 import com.b3dgs.snowcracy.resort.ResortPlanner;
 import com.b3dgs.snowcracy.resort.Run;
 import com.b3dgs.snowcracy.resort.Station;
+import com.b3dgs.snowcracy.resort.TestBlast;
 import com.b3dgs.snowcracy.strings.Strings;
 import com.b3dgs.snowcracy.terrain.Exposure;
 import com.b3dgs.snowcracy.terrain.MapSettings;
@@ -206,6 +207,21 @@ final class MapOverlayTest
         editor.add(editor.draftCannons(path, 0, path.size() - 1, CannonType.FAN_GUN, CannonMode.AUTOMATIC));
         assertFalse(Arrays.stream(draw(RESORT, "en")).anyMatch(color -> color == CannonSymbol.COLOR));
         assertTrue(Arrays.stream(draw(editor.getResort(), "en")).anyMatch(color -> color == CannonSymbol.COLOR));
+
+        final Plate before = createOverlay("en").drawLegend(PANORAMA, RESORT, Exposure.EAST, Pause.NONE);
+        final Plate after = createOverlay("en").drawLegend(PANORAMA, editor.getResort(), Exposure.EAST, Pause.NONE);
+        assertFalse(Arrays.equals(before.getPixels(), after.getPixels()));
+    }
+
+    /**
+     * Test that a blasting line is drawn with the places of its charges and told in the legend.
+     */
+    @Test
+    void testBlasts()
+    {
+        final ResortEditor editor = new ResortPlanner(TERRAIN, PANORAMA).createEditor(RESORT);
+        TestBlast.add(editor, TERRAIN);
+        assertFalse(Arrays.equals(draw(RESORT, "en"), draw(editor.getResort(), "en")));
 
         final Plate before = createOverlay("en").drawLegend(PANORAMA, RESORT, Exposure.EAST, Pause.NONE);
         final Plate after = createOverlay("en").drawLegend(PANORAMA, editor.getResort(), Exposure.EAST, Pause.NONE);

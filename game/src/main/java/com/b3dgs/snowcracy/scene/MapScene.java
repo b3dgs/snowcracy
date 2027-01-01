@@ -956,7 +956,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
     private void show()
     {
         shown.set(planning, getSeason());
-        marks.show(planning, getSeason().getOperation(), getSeason().getNordic().getToday());
+        marks.show(planning, getSeason());
         hud.setSale(loader.getEstate().getSale());
         guide.show(hud, planning, getSeason());
         hud.show(planning, getSeason(), confirmation.getCommand(), save.getWarning());
@@ -988,10 +988,12 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         switch (command)
         {
             case LIFT, RUN, CANNONS, NORDIC -> planning.choose(command.getTool());
+            case BLAST -> planning.choose(Tool.BLAST);
             case REMOVE -> planning.remove(getSeason()::isLiftRemovable,
                                             getSeason()::isRunRemovable,
                                             getSeason().getSnowmaking()::isRemovable,
-                                            getSeason().getNordic()::isRemovable);
+                                            getSeason().getNordic()::isRemovable,
+                                            getSeason().getBlasts()::isRemovable);
             case UNDO -> planning.undo();
             case NEW -> setup.open(loader.getRequest(), RandomSource.mix64(elapsed.getSteps()));
             case PAUSE -> getSeason().togglePause();

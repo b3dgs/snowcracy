@@ -36,7 +36,9 @@ public enum Automation
     /** Torches and fireworks are offered in the evenings of the holidays. */
     EVENING("rule.evening"),
     /** The time goes on when something happens. */
-    EVENTS("rule.events");
+    EVENTS("rule.events"),
+    /** Blasting the slopes when avalanches threaten. */
+    BLASTING("rule.blasting");
 
     /** The key of its text. */
     private final String key;
