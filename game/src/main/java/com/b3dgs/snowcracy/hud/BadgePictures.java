@@ -16,11 +16,15 @@
  */
 package com.b3dgs.snowcracy.hud;
 
+import java.util.List;
+
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.snowcracy.crowd.PictureFiles;
 import com.b3dgs.snowcracy.crowd.PictureSheet;
+import com.b3dgs.snowcracy.numeric.Pause;
 import com.b3dgs.snowcracy.school.Age;
 import com.b3dgs.snowcracy.school.Course;
 
@@ -63,9 +67,8 @@ final class BadgePictures
     {
         if (sheet == null)
         {
-            sheet = new PictureSheet(resources,
+            sheet = new PictureSheet(new PictureFiles(resources, List.of(FILE), Pause.NONE).get(FILE),
                                      textures,
-                                     FILE,
                                      Course.values().length,
                                      GEARS * Age.values().length);
         }

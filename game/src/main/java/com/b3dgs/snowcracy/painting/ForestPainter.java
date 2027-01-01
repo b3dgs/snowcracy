@@ -16,6 +16,7 @@
  */
 package com.b3dgs.snowcracy.painting;
 
+import com.b3dgs.snowcracy.numeric.Pause;
 import com.b3dgs.snowcracy.panorama.Panorama;
 
 /**
@@ -56,8 +57,10 @@ final class ForestPainter
 
     /**
      * Paint the forest.
+     * 
+     * @param pause Cuts the painting: a part seen from close holds thousands of trees.
      */
-    void paint()
+    void paint(Pause pause)
     {
         final double zoom = panorama.getZoom();
         for (int i = 0; i < forest.size(); i++)
@@ -68,6 +71,7 @@ final class ForestPainter
             if (x > -height && x < panorama.getWidth() + height && y > -height * 0.3
                 && y < panorama.getHeight() + height * 1.1)
             {
+                pause.take();
                 paint(i, x, y, height);
             }
         }

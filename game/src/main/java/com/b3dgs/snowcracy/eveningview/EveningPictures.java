@@ -16,19 +16,17 @@
  */
 package com.b3dgs.snowcracy.eveningview;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.UncheckedIOException;
+import java.util.List;
 
 import com.b3dgs.lionengine.graphics.PixelBuffer;
-import com.b3dgs.lionengine.graphics.PngDecoder;
 import com.b3dgs.lionengine.render.BlendMode;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Material;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceKey;
-import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.snowcracy.crowd.Outfits;
+import com.b3dgs.snowcracy.crowd.PictureFiles;
 import com.b3dgs.snowcracy.viewer.SmoothShader;
 
 /**
@@ -36,6 +34,14 @@ import com.b3dgs.snowcracy.viewer.SmoothShader;
  */
 final class EveningPictures
 {
+    /** The file of the light. */
+    private static final ResourceKey GLOW_FILE = new ResourceKey("images/evening/glow.png");
+    /** The file of the spark. */
+    private static final ResourceKey STAR_FILE = new ResourceKey("images/evening/star.png");
+    /** The file of the torches. */
+    private static final ResourceKey TORCH_FILE = new ResourceKey("images/evening/torch.png");
+    /** The files of the pictures, to read before, with the skiers who hold the torches. */
+    static final List<ResourceKey> FILES = List.of(GLOW_FILE, STAR_FILE, TORCH_FILE, Outfits.FILE);
     /** The frames of the flame of a torch, beside each other. */
     static final int FLAMES = 6;
     /** The side of the light, in pixels. */
@@ -61,40 +67,30 @@ final class EveningPictures
     private final int torchTexture;
 
     /**
-     * Read the pictures.
+     * Create the pictures.
      * 
      * @param renderer The renderer.
-     * @param resources The game resources.
+     * @param files The files of the pictures, read.
      */
-    EveningPictures(RenderBackend renderer, Resources resources)
+    EveningPictures(RenderBackend renderer, PictureFiles files)
     {
         super();
         textures = renderer.getTextureStore();
         smooth = SmoothShader.createMaterial(renderer);
-        glowTexture = create(resources, "glow.png");
-        starTexture = create(resources, "star.png");
-        torchTexture = create(resources, "torch.png");
+        glowTexture = create(files.get(GLOW_FILE));
+        starTexture = create(files.get(STAR_FILE));
+        torchTexture = create(files.get(TORCH_FILE));
     }
 
     /**
-     * Read a picture.
+     * Give a picture to the renderer.
      * 
-     * @param resources The game resources.
-     * @param name The name of the file.
+     * @param pixels Its pixels.
      * @return The texture.
-     * @throws UncheckedIOException If it cannot be read.
      */
-    private int create(Resources resources, String name)
+    private int create(PixelBuffer pixels)
     {
-        try (InputStream input = resources.open(new ResourceKey("images/evening/" + name)))
-        {
-            final PixelBuffer pixels = new PngDecoder().decode(input);
-            return textures.create(pixels.getWidth(), pixels.getHeight(), pixels.copyPixels());
-        }
-        catch (final IOException exception)
-        {
-            throw new UncheckedIOException(exception);
-        }
+        return textures.create(pixels.getWidth(), pixels.getHeight(), pixels.copyPixels());
     }
 
     /**

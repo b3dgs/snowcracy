@@ -16,14 +16,16 @@
  */
 package com.b3dgs.snowcracy.eveningview;
 
+import java.util.List;
 import java.util.function.Consumer;
 
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.render.Shapes;
-import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.snowcracy.audio.Effect;
 import com.b3dgs.snowcracy.crowd.CrowdPainter;
+import com.b3dgs.snowcracy.crowd.PictureFiles;
 import com.b3dgs.snowcracy.evening.Act;
 import com.b3dgs.snowcracy.evening.Evening;
 import com.b3dgs.snowcracy.map.MapView;
@@ -39,6 +41,8 @@ import com.b3dgs.snowcracy.visitors.Party;
  */
 public final class EveningEffects
 {
+    /** The files of the pictures, to read before. */
+    public static final List<ResourceKey> FILES = List.copyOf(EveningPictures.FILES);
     /** The time for the torches to be lit or to go out, in seconds. */
     private static final double FADE = 1;
     /** The color of the night while the lights of the resort are out. */
@@ -81,15 +85,15 @@ public final class EveningEffects
      * Create the effects.
      * 
      * @param renderer The renderer.
-     * @param resources The game resources.
+     * @param files The files of the pictures, read.
      * @param sounds Plays the sounds.
      */
-    public EveningEffects(RenderBackend renderer, Resources resources, Consumer<Effect> sounds)
+    public EveningEffects(RenderBackend renderer, PictureFiles files, Consumer<Effect> sounds)
     {
         super();
         this.sounds = sounds;
-        pictures = new EveningPictures(renderer, resources);
-        torches = new TorchLine(pictures, resources, renderer.getTextureStore());
+        pictures = new EveningPictures(renderer, files);
+        torches = new TorchLine(pictures, files, renderer.getTextureStore());
         fireworks = new Fireworks(sounds);
     }
 

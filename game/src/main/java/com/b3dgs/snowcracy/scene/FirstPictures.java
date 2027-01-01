@@ -18,17 +18,19 @@ package com.b3dgs.snowcracy.scene;
 
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.snowcracy.atmosphere.WeatherImages;
+import com.b3dgs.snowcracy.crowd.PictureFiles;
 import com.b3dgs.snowcracy.hud.ButtonPictures;
 import com.b3dgs.snowcracy.numeric.Pause;
 
 /**
- * What the scene shows on any area, read on a loading worker before the first one, so that the frame that shows the
- * first map has less to do.
+ * What the scene shows on any area, read on a loading worker before the first one, so that neither the first frame nor
+ * the one that shows the first map waits for it.
  * 
  * @param weather The pictures of the weather.
  * @param buttons The icons of the buttons.
+ * @param crowd The skiers, the cars and the torches.
  */
-record FirstPictures(WeatherImages weather, ButtonPictures buttons)
+record FirstPictures(WeatherImages weather, ButtonPictures buttons, PictureFiles crowd)
 {
     /**
      * Read the files.
@@ -39,6 +41,8 @@ record FirstPictures(WeatherImages weather, ButtonPictures buttons)
     static FirstPictures read(Resources resources)
     {
         final Pause pause = new Pause();
-        return new FirstPictures(WeatherImages.read(resources, pause), ButtonPictures.read(resources, pause));
+        return new FirstPictures(WeatherImages.read(resources, pause),
+                                 ButtonPictures.read(resources, pause),
+                                 new PictureFiles(resources, CrowdLayer.getFiles(), pause));
     }
 }

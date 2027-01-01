@@ -26,12 +26,14 @@ import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 import com.b3dgs.snowcracy.Game;
 import com.b3dgs.snowcracy.calendar.Rhythm;
+import com.b3dgs.snowcracy.crowd.PictureFiles;
 import com.b3dgs.snowcracy.evening.Act;
 import com.b3dgs.snowcracy.evening.Outlook;
 import com.b3dgs.snowcracy.map.MapView;
 import com.b3dgs.snowcracy.map.PisteMap;
 import com.b3dgs.snowcracy.map.Start;
 import com.b3dgs.snowcracy.map.TestArea;
+import com.b3dgs.snowcracy.numeric.Pause;
 import com.b3dgs.snowcracy.season.Season;
 import com.b3dgs.snowcracy.viewer.MapCamera;
 import com.b3dgs.snowcracy.viewer.PictureFrame;
@@ -71,7 +73,8 @@ final class CrowdLayerTest
      */
     private int count(PisteMap map, Season season, MapView view)
     {
-        final CrowdLayer layer = new CrowdLayer(new Estate(), renderer, Game.createResources(), sound ->
+        final PictureFiles files = new PictureFiles(Game.createResources(), CrowdLayer.getFiles(), Pause.NONE);
+        final CrowdLayer layer = new CrowdLayer(new Estate(), renderer, files, sound ->
         {
             // Not heard.
         });

@@ -19,7 +19,6 @@ package com.b3dgs.snowcracy.crowd;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceKey;
-import com.b3dgs.lionengine.resources.Resources;
 
 /**
  * The pictures of the skiers, in the size they are shown at.
@@ -49,22 +48,21 @@ public final class Outfits
     /** What the equipment changes: skis, or a snowboard. */
     private static final int GEARS = 2;
     /** The file. */
-    private static final ResourceKey FILE = new ResourceKey("images/visitors/skiers.png");
+    public static final ResourceKey FILE = new ResourceKey("images/visitors/skiers.png");
 
     /** The pictures. */
     private final PictureSheet sheet;
 
     /**
-     * Load the pictures.
+     * Create the pictures.
      * 
-     * @param resources The game resources.
+     * @param files The files of the pictures, read.
      * @param textures The textures of the renderer.
-     * @throws java.io.UncheckedIOException If they cannot be read.
      */
-    public Outfits(Resources resources, TextureStore textures)
+    public Outfits(PictureFiles files, TextureStore textures)
     {
         super();
-        sheet = new PictureSheet(resources, textures, FILE, GEARS * POSES, ADULTS + CHILDREN + INSTRUCTORS);
+        sheet = new PictureSheet(files.get(FILE), textures, GEARS * POSES, ADULTS + CHILDREN + INSTRUCTORS);
     }
 
     /**

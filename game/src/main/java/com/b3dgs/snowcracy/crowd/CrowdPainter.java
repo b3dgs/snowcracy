@@ -16,10 +16,12 @@
  */
 package com.b3dgs.snowcracy.crowd;
 
+import java.util.List;
+
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.render.TextureStore;
-import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.snowcracy.map.MapView;
 import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.overlay.MapOverlay;
@@ -32,6 +34,8 @@ import com.b3dgs.snowcracy.visitors.Party;
  */
 public final class CrowdPainter
 {
+    /** The files of the pictures, to read before. */
+    public static final List<ResourceKey> FILES = List.of(Outfits.FILE);
     /** The closeness from which a skier can be clicked: from farther, a click is for the runs. */
     public static final double CLICKED = 1.9;
     /** The side of a skier, in units of the marks of the map. */
@@ -78,14 +82,14 @@ public final class CrowdPainter
      * Create the painter.
      * 
      * @param crowd The skiers.
-     * @param resources The game resources.
+     * @param files The files of the pictures, read.
      * @param textures The textures of the renderer.
      */
-    public CrowdPainter(Crowd crowd, Resources resources, TextureStore textures)
+    public CrowdPainter(Crowd crowd, PictureFiles files, TextureStore textures)
     {
         super();
         this.crowd = crowd;
-        outfits = new Outfits(resources, textures);
+        outfits = new Outfits(files, textures);
     }
 
     /**

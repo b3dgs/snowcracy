@@ -33,6 +33,7 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
 import com.b3dgs.snowcracy.Game;
 import com.b3dgs.snowcracy.audio.Effect;
 import com.b3dgs.snowcracy.calendar.Rhythm;
+import com.b3dgs.snowcracy.crowd.PictureFiles;
 import com.b3dgs.snowcracy.evening.Act;
 import com.b3dgs.snowcracy.evening.Descent;
 import com.b3dgs.snowcracy.evening.Outlook;
@@ -40,6 +41,7 @@ import com.b3dgs.snowcracy.map.MapView;
 import com.b3dgs.snowcracy.map.PisteMap;
 import com.b3dgs.snowcracy.map.Start;
 import com.b3dgs.snowcracy.map.TestArea;
+import com.b3dgs.snowcracy.numeric.Pause;
 import com.b3dgs.snowcracy.resort.GroundPoint;
 import com.b3dgs.snowcracy.season.Season;
 import com.b3dgs.snowcracy.viewer.MapCamera;
@@ -59,6 +61,8 @@ final class EveningEffectsTest
 
     /** The renderer. */
     private final RecordingBackend renderer = new RecordingBackend();
+    /** The files of the pictures. */
+    private final PictureFiles files = new PictureFiles(Game.createResources(), EveningEffects.FILES, Pause.NONE);
     /** The shapes. */
     private final Shapes shapes = new Shapes(renderer.getTextureStore());
     /** The sounds played. */
@@ -114,7 +118,7 @@ final class EveningEffectsTest
         }
         season.setRhythm(Rhythm.DAY);
         season.setSpeed(2);
-        final EveningEffects effects = new EveningEffects(renderer, Game.createResources(), sounds::add);
+        final EveningEffects effects = new EveningEffects(renderer, files, sounds::add);
         assertEquals(0, draw(effects, false), "No area yet");
         effects.update(STEP, false);
         effects.show(season, view);
@@ -164,8 +168,8 @@ final class EveningEffectsTest
         final Descent way = new Descent(List.of(new GroundPoint(town.x(), town.y() + 1500),
                                                 new GroundPoint(town.x() + 200, town.y() + 700),
                                                 town));
-        final EveningPictures pictures = new EveningPictures(renderer, Game.createResources());
-        final TorchLine torches = new TorchLine(pictures, Game.createResources(), renderer.getTextureStore());
+        final EveningPictures pictures = new EveningPictures(renderer, files);
+        final TorchLine torches = new TorchLine(pictures, files, renderer.getTextureStore());
         torches.show(view, way, 0);
         assertEquals(TorchLine.FEWEST, torches.getCount());
         torches.show(view, way, 100_000);

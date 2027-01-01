@@ -23,8 +23,8 @@ import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceKey;
-import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.snowcracy.crowd.CrowdPainter;
+import com.b3dgs.snowcracy.crowd.PictureFiles;
 import com.b3dgs.snowcracy.crowd.PictureSheet;
 import com.b3dgs.snowcracy.map.MapView;
 import com.b3dgs.snowcracy.resort.GroundPoint;
@@ -45,6 +45,8 @@ public final class TrafficPainter
     private static final ResourceKey VEHICLES_FILE = new ResourceKey("images/road/vehicles.png");
     /** The file of the car parks. */
     private static final ResourceKey PARKS_FILE = new ResourceKey("images/road/car-parks.png");
+    /** The files of the pictures, to read before. */
+    public static final List<ResourceKey> FILES = List.of(VEHICLES_FILE, PARKS_FILE);
     /** The pictures of a car park, from an empty one to a full one. */
     private static final int FILLS = 4;
     /** The width of the picture of a vehicle, at the usual size of the marks. */
@@ -111,15 +113,15 @@ public final class TrafficPainter
      * Create the painter.
      * 
      * @param traffic The vehicles.
-     * @param resources The game resources.
+     * @param files The files of the pictures, read.
      * @param textures The textures of the renderer.
      */
-    public TrafficPainter(RoadTraffic traffic, Resources resources, TextureStore textures)
+    public TrafficPainter(RoadTraffic traffic, PictureFiles files, TextureStore textures)
     {
         super();
         this.traffic = traffic;
-        vehicles = new PictureSheet(resources, textures, VEHICLES_FILE, 2, RoadTraffic.ROWS);
-        parks = new PictureSheet(resources, textures, PARKS_FILE, FILLS, 2);
+        vehicles = new PictureSheet(files.get(VEHICLES_FILE), textures, 2, RoadTraffic.ROWS);
+        parks = new PictureSheet(files.get(PARKS_FILE), textures, FILLS, 2);
     }
 
     /**
