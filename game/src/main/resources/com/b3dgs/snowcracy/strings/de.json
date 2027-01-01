@@ -569,7 +569,6 @@
     "evening.descent": "Fackelabfahrt",
     "evening.fireworks": "Feuerwerk über dem Ort",
     "evening.wind": "Zu viel Wind für die Fackeln",
-    "time.quiet": "Ruhige Tage: Die Zeit läuft schnell.",
     "time.night": "Nachts geschlossen, öffnet um {0} Uhr",
     "clock.real": "Echte Uhrzeit",
     "holiday.christmas": "Weihnachtsferien",
@@ -645,6 +644,7 @@
     "notice.winter_starts": "Die Wintersaison beginnt!",
     "notice.nothing": "Nichts ist gebaut: Was du jetzt planst, wartet bis zum nächsten Sommer.",
     "notice.staff": "Personal eingestellt: {0} von {1}, Lohn bei {2} %",
+    "notice.first_runs": "Die ersten Pisten sind offen!",
     "notice.winter_ends": "Die Wintersaison ist vorbei.",
     "notice.days": "{0} Tage mit offenen Pisten von {1}",
     "notice.depth": "Höchster Schnee: {0} cm im Ort, {1} cm auf dem Gipfel",
@@ -1152,6 +1152,11 @@
     "tip.key.delete": "Entf",
     "tip.key.space": "Leertaste",
     "tip.key.page_up": "Bild auf",
-    "tip.key.page_down": "Bild ab"
+    "tip.key.page_down": "Bild ab",
+    "tip.pause": "Die Zeit anhalten oder weiterlaufen lassen.",
+    "tip.slow": "Normale Geschwindigkeit, um den Skifahrern durch den Tag zu folgen.",
+    "tip.medium": "Schnell: Ein Tag vergeht in weniger als einer halben Minute.",
+    "tip.fast": "Sehr schnell: Eine Woche vergeht in einer Sekunde. Die Zeit hält von selbst an, wenn etwas Wichtiges geschieht.",
+    "tip.fastest": "Am schnellsten: Ein Monat vergeht in einer Sekunde. Die Zeit hält von selbst an, wenn etwas Wichtiges geschieht."
   }
 }

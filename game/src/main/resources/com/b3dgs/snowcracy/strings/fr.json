@@ -569,7 +569,6 @@
     "evening.descent": "Descente aux flambeaux",
     "evening.fireworks": "Feu d’artifice sur la station",
     "evening.wind": "Trop de vent pour les flambeaux",
-    "time.quiet": "Jours calmes : le temps passe vite.",
     "time.night": "Fermé pour la nuit, ouvre à {0} h",
     "clock.real": "Heure réelle",
     "holiday.christmas": "Vacances de Noël",
@@ -645,6 +644,7 @@
     "notice.winter_starts": "La saison d’hiver commence !",
     "notice.nothing": "Rien n’est construit : vos projets attendront l’été prochain.",
     "notice.staff": "Personnel recruté : {0} sur {1}, salaire à {2} %",
+    "notice.first_runs": "Les premières pistes sont ouvertes !",
     "notice.winter_ends": "La saison d’hiver est terminée.",
     "notice.days": "{0} jours avec des pistes ouvertes sur {1}",
     "notice.depth": "Neige maximale : {0} cm au village, {1} cm au sommet",
@@ -1152,6 +1152,11 @@
     "tip.key.delete": "Suppr",
     "tip.key.space": "Espace",
     "tip.key.page_up": "Page haut",
-    "tip.key.page_down": "Page bas"
+    "tip.key.page_down": "Page bas",
+    "tip.pause": "Arrêter le temps, ou le laisser reprendre.",
+    "tip.slow": "Vitesse normale, pour suivre les skieurs au fil de la journée.",
+    "tip.medium": "Rapide : une journée passe en moins d’une demi-minute.",
+    "tip.fast": "Très rapide : une semaine passe en une seconde. Le temps s’arrête de lui-même quand un événement important arrive.",
+    "tip.fastest": "Le plus rapide : un mois passe en une seconde. Le temps s’arrête de lui-même quand un événement important arrive."
   }
 }

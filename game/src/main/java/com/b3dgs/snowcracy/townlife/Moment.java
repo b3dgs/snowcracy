@@ -17,7 +17,6 @@
 package com.b3dgs.snowcracy.townlife;
 
 import com.b3dgs.snowcracy.calendar.DayHours;
-import com.b3dgs.snowcracy.calendar.Rhythm;
 import com.b3dgs.snowcracy.season.Season;
 import com.b3dgs.snowcracy.season.Site;
 import com.b3dgs.snowcracy.town.Service;
@@ -31,11 +30,10 @@ public final class Moment
 {
     /** The hour that stands for a whole day when the days fly by. */
     static final double STEADY = 14;
-    /** How many times faster than at the first speed the town moves, when the days fly by. */
-    private static final double[] SEASON =
-    {
-        1, 1.5, 2
-    };
+    /** How many times faster than at the normal speed the town moves when the days fly by. */
+    private static final double BUSY = 2;
+    /** The most times faster it moves when the hours are lived. */
+    private static final double HURRY = 2.8;
     /** The share of the visitors on a snowboard when nobody is counted. */
     private static final double USUAL_BOARDS = 0.2;
 
@@ -45,7 +43,7 @@ public final class Moment
     private double hour = STEADY;
     /** Whether the hours are lived one by one. */
     private boolean day;
-    /** How many times faster than at the first speed the town moves, 0 when the time is stopped. */
+    /** How many times faster than at the normal speed the town moves, 0 when the time is stopped. */
     private double haste;
     /** The visitors in the resort. */
     private int visitors;
@@ -82,11 +80,10 @@ public final class Moment
     public void read(Season season)
     {
         final double time = DayHours.getTime(season.getTime());
-        final int speed = season.getSpeed();
-        day = season.getRhythm() == Rhythm.DAY;
+        day = !season.isFlying();
         hour = day ? (time - Math.floor(time)) * DayHours.HOURS : STEADY;
         // The people of a day that passes faster hurry, but not as much, so that they can be followed by the eye.
-        haste = day ? Math.sqrt(season.getRules().calendar().pace().getHaste(speed)) : SEASON[speed];
+        haste = day ? Math.min(HURRY, Math.sqrt(season.getHaste())) : BUSY;
         if (season.isPaused())
         {
             haste = 0;
@@ -140,7 +137,7 @@ public final class Moment
      * 
      * @param time The hour, from 0 to 24.
      * @param lived Whether the hours are lived one by one.
-     * @param speed How many times faster than at the first speed the town moves, 0 when the time is stopped.
+     * @param speed How many times faster than at the normal speed the town moves, 0 when the time is stopped.
      */
     void set(double time, boolean lived, double speed)
     {
@@ -172,7 +169,7 @@ public final class Moment
     /**
      * Get how fast the town moves.
      * 
-     * @return How many times faster than at the first speed, 0 when the time is stopped.
+     * @return How many times faster than at the normal speed, 0 when the time is stopped.
      */
     public double getHaste()
     {

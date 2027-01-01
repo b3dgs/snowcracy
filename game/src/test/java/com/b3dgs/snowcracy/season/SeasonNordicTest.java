@@ -41,8 +41,6 @@ import com.b3dgs.snowcracy.save.StateWriter;
  */
 final class SeasonNordicTest
 {
-    /** A part of a day at the highest speed, in seconds. */
-    private static final double STEP = 0.1;
     /** More steps than a winter needs to start. */
     private static final int LIMIT = 20_000;
 
@@ -91,7 +89,7 @@ final class SeasonNordicTest
             days.togglePause();
             days.setSpeed(2);
         }
-        days.update(STEP, true);
+        TestArea.pass(days);
     }
 
     /**

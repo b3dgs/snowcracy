@@ -17,7 +17,6 @@
 package com.b3dgs.snowcracy.traffic;
 
 import com.b3dgs.snowcracy.calendar.DayHours;
-import com.b3dgs.snowcracy.calendar.Rhythm;
 import com.b3dgs.snowcracy.numeric.Maths;
 import com.b3dgs.snowcracy.road.RoadDay;
 import com.b3dgs.snowcracy.season.Season;
@@ -81,8 +80,7 @@ record Rush(double up,
     static Rush of(Season season)
     {
         final double time = DayHours.getTime(season.getTime());
-        final boolean lived = season.getRhythm() == Rhythm.DAY;
-        final double hour = lived ? (time - Math.floor(time)) * DayHours.HOURS : MORNING;
+        final double hour = season.isFlying() ? MORNING : (time - Math.floor(time)) * DayHours.HOURS;
         return of(season.getRoad().getDay(), season.isWinter(), hour);
     }
 

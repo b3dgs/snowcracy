@@ -569,7 +569,6 @@
     "evening.descent": "Descida com tochas",
     "evening.fireworks": "Fogo de artifício sobre a vila",
     "evening.wind": "Demasiado vento para as tochas",
-    "time.quiet": "Dias calmos: o tempo passa depressa.",
     "time.night": "Fechado durante a noite, abre às {0}:00",
     "clock.real": "Hora real",
     "holiday.christmas": "Férias de Natal",
@@ -645,6 +644,7 @@
     "notice.winter_starts": "A temporada de inverno começa!",
     "notice.nothing": "Nada está construído: o que planear agora espera pelo próximo verão.",
     "notice.staff": "Pessoal contratado: {0} de {1}, salário a {2} %",
+    "notice.first_runs": "As primeiras pistas estão abertas!",
     "notice.winter_ends": "A temporada de inverno terminou.",
     "notice.days": "{0} dias com pistas abertas em {1}",
     "notice.depth": "Neve máxima: {0} cm na vila, {1} cm no topo",
@@ -1152,6 +1152,11 @@
     "tip.key.delete": "Delete",
     "tip.key.space": "Espaço",
     "tip.key.page_up": "Page up",
-    "tip.key.page_down": "Page down"
+    "tip.key.page_down": "Page down",
+    "tip.pause": "Parar o tempo, ou deixá-lo continuar.",
+    "tip.slow": "Velocidade normal, para seguir os esquiadores ao longo do dia.",
+    "tip.medium": "Rápido: um dia passa em menos de meio minuto.",
+    "tip.fast": "Muito rápido: uma semana passa num segundo. O tempo para sozinho quando acontece algo importante.",
+    "tip.fastest": "O mais rápido: um mês passa num segundo. O tempo para sozinho quando acontece algo importante."
   }
 }

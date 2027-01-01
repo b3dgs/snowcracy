@@ -760,18 +760,6 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
     }
 
     /**
-     * Tell whether there is nothing to do and nothing to wait for.
-     * 
-     * @return <code>true</code> if so.
-     */
-    boolean isCalm()
-    {
-        final boolean waiting = isWinter() && !works.isEmpty()
-                                && (country.getWeather(0).sky().isWet() || country.getWeather(1).sky().isWet());
-        return operation.countRuns() == 0 && nordic.getToday().getRoom() == 0 && !waiting;
-    }
-
-    /**
      * Get the day for the cannons.
      * 
      * @return The day.

@@ -25,9 +25,11 @@ public enum Notice
     START,
     /** The works are over: what was planned is built, and the winter starts. */
     WINTER_STARTS,
+    /** The first runs of the winter open while the days fly by. */
+    FIRST_RUNS,
     /** The winter is over: there is a report. */
     WINTER_ENDS,
-    /** Something happens, and the player wants the time to wait. */
+    /** Something happens while the days fly by, or when the player wants the time to wait. */
     EVENT,
     /** The money is under 0: the bank waits until a day. */
     DEBT,

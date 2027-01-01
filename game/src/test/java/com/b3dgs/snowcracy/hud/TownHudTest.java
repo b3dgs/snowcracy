@@ -32,7 +32,6 @@ import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 import com.b3dgs.snowcracy.Game;
 import com.b3dgs.snowcracy.audio.Volumes;
-import com.b3dgs.snowcracy.calendar.Rhythm;
 import com.b3dgs.snowcracy.map.PisteMap;
 import com.b3dgs.snowcracy.map.Start;
 import com.b3dgs.snowcracy.map.TestArea;
@@ -129,12 +128,10 @@ final class TownHudTest
                                         true);
         hud.setFrame(WIDTH, HEIGHT);
         hud.setTime(600, 700);
-        season.setRhythm(Rhythm.DAY);
         hud.show(planning, season, resort, null, null);
         final Set<Command> expected = EnumSet.copyOf(Command.getTownTools(true));
         expected.addAll(Command.BUILDINGS);
         expected.addAll(Command.SPEEDS);
-        expected.addAll(Command.RHYTHMS);
         expected.addAll(EnumSet.of(Command.CLOSER, Command.FARTHER));
         assertEquals(expected, findAll(hud));
 
@@ -183,7 +180,6 @@ final class TownHudTest
                                         new Volumes(),
                                         true);
         hud.setFrame(WIDTH, HEIGHT);
-        season.setRhythm(Rhythm.DAY);
         hud.show(planning, season, resort, null, null);
         hud.setZoom(true, false);
         final int plain = count(hud, renderer);

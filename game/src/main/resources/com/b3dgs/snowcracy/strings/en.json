@@ -569,7 +569,6 @@
     "evening.descent": "Torchlight descent",
     "evening.fireworks": "Fireworks over the town",
     "evening.wind": "Too windy for the torches",
-    "time.quiet": "Quiet days: the time runs fast.",
     "time.night": "Closed for the night, opens at {0}:00",
     "clock.real": "Real time",
     "holiday.christmas": "Christmas holidays",
@@ -645,6 +644,7 @@
     "notice.winter_starts": "The winter season starts!",
     "notice.nothing": "Nothing is built: what you plan now waits for next summer.",
     "notice.staff": "Staff hired: {0} of {1}, pay at {2} %",
+    "notice.first_runs": "The first runs are open!",
     "notice.winter_ends": "The winter season is over.",
     "notice.days": "{0} days with open runs out of {1}",
     "notice.depth": "Most snow: {0} cm in town, {1} cm at the top",
@@ -1152,6 +1152,11 @@
     "tip.key.delete": "Delete",
     "tip.key.space": "Space",
     "tip.key.page_up": "Page up",
-    "tip.key.page_down": "Page down"
+    "tip.key.page_down": "Page down",
+    "tip.pause": "Stop the time, or let it run again.",
+    "tip.slow": "Normal speed, to follow the skiers through the day.",
+    "tip.medium": "Fast: a day goes by in less than half a minute.",
+    "tip.fast": "Very fast: a week goes by in a second. The time stops by itself when something important happens.",
+    "tip.fastest": "As fast as it goes: a month goes by in a second. The time stops by itself when something important happens."
   }
 }

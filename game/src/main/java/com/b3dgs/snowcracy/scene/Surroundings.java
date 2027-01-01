@@ -103,9 +103,10 @@ final class Surroundings
     void update(double seconds, Season season, boolean placing)
     {
         weather.setFaint(placing);
+        weather.setFlying(season.isFlying());
         weather.update(seconds, season.getWeather(0));
         day.setFaint(placing);
-        day.update(seconds, season.getTime(), weather.getClouds());
+        day.update(seconds, season.getTime(), weather.getClouds(), season.isFlying());
     }
 
     /**

@@ -47,8 +47,6 @@ final class SeasonPanelTest
     private static final int HEIGHT = 800;
     /** The size of the letters. */
     private static final int SIZE = 20;
-    /** Longer than any day at the highest speed, in seconds. */
-    private static final double DAY = 0.2;
 
     /** The game resources. */
     private final Resources resources = Game.createResources();
@@ -129,7 +127,7 @@ final class SeasonPanelTest
         season.setSpeed(2);
         while (!season.isPaused())
         {
-            season.update(DAY, false);
+            TestArea.pass(season);
         }
         for (final String language : Strings.LANGUAGES)
         {
@@ -139,7 +137,7 @@ final class SeasonPanelTest
             for (int day = 0; day < 40; day++)
             {
                 season.setSpeed(2);
-                season.update(DAY, false);
+                TestArea.pass(season);
                 final List<RecordedCommand> texts = draw(panel);
                 assertTrue(texts.size() >= 20, texts.size() + " texts");
                 for (int i = 0; i < texts.size(); i++)

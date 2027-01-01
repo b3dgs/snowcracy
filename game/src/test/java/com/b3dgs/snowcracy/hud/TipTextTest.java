@@ -23,9 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
-import java.util.EnumSet;
 import java.util.List;
-import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 
@@ -41,14 +39,6 @@ import com.b3dgs.snowcracy.strings.Strings;
  */
 final class TipTextTest
 {
-    /** The buttons of the time, not explained. */
-    private static final Set<Command> TIME = EnumSet.copyOf(Command.SPEEDS);
-
-    static
-    {
-        TIME.addAll(Command.RHYTHMS);
-    }
-
     /**
      * Load the texts of a language.
      * 
@@ -78,7 +68,6 @@ final class TipTextTest
                     missing.add(language + " " + command);
                 }
             }
-            missing.removeAll(TIME.stream().map(command -> language + " " + command).toList());
         }
         assertEquals(List.of(), missing);
     }

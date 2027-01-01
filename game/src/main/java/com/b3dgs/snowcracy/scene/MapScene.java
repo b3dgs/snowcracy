@@ -309,6 +309,13 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
         {
             viewer.drawGround(commands);
             surroundings.drawBehind(commands);
+            if (viewer.isSeen(getUsed()))
+            {
+                crowd.drawBehind(commands,
+                                 viewer.getCamera(getUsed()),
+                                 surroundings.getLight().getTint(),
+                                 alpha);
+            }
             viewer.drawResort(commands);
             crowd.drawLinks(commands, shapes, viewer);
             if (viewer.isSeen(getUsed()))
@@ -988,7 +995,7 @@ public final class MapScene implements Scene // CHECKSTYLE IGNORE LINE: ClassDat
             case NEW -> setup.open(loader.getRequest(), RandomSource.mix64(elapsed.getSteps()));
             case PAUSE -> getSeason().togglePause();
             case CLOSER, FARTHER, LEFTWARD, RIGHTWARD, ACROSS, EVENT_FOLD -> look(command);
-            case DAY, SEASON, SLOW, MEDIUM, FAST, FASTEST -> ManualControl.pace(command, getSeason());
+            case SLOW, MEDIUM, FAST, FASTEST -> getSeason().setSpeed(command.getSpeed());
             default -> shape(command);
         }
     }

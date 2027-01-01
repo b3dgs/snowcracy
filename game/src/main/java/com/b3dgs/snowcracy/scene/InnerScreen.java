@@ -365,7 +365,7 @@ abstract class InnerScreen
             }
             case CLOSER -> hand.zoom(1);
             case FARTHER -> hand.zoom(-1);
-            case TOWN, SNOWPARK, PARK_MOVE, EXIT, PAUSE, DAY, SEASON, SLOW, MEDIUM, FAST, FASTEST, EVENT_ACT,
+            case TOWN, SNOWPARK, PARK_MOVE, EXIT, PAUSE, SLOW, MEDIUM, FAST, FASTEST, EVENT_ACT,
                  EVENT_LEAVE -> left = command;
             default -> change(command);
         }

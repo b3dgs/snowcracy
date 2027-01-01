@@ -569,7 +569,6 @@
     "evening.descent": "Fiaccolata sugli sci",
     "evening.fireworks": "Fuochi d’artificio sul paese",
     "evening.wind": "Troppo vento per le fiaccole",
-    "time.quiet": "Giorni tranquilli: il tempo scorre veloce.",
     "time.night": "Chiuso per la notte, apre alle {0}:00",
     "clock.real": "Ora reale",
     "holiday.christmas": "Vacanze di Natale",
@@ -645,6 +644,7 @@
     "notice.winter_starts": "Inizia la stagione invernale!",
     "notice.nothing": "Niente è costruito: ciò che progetti ora aspetta la prossima estate.",
     "notice.staff": "Personale assunto: {0} su {1}, paga al {2} %",
+    "notice.first_runs": "Le prime piste sono aperte!",
     "notice.winter_ends": "La stagione invernale è finita.",
     "notice.days": "{0} giorni con piste aperte su {1}",
     "notice.depth": "Neve massima: {0} cm in paese, {1} cm in cima",
@@ -1152,6 +1152,11 @@
     "tip.key.delete": "Canc",
     "tip.key.space": "Spazio",
     "tip.key.page_up": "Pag su",
-    "tip.key.page_down": "Pag giù"
+    "tip.key.page_down": "Pag giù",
+    "tip.pause": "Fermare il tempo, o farlo ripartire.",
+    "tip.slow": "Velocità normale, per seguire gli sciatori durante la giornata.",
+    "tip.medium": "Veloce: un giorno passa in meno di mezzo minuto.",
+    "tip.fast": "Molto veloce: una settimana passa in un secondo. Il tempo si ferma da solo quando succede qualcosa di importante.",
+    "tip.fastest": "Il più veloce: un mese passa in un secondo. Il tempo si ferma da solo quando succede qualcosa di importante."
   }
 }
