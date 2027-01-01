@@ -230,7 +230,7 @@ chosen is lost.
   with lifts, Start asks to be pressed again within 4 seconds, since the resort is lost.
 - **Already built.** [Growth](../game/src/main/java/com/b3dgs/snowcracy/resort/Growth.java) keeps a share of the lifts of
   the generated resort, those built first, with the runs that go with them: each lift is reached from the town and has a
-  way down. Lifts that only have one together open together: Cloudmere starts with two lifts at least. The town grows with it, from the village to the
+  way down, other than a ski route. Lifts that only have one together open together: Cloudmere starts with two lifts at least. The town grows with it, from the village to the
   whole town ([Town](#town)). The money at the start goes from the one of an empty mountain to the
   one of a whole resort ([Budget](#budget)).
 - **Difficulty.** Each slider is a [Weight](../game/src/main/java/com/b3dgs/snowcracy/difficulty/Weight.java), a
@@ -254,8 +254,8 @@ random ones, from numbers in the code: no picture and no file.
 | Sunledge | 2800 m | South | Two sunny high plains over a wall of rock, which the first lifts have to climb |
 
 - [Area](../game/src/main/java/com/b3dgs/snowcracy/terrain/Area.java) has the settings of each one, `Reliefs` its
-  summits, ridges, high plains, lakes and village, and `Designs` its lifts, its runs and the places of its named
-  summits. Rivers cut the ground as on a random mountain, and the runs find their way on the real slopes from one station
+  summits, ridges, high plains, lakes and village, and `Designs` its lifts, its runs, how many ski routes and cross-country
+  ski trails it has, and the places of its named summits. Rivers cut the ground as on a random mountain, and the runs find their way on the real slopes from one station
   to the next.
 - The start is chosen as on a random mountain, from an empty one to a whole resort: `Growth` keeps the lifts drawn first.
 - **To add a mountain**, add a constant to `Area` with its settings, its shape in `Reliefs`, its lifts and runs in
@@ -326,7 +326,7 @@ The view of the town and the screen of a new game light their buttons the same w
 
 A ski route is a way down off the groomed runs, marked with poles and left as the snow falls, for good skiers and snowboarders
 (REQ-34, P-91). It is drawn with the run tool and the button `grade.route`, which makes one of a selected run too. It is the last of
-the grades (`Grade.ROUTE`), and the game never suggests it nor makes one in a ready-made resort.
+the grades (`Grade.ROUTE`), and the game never suggests it.
 
 - **On the map.** A line of yellow dashes on black, under the other runs. Its sign is the pole that marks it, yellow with dark
   bands. The legend has it once there is one.
@@ -339,6 +339,10 @@ the grades (`Grade.ROUTE`), and the game never suggests it nor makes one in a re
   in the price of the pass as those of the runs do.
 - **Who skis it.** Experts like it as much as a black run, advanced skiers a bit more than a black run, and nearly nobody else
   takes it. Nobody minds that it is not groomed, but accidents are 1.5 times as many as on a groomed run. The torchlight descent never takes it.
+- **Ready-made resorts.** Some have one or two, the others none: `SkiRoutePlanner` marks them from the top of a lift to a station or a run, with a
+  drop of 250 m or more, only where the ground is steep and mostly free of runs. About half of the random mountains have such ground. Of the
+  [mountains made by hand](#mountains-made-by-hand), Cloudmere has two and Needlegate one. A lift is never kept in a resort partly built
+  for its route alone.
 - **A new work.** What is built as a run is made a ski route, or the opposite, only in the works season. It is then planned,
   paid and built as anything else.
 
@@ -365,9 +369,13 @@ package `nordic` and their values in `season/nordic.json`; `NordicSurveyor` find
 - **Money.** It costs 30 Flakes a meter, paid at the start of the winter as the other works. A day costs 10 Flakes to each skier, who
   leaves 5 in the shops, and each open kilometer costs 30 Flakes a day to groom. It is removed in the works season only.
 
+- **Ready-made resorts.** Some have one or two, the others none: `NordicPlanner` lays loops of about 3 to 5 km where the ground beside a road
+  climbs 12 m a kilometer at most, out of the lakes and of each other. About half of the random mountains have such ground. Of the
+  [mountains made by hand](#mountains-made-by-hand), Honeydale and Cloudmere have one. A resort partly built has its share of them.
+
 The card of the visitors has the cross-country skiers of the day, and the report of the winter all of them. They are not in the number of
-visitors nor in the satisfaction of the others. `Gliders` shows at most 60 of them on the map, one for five people. The ready-made resorts and the
-hand-made mountains have no trail, and the guide gives no advice about them.
+visitors nor in the satisfaction of the others. `Gliders` shows at most 60 of them on the map, one for five people. The guide gives no
+advice about them.
 
 ## Types of lifts
 

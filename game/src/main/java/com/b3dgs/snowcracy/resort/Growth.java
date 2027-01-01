@@ -21,8 +21,9 @@ import java.util.BitSet;
 import com.b3dgs.snowcracy.resort.Access.Link;
 
 /**
- * Finds what a resort was while it grew from its town: the first lifts, each one with a way down, and the runs that go
- * with them. Lifts that only have a way down together open together.
+ * Finds what a resort was while it grew from its town: the first lifts, each one with a way down, the runs that go
+ * with them, and the same share of the cross-country ski trails. Lifts that only have a way down together open
+ * together.
  */
 final class Growth
 {
@@ -60,7 +61,7 @@ final class Growth
         {
             grown = grow(lifts, lifts.isEmpty() ? count : wished - lifts.cardinality());
         }
-        final BitSet runs = findRuns(lifts);
+        final BitSet runs = findRuns(lifts, true);
         final ResortBuilder builder = new ResortBuilder(whole);
         for (int i = whole.runs().size() - 1; i >= 0; i--)
         {
@@ -76,7 +77,12 @@ final class Growth
                 builder.removeLift(i);
             }
         }
-        return builder.build();
+        Resort part = builder.build();
+        for (int i = whole.trails().size() - 1; i >= Math.round(whole.trails().size() * share); i--)
+        {
+            part = part.withoutTrail(i);
+        }
+        return part;
     }
 
     /**
@@ -128,7 +134,7 @@ final class Growth
      */
     private boolean isLinked(BitSet lifts)
     {
-        final BitSet runs = findRuns(lifts);
+        final BitSet runs = findRuns(lifts, false);
         final Access access = new Access(whole, lifts::get, runs::get, false, -1);
         return lifts.stream().allMatch(lift -> access.getLift(lift) == Link.LINKED);
     }
@@ -137,12 +143,16 @@ final class Growth
      * Find the runs that go with some lifts.
      * 
      * @param lifts The lifts.
+     * @param routes Whether the ski routes are among them: none is the only way down of a lift.
      * @return The runs that are linked both ways without any other lift or run.
      */
-    private BitSet findRuns(BitSet lifts)
+    private BitSet findRuns(BitSet lifts, boolean routes)
     {
         final BitSet runs = new BitSet();
-        runs.set(0, whole.runs().size());
+        for (int i = 0; i < whole.runs().size(); i++)
+        {
+            runs.set(i, routes || !whole.runs().get(i).grade().isRoute());
+        }
         int before;
         do
         {

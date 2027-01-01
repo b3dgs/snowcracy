@@ -37,7 +37,7 @@ final class RunSurveyor
     /** The ground. */
     private final Survey survey;
     /** Finds the ways. */
-    private final RouteFinder finder = new RouteFinder(Pause.NONE);
+    private final RouteFinder finder;
     /** Rounds them. */
     private final RunShaper shaper;
     /** The parts of the last run found, not to find again those that stay. */
@@ -49,11 +49,13 @@ final class RunSurveyor
      * Create the surveyor.
      * 
      * @param survey The ground.
+     * @param pause Cuts the searches into slices.
      */
-    RunSurveyor(Survey survey)
+    RunSurveyor(Survey survey, Pause pause)
     {
         super();
         this.survey = survey;
+        finder = new RouteFinder(pause);
         shaper = new RunShaper(survey);
     }
 
@@ -121,7 +123,7 @@ final class RunSurveyor
     private List<RunLine> findParts(List<GroundPoint> points, Grade wished, Resort resort)
     {
         final Map<Part, RunLine> before = resort.equals(seen) ? known : Map.of();
-        final Network use = createUse(resort);
+        final Network use = Network.createUse(resort);
         final List<RunLine> lines = new ArrayList<>();
         known = new HashMap<>();
         seen = resort;
@@ -190,25 +192,6 @@ final class RunSurveyor
                                                 part.to.toPlace(),
                                                 level,
                                                 RunShaper.Tolerance.DRAWN);
-    }
-
-    /**
-     * Mark the ground the runs use.
-     * 
-     * @param resort The resort.
-     * @return The plan that knows it.
-     */
-    private static Network createUse(Resort resort)
-    {
-        final Network network = new Network(resort.stations().get(0).getPoint().toCell());
-        for (final Run run : resort.runs())
-        {
-            for (int i = 0; i < run.path().size(); i++)
-            {
-                network.use(run.path().getPoint(i).toCell());
-            }
-        }
-        return network;
     }
 
     /**

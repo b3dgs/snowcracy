@@ -87,6 +87,7 @@ final class GrowthTest
             final double wished = whole.lifts().size() * percent / 100.0;
             final int lifts = part.lifts().size();
             assertEquals(0, new Access(part).countUnlinked(), message);
+            assertEquals(Math.round(whole.trails().size() * percent / 100.0), part.trails().size(), message);
             assertFalse(part.runs().isEmpty(), message);
             assertTrue(lifts >= before && lifts >= wished - 2, message);
             assertTrue(lifts <= Math.max(2, Math.round(wished)), message);

@@ -40,7 +40,7 @@ final class NordicSurveyor
     /** The ground. */
     private final Survey survey;
     /** Finds the ways. */
-    private final RouteFinder finder = new RouteFinder(Pause.NONE);
+    private final RouteFinder finder;
     /** The points of the last trail found, not to find again the parts that stay. */
     private List<GroundPoint> known = List.of();
     /** The cells of its parts. */
@@ -52,11 +52,13 @@ final class NordicSurveyor
      * Create the surveyor.
      * 
      * @param survey The ground.
+     * @param pause Cuts the searches into slices.
      */
-    NordicSurveyor(Survey survey)
+    NordicSurveyor(Survey survey, Pause pause)
     {
         super();
         this.survey = survey;
+        finder = new RouteFinder(pause);
     }
 
     /**
@@ -69,7 +71,7 @@ final class NordicSurveyor
      */
     NordicDraft find(List<GroundPoint> points, boolean closed, Resort resort)
     {
-        final NordicRule rule = new NordicRule(survey, createUse(resort));
+        final NordicRule rule = new NordicRule(survey, Network.createUse(resort));
         // Another trail goes beside the others, not over them.
         resort.trails().forEach(trail -> rule.avoid(getCells(trail.path())));
         final List<GroundPoint> line = new ArrayList<>(points);
@@ -208,24 +210,5 @@ final class NordicSurveyor
     private static int[] getCells(Path path)
     {
         return IntStream.range(0, path.size()).map(i -> path.getPoint(i).toCell()).toArray();
-    }
-
-    /**
-     * Mark where the ski runs are.
-     * 
-     * @param resort The resort.
-     * @return The ski runs.
-     */
-    private static Network createUse(Resort resort)
-    {
-        final Network network = new Network(resort.stations().get(0).getPoint().toCell());
-        for (final Run run : resort.runs())
-        {
-            for (int i = 0; i < run.path().size(); i++)
-            {
-                network.use(run.path().getPoint(i).toCell());
-            }
-        }
-        return network;
     }
 }

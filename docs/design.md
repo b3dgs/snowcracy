@@ -365,11 +365,11 @@ holidays and attendance, what is open or closed, available workers, the layout a
   runs possible, and closes the ski routes only ([Calendar, snow and opening](game.md#calendar-snow-and-opening)).
 - **P-91 Ski routes** for REQ-34 and REQ-55: a run of its own kind, drawn as the others, for 10 Flakes a meter, without grooming, snow
   cannons or snowpark. It needs 30 cm of snow, and closes from level 4 of the danger of avalanches, or from level 3 when it is steeper than 58 % (30°),
-  as the scale advises against steep slopes at this level. The ready-made resorts have none ([Ski routes](game.md#ski-routes)).
+  as the scale advises against steep slopes at this level. About half of the ready-made resorts have one or two, as their ground decides ([Ski routes](game.md#ski-routes)).
 - **P-92 Cross-country ski trails** for REQ-35: groomed loops of 1 km or more on gentle ground, from a road or the town, for 30 Flakes a meter. They open
   with 15 cm of snow, whatever the wind, the avalanches and the staff do. They have day visitors of their own, and the guests of the
-  town use them when no lift runs. They pay themselves back in a winter or two. The player opens and closes none by hand, and the
-  ready-made resorts have none ([Cross-country ski trails](game.md#cross-country-ski-trails)).
+  town use them when no lift runs. They pay themselves back in a winter or two. The player opens and closes none by hand. About
+  half of the ready-made resorts have one or two, as their ground decides ([Cross-country ski trails](game.md#cross-country-ski-trails)).
 
 ## Open questions
 

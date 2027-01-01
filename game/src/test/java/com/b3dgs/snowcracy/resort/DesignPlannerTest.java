@@ -47,7 +47,7 @@ final class DesignPlannerTest
 
     /**
      * Test that the ground allows all that was drawn: each run has a fair way, each station is linked both ways with the
-     * town, no lift is longer than its type allows, and each summit is there with its name.
+     * town, no lift is longer than its type allows, the ski routes and cross-country ski trails have their place, and each summit is there with its name.
      * 
      * @param area The mountain.
      */
@@ -68,6 +68,8 @@ final class DesignPlannerTest
         {
             assertTrue(lift.length() <= lift.type().getFigures().maxLength(), () -> lift.type() + " " + lift.length());
         }
+        assertEquals(design.routes(), resort.runs().stream().filter(run -> run.grade().isRoute()).count());
+        assertEquals(design.trails(), resort.trails().size());
         final Set<Text> names = new HashSet<>();
         resort.peaks().forEach(peak -> names.add(peak.name()));
         assertEquals(resort.peaks().size(), names.size());
