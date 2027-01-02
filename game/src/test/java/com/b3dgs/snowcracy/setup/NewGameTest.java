@@ -169,6 +169,26 @@ final class NewGameTest
     }
 
     /**
+     * Test that a new game after one saved when a mountain made by hand had another height takes the present one.
+     */
+    @Test
+    void testOldArea()
+    {
+        final MapSettings own = Area.HILLS.createSettings(4);
+        final MapSettings old = new MapSettings(4,
+                                                own.maxHeight() - 400,
+                                                own.maxSlope(),
+                                                own.flatness(),
+                                                own.trees(),
+                                                own.liftAccess(),
+                                                own.exposure(),
+                                                Area.HILLS);
+        game.copy(old, Start.EMPTY, Difficulty.USUAL);
+        assertEquals(Area.HILLS, game.getArea());
+        assertEquals(Area.HILLS.createSettings(5), game.getMountain());
+    }
+
+    /**
      * Test that a setting goes by steps and stays between its bounds.
      */
     @Test

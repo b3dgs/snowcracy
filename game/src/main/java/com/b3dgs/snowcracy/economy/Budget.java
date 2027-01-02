@@ -57,6 +57,8 @@ public final class Budget
     private final Works works;
     /** The money of all the resorts of the player. */
     private final Treasury treasury;
+    /** What the resort is worth against the usual one, from 0 to 1. */
+    private final double worth;
     /** The resort as the player plans it. */
     private Supplier<Resort> plan;
     /** The town. */
@@ -82,13 +84,15 @@ public final class Budget
      * @param prices What things cost.
      * @param works What is built.
      * @param treasury The money.
+     * @param worth What the resort is worth against the usual one, from 0 to 1.
      */
-    private Budget(Prices prices, Works works, Treasury treasury)
+    private Budget(Prices prices, Works works, Treasury treasury, double worth)
     {
         super();
         this.prices = prices;
         this.works = works;
         this.treasury = treasury;
+        this.worth = worth;
     }
 
     /**
@@ -100,18 +104,19 @@ public final class Budget
      */
     Budget(Prices prices, Works works, double development)
     {
-        this(prices, works, new Treasury(prices.budget(), development));
+        this(prices, works, new Treasury(prices.budget(), development), 1);
     }
 
     /**
      * Create the budget of another resort, which shares the money of this one once it {@link #join joins}.
      * 
      * @param others What is built in the other resort.
+     * @param value What the other resort is worth against the usual one, from 0 to 1 ({@link WorthRules}).
      * @return The budget.
      */
-    public Budget create(Works others)
+    public Budget create(Works others, double value)
     {
-        return new Budget(prices, others, treasury);
+        return new Budget(prices, others, treasury, value);
     }
 
     /**
@@ -126,15 +131,27 @@ public final class Budget
 
     /**
      * Get the price of the resort for another one: a share of what its lifts, its runs, its snow cannons and its town
-     * cost. A mountain without lifts only costs the right to build there.
+     * cost, less where the sun and the slopes bring less. A mountain without lifts only costs the right to build there.
      * 
      * @return The price, in Flakes, rounded to thousands.
      */
     public long getPrice()
     {
         final BudgetRules rules = prices.budget();
-        final double price = plan.get().lifts().isEmpty() ? rules.concession() : rules.resort() * getValue();
+        final double price = plan.get().lifts().isEmpty()
+                        ? rules.concession()
+                        : rules.resort() * worth * (getBuilt() + town.getValue());
         return Math.round(price / KILOMETER) * (long) KILOMETER;
+    }
+
+    /**
+     * Get what the resort asks to merge with another one.
+     * 
+     * @return The reputation it asks, and what its owners keep of what it earns.
+     */
+    public MergerRules getMerger()
+    {
+        return prices.budget().merger().scale(worth);
     }
 
     /**
@@ -190,16 +207,6 @@ public final class Budget
     public Treasury getTreasury()
     {
         return treasury;
-    }
-
-    /**
-     * Get what all that is built cost, the town included.
-     * 
-     * @return The cost, in Flakes.
-     */
-    private long getValue()
-    {
-        return getBuilt() + town.getValue();
     }
 
     /**
@@ -316,7 +323,7 @@ public final class Budget
     {
         if (merged)
         {
-            spend(Entry.PARTNERS, Math.round(prices.budget().merger().share() * (passes + shops)));
+            spend(Entry.PARTNERS, Math.round(getMerger().share() * (passes + shops)));
         }
         earn(Entry.TRAILS, passes);
         earn(Entry.SHOPS, shops);
@@ -645,7 +652,7 @@ public final class Budget
         {
             final double rents = nights * town.getRent();
             final double takings = passes + shops + rented + learnt + rents;
-            spend(Entry.PARTNERS, Math.round(prices.budget().merger().share() * takings));
+            spend(Entry.PARTNERS, Math.round(getMerger().share() * takings));
         }
         earn(Entry.PASSES, Math.round(passes));
         earn(Entry.SHOPS, Math.round(shops));

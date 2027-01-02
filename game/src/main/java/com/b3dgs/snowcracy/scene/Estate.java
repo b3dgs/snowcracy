@@ -177,7 +177,7 @@ final class Estate
                             partner.season().getBudget().getPrice(),
                             own.getFree(),
                             own.getVisitors().getFame(),
-                            own.getRules().prices().budget().merger());
+                            partner.season().getBudget().getMerger());
         }
         return sale;
     }

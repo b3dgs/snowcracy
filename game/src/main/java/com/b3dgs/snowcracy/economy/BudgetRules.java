@@ -35,6 +35,7 @@ import com.b3dgs.snowcracy.numeric.Maths;
  * @param trailMeter The price of a meter of cross-country ski trail.
  * @param blastMeter The price of a meter of blasting line, its pylons included, in Flakes.
  * @param resort The price of a resort for another one, in shares of what it cost to build.
+ * @param worth What a resort for sale is worth against the usual one, by its side.
  * @param concession The price of the right to build on a free mountain, in Flakes.
  * @param merger What a resort asks to merge instead.
  * @param income What the visitors pay.
@@ -52,6 +53,7 @@ public record BudgetRules(double empty,
                           double trailMeter,
                           double blastMeter,
                           double resort,
+                          WorthRules worth,
                           double concession,
                           MergerRules merger,
                           Income income,
@@ -103,6 +105,10 @@ public record BudgetRules(double empty,
                                                               .description("Price of a resort, in shares of its cost.")
                                                               .min(0.0)
                                                               .required();
+    /** Worth of a resort. */
+    private static final Parameter<Configuration> WORTH_KEY = SCHEMA.object("worth", WorthRules.SCHEMA)
+                                                                    .description("What the side of a resort is worth.")
+                                                                    .required();
     /** Price of a free mountain. */
     private static final Parameter<Double> CONCESSION_KEY = SCHEMA.real("concession")
                                                                   .description("Price to build on a free mountain.")
@@ -159,6 +165,7 @@ public record BudgetRules(double empty,
                                                   TRAIL_KEY.readDouble(file),
                                               BLAST_KEY.readDouble(file),
                                                   RESORT_KEY.readDouble(file),
+                                                  WorthRules.read(WORTH_KEY.read(file)),
                                                   CONCESSION_KEY.readDouble(file),
                                                   MergerRules.read(MERGER_KEY.read(file)),
                                                   Income.read(INCOME_KEY.read(file)),
@@ -188,6 +195,7 @@ public record BudgetRules(double empty,
                                trailMeter * difficulty.getFactor(Weight.BUILDING),
                                blastMeter * difficulty.getFactor(Weight.BUILDING),
                                resort,
+                               worth,
                                concession * difficulty.getFactor(Weight.BUILDING),
                                merger,
                                income,

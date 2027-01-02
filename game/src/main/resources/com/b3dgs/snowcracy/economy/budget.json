@@ -8,6 +8,13 @@
   "trailMeter": 30.0,
   "blastMeter": 120.0,
   "resort": 0.3,
+  "worth": {
+    "north": 1.0,
+    "east": 1.0,
+    "south": 0.6,
+    "west": 0.8,
+    "ridge": 0.7
+  },
   "concession": 3000000.0,
   "merger": {
     "reputation": 70.0,
