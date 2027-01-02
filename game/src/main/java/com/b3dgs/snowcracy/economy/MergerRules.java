@@ -43,6 +43,20 @@ public record MergerRules(double reputation, double share)
                                                              .max(1.0)
                                                              .required();
 
+    /** The parts of a whole. */
+    private static final double PERCENT = 100;
+
+    /**
+     * Get what a resort that is not worth the usual one asks.
+     * 
+     * @param worth What it is worth against the usual one, from 0 to 1.
+     * @return The same reputation, and that much of the share, in whole percents.
+     */
+    MergerRules scale(double worth)
+    {
+        return new MergerRules(reputation, Math.round(PERCENT * share * worth) / PERCENT);
+    }
+
     /**
      * Read the rules.
      * 

@@ -444,6 +444,33 @@ final class SeasonTest
     }
 
     /**
+     * Test that the resort behind the ridge asks for less than one beside the first resort: its price and what its
+     * owners keep follow what its side and its runs bring.
+     */
+    @Test
+    void testWorth()
+    {
+        final Neighbor beside = map.getNeighbors().get(0);
+        final Neighbor behind = map.getNeighbors().get(map.getNeighbors().size() - 1);
+        final PisteMap side = map.createNeighbor(beside);
+        final PisteMap ridge = map.createNeighbor(behind);
+        final Budget first = season.prepare(side.getTerrain(), side.getEditor(), beside.share()).getBudget();
+        final Budget last = season.prepare(ridge.getTerrain(), ridge.getEditor(), behind.share()).getBudget();
+        final MergerRules usual = season.getRules().prices().budget().merger();
+        assertEquals(usual, first.getMerger());
+        assertEquals(usual.reputation(), last.getMerger().reputation());
+        assertEquals(0.08, last.getMerger().share(), 1e-9);
+
+        final Works works = season.getOperation().getWorks();
+        final Budget whole = first.create(works, 1);
+        final Budget half = first.create(works, 0.5);
+        whole.setPlan(map.getEditor()::getResort);
+        half.setPlan(map.getEditor()::getResort);
+        assertEquals(0, whole.getPrice() - 2 * half.getPrice(), 1000.0);
+        assertTrue(half.getPrice() > 1_000_000);
+    }
+
+    /**
      * Test that a neighbor merges for nothing with a resort that is known well enough, and that its owners then keep
      * their share of what it earns, in a saved game too.
      */
@@ -453,7 +480,7 @@ final class SeasonTest
         final Neighbor neighbor = map.getNeighbors().get(0);
         final PisteMap beside = map.createNeighbor(neighbor);
         final Season other = season.prepare(beside.getTerrain(), beside.getEditor(), neighbor.share());
-        final MergerRules rules = season.getRules().prices().budget().merger();
+        final MergerRules rules = other.getBudget().getMerger();
         assertTrue(season.getVisitors().getFame() < rules.reputation());
         assertFalse(season.merge(other), "Nobody knows the resort yet");
         assertFalse(season.isOwned(other));

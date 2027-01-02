@@ -145,7 +145,7 @@ public final class Season // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCouplin
      */
     public boolean merge(Season other)
     {
-        final double least = rules.prices().budget().merger().reputation();
+        final double least = other.getBudget().getMerger().reputation();
         final boolean merged = !getBudget().isLost() && !isOwned(other) && getVisitors().getFame() >= least;
         if (merged)
         {

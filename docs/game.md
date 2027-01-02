@@ -130,8 +130,16 @@ valley, or the ridge at the top of the map, or that the mountain is free.
   sale is saved: the sign unfolds the same one again. A display of another size shows again
   the panel in its middle, on the same side.
 - **Figures.** The second neighbor is a resort in 60 % of the areas, else a free mountain. A resort for sale has 45 to 85 % of its lifts
-  built. It costs 30 % of what it cost to build, a merger takes a reputation of 70 % and then 15 % of the income, and the right to build
+  built. It costs 30 % of what it cost to build x its worth, a merger takes a reputation of 70 % and then 15 % of the income x its worth, in whole percents, and the right to build
   on a free mountain costs 3 million. The link is a gondola up to 3 km and 100 % of slope, else a cable car up to 5.7 km and 150 %.
+- **Worth of a resort for sale.** Its price follows what it can earn (`WorthRules`, `worth` of `budget.json`). The worth is that of the side its main face looks at, x 0.7
+  behind the ridge, where the runs are steeper and draw fewer people:
+
+  | Main face | Beside the first resort | Behind the ridge |
+  |---|---|---|
+  | North or east | 100 % | 70 % |
+  | West | 80 % | 56 % |
+  | South | 60 % | 42 % |
 
 ## First minutes
 
@@ -282,7 +290,7 @@ random ones, from numbers in the code: no picture and no file.
 
 | Mountain | Summit | Main face | Character |
 |---|---|---|---|
-| Honeydale | 2100 m | East | Round hills in a forest, gentle runs, little snow |
+| Honeydale | 2500 m | East | Round hills in a forest, gentle runs, for a first game |
 | Cloudmere | 3600 m | North | A village and a lake on a high plain, in a ring of summits. The road climbs to it, and three lifts go down from it |
 | Emberhill | 2900 m | West | An old volcano alone in its plain, with gullies and runs on its sides |
 | Needlegate | 3400 m | North | Rock needles on both sides of a deep valley, steep runs |
@@ -292,7 +300,7 @@ Their settings on the sliders of the mountain:
 
 | Mountain | Steepest slope | Flat ground | Forest | Hard to reach |
 |---|---|---|---|---|
-| Honeydale | 60 % | 75 % | 85 % | 5 % |
+| Honeydale | 60 % | 75 % | 100 % | 5 % |
 | Cloudmere | 95 % | 50 % | 20 % | 20 % |
 | Emberhill | 80 % | 40 % | 45 % | 5 % |
 | Needlegate | 125 % | 20 % | 35 % | 30 % |
@@ -306,7 +314,8 @@ Their settings on the sliders of the mountain:
 - **To add a mountain**, add a constant to `Area` with its settings, its shape in `Reliefs`, its lifts and runs in
   `Designs`, and the texts `area.<name>`, `area.<name>.help` and `area.<name>.peak.<number>`. `DesignPlannerTest` fails
   when a run has no fair way, a station has no way back to the town, a lift is too long for its type, or a summit is not
-  seen. A change of a shape makes the saved games of the mountain unusable.
+  seen. A change of a shape makes the saved games of the mountain unusable. A
+  change of its settings does not: a saved game keeps those it was made with, and the next new game takes the present ones.
 
 ## Lifts and runs of the player
 
@@ -1376,7 +1385,7 @@ in `Profile` for the way of the riders and in `Command` for its button, its pict
 `Budget` keeps the money of a resort, in Flakes (REQ-63), in the update step. The resorts of the player share one
 `Treasury`: the cash, the loans and the accounts of the season. What one plans is set aside for the others too.
 A resort costs a share of what its lifts, its runs, its snow cannons and its town cost to build (`resort` of
-`budget.json`). The values are data, in the folder
+`budget.json`), by its [worth](#neighboring-resorts). The values are data, in the folder
 `economy/` of the resources, which the editor checks: `lift-costs.json`, `cannon-costs.json`, and `budget.json` for the
 rest (P-17 to P-19).
 
@@ -1744,7 +1753,7 @@ the class it tests. The shared logic of the `game` module:
 | `com.b3dgs.snowcracy.maintenance` | How the lifts wear, break down and are repaired: `Maintenance`, `MaintenanceRules` | `difficulty`, `resort`, `save`, the engine |
 | `com.b3dgs.snowcracy.staff` | Who works in the resort in winter, how many can be hired and their pay, and how each one lives the winter: `Staff`, `Worker`, `Labor`, `StaffRules` | `difficulty`, `calendar`, `resort`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.snowmaking` | The snow cannons at work and their snow: `Snowmaking`, `SnowmakingRules` | `weather`, `calendar`, `resort`, `terrain`, `save`, `numeric`, the engine |
-| `com.b3dgs.snowcracy.economy` | What things cost, and the money of the resorts: `Prices`, `Budget`, `Treasury`, `Loan`, `Solvency`, `BudgetRules` | `difficulty`, `visitors`, `school`, `operation`, `maintenance`, `calendar`, `resort`, `save`, `numeric`, the engine |
+| `com.b3dgs.snowcracy.economy` | What things cost, and the money of the resorts: `Prices`, `Budget`, `Treasury`, `Loan`, `Solvency`, `BudgetRules` | `difficulty`, `visitors`, `school`, `operation`, `maintenance`, `calendar`, `resort`, `terrain`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.avalanche` | The danger of avalanches of each day: `Avalanches`, `DangerLevel`, `AvalancheRules` | `weather`, `terrain`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.weather` | The weather and the snow: `WeatherSource`, `Snowpack`, `Climate` | `difficulty`, `calendar`, `terrain`, `save`, `numeric`, the engine |
 | `com.b3dgs.snowcracy.difficulty` | How heavily each thing weighs on the game: `Difficulty`, `Weight`, `Preset` | `save` |

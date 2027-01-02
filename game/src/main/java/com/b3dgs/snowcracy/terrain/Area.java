@@ -27,8 +27,8 @@ public enum Area
 
     /** Chance makes it from the settings of the player. */
     RANDOM(null, null),
-    /** Low round summits in a forest, for families. */
-    HILLS(new Profile(2100, 60, 0.75, 0.85, 0.05, Exposure.EAST), Reliefs.createHills()),
+    /** Round summits in a forest, for families. */
+    HILLS(new Profile(2500, 60, 0.75, 1, 0.05, Exposure.EAST), Reliefs.createHills()),
     /** A ring of high summits around a village by a lake. */
     BOWL(new Profile(3600, 95, 0.5, 0.2, 0.2, Exposure.NORTH), Reliefs.createBowl()),
     /** An old volcano alone in its plain, with runs on every side. */

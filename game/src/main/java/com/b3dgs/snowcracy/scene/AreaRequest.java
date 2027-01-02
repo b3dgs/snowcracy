@@ -25,6 +25,7 @@ import com.b3dgs.snowcracy.map.Start;
 import com.b3dgs.snowcracy.save.StateReader;
 import com.b3dgs.snowcracy.season.Season;
 import com.b3dgs.snowcracy.season.SeasonRules;
+import com.b3dgs.snowcracy.terrain.Area;
 import com.b3dgs.snowcracy.terrain.MapSettings;
 
 /**
@@ -50,14 +51,17 @@ record AreaRequest(MapSettings settings, Start start, Difficulty difficulty, Sta
      */
     AreaRequest next()
     {
+        if (settings.area() != Area.RANDOM)
+        {
+            return new AreaRequest(settings.area().createSettings(settings.seed() + 1), start, difficulty, null);
+        }
         final MapSettings next = new MapSettings(settings.seed() + 1,
                                                  settings.maxHeight(),
                                                  settings.maxSlope(),
                                                  settings.flatness(),
                                                  settings.trees(),
                                                  settings.liftAccess(),
-                                                 settings.exposure(),
-                                                 settings.area());
+                                                 settings.exposure());
         return new AreaRequest(next, start, difficulty, null);
     }
 

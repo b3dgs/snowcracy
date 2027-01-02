@@ -40,6 +40,7 @@ import com.b3dgs.snowcracy.resort.Problem;
 import com.b3dgs.snowcracy.resort.Resort;
 import com.b3dgs.snowcracy.resort.ResortEditor;
 import com.b3dgs.snowcracy.season.Season;
+import com.b3dgs.snowcracy.terrain.Exposure;
 
 /**
  * Test {@link Budget}, with {@link Prices} and {@link Income}.
@@ -103,6 +104,24 @@ final class BudgetTest
         assertEquals(20, income.getPaid(35, 40));
         assertEquals(5, income.getShops(50, 1), 1e-9);
         assertEquals(2, income.getShops(50, 0), 1e-9);
+    }
+
+    /**
+     * Test that a resort in the sun is worth less than one in the shade, still less behind the ridge, and that a merger
+     * then asks for less too.
+     */
+    @Test
+    void testWorth()
+    {
+        final WorthRules worth = new WorthRules(1, 0.9, 0.5, 0.8, 0.7);
+        assertEquals(1, worth.getBeside(Exposure.NORTH));
+        assertEquals(0.9, worth.getBeside(Exposure.EAST));
+        assertEquals(0.5, worth.getBeside(Exposure.SOUTH));
+        assertEquals(0.56, worth.getBehind(Exposure.WEST), 1e-9);
+
+        final MergerRules merger = new MergerRules(70, 0.15);
+        assertEquals(merger, merger.scale(1));
+        assertEquals(new MergerRules(70, 0.08), merger.scale(0.56));
     }
 
     /**

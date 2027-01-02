@@ -117,8 +117,10 @@ public final class NewGame
     {
         number.set((int) Math.floorMod(mountain.seed(), (long) LAST) + 1);
         area = mountain.area();
-        setUsual(area.createSettings(number.getValue()));
-        set(mountain);
+        final MapSettings own = area.createSettings(number.getValue());
+        setUsual(own);
+        // A game made before a change of a mountain made by hand keeps its old settings, a new one does not.
+        set(area == Area.RANDOM ? mountain : own);
         drawn = USUAL;
         development.set(start.development());
         weights.forEach((weight, setting) -> setting.set(difficulty.getPercent(weight)));

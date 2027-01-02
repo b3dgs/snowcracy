@@ -166,7 +166,7 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
                           country::getWorkers,
                           () -> operation.getOrders().isAutomatic(Automation.HIRING));
         visitors = rules.visitors().create(terrain);
-        budget = first == null ? rules.prices().create(works, development) : first.create(works);
+        budget = first == null ? rules.prices().create(works, development) : first.create(works, getWorth(rules));
         budget.setPlan(editor::getResort);
         editor.setPurse(budget::isAffordable);
         town = new TownEditor(terrain.getSettings().getGroundSeed(), rules.town(), development);
@@ -190,6 +190,17 @@ final class ResortDays // CHECKSTYLE IGNORE LINE: ClassDataAbstractionCoupling|C
         sites = new Sites(editor, budget, lifts, town, road);
         report = new WinterReport(visitors.getAttendance());
         develop(development);
+    }
+
+    /**
+     * Get what the side and the slopes of the resort are worth against the usual ones.
+     * 
+     * @param rules What the days follow.
+     * @return The worth, from 0 to 1.
+     */
+    private double getWorth(SeasonRules rules)
+    {
+        return rules.prices().budget().worth().get(terrain);
     }
 
     /**
