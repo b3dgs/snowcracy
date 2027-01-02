@@ -2,13 +2,13 @@
   "format": "game.first-scene-check",
   "version": 2,
   "name": "piste-map",
-  "description": "The piste map of the first ski area is painted: its blue sky at the top, its snow in the middle, over the bare valley and between the panels.",
+  "description": "The piste map of the first ski area is painted: its blue sky at the top, beside the first note of the guide, its snow in the middle, over the bare valley and between the panels.",
   "regions": [
     {
       "name": "sky",
       "x": 0.26,
       "y": 0.0,
-      "width": 0.48,
+      "width": 0.24,
       "height": 0.045,
       "color": "#0861A1",
       "tolerance": 40,
