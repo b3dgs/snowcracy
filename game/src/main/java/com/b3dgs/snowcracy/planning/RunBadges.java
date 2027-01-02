@@ -34,8 +34,8 @@ import com.b3dgs.snowcracy.weather.SnowDay;
 import com.b3dgs.snowcracy.weather.SnowQuality;
 
 /**
- * The badge in the middle of each open run: a sign for its snow, its skiers, and a gauge that fills as it needs the
- * groomers. Its edge takes the color of the gauge once the need is high.
+ * The badge in the middle of each open run: a sign for its snow, its skiers if any, and a gauge that fills as it needs
+ * the groomers. Its edge takes the color of the gauge once the need is high.
  */
 final class RunBadges
 {
@@ -147,7 +147,8 @@ final class RunBadges
         final double size = Math.rint(SIZE * unit);
         final double gauge = Math.rint(GAUGE * unit);
         final double space = Math.rint(SPACE * unit);
-        final double width = 2 * size + space + (badge.groomed ? space + gauge : 0);
+        final double people = CrowdSign.getRoom(badge.crowding, size, space);
+        final double width = size + people + (badge.groomed ? space + gauge : 0);
         final double left = Math.rint(x - width / 2);
         final double top = Math.rint(y - size / 2);
         final double edge = 2 * border;

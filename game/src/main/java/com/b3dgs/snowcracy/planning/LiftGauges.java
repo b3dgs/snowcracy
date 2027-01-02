@@ -120,7 +120,7 @@ final class LiftGauges
                     new Look(left,
                              left > 0 ? color : LATE,
                              operation.getRepair(i) > 0,
-                             operation.getLift(i) == Status.OPEN ? getCrowding(crowding, i) : null));
+                             operation.getLift(i) == Status.OPEN ? getCrowding(crowding, i) : Crowding.NONE));
             }
         }
     }
@@ -223,16 +223,13 @@ final class LiftGauges
         final double border = Math.max(1, Math.rint(BORDER * unit));
         final double width = Math.rint(WIDTH * unit);
         final double height = Math.rint(HEIGHT * unit);
-        final double people = look.crowding == null ? 0 : height + Math.rint(SPACE * unit);
+        final double people = CrowdSign.getRoom(look.crowding, height, Math.rint(SPACE * unit));
         final double start = Math.rint(x - (people + width) / 2);
         final double left = start + people;
         final double top = Math.rint(y - height / 2);
         fillAround(commands, shapes.color(EDGE), start, top, people + width, height, 2 * border);
         fillAround(commands, shapes.color(GROUND), start, top, people + width, height, border);
-        if (look.crowding != null)
-        {
-            CrowdSign.draw(commands, shapes, look.crowding, start, top, height);
-        }
+        CrowdSign.draw(commands, shapes, look.crowding, start, top, height);
         if (look.left > 0)
         {
             final double level = Maths.clamp(Math.rint(height * look.left), 1, height);
@@ -338,7 +335,7 @@ final class LiftGauges
      * @param left The part of the life left, 0 or less when the overhaul is late.
      * @param color The color of this part.
      * @param broken <code>true</code> if the lift is under repair.
-     * @param crowding How crowded the lift is, <code>null</code> when it is closed.
+     * @param crowding How crowded the lift is.
      */
     private record Look(double left, int color, boolean broken, Crowding crowding)
     {
